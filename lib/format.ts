@@ -82,6 +82,21 @@ export const etiquetas: Record<string, string> = {
   entrega_pedido: 'Entrega de pedido',
   propio: 'Propio',
   proveedor: 'En proveedor',
+  prospecto_distribuidor: 'Prospecto de distribuidor',
+  cliente_directo: 'Cliente directo',
+  cliente_red: 'Cliente de la red',
+  abierta: 'Abierta',
+  ganada: 'Ganada',
+  perdida: 'Perdida',
+  llamada: 'Llamada',
+  reunion: 'Reunión',
+  visita: 'Visita',
+  degustacion: 'Degustación',
+  muestra: 'Envío de muestra',
+  email: 'Email',
+  whatsapp: 'WhatsApp',
+  propuesta: 'Propuesta',
+  nota: 'Nota',
   porcentaje: '% descuento',
   bonificacion: 'Bonificación',
   admin: 'Administrador',
@@ -98,3 +113,6 @@ export const UNIDADES = ['u', 'L', 'kg', 'm'];
 /** 1234.5 → "1.234,5" (cantidades de insumos) */
 export const cant = (n: number | string | null | undefined) =>
   n == null || n === '' ? '—' : new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 }).format(Number(n));
+
+export const TIPOS_CUENTA = ['prospecto_distribuidor', 'cliente_directo', 'cliente_red', 'distribuidor', 'otro'];
+export const TIPOS_ACTIVIDAD = ['llamada', 'reunion', 'visita', 'degustacion', 'muestra', 'email', 'whatsapp', 'propuesta', 'nota', 'otro'];

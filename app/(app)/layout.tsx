@@ -14,6 +14,7 @@ async function salir() {
 const MENU_INTERNO = [
   { href: '/', label: 'Panel' },
   { href: '/estadisticas', label: 'Estadísticas' },
+  { href: '/crm', label: 'CRM' },
   { href: '/distribuidores', label: 'Distribuidores' },
   { href: '/stock', label: 'Stock en la red' },
   { href: '/pedidos', label: 'Pedidos' },

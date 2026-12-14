@@ -25,6 +25,10 @@ function volver(ruta: string, r: { ok?: string; error?: string }): never {
   revalidatePath('/', 'layout');
   redirect(r.error ? `${ruta}${sep}error=${encodeURIComponent(r.error)}` : `${ruta}${sep}ok=${encodeURIComponent(r.ok ?? 'Listo')}`);
 }
+const volverA = (f: FormData, porDefecto: string) => {
+  const v = txt(f, 'volver');
+  return v && v.startsWith('/') && !v.startsWith('//') ? v : porDefecto; // solo rutas internas
+};
 const err = (e: { message: string } | null) => (e ? traducir(e.message) : undefined);
 function traducir(m: string) {
   if (m.includes('row-level security')) return 'No tenés permiso para esta operación.';
@@ -88,7 +92,7 @@ export async function registrarActividad(f: FormData) {
     descripcion: txt(f, 'descripcion'),
     realizado_por: user.id,
   });
-  volver(txt(f, 'volver') ?? `/distribuidores/${d}`, { error: err(error), ok: 'Actividad registrada' });
+  volver(volverA(f, `/distribuidores/${d}`), { error: err(error), ok: 'Actividad registrada' });
 }
 
 // ---------------------------------------------------------------------
@@ -769,4 +773,136 @@ export async function anularProduccion(f: FormData) {
   const { supabase } = await sesionInterna();
   const { error } = await supabase.rpc('anular_produccion', { p_id: txt(f, 'id') });
   volver('/produccion', { error: err(error), ok: 'Producción anulada: se revirtieron los movimientos' });
+}
+
+// ---------------------------------------------------------------------
+// CRM
+// ---------------------------------------------------------------------
+
+export async function guardarCuenta(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id');
+  const datos = {
+    nombre: txt(f, 'nombre'),
+    tipo: txt(f, 'tipo') ?? 'cliente_directo',
+    canal: txt(f, 'canal'),
+    cuit: txt(f, 'cuit'),
+    provincia: txt(f, 'provincia'),
+    localidad: txt(f, 'localidad'),
+    direccion: txt(f, 'direccion'),
+    telefono: txt(f, 'telefono'),
+    email: txt(f, 'email'),
+    web: txt(f, 'web'),
+    origen: txt(f, 'origen'),
+    responsable_id: txt(f, 'responsable_id'),
+    notas: txt(f, 'notas'),
+  };
+  if (id) {
+    const { error } = await supabase.from('crm_cuentas').update({ ...datos, activo: bool(f, 'activo') }).eq('id', id);
+    volver(`/crm/cuentas/${id}`, { error: err(error), ok: 'Cuenta actualizada' });
+  }
+  const { data, error } = await supabase.from('crm_cuentas').insert(datos).select('id').single();
+  if (!error && txt(f, 'contacto_nombre')) {
+    await supabase.from('crm_contactos').insert({
+      cuenta_id: data!.id, nombre: txt(f, 'contacto_nombre'), cargo: txt(f, 'contacto_cargo'),
+      telefono: txt(f, 'contacto_telefono'), email: txt(f, 'contacto_email'), principal: true,
+    });
+  }
+  volver(data ? `/crm/cuentas/${data.id}` : '/crm/cuentas', { error: err(error), ok: 'Cuenta creada' });
+}
+
+export async function cuentaDesde(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { data, error } = await supabase.rpc('crm_cuenta_desde', { p_cliente: txt(f, 'cliente_id'), p_distribuidor: txt(f, 'distribuidor_id') });
+  volver(data ? `/crm/cuentas/${data}` : '/crm/cuentas', { error: err(error), ok: 'Cuenta lista en el CRM' });
+}
+
+export async function guardarContacto(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id');
+  const cuenta = txt(f, 'cuenta_id')!;
+  const datos = {
+    nombre: txt(f, 'nombre'),
+    cargo: txt(f, 'cargo'),
+    telefono: txt(f, 'telefono'),
+    email: txt(f, 'email'),
+    notas: txt(f, 'notas'),
+    principal: bool(f, 'principal'),
+  };
+  const { error } = id
+    ? await supabase.from('crm_contactos').update({ ...datos, activo: bool(f, 'activo') }).eq('id', id)
+    : await supabase.from('crm_contactos').insert({ ...datos, cuenta_id: cuenta });
+  volver(`/crm/cuentas/${cuenta}`, { error: err(error), ok: id ? 'Contacto actualizado' : 'Contacto agregado' });
+}
+
+export async function guardarOportunidad(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id');
+  const datos = {
+    cuenta_id: txt(f, 'cuenta_id'),
+    titulo: txt(f, 'titulo'),
+    contacto_id: txt(f, 'contacto_id'),
+    responsable_id: txt(f, 'responsable_id'),
+    monto_estimado: nro(f, 'monto_estimado'),
+    unidades_estimadas: nro(f, 'unidades_estimadas'),
+    fecha_cierre_estimada: txt(f, 'fecha_cierre_estimada'),
+    probabilidad: nro(f, 'probabilidad'),
+    notas: txt(f, 'notas'),
+  };
+  if (id) {
+    const { error } = await supabase.from('crm_oportunidades').update(datos).eq('id', id);
+    volver(`/crm/oportunidades/${id}`, { error: err(error), ok: 'Oportunidad actualizada' });
+  }
+  let etapa = txt(f, 'etapa_id');
+  if (!etapa) {
+    const { data: e } = await supabase.from('crm_etapas').select('id').eq('tipo', 'abierta').eq('activa', true).order('orden').limit(1).single();
+    etapa = e?.id ?? null;
+  }
+  const { data, error } = await supabase.from('crm_oportunidades').insert({ ...datos, etapa_id: etapa }).select('id').single();
+  volver(data ? `/crm/oportunidades/${data.id}` : volverA(f, '/crm'), { error: err(error), ok: 'Oportunidad creada' });
+}
+
+export async function moverOportunidad(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase
+    .from('crm_oportunidades')
+    .update({ etapa_id: txt(f, 'etapa_id'), motivo_perdida: txt(f, 'motivo_perdida') })
+    .eq('id', id);
+  volver(volverA(f, `/crm/oportunidades/${id}`), { error: err(error), ok: 'Etapa actualizada' });
+}
+
+export async function registrarActividadCrm(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.from('crm_actividades').insert({
+    cuenta_id: txt(f, 'cuenta_id'),
+    oportunidad_id: txt(f, 'oportunidad_id'),
+    contacto_id: txt(f, 'contacto_id'),
+    tipo: txt(f, 'tipo') ?? 'llamada',
+    fecha: txt(f, 'fecha') ?? undefined,
+    descripcion: txt(f, 'descripcion'),
+    pendiente: txt(f, 'pendiente') === 'si',
+    responsable_id: txt(f, 'responsable_id'),
+  });
+  volver(volverA(f, '/crm'), { error: err(error), ok: txt(f, 'pendiente') === 'si' ? 'Tarea agendada' : 'Actividad registrada' });
+}
+
+export async function completarActividad(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.from('crm_actividades').update({ pendiente: false }).eq('id', txt(f, 'id')!);
+  volver(volverA(f, '/crm'), { error: err(error), ok: 'Tarea completada' });
+}
+
+export async function guardarEtapa(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id');
+  const datos = {
+    nombre: txt(f, 'nombre'),
+    orden: nro(f, 'orden') ?? 0,
+    tipo: txt(f, 'tipo') ?? 'abierta',
+    probabilidad: nro(f, 'probabilidad') ?? 0,
+    activa: id ? bool(f, 'activa') : true,
+  };
+  const { error } = id ? await supabase.from('crm_etapas').update(datos).eq('id', id) : await supabase.from('crm_etapas').insert(datos);
+  volver('/crm?etapas=1', { error: err(error), ok: 'Etapa guardada' });
 }

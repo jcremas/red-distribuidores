@@ -1,0 +1,128 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { sesionInterna } from '@/lib/auth';
+import { et, fecha, pesos } from '@/lib/format';
+import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Enviar } from '@/components/client';
+import { guardarContacto, guardarOportunidad } from '../../../acciones';
+import { FormActividad, Timeline, responsablesInternos } from '../../componentes';
+import { FormCuenta } from '../FormCuenta';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function FormContacto({ cuentaId, c }: { cuentaId: string; c?: any }) {
+  return (
+    <form action={guardarContacto} className="grid gap-2 sm:grid-cols-3">
+      <input type="hidden" name="cuenta_id" value={cuentaId} />
+      {c && <input type="hidden" name="id" value={c.id} />}
+      <Campo label="Nombre *"><input name="nombre" required defaultValue={c?.nombre} className="input w-full" /></Campo>
+      <Campo label="Cargo"><input name="cargo" defaultValue={c?.cargo ?? ''} className="input w-full" placeholder="Sommelier, compras, dueño…" /></Campo>
+      <Campo label="Teléfono"><input name="telefono" defaultValue={c?.telefono ?? ''} className="input w-full" /></Campo>
+      <Campo label="Email"><input name="email" type="email" defaultValue={c?.email ?? ''} className="input w-full" /></Campo>
+      <Campo label="Notas"><input name="notas" defaultValue={c?.notas ?? ''} className="input w-full" /></Campo>
+      <div className="flex items-end gap-3">
+        <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="principal" defaultChecked={c?.principal} /> Principal</label>
+        {c && <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="activo" defaultChecked={c.activo} /> Activo</label>}
+        <Enviar variante="secundario">{c ? 'Guardar' : 'Agregar'}</Enviar>
+      </div>
+    </form>
+  );
+}
+
+export default async function Cuenta({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; contacto?: string; editar?: string }> }) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const { supabase, user } = await sesionInterna();
+  const [{ data: c }, { data: contactos }, { data: opos }, { data: acts }, { data: etapas }, responsables] = await Promise.all([
+    supabase.from('v_crm_cuentas').select('*').eq('id', id).single(),
+    supabase.from('crm_contactos').select('*').eq('cuenta_id', id).order('principal', { ascending: false }).order('nombre'),
+    supabase.from('v_crm_oportunidades').select('*').eq('cuenta_id', id).order('created_at', { ascending: false }),
+    supabase.from('crm_actividades').select('*, crm_contactos(nombre), crm_oportunidades(titulo), perfiles!crm_actividades_responsable_id_fkey(nombre)').eq('cuenta_id', id).order('fecha', { ascending: false }).limit(200),
+    supabase.from('crm_etapas').select('id,nombre').eq('tipo', 'abierta').eq('activa', true).order('orden'),
+    responsablesInternos(supabase),
+  ]);
+  if (!c) notFound();
+  const actividades = (acts ?? []).map((a: any) => ({ ...a, contacto: a.crm_contactos?.nombre, oportunidad: a.crm_oportunidades?.titulo, responsable: a.perfiles?.nombre }));
+  const activos = (contactos ?? []).filter((x) => x.activo);
+  const aqui = `/crm/cuentas/${id}`;
+
+  return (
+    <>
+      <PageHeader
+        titulo={c.nombre}
+        sub={<><Link href="/crm/cuentas" className="link">← Cuentas</Link> · {et(c.tipo)}{c.canal && ` · ${et(c.canal)}`}{c.localidad && ` · ${[c.localidad, c.provincia].filter(Boolean).join(', ')}`} · Responsable: {c.responsable ?? '—'}</>}
+      />
+      <Aviso sp={sp} />
+      {(c.cliente_id || c.distribuidor_id) && (
+        <p className="mb-4 text-sm text-neutral-600">
+          {c.distribuidor_id && <>Distribuidor oficial: <Link href={`/distribuidores/${c.distribuidor_id}`} className="link">ver ficha, stock y cuenta corriente →</Link></>}
+          {c.cliente_id && <>Cliente de la red ({c.origen}). <Link href="/clientes" className="link">Ver clientes →</Link></>}
+        </p>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <Card titulo="Actividad">
+            <FormActividad cuentaId={id} contactos={activos.map((x) => ({ id: x.id, nombre: x.nombre }))} responsables={responsables} volver={aqui} yo={user.id} />
+            <div className="mt-4 border-t border-neutral-100 pt-2"><Timeline actividades={actividades} volver={aqui} /></div>
+          </Card>
+        </div>
+        <div className="space-y-6">
+          <Card titulo="Datos">
+            <dl className="space-y-1 text-sm">
+              {c.telefono && <div><dt className="inline text-neutral-500">Tel.: </dt><dd className="inline">{c.telefono}</dd></div>}
+              {c.email && <div><dt className="inline text-neutral-500">Email: </dt><dd className="inline"><a href={`mailto:${c.email}`} className="link">{c.email}</a></dd></div>}
+              {c.web && <div><dt className="inline text-neutral-500">Web: </dt><dd className="inline">{c.web}</dd></div>}
+              {c.direccion && <div><dt className="inline text-neutral-500">Dirección: </dt><dd className="inline">{c.direccion}</dd></div>}
+              {c.cuit && <div><dt className="inline text-neutral-500">CUIT: </dt><dd className="inline">{c.cuit}</dd></div>}
+              {c.origen && <div><dt className="inline text-neutral-500">Origen: </dt><dd className="inline">{c.origen}</dd></div>}
+              {c.notas && <div className="whitespace-pre-line text-neutral-600">{c.notas}</div>}
+            </dl>
+            <Link href={sp.editar ? '?' : '?editar=1'} className="link mt-2 inline-block text-xs">{sp.editar ? 'Cerrar edición' : 'Editar datos'}</Link>
+          </Card>
+          <Card titulo={`Contactos (${activos.length})`}>
+            <ul className="divide-y divide-neutral-100 text-sm">
+              {contactos?.map((x) => (
+                <li key={x.id} className={`py-2 ${x.activo ? '' : 'opacity-50'}`}>
+                  {sp.contacto === x.id ? <FormContacto cuentaId={id} c={x} /> : (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium">{x.nombre} {x.principal && <Badge tono="vino">Principal</Badge>}</span>
+                        <Link href={`?contacto=${x.id}`} className="link text-xs">Editar</Link>
+                      </div>
+                      <div className="text-xs text-neutral-500">{[x.cargo, x.telefono, x.email].filter(Boolean).join(' · ')}</div>
+                      {x.notas && <div className="text-xs text-neutral-400">{x.notas}</div>}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {!contactos?.length && <Vacio>Sin contactos.</Vacio>}
+            {sp.contacto !== 'nuevo' ? <Link href="?contacto=nuevo" className="link mt-2 inline-block text-xs">+ Agregar contacto</Link> : <div className="mt-3"><FormContacto cuentaId={id} /></div>}
+          </Card>
+          <Card titulo="Oportunidades">
+            <ul className="divide-y divide-neutral-100 text-sm">
+              {opos?.map((o) => (
+                <li key={o.id} className="py-2">
+                  <Link href={`/crm/oportunidades/${o.id}`} className="link">{o.titulo}</Link> <Badge estado={o.estado}>{o.etapa}</Badge>
+                  <div className="text-xs text-neutral-500">{pesos(o.monto_estimado)}{o.fecha_cierre_estimada && ` · cierre ${fecha(o.fecha_cierre_estimada)}`} · {o.responsable}</div>
+                </li>
+              ))}
+            </ul>
+            {!opos?.length && <Vacio>Sin oportunidades.</Vacio>}
+            <form action={guardarOportunidad} className="mt-3 space-y-2 border-t border-neutral-100 pt-3">
+              <input type="hidden" name="cuenta_id" value={id} />
+              <input type="hidden" name="volver" value={aqui} />
+              <Campo label="Nueva oportunidad *"><input name="titulo" required className="input w-full" placeholder="Qué se quiere lograr" /></Campo>
+              <div className="flex gap-2">
+                <select name="etapa_id" className="input flex-1">{etapas?.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select>
+                <input name="monto_estimado" type="number" min={0} step="0.01" placeholder="Monto" className="input w-32" />
+              </div>
+              <Enviar variante="secundario">Crear</Enviar>
+            </form>
+          </Card>
+        </div>
+      </div>
+      {sp.editar && <Card titulo="Editar cuenta" className="mt-6"><FormCuenta c={c} responsables={responsables} yo={user.id} /></Card>}
+    </>
+  );
+}
