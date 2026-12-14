@@ -36,3 +36,13 @@ App para gestionar la red de distribuidores oficiales de Descomunal (marcas Traj
 - Las páginas sirven a ambos roles cuando tiene sentido (`interno` vs portal) en la misma ruta; las solo-internas usan `sesionInterna()`.
 - Next 15: `params` y `searchParams` son Promises (`await`).
 - Verificar con `npm run build` antes de dar algo por terminado.
+
+## Despliegue actual
+- **Supabase**: proyecto `red-distribuidores` (ref `jbmwjvspzxjzftehoqrj`, región sa-east-1, org "jcremas pricing app"). Usa las claves nuevas: publicable `sb_publishable_...` y secreta `sb_secret_...` (no las legacy).
+- **Vercel**: proyecto `red-distribuidores`, producción en https://red-distribuidores-seven.vercel.app (rama `main`). Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (contiene la publicable), `SUPABASE_SERVICE_ROLE_KEY` (contiene la secreta), `NEXT_PUBLIC_SITE_URL`.
+- **Migraciones aplicadas en producción**: el contenido de `0001_esquema.sql` y `0002_estadisticas.sql` ya está aplicado (se cargó en partes: 0001a, 0001b, 0002a + un bloque final de permisos corrido a mano en el SQL Editor). El estado final es equivalente a los dos archivos. Los cambios nuevos van en `0003_...sql` en adelante.
+
+## Flujo de trabajo
+- `main` = producción. Cada cambio se hace en una rama nueva y se abre un Pull Request: Vercel genera una URL de prueba (Preview) por PR. Se mergea a `main` recién cuando Javier lo probó.
+- Hay una sola base (producción): las migraciones nuevas deben ser aditivas y compatibles con la versión anterior de la app, y se aplican a Supabase recién cuando se mergea el PR. Antes de aplicar, correr las pruebas locales (`bash supabase/test/correr_pruebas.sh`).
+- Antes de cualquier cambio destructivo en la base (borrar columnas/tablas, modificar datos), pedir confirmación a Javier.
