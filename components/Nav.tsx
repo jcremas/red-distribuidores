@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -14,7 +15,10 @@ export function Nav({ items, nombre, sub, salir }: { items: Item[]; nombre: stri
   return (
     <>
       <div className="flex items-center justify-between bg-tinta px-4 py-3 text-white lg:hidden print:hidden">
-        <span className="text-sm font-semibold">Red de Distribuidores</span>
+        <span className="flex items-center gap-2 text-sm font-semibold">
+          <Image src="/logo-descomunal.png" alt="Descomunal" width={24} height={24} />
+          Red de Distribuidores
+        </span>
         <button onClick={() => setAbierto(!abierto)} className="rounded border border-white/20 px-3 py-1 text-sm">
           Menú
         </button>
@@ -22,9 +26,12 @@ export function Nav({ items, nombre, sub, salir }: { items: Item[]; nombre: stri
       <aside
         className={`${abierto ? 'block' : 'hidden'} w-full shrink-0 bg-tinta text-neutral-300 lg:sticky lg:top-0 lg:block lg:h-screen lg:w-60 lg:overflow-y-auto print:hidden`}
       >
-        <div className="hidden px-5 pb-4 pt-6 lg:block">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c9a46a]">Descomunal</div>
-          <div className="mt-1 text-sm font-semibold text-white">Red de Distribuidores</div>
+        <div className="hidden items-center gap-3 px-5 pb-4 pt-6 lg:flex">
+          <Image src="/logo-descomunal.png" alt="Descomunal" width={40} height={40} priority />
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c9a46a]">Descomunal</div>
+            <div className="mt-1 text-sm font-semibold text-white">Red de Distribuidores</div>
+          </div>
         </div>
         <nav className="space-y-0.5 px-3 py-2">
           {items.map((i) => (

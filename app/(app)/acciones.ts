@@ -297,6 +297,22 @@ export async function ajusteCuenta(f: FormData) {
   volver(`/cuenta-corriente?d=${d}`, { error: err(error), ok: 'Ajuste registrado' });
 }
 
+export async function registrarComprobante(f: FormData) {
+  const { supabase } = await sesion();
+  const d = txt(f, 'distribuidor_id')!;
+  const tipo = txt(f, 'tipo') === 'nota_credito' ? 'nota_credito' : 'factura';
+  const { error } = await supabase.rpc('registrar_comprobante', {
+    p_dist: d,
+    p_tipo: tipo,
+    p_fecha: txt(f, 'fecha'),
+    p_numero: txt(f, 'numero'),
+    p_importe: nro(f, 'importe'),
+    p_vencimiento: txt(f, 'vencimiento'),
+    p_descripcion: txt(f, 'descripcion'),
+  });
+  volver(`/cuenta-corriente?d=${d}`, { error: err(error), ok: tipo === 'factura' ? 'Factura registrada' : 'Nota de crédito registrada' });
+}
+
 // ---------------------------------------------------------------------
 // Stock: ajustes, conteos y devoluciones
 // ---------------------------------------------------------------------

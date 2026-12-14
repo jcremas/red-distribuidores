@@ -93,8 +93,8 @@ begin
     (v, p_tncf, 'firme', 30, 13300), (v, p_tnsb, 'consignacion', 12, 10900);
 
   -- Pagos
-  insert into pagos (distribuidor_id, fecha, importe, medio, numero, banco, estado)
-  values (d_amba, current_date - 8, 500000, 'echeq', '00012345', 'Banco Galicia', 'confirmado');
+  insert into pagos (distribuidor_id, fecha, importe, medio, numero, banco, fecha_acreditacion, estado)
+  values (d_amba, current_date - 8, 500000, 'echeq', '00012345', 'Banco Galicia', current_date + 22, 'confirmado');
   insert into pagos (distribuidor_id, fecha, importe, medio, numero, estado)
   values (d_amba, current_date - 1, 250000, 'transferencia', 'TRF-998', 'informado');
 

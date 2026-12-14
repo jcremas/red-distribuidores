@@ -16,7 +16,8 @@ App para gestionar la red de distribuidores oficiales de Descomunal (marcas Traj
 - Venta del distribuidor (`registrar_venta()`): −stock; si la modalidad es consignación, genera `consumo_consignacion` a precio de su lista.
 - Conteo aprobado (`aprobar_conteo()`): ajusta diferencias; faltante de consignación se cobra.
 - Devolución aprobada: −stock; si era firme, nota de crédito.
-- Pagos: el distribuidor los *informa*; impactan en la cuenta solo al pasar a `confirmado`.
+- Pagos: el distribuidor los *informa*; impactan en la cuenta solo al pasar a `confirmado`. Medios: transferencia, depósito, cheque, eCheq, efectivo; `fecha_acreditacion` es el vencimiento del cheque (obligatorio junto con el número en cheque/eCheq, lo valida `antes_pago()`).
+- Facturas/NC manuales: `registrar_comprobante()` (solo internos). Estado de cada débito (cancelado, pendiente, pagada|parcial|vencida|pendiente) en `v_facturas`, con la misma imputación FIFO por vencimiento que `v_saldos`.
 - Campañas: se aplican en el trigger `antes_pedido_item` (mejor % + mejor bonificación). Un distribuidor nunca fija precio ni descuento.
 - Vencido (FIFO): `max(0, débitos vencidos + todos los créditos)` en `v_saldos`.
 
