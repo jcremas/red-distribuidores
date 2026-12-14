@@ -2,7 +2,8 @@
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { sesion } from '@/lib/auth';
+import { sesion, sesionInterna } from '@/lib/auth';
+import { hoy as hoyAR } from '@/lib/format';
 import { createAdminClient } from '@/lib/supabase/server';
 
 // ---------------------------------------------------------------------
@@ -213,8 +214,14 @@ export async function crearPedido(f: FormData) {
 export async function entregarPedido(f: FormData) {
   const { supabase } = await sesion();
   const id = txt(f, 'id')!;
-  const { error } = await supabase.rpc('entregar_pedido', { p_pedido: id, p_fecha: txt(f, 'fecha'), p_nro_factura: txt(f, 'nro_factura') });
-  volver(`/pedidos/${id}`, { error: err(error), ok: 'Pedido entregado: se sumó al stock del distribuidor' });
+  const deposito = txt(f, 'deposito_id');
+  const { error } = deposito
+    ? await supabase.rpc('entregar_pedido_desde', { p_pedido: id, p_fecha: txt(f, 'fecha'), p_nro_factura: txt(f, 'nro_factura'), p_deposito: deposito })
+    : await supabase.rpc('entregar_pedido', { p_pedido: id, p_fecha: txt(f, 'fecha'), p_nro_factura: txt(f, 'nro_factura') });
+  volver(`/pedidos/${id}`, {
+    error: err(error),
+    ok: deposito ? 'Pedido entregado: se descontó del depósito y se sumó al stock del distribuidor' : 'Pedido entregado: se sumó al stock del distribuidor',
+  });
 }
 
 export async function cambiarEstadoPedido(f: FormData) {
@@ -565,4 +572,201 @@ export async function borrarGasto(f: FormData) {
   const { supabase } = await sesion();
   const { error } = await supabase.from('gastos_comerciales').delete().eq('id', txt(f, 'id')!);
   volver('/costos', { error: err(error), ok: 'Gasto borrado' });
+}
+
+// ---------------------------------------------------------------------
+// Proveedores y su cuenta corriente
+// ---------------------------------------------------------------------
+export async function guardarProveedor(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id');
+  const datos = {
+    razon_social: txt(f, 'razon_social'),
+    cuit: txt(f, 'cuit'),
+    rubro: txt(f, 'rubro'),
+    contacto: txt(f, 'contacto'),
+    telefono: txt(f, 'telefono'),
+    email: txt(f, 'email'),
+    direccion: txt(f, 'direccion'),
+    dias_pago: nro(f, 'dias_pago') ?? 30,
+    notas: txt(f, 'notas'),
+    activo: id ? bool(f, 'activo') : true,
+  };
+  if (id) {
+    const { error } = await supabase.from('proveedores').update(datos).eq('id', id);
+    volver(`/proveedores/${id}`, { error: err(error), ok: 'Proveedor actualizado' });
+  }
+  const { data, error } = await supabase.from('proveedores').insert(datos).select('id').single();
+  volver(data ? `/proveedores/${data.id}` : '/proveedores', { error: err(error), ok: 'Proveedor creado (con su depósito)' });
+}
+
+export async function registrarComprobanteProveedor(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const p = txt(f, 'proveedor_id')!;
+  const tipo = txt(f, 'tipo') === 'nota_credito' ? 'nota_credito' : 'factura';
+  const { error } = await supabase.rpc('registrar_comprobante_proveedor', {
+    p_prov: p,
+    p_tipo: tipo,
+    p_fecha: txt(f, 'fecha'),
+    p_numero: txt(f, 'numero'),
+    p_importe: nro(f, 'importe'),
+    p_vencimiento: txt(f, 'vencimiento'),
+    p_descripcion: txt(f, 'descripcion'),
+  });
+  volver(`/proveedores/${p}`, { error: err(error), ok: tipo === 'factura' ? 'Factura registrada' : 'Nota de crédito registrada' });
+}
+
+export async function registrarPagoProveedor(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const p = txt(f, 'proveedor_id')!;
+  const { error } = await supabase.from('pagos_proveedores').insert({
+    proveedor_id: p,
+    fecha: txt(f, 'fecha') ?? undefined,
+    importe: nro(f, 'importe'),
+    medio: txt(f, 'medio') ?? 'transferencia',
+    numero: txt(f, 'numero'),
+    banco: txt(f, 'banco'),
+    fecha_acreditacion: txt(f, 'fecha_acreditacion'),
+    notas: txt(f, 'notas'),
+  });
+  volver(`/proveedores/${p}`, { error: err(error), ok: 'Pago registrado' });
+}
+
+export async function ajusteCuentaProveedor(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const p = txt(f, 'proveedor_id')!;
+  const signo = txt(f, 'signo') === 'credito' ? -1 : 1;
+  const { error } = await supabase.from('cc_proveedores').insert({
+    proveedor_id: p,
+    tipo: 'ajuste',
+    importe: signo * Math.abs(nro(f, 'importe') ?? 0),
+    vencimiento: txt(f, 'vencimiento'),
+    descripcion: txt(f, 'descripcion'),
+    comprobante: txt(f, 'comprobante'),
+  });
+  volver(`/proveedores/${p}`, { error: err(error), ok: 'Ajuste registrado' });
+}
+
+// ---------------------------------------------------------------------
+// Depósitos, insumos, recetas y producción
+// ---------------------------------------------------------------------
+export async function guardarDeposito(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id');
+  const datos = { nombre: txt(f, 'nombre'), direccion: txt(f, 'direccion') };
+  if (id) {
+    const { error } = await supabase.from('depositos').update({ ...datos, activo: bool(f, 'activo') }).eq('id', id);
+    volver(`/depositos?d=${id}`, { error: err(error), ok: 'Depósito actualizado' });
+  }
+  const { data, error } = await supabase.from('depositos').insert({ ...datos, tipo: 'propio' }).select('id').single();
+  volver(data ? `/depositos?d=${data.id}` : '/depositos', { error: err(error), ok: 'Depósito creado' });
+}
+
+export async function moverDeposito(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const d = txt(f, 'deposito_id')!;
+  const tipo = txt(f, 'tipo') === 'ajuste' ? 'ajuste' : 'ingreso';
+  const { error } = await supabase.rpc('mover_deposito', {
+    p_dep: d,
+    p_tipo: tipo,
+    p_fecha: txt(f, 'fecha'),
+    p_items: items(f),
+    p_nota: txt(f, 'nota'),
+    p_comprobante: txt(f, 'comprobante'),
+    p_proveedor: txt(f, 'proveedor_id'),
+  });
+  volver(`/depositos?d=${d}`, { error: err(error), ok: tipo === 'ingreso' ? 'Ingreso registrado' : 'Ajuste registrado' });
+}
+
+export async function trasladarDeposito(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const d = txt(f, 'origen_id')!;
+  const { error } = await supabase.rpc('trasladar', {
+    p_origen: d,
+    p_destino: txt(f, 'destino_id'),
+    p_fecha: txt(f, 'fecha'),
+    p_items: items(f),
+    p_nota: txt(f, 'nota'),
+  });
+  volver(`/depositos?d=${d}`, { error: err(error), ok: 'Traslado registrado' });
+}
+
+export async function guardarInsumo(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id');
+  const datos = {
+    codigo: txt(f, 'codigo'),
+    nombre: txt(f, 'nombre'),
+    categoria: txt(f, 'categoria') ?? 'otro',
+    unidad: txt(f, 'unidad') ?? 'u',
+    marca: txt(f, 'marca'),
+    stock_minimo: nro(f, 'stock_minimo') ?? 0,
+    notas: txt(f, 'notas'),
+    activo: id ? bool(f, 'activo') : true,
+  };
+  const r = id
+    ? await supabase.from('insumos').update(datos).eq('id', id).select('id').single()
+    : await supabase.from('insumos').insert(datos).select('id').single();
+  if (r.error) volver('/insumos', { error: err(r.error) });
+  const costo = nro(f, 'costo');
+  if (costo !== null && costo !== nro(f, 'costo_anterior')) {
+    const { error } = await supabase
+      .from('historial_costos_insumos')
+      .upsert({ insumo_id: r.data!.id, vigente_desde: txt(f, 'costo_desde') ?? hoyAR(), costo });
+    if (error) volver('/insumos', { error: err(error) });
+  }
+  volver('/insumos', { ok: id ? 'Insumo actualizado' : 'Insumo creado' });
+}
+
+export async function guardarReceta(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const p = txt(f, 'producto_id')!;
+  const { error } = await supabase.from('recetas').upsert({ producto_id: p, insumo_id: txt(f, 'insumo_id'), cantidad: nro(f, 'cantidad') });
+  volver(`/insumos?tab=recetas&p=${p}`, { error: err(error), ok: 'Receta actualizada' });
+}
+
+export async function quitarReceta(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const p = txt(f, 'producto_id')!;
+  const { error } = await supabase.from('recetas').delete().eq('producto_id', p).eq('insumo_id', txt(f, 'insumo_id')!);
+  volver(`/insumos?tab=recetas&p=${p}`, { error: err(error), ok: 'Insumo quitado de la receta' });
+}
+
+export async function aplicarCostoReceta(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const p = txt(f, 'producto_id')!;
+  const { data, error } = await supabase.rpc('aplicar_costo_receta', { p_prod: p });
+  volver(`/insumos?tab=recetas&p=${p}`, {
+    error: err(error),
+    ok: `Costo del producto actualizado: ${new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(Number(data ?? 0))} por unidad`,
+  });
+}
+
+export async function registrarProduccion(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const insumos: { insumo_id: string; cantidad: number }[] = [];
+  for (const [k, v] of f.entries()) {
+    if (k.startsWith('ins_') && String(v).trim() !== '') insumos.push({ insumo_id: k.slice(4), cantidad: Number(String(v).replace(',', '.')) });
+  }
+  const extra = txt(f, 'extra_insumo');
+  if (extra && nro(f, 'extra_cantidad')) insumos.push({ insumo_id: extra, cantidad: nro(f, 'extra_cantidad')! });
+  const { error } = await supabase.rpc('registrar_produccion', {
+    p_dep: txt(f, 'deposito_id'),
+    p_producto: txt(f, 'producto_id'),
+    p_cantidad: nro(f, 'cantidad'),
+    p_fecha: txt(f, 'fecha'),
+    p_insumos: insumos,
+    p_nota: txt(f, 'nota'),
+  });
+  if (error) {
+    const q = new URLSearchParams({ deposito: txt(f, 'deposito_id') ?? '', producto: txt(f, 'producto_id') ?? '', cantidad: txt(f, 'cantidad') ?? '' });
+    volver(`/produccion?${q}`, { error: err(error) });
+  }
+  volver('/produccion', { ok: 'Producción registrada: se descontaron los insumos y se sumó el producto terminado' });
+}
+
+export async function anularProduccion(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.rpc('anular_produccion', { p_id: txt(f, 'id') });
+  volver('/produccion', { error: err(error), ok: 'Producción anulada: se revirtieron los movimientos' });
 }

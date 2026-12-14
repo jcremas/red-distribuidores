@@ -148,3 +148,93 @@ select count(distinct distribuidor_id) as facturas_de from v_facturas;
 \set ON_ERROR_STOP 0
 select registrar_comprobante(mi_distribuidor(), 'nota_credito', current_date, 'NC-TRUCHA', 999999);
 commit;
+
+\echo '== 16. Proveedores, insumos, recetas con costo, producción y depósitos'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into proveedores (razon_social, cuit, rubro, dias_pago) values ('Bodega Fasón SA', '30-79999999-9', 'Fasón', 45);
+insert into depositos (nombre, tipo) values ('Depósito central', 'propio');
+select nombre, tipo from depositos order by nombre;
+insert into insumos (codigo, nombre, categoria, unidad, marca, stock_minimo) values
+  ('VN-MAL', 'Vino Malbec a granel', 'vino', 'L', null, 1000),
+  ('BT-750', 'Botella bordelesa 750', 'botella', 'u', null, 500),
+  ('ET-TNM', 'Etiqueta Traje Negro Malbec', 'etiqueta', 'u', 'Traje Negro', 500),
+  ('TP-NAT', 'Tapón natural', 'tapon', 'u', null, 500);
+insert into historial_costos_insumos (insumo_id, vigente_desde, costo)
+select id, current_date - 30, c from insumos join (values ('VN-MAL', 2000), ('BT-750', 900), ('ET-TNM', 150), ('TP-NAT', 400)) v(cod, c) on v.cod = codigo;
+insert into historial_costos_insumos (insumo_id, vigente_desde, costo) select id, current_date, 2200 from insumos where codigo = 'VN-MAL';
+insert into recetas (producto_id, insumo_id, cantidad)
+select p.id, i.id, v.q from productos p, insumos i join (values ('VN-MAL', 0.75), ('BT-750', 1), ('ET-TNM', 1), ('TP-NAT', 1)) v(cod, q) on v.cod = i.codigo
+where p.sku = 'TN-MAL';
+select insumo, cantidad, costo_unitario, subtotal from v_costo_recetas where sku = 'TN-MAL' order by insumo;
+select aplicar_costo_receta(id) as costo_producto_con_receta from productos where sku = 'TN-MAL';
+select costo_a_fecha(id, current_date) as costo_vigente from productos where sku = 'TN-MAL';
+
+-- Ingreso de insumos en el depósito del fasonero
+select mover_deposito((select id from depositos where proveedor_id = (select id from proveedores where cuit = '30-79999999-9')), 'ingreso', current_date,
+  (select jsonb_agg(jsonb_build_object('insumo_id', id, 'cantidad', case codigo when 'VN-MAL' then 1000 else 1200 end)) from insumos),
+  null, 'R-0001-00000055', (select id from proveedores where cuit = '30-79999999-9'));
+-- Producción de 600 botellas con receta editada (rotura de 6 botellas)
+select registrar_produccion((select id from depositos where nombre = 'En Bodega Fasón SA'), (select id from productos where sku = 'TN-MAL'), 600, current_date - 1,
+  (select jsonb_agg(jsonb_build_object('insumo_id', i.id, 'cantidad', case i.codigo when 'BT-750' then 606 else r.cantidad * 600 end))
+   from recetas r join insumos i on i.id = r.insumo_id where r.producto_id = (select id from productos where sku = 'TN-MAL'))) is not null as produccion;
+select producto, cantidad, costo_insumos, costo_unitario, insumos_sin_costo from v_producciones;
+select clase, codigo, cantidad from v_stock_depositos order by clase, codigo;
+select codigo, stock, stock_minimo, bajo_minimo, valor from v_stock_insumos order by codigo;
+-- Traslado de producto terminado al depósito central y entrega de un pedido desde allí
+select trasladar((select id from depositos where nombre = 'En Bodega Fasón SA'), (select id from depositos where nombre = 'Depósito central'), current_date,
+  jsonb_build_array(jsonb_build_object('producto_id', (select id from productos where sku = 'TN-MAL'), 'cantidad', 120))) is not null as traslado;
+insert into pedidos (distribuidor_id, modalidad, estado) values ((select id from distribuidores where cuit='30-72222222-2'), 'firme', 'confirmado') returning id as ped2 \gset
+insert into pedido_items (pedido_id, producto_id, cantidad) select :'ped2', id, 48 from productos where sku = 'TN-MAL';
+select entregar_pedido_desde(:'ped2', current_date, 'A-0001-00002000', (select id from depositos where nombre = 'Depósito central'));
+select deposito, codigo, cantidad from v_stock_depositos where clase = 'producto' order by deposito;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- producir sin insumos suficientes (debe fallar)'
+select registrar_produccion((select id from depositos where nombre = 'En Bodega Fasón SA'), (select id from productos where sku = 'TN-MAL'), 5000, current_date);
+rollback to savepoint s;
+\echo '-- trasladar más de lo que hay (debe fallar)'
+select trasladar((select id from depositos where nombre = 'Depósito central'), (select id from depositos where nombre = 'En Bodega Fasón SA'), current_date,
+  jsonb_build_array(jsonb_build_object('producto_id', (select id from productos where sku = 'TN-MAL'), 'cantidad', 999)));
+rollback to savepoint s;
+\echo '-- anular producción con producto ya trasladado (debe fallar: no queda stock en el fasonero)'
+select anular_produccion((select id from producciones limit 1));
+rollback to savepoint s;
+\echo '-- escribir directo en el libro de depósitos (debe fallar)'
+insert into movimientos_deposito (deposito_id, insumo_id, cantidad, tipo) select (select id from depositos limit 1), id, 1, 'ajuste' from insumos limit 1;
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+commit;
+
+\echo '== 17. Cuenta corriente con proveedores'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select registrar_comprobante_proveedor((select id from proveedores where cuit = '30-79999999-9'), 'factura', current_date - 60, 'A-0003-00000100', 400000, current_date - 15, 'Fasón octubre') is not null as f1;
+select registrar_comprobante_proveedor((select id from proveedores where cuit = '30-79999999-9'), 'factura', current_date, 'A-0003-00000120', 250000, null, 'Fasón noviembre') is not null as f2;
+insert into pagos_proveedores (proveedor_id, importe, medio, numero, banco, fecha_acreditacion)
+values ((select id from proveedores where cuit = '30-79999999-9'), 300000, 'echeq', 'E-9001', 'Santander', current_date + 30);
+select proveedor, saldo, vencido, ultimo_pago from v_saldos_proveedores;
+select comprobante, vencimiento - current_date as vence_en, importe, cancelado, pendiente, estado from v_facturas_proveedores order by vencimiento;
+select tipo, importe, comprobante, descripcion from cc_proveedores order by created_at;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- pago con cheque sin número (debe fallar)'
+insert into pagos_proveedores (proveedor_id, importe, medio, fecha_acreditacion) values ((select id from proveedores limit 1), 10, 'cheque', current_date);
+rollback to savepoint s;
+\echo '-- editar un pago (no permitido: no hace nada)'
+update pagos_proveedores set importe = 1;
+select importe from pagos_proveedores;
+\set ON_ERROR_STOP 1
+commit;
+
+\echo '== 18. Distribuidor no ve proveedores, insumos, depósitos ni costos de insumos'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from proveedores) prov, (select count(*) from insumos) ins, (select count(*) from v_stock_depositos) stock,
+       (select count(*) from v_saldos_proveedores) cc, (select count(*) from historial_costos_insumos) costos, (select count(*) from v_costo_recetas) recetas;
+\set ON_ERROR_STOP 0
+select registrar_produccion((select id from depositos limit 1), (select id from productos limit 1), 1, current_date);
+commit;

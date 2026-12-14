@@ -42,6 +42,13 @@ La seguridad está en la base de datos (Row Level Security de Postgres): aunque 
 - **Precios:** tu lista vs. lo que realmente cobran los distribuidores (markup real y desvío contra el sugerido) vs. el promedio de la competencia. Los distribuidores pueden dar de alta productos de la competencia y cargar precios.
 - **Alertas automáticas:** deuda vencida, límite de crédito excedido, pagos por confirmar, stock bajo (cobertura en días según la venta de los últimos 30), pedidos solicitados, referidos sin gestión, conteos y devoluciones por aprobar, distribuidores sin conteo en 30 días, campañas por vencer.
 
+### Proveedores, depósitos, insumos y producción (solo equipo interno)
+- **Proveedores** (fasoneros, vidrio, imprenta…): cuenta corriente de lo que les debemos (facturas y notas de crédito con vencimiento, pagos por transferencia, depósito, cheque/eCheq o efectivo con número y vencimiento, estado de cada factura) y el stock nuestro que tienen.
+- **Depósitos:** propios, más uno por cada proveedor (se crea solo). Guardan productos terminados e insumos. Movimientos: ingreso, ajuste, traslado, producción y entrega de pedidos (al entregar un pedido se puede elegir de qué depósito sale).
+- **Insumos:** vino, botellas, etiquetas, tapones, tapas, cápsulas, cajas… con marca, unidad (u, L, kg), stock mínimo y **costo con historial**.
+- **Recetas:** cuánto insumo lleva cada unidad de producto y su **costo**. Con un botón se pasa al costo del producto (Costos y gastos) y alimenta margen y ROI.
+- **Producción / fasón:** propone los insumos según la receta, se corrigen (mermas, roturas), y al registrar descuenta insumos y suma producto terminado en ese depósito, con su costo de insumos.
+
 ---
 
 ## Puesta en marcha (≈ 20 minutos)
@@ -79,9 +86,10 @@ npm run dev                  # http://localhost:3000
 1. **Productos** (SKU, marca, unidades por caja) y su **costo** en *Costos y gastos* (por componente o un renglón “Costo total”).
 2. **Listas de precios** → una “base” y las que necesites por zona/canal. Marcá cuál es la base.
 3. **Distribuidores** con su lista, plazo de pago y límite de crédito.
-4. **Stock actual de cada uno:** *Stock en la red → Ajuste manual* (motivo “Carga inicial”), separando firme y consignación.
-5. **Deuda actual:** *Cuenta corriente → distribuidor → Cargar factura* con su número y vencimiento, una por cada factura pendiente (o un *Ajuste → Débito “Saldo inicial”* si no necesitás el detalle).
-6. **Usuarios** del portal: *Usuarios → Crear usuario* (rol Distribuidor + su empresa). Le pasás email y contraseña inicial.
+4. **Proveedores, depósitos e insumos:** alta de proveedores, depósitos propios e insumos con su costo; recetas de cada producto; stock actual en cada depósito con *Depósitos → Ajuste* (motivo “Carga inicial”) y deuda con cada proveedor (sus facturas pendientes).
+5. **Stock actual de cada distribuidor:** *Stock en la red → Ajuste manual* (motivo “Carga inicial”), separando firme y consignación.
+6. **Deuda actual:** *Cuenta corriente → distribuidor → Cargar factura* con su número y vencimiento, una por cada factura pendiente (o un *Ajuste → Débito “Saldo inicial”* si no necesitás el detalle).
+7. **Usuarios** del portal: *Usuarios → Crear usuario* (rol Distribuidor + su empresa). Le pasás email y contraseña inicial.
 
 ---
 
@@ -92,6 +100,7 @@ supabase/
   migrations/0001_esquema.sql   ← tablas, lógica (triggers/funciones), vistas y seguridad
   migrations/0002_estadisticas.sql ← costos, gastos, ROI, rotación, precios de mercado
   migrations/0003_cuenta_corriente.sql ← facturas/NC manuales, estado de facturas, pago por depósito
+  migrations/0004_proveedores_insumos.sql ← proveedores y su cuenta, depósitos, insumos, recetas con costo, producción
   seed_demo.sql                 ← datos de ejemplo (opcional)
   test/                         ← pruebas de flujo y permisos sobre Postgres local
 app/
@@ -99,7 +108,7 @@ app/
   (app)/acciones.ts             ← todas las acciones (server actions)
   (app)/page.tsx                ← panel (interno) / inicio (portal)
   (app)/distribuidores, stock, pedidos, ventas, cuenta-corriente, clientes,
-        referidos, conteos, campanas, listas, productos, costos, estadisticas, competencia, usuarios, cuenta
+        proveedores, depositos, insumos, produccion, referidos, conteos, campanas, listas, productos, costos, estadisticas, competencia, usuarios, cuenta
 components/                     ← UI compartida (tablas, tarjetas, editor de renglones, exportar CSV)
 lib/                            ← cliente Supabase, sesión/roles, formatos
 ```
@@ -109,7 +118,7 @@ Con Postgres 15+ instalado:
 ```bash
 bash supabase/test/correr_pruebas.sh
 ```
-Crea una base temporal, carga el esquema y los datos de ejemplo, y simula 15 escenarios (permisos de distribuidor, ventas con consignación, stock insuficiente, precios adulterados, pagos, conteos, referidos, anulaciones).
+Crea una base temporal, carga el esquema y los datos de ejemplo, y simula 18 escenarios (permisos de distribuidor, ventas con consignación, stock insuficiente, precios adulterados, pagos, conteos, referidos, anulaciones).
 
 ## Próximos pasos sugeridos
 - Facturación electrónica AFIP/ARCA al entregar pedidos (hoy se carga el número de factura a mano).

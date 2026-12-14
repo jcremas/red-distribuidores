@@ -15,6 +15,9 @@ export default async function Pedido({ params, searchParams }: { params: Promise
     supabase.from('pedido_items').select('*, productos(sku,nombre,unidades_por_caja), campanas(nombre)').eq('pedido_id', id),
   ]);
   if (!p) notFound();
+  const { data: depositos } = interno
+    ? await supabase.from('depositos').select('id,nombre').eq('activo', true).order('tipo').order('nombre')
+    : { data: [] };
   const editable = interno && ['solicitado', 'borrador', 'confirmado'].includes(p.estado);
 
   return (
@@ -77,6 +80,14 @@ export default async function Pedido({ params, searchParams }: { params: Promise
             <form action={entregarPedido} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="id" value={id} />
               <Campo label="Fecha de entrega"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
+              {!!depositos?.length && (
+                <Campo label="Sale del depósito">
+                  <select name="deposito_id" className="input">
+                    <option value="">No descontar de un depósito</option>
+                    {depositos.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
+                  </select>
+                </Campo>
+              )}
               {p.modalidad === 'firme' && <Campo label="N° de factura"><input name="nro_factura" defaultValue={p.nro_factura ?? ''} className="input" placeholder="A-0001-00001234" /></Campo>}
               <Enviar confirmar="¿Confirmás la entrega? No se puede deshacer (luego se corrige con una devolución).">Entregar pedido</Enviar>
             </form>
