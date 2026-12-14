@@ -1,0 +1,38 @@
+# CLAUDE.md — Red de Distribuidores (Descomunal Wines)
+
+App para gestionar la red de distribuidores oficiales de Descomunal (marcas Traje Negro, Brizz, Trasamor, Las Piedras). Dueño: Javier Cremaschi. Idioma de la UI, el código de negocio y los mensajes: **español rioplatense**. Moneda ARS, formato es-AR.
+
+## Stack
+- Next.js 15 App Router, Server Components + Server Actions (`app/(app)/acciones.ts`). Sin API routes.
+- Supabase: Postgres + Auth (email/contraseña). Cliente con sesión en `lib/supabase/server.ts`; `createAdminClient()` (service role) SOLO para crear usuarios.
+- Tailwind; componentes propios en `components/ui.tsx` (server) y `components/client.tsx` (client).
+- Deploy: Vercel desde GitHub.
+
+## Reglas de negocio (la fuente de verdad es la base, no el front)
+- **Toda la lógica crítica vive en Postgres** (`supabase/migrations/`): triggers y funciones. El front solo llama `insert`/`rpc`. No dupliques cálculos de stock/saldo en TypeScript.
+- **Stock** = suma de `movimientos_stock` (con `modalidad` firme|consignacion). Nunca se escribe directo desde el front (RLS lo impide); solo vía funciones/triggers.
+- **Cuenta corriente** = `cc_movimientos` (importe > 0 debe, < 0 haber). Solo funciones/triggers escriben, excepto `tipo='ajuste'` por internos.
+- Entregar pedido: `entregar_pedido()` → +stock, y si es firme, factura con vencimiento `fecha + dias_pago`.
+- Venta del distribuidor (`registrar_venta()`): −stock; si la modalidad es consignación, genera `consumo_consignacion` a precio de su lista.
+- Conteo aprobado (`aprobar_conteo()`): ajusta diferencias; faltante de consignación se cobra.
+- Devolución aprobada: −stock; si era firme, nota de crédito.
+- Pagos: el distribuidor los *informa*; impactan en la cuenta solo al pasar a `confirmado`.
+- Campañas: se aplican en el trigger `antes_pedido_item` (mejor % + mejor bonificación). Un distribuidor nunca fija precio ni descuento.
+- Vencido (FIFO): `max(0, débitos vencidos + todos los créditos)` en `v_saldos`.
+
+- **Costos** viven en `costo_componentes` → `historial_costos` (fechado). Leer siempre con `costo_a_fecha(producto, fecha)` (devuelve NULL a distribuidores). Nunca volver a poner costo en `productos` (los distribuidores leen esa tabla).
+- **Estadísticas**: `v_facturacion` (firme entregado + consignación vendida − devoluciones), funciones `est_facturacion`, `est_roi_distribuidores`, `est_sellout`, `est_movimientos`; vistas `v_rotacion`, `v_precios_mercado`, `v_costos`. Agregar en SQL, no traer filas sueltas al front (límite de 1000 filas de Supabase).
+
+## Seguridad
+- Roles en `perfiles.rol`: pendiente | admin | vendedor | distribuidor. Helpers SQL: `es_interno()`, `es_admin()`, `mi_distribuidor()`, `puede_operar()`.
+- RLS en todas las tablas. Distribuidor: solo filas con su `distribuidor_id`; triggers `forzar_distribuidor()` lo completan solos.
+- Vistas con `security_invoker = on` (respetan RLS).
+- `revoke execute` general + `grant` explícito de las funciones expuestas. Si agregás una función que el front llama por `rpc`, **agregala al grant del final de la migración**.
+
+## Convenciones
+- Cambios de esquema: **nueva migración** `supabase/migrations/000N_descripcion.sql`, nunca editar una ya aplicada en producción.
+- Después de tocar SQL, correr `bash supabase/test/correr_pruebas.sh` y agregar el escenario nuevo a `supabase/test/pruebas.sql`.
+- Las acciones terminan con `volver(ruta, { ok | error })` → muestra el aviso con `<Aviso sp={sp} />`.
+- Las páginas sirven a ambos roles cuando tiene sentido (`interno` vs portal) en la misma ruta; las solo-internas usan `sesionInterna()`.
+- Next 15: `params` y `searchParams` son Promises (`await`).
+- Verificar con `npm run build` antes de dar algo por terminado.

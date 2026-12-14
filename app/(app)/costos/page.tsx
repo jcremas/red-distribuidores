@@ -1,0 +1,113 @@
+import Link from 'next/link';
+import { sesionInterna } from '@/lib/auth';
+import { fecha, hoy, pesos } from '@/lib/format';
+import { Aviso, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Enviar } from '@/components/client';
+import { borrarGasto, guardarComponentes, registrarGasto } from '../acciones';
+
+const CATEGORIAS = ['degustacion', 'material_pop', 'muestras', 'flete', 'viaje', 'comision', 'publicidad', 'evento', 'otro'];
+const SUGERIDOS = ['Vino', 'Botella', 'Corcho / tapa', 'Etiqueta y cápsula', 'Caja (prorrateo)', 'Fraccionamiento', 'Flete a depósito', 'Impuestos internos'];
+
+export default async function Costos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; p?: string }> }) {
+  const sp = await searchParams;
+  const { supabase } = await sesionInterna();
+  const [{ data: costos }, { data: base }, { data: comps }, { data: hist }, { data: gastos }, { data: ds }] = await Promise.all([
+    supabase.from('v_costos').select('*').order('marca').order('nombre'),
+    supabase.from('v_precios_mercado').select('producto_id, precio_distribuidor, precio_sugerido_publico'),
+    sp.p ? supabase.from('costo_componentes').select('*').eq('producto_id', sp.p).order('orden') : Promise.resolve({ data: [] }),
+    sp.p ? supabase.from('historial_costos').select('*').eq('producto_id', sp.p).order('vigente_desde', { ascending: false }).limit(8) : Promise.resolve({ data: [] }),
+    supabase.from('gastos_comerciales').select('*, distribuidores(razon_social)').order('fecha', { ascending: false }).limit(50),
+    supabase.from('distribuidores').select('id,razon_social').order('razon_social'),
+  ]);
+  const sel = costos?.find((c) => c.producto_id === sp.p);
+  const filasComp = [...(comps ?? []), ...Array.from({ length: Math.max(3, 8 - (comps?.length ?? 0)) }, () => null)];
+
+  return (
+    <>
+      <PageHeader titulo="Costos y gastos" sub="Confidencial: los distribuidores no ven esta información. Alimenta el margen y el ROI de Estadísticas." />
+      <Aviso sp={sp} />
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Card titulo="Costo por producto">
+          <Tabla>
+            <thead><tr><th>Producto</th><th className="num">Costo unit.</th><th className="num">Precio distrib. (base)</th><th className="num">Margen</th><th className="num">Markup</th><th></th></tr></thead>
+            <tbody>
+              {costos?.map((c) => {
+                const b = base?.find((x) => x.producto_id === c.producto_id);
+                const pd = Number(b?.precio_distribuidor ?? 0);
+                const mg = c.costo && pd ? ((pd - c.costo) / pd) * 100 : null;
+                return (
+                  <tr key={c.producto_id} className={sp.p === c.producto_id ? 'bg-vino-claro' : ''}>
+                    <td>{c.nombre}<div className="font-mono text-xs text-neutral-400">{c.sku}</div></td>
+                    <td className="num">{c.costo ? pesos(c.costo) : <span className="text-amber-700">Sin cargar</span>}</td>
+                    <td className="num">{pesos(b?.precio_distribuidor)}</td>
+                    <td className={`num ${mg !== null && mg < 30 ? 'text-red-700' : ''}`}>{mg === null ? '—' : `${mg.toFixed(1)}%`}</td>
+                    <td className="num">{c.costo && pd ? `${(((pd / c.costo) - 1) * 100).toFixed(0)}%` : '—'}</td>
+                    <td><Link href={`?p=${c.producto_id}`} className="link text-xs">Editar costo</Link></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Tabla>
+        </Card>
+
+        <Card titulo={sel ? `Composición del costo · ${sel.nombre}` : 'Composición del costo'}>
+          {sel ? (
+            <>
+              <form action={guardarComponentes} className="space-y-2">
+                <input type="hidden" name="producto_id" value={sel.producto_id} />
+                <datalist id="conceptos">{SUGERIDOS.map((s) => <option key={s} value={s} />)}</datalist>
+                {filasComp.map((c, i) => (
+                  <div key={i} className="flex gap-2">
+                    <input name="concepto" list="conceptos" defaultValue={c?.concepto ?? ''} placeholder="Concepto" className="input flex-1" />
+                    <input name="importe" type="number" step="0.01" min={0} defaultValue={c?.importe ?? ''} placeholder="$ por unidad" className="input w-36 text-right" />
+                  </div>
+                ))}
+                <div className="flex items-center justify-between pt-2">
+                  <span className="text-sm">Costo actual: <b>{pesos(sel.costo)}</b> por unidad</span>
+                  <Enviar>Guardar costo</Enviar>
+                </div>
+              </form>
+              <p className="mt-2 text-xs text-neutral-500">Si no tenés el detalle, cargá un solo renglón “Costo total”. Cada cambio queda fechado: las ventas anteriores conservan el costo de su momento.</p>
+              {!!hist?.length && (
+                <div className="mt-4 border-t border-neutral-100 pt-3 text-sm">
+                  <div className="mb-1 text-xs font-medium uppercase text-neutral-500">Historial</div>
+                  {hist.map((h) => <div key={h.vigente_desde} className="flex justify-between"><span>{h.vigente_desde === '2000-01-01' ? 'Inicial' : `Desde ${fecha(h.vigente_desde)}`}</span><span className="tabular-nums">{pesos(h.costo)}</span></div>)}
+                </div>
+              )}
+            </>
+          ) : <Vacio>Elegí un producto de la lista para cargar o editar su costo.</Vacio>}
+        </Card>
+      </div>
+
+      <Card titulo="Gastos comerciales" className="mt-6">
+        <form action={registrarGasto} className="mb-4 flex flex-wrap items-end gap-3">
+          <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
+          <Campo label="Distribuidor">
+            <select name="distribuidor_id" className="input"><option value="">General (toda la red)</option>{ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}</select>
+          </Campo>
+          <Campo label="Tipo"><select name="categoria" className="input">{CATEGORIAS.map((c) => <option key={c} value={c}>{c.replace('_', ' ')}</option>)}</select></Campo>
+          <Campo label="Descripción" className="min-w-52 flex-1"><input name="descripcion" className="input w-full" /></Campo>
+          <Campo label="Importe *"><input name="importe" type="number" step="0.01" min={0.01} required className="input w-36" /></Campo>
+          <Enviar variante="secundario">Agregar gasto</Enviar>
+        </form>
+        <Tabla>
+          <thead><tr><th>Fecha</th><th>Distribuidor</th><th>Tipo</th><th>Descripción</th><th className="num">Importe</th><th></th></tr></thead>
+          <tbody>
+            {gastos?.map((g) => (
+              <tr key={g.id}>
+                <td>{fecha(g.fecha)}</td>
+                <td>{g.distribuidores?.razon_social ?? <span className="text-neutral-400">General</span>}</td>
+                <td className="capitalize">{g.categoria.replace('_', ' ')}</td>
+                <td>{g.descripcion}</td>
+                <td className="num">{pesos(g.importe)}</td>
+                <td><form action={borrarGasto}><input type="hidden" name="id" value={g.id} /><button className="text-xs text-neutral-400 hover:text-red-600">Borrar</button></form></td>
+              </tr>
+            ))}
+          </tbody>
+        </Tabla>
+        {!gastos?.length && <Vacio>Sin gastos cargados.</Vacio>}
+        <p className="mt-3 text-xs text-neutral-500">Los gastos asignados a un distribuidor se restan en su ROI. Los generales se ven en el total de la red.</p>
+      </Card>
+    </>
+  );
+}

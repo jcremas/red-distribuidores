@@ -1,0 +1,101 @@
+import { sesion } from '@/lib/auth';
+import { et, fecha, hoy } from '@/lib/format';
+import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Enviar } from '@/components/client';
+import { activarCampana, crearCampana } from '../acciones';
+
+export default async function Campanas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const sp = await searchParams;
+  const { supabase, interno } = await sesion();
+  const [{ data: cs }, { data: productos }, { data: ds }, { data: uso }] = await Promise.all([
+    supabase.from('campanas').select('*, campana_productos(productos(nombre)), campana_distribuidores(distribuidores(razon_social))').order('hasta', { ascending: false }),
+    supabase.from('productos').select('id,nombre').eq('activo', true).order('nombre'),
+    interno ? supabase.from('distribuidores').select('id,razon_social').eq('activo', true).order('razon_social') : Promise.resolve({ data: [] }),
+    interno ? supabase.from('pedido_items').select('campana_id, cantidad, subtotal, precio_lista, pedidos!inner(estado)').not('campana_id', 'is', null).eq('pedidos.estado', 'entregado') : Promise.resolve({ data: [] }),
+  ]);
+  const h = hoy();
+  const resultado = (id: string) => {
+    const it = (uso ?? []).filter((u: { campana_id: string }) => u.campana_id === id) as { cantidad: number; subtotal: number; precio_lista: number }[];
+    return { unidades: it.reduce((s, i) => s + i.cantidad, 0), descuento: it.reduce((s, i) => s + (i.cantidad * i.precio_lista - i.subtotal), 0) };
+  };
+
+  return (
+    <>
+      <PageHeader titulo={interno ? 'Campañas y descuentos' : 'Campañas vigentes'} sub="Las campañas activas se aplican automáticamente en cada pedido que cumpla las condiciones" />
+      <Aviso sp={sp} />
+      <Card>
+        <Tabla>
+          <thead><tr><th>Campaña</th><th>Beneficio</th><th>Vigencia</th><th>Productos</th>{interno && <th>Distribuidores</th>}{interno && <th className="num">Unid. vendidas</th>}<th>Estado</th></tr></thead>
+          <tbody>
+            {cs?.map((c) => {
+              const vigente = c.activa && c.desde <= h && c.hasta >= h;
+              const r = resultado(c.id);
+              return (
+                <tr key={c.id}>
+                  <td>{c.nombre}<div className="max-w-xs whitespace-normal text-xs text-neutral-400">{c.descripcion}</div></td>
+                  <td>
+                    {c.tipo === 'porcentaje' ? `${c.descuento_pct}% off` : `${c.compra_unidades} + ${c.bonifica_unidades} sin cargo`}
+                    {c.minimo_unidades > 0 && <div className="text-xs text-neutral-400">mín. {c.minimo_unidades} u. por producto</div>}
+                  </td>
+                  <td>{fecha(c.desde)} → {fecha(c.hasta)}</td>
+                  <td className="max-w-xs whitespace-normal text-xs">{c.todos_productos ? 'Todos' : c.campana_productos.map((x: { productos: { nombre: string } }) => x.productos.nombre).join(', ')}</td>
+                  {interno && <td className="max-w-xs whitespace-normal text-xs">{c.todos_distribuidores ? 'Todos' : c.campana_distribuidores.map((x: { distribuidores: { razon_social: string } }) => x.distribuidores.razon_social).join(', ')}</td>}
+                  {interno && <td className="num">{r.unidades}<div className="text-xs text-neutral-400">{r.descuento ? `desc. $${Math.round(r.descuento).toLocaleString('es-AR')}` : ''}</div></td>}
+                  <td>
+                    <Badge tono={vigente ? 'verde' : 'gris'}>{vigente ? 'Vigente' : c.activa ? (c.desde > h ? 'Programada' : 'Vencida') : 'Pausada'}</Badge>
+                    {interno && (
+                      <form action={activarCampana} className="mt-1">
+                        <input type="hidden" name="id" value={c.id} />
+                        <input type="hidden" name="activa" value={String(!c.activa)} />
+                        <button className="text-xs text-neutral-500 hover:underline">{c.activa ? 'Pausar' : 'Activar'}</button>
+                      </form>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Tabla>
+        {!cs?.length && <Vacio>No hay campañas.</Vacio>}
+      </Card>
+
+      {interno && (
+        <Card titulo="Nueva campaña" className="mt-6">
+          <form action={crearCampana} className="space-y-4">
+            <div className="grid-form">
+              <Campo label="Nombre *"><input name="nombre" required className="input w-full" placeholder="Día del Malbec" /></Campo>
+              <Campo label="Descripción"><input name="descripcion" className="input w-full" /></Campo>
+              <Campo label="Tipo">
+                <select name="tipo" className="input w-full">
+                  <option value="porcentaje">{et('porcentaje')}</option>
+                  <option value="bonificacion">Bonificación (compra N, lleva M sin cargo)</option>
+                </select>
+              </Campo>
+              <Campo label="% de descuento (si es %)"><input name="descuento_pct" type="number" step="0.5" min={0} max={100} className="input w-full" /></Campo>
+              <Campo label="Compra N (si es bonificación)"><input name="compra_unidades" type="number" min={1} className="input w-full" placeholder="12" /></Campo>
+              <Campo label="Lleva M sin cargo"><input name="bonifica_unidades" type="number" min={1} className="input w-full" placeholder="1" /></Campo>
+              <Campo label="Mínimo de unidades por producto"><input name="minimo_unidades" type="number" min={0} defaultValue={0} className="input w-full" /></Campo>
+              <Campo label="Desde *"><input type="date" name="desde" required defaultValue={h} className="input w-full" /></Campo>
+              <Campo label="Hasta *"><input type="date" name="hasta" required className="input w-full" /></Campo>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <fieldset>
+                <legend className="mb-1 text-xs font-medium text-neutral-600">Productos (ninguno marcado = todos)</legend>
+                <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-neutral-200 p-2 text-sm sm:grid-cols-2">
+                  {productos?.map((p) => <label key={p.id} className="flex items-center gap-2"><input type="checkbox" name="productos" value={p.id} /> {p.nombre}</label>)}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-1 text-xs font-medium text-neutral-600">Distribuidores (ninguno marcado = todos)</legend>
+                <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-neutral-200 p-2 text-sm">
+                  {ds?.map((d) => <label key={d.id} className="flex items-center gap-2"><input type="checkbox" name="distribuidores" value={d.id} /> {d.razon_social}</label>)}
+                </div>
+              </fieldset>
+            </div>
+            <Enviar>Crear campaña</Enviar>
+          </form>
+        </Card>
+      )}
+    </>
+  );
+}

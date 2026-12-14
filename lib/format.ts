@@ -1,0 +1,75 @@
+const ars = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+const num = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 });
+
+export const pesos = (n: number | string | null | undefined) => (n == null || n === '' ? '—' : ars.format(Number(n)));
+export const numero = (n: number | string | null | undefined) => (n == null || n === '' ? '—' : num.format(Number(n)));
+
+export function fecha(d: string | null | undefined) {
+  if (!d) return '—';
+  const [y, m, day] = d.slice(0, 10).split('-');
+  return `${day}/${m}/${y}`;
+}
+
+/** 38 botellas con caja de 6 → "6 cj + 2" */
+export function cajas(unidades: number, porCaja = 6) {
+  if (!porCaja || porCaja <= 1) return `${unidades} u.`;
+  const c = Math.trunc(unidades / porCaja);
+  const r = unidades % porCaja;
+  if (c === 0) return `${r} u.`;
+  return r ? `${c} cj + ${r}` : `${c} cj`;
+}
+
+export const hoy = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10); // hora Argentina
+
+export const etiquetas: Record<string, string> = {
+  firme: 'Firme',
+  consignacion: 'Consignación',
+  solicitado: 'Solicitado',
+  borrador: 'Borrador',
+  confirmado: 'Confirmado',
+  entregado: 'Entregado',
+  anulado: 'Anulado',
+  nuevo: 'Nuevo',
+  contactado: 'Contactado',
+  en_negociacion: 'En negociación',
+  convertido: 'Convertido',
+  perdido: 'Perdido',
+  informado: 'Informado',
+  rechazado: 'Rechazado',
+  pendiente: 'Pendiente',
+  aprobado: 'Aprobado',
+  factura: 'Factura',
+  consumo_consignacion: 'Consignación vendida',
+  faltante_consignacion: 'Faltante consignación',
+  nota_credito: 'Nota de crédito',
+  pago: 'Pago',
+  ajuste: 'Ajuste',
+  anulacion: 'Anulación',
+  entrega: 'Entrega',
+  venta_cliente: 'Venta a cliente',
+  devolucion: 'Devolución',
+  ajuste_conteo: 'Ajuste por conteo',
+  ajuste_manual: 'Ajuste manual',
+  anulacion_venta: 'Anulación de venta',
+  vinoteca: 'Vinoteca',
+  restaurante: 'Restaurante',
+  hotel: 'Hotel',
+  supermercado: 'Supermercado',
+  almacen: 'Almacén',
+  mayorista: 'Mayorista',
+  online: 'Online',
+  otro: 'Otro',
+  transferencia: 'Transferencia',
+  echeq: 'eCheq',
+  cheque: 'Cheque',
+  efectivo: 'Efectivo',
+  porcentaje: '% descuento',
+  bonificacion: 'Bonificación',
+  admin: 'Administrador',
+  vendedor: 'Vendedor',
+  distribuidor: 'Distribuidor',
+};
+export const et = (k: string | null | undefined) => (k ? etiquetas[k] ?? k : '—');
+
+export const CANALES = ['vinoteca', 'restaurante', 'hotel', 'supermercado', 'almacen', 'mayorista', 'online', 'otro'];
+export const MEDIOS = ['transferencia', 'echeq', 'cheque', 'efectivo', 'otro'];

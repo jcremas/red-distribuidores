@@ -1,0 +1,552 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { sesion } from '@/lib/auth';
+import { createAdminClient } from '@/lib/supabase/server';
+
+// ---------------------------------------------------------------------
+// Utilidades
+// ---------------------------------------------------------------------
+const txt = (f: FormData, k: string) => {
+  const v = String(f.get(k) ?? '').trim();
+  return v === '' ? null : v;
+};
+const nro = (f: FormData, k: string) => {
+  const v = txt(f, k);
+  return v === null ? null : Number(v.replace(',', '.'));
+};
+const bool = (f: FormData, k: string) => f.get(k) === 'on' || f.get(k) === 'true';
+const items = (f: FormData) => JSON.parse(String(f.get('items') || '[]'));
+
+function volver(ruta: string, r: { ok?: string; error?: string }): never {
+  const sep = ruta.includes('?') ? '&' : '?';
+  revalidatePath('/', 'layout');
+  redirect(r.error ? `${ruta}${sep}error=${encodeURIComponent(r.error)}` : `${ruta}${sep}ok=${encodeURIComponent(r.ok ?? 'Listo')}`);
+}
+const err = (e: { message: string } | null) => (e ? traducir(e.message) : undefined);
+function traducir(m: string) {
+  if (m.includes('row-level security')) return 'No tenés permiso para esta operación.';
+  if (m.includes('duplicate key')) return 'Ya existe un registro con ese dato (SKU, CUIT o nombre repetido).';
+  return m;
+}
+
+// ---------------------------------------------------------------------
+// Distribuidores
+// ---------------------------------------------------------------------
+export async function guardarDistribuidor(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id');
+  const datos = {
+    razon_social: txt(f, 'razon_social'),
+    nombre_fantasia: txt(f, 'nombre_fantasia'),
+    cuit: txt(f, 'cuit'),
+    zona: txt(f, 'zona'),
+    provincia: txt(f, 'provincia'),
+    localidad: txt(f, 'localidad'),
+    direccion: txt(f, 'direccion'),
+    contacto: txt(f, 'contacto'),
+    telefono: txt(f, 'telefono'),
+    email: txt(f, 'email'),
+    lista_precio_id: txt(f, 'lista_precio_id'),
+    vendedor_id: txt(f, 'vendedor_id'),
+    dias_pago: nro(f, 'dias_pago') ?? 30,
+    limite_credito: nro(f, 'limite_credito') ?? 0,
+    cobertura_objetivo_dias: nro(f, 'cobertura_objetivo_dias') ?? 30,
+    activo: id ? bool(f, 'activo') : true,
+    notas: txt(f, 'notas'),
+  };
+  if (id) {
+    const { error } = await supabase.from('distribuidores').update(datos).eq('id', id);
+    volver(`/distribuidores/${id}`, { error: err(error), ok: 'Datos guardados' });
+  }
+  const { data, error } = await supabase.from('distribuidores').insert(datos).select('id').single();
+  if (error) volver('/distribuidores', { error: err(error) });
+  volver(`/distribuidores/${data!.id}`, { ok: 'Distribuidor creado' });
+}
+
+export async function guardarObjetivo(f: FormData) {
+  const { supabase } = await sesion();
+  const d = txt(f, 'distribuidor_id')!;
+  const { error } = await supabase.from('objetivos').upsert({
+    distribuidor_id: d,
+    periodo: `${txt(f, 'mes')}-01`,
+    unidades_objetivo: nro(f, 'unidades_objetivo') ?? 0,
+  });
+  volver(`/distribuidores/${d}`, { error: err(error), ok: 'Objetivo guardado' });
+}
+
+export async function registrarActividad(f: FormData) {
+  const { supabase, user } = await sesion();
+  const d = txt(f, 'distribuidor_id');
+  const { error } = await supabase.from('actividades').insert({
+    distribuidor_id: d,
+    cliente_id: txt(f, 'cliente_id'),
+    fecha: txt(f, 'fecha') ?? undefined,
+    tipo: txt(f, 'tipo') ?? 'visita',
+    descripcion: txt(f, 'descripcion'),
+    realizado_por: user.id,
+  });
+  volver(txt(f, 'volver') ?? `/distribuidores/${d}`, { error: err(error), ok: 'Actividad registrada' });
+}
+
+// ---------------------------------------------------------------------
+// Productos y listas de precios
+// ---------------------------------------------------------------------
+export async function guardarProducto(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id');
+  const datos = {
+    sku: txt(f, 'sku'),
+    nombre: txt(f, 'nombre'),
+    marca: txt(f, 'marca'),
+    linea: txt(f, 'linea'),
+    varietal: txt(f, 'varietal'),
+    formato_ml: nro(f, 'formato_ml') ?? 750,
+    unidades_por_caja: nro(f, 'unidades_por_caja') ?? 6,
+    codigo_barras: txt(f, 'codigo_barras'),
+    activo: id ? bool(f, 'activo') : true,
+  };
+  const { error } = id
+    ? await supabase.from('productos').update(datos).eq('id', id)
+    : await supabase.from('productos').insert(datos);
+  volver('/productos', { error: err(error), ok: id ? 'Producto actualizado' : 'Producto creado' });
+}
+
+export async function crearLista(f: FormData) {
+  const { supabase } = await sesion();
+  const copiarDe = txt(f, 'copiar_de');
+  const { data, error } = await supabase
+    .from('listas_precio')
+    .insert({ nombre: txt(f, 'nombre'), vigente_desde: txt(f, 'vigente_desde') ?? undefined, es_base: bool(f, 'es_base'), notas: txt(f, 'notas') })
+    .select('id')
+    .single();
+  if (error) volver('/listas', { error: err(error) });
+  if (copiarDe) {
+    const { data: its } = await supabase.from('lista_precio_items').select('producto_id, precio_distribuidor, precio_sugerido_mayorista, precio_sugerido_publico').eq('lista_id', copiarDe);
+    if (its?.length) await supabase.from('lista_precio_items').insert(its.map((i) => ({ ...i, lista_id: data!.id })));
+  }
+  volver(`/listas/${data!.id}`, { ok: 'Lista creada' });
+}
+
+export async function guardarPrecios(f: FormData) {
+  const { supabase } = await sesion();
+  const lista = txt(f, 'lista_id')!;
+  const productos = String(f.get('productos') || '').split(',').filter(Boolean);
+  const filas = productos
+    .map((p) => ({
+      lista_id: lista,
+      producto_id: p,
+      precio_distribuidor: nro(f, `d_${p}`),
+      precio_sugerido_mayorista: nro(f, `m_${p}`),
+      precio_sugerido_publico: nro(f, `p_${p}`),
+    }))
+    .filter((r) => r.precio_distribuidor !== null);
+  const { error } = await supabase.from('lista_precio_items').upsert(filas);
+  await supabase
+    .from('listas_precio')
+    .update({ nombre: txt(f, 'nombre') ?? undefined, vigente_desde: txt(f, 'vigente_desde') ?? undefined, es_base: bool(f, 'es_base'), activa: bool(f, 'activa'), notas: txt(f, 'notas') })
+    .eq('id', lista);
+  volver(`/listas/${lista}`, { error: err(error), ok: 'Precios guardados' });
+}
+
+export async function aumentarLista(f: FormData) {
+  const { supabase } = await sesion();
+  const lista = txt(f, 'lista_id')!;
+  const { error } = await supabase.rpc('aumentar_lista', { p_lista: lista, p_pct: nro(f, 'pct'), p_redondeo: nro(f, 'redondeo') ?? 10 });
+  volver(`/listas/${lista}`, { error: err(error), ok: `Aumento del ${txt(f, 'pct')}% aplicado` });
+}
+
+// ---------------------------------------------------------------------
+// Campañas
+// ---------------------------------------------------------------------
+export async function crearCampana(f: FormData) {
+  const { supabase } = await sesion();
+  const productos = f.getAll('productos').map(String);
+  const distribuidores = f.getAll('distribuidores').map(String);
+  const tipo = txt(f, 'tipo');
+  const { data, error } = await supabase
+    .from('campanas')
+    .insert({
+      nombre: txt(f, 'nombre'),
+      descripcion: txt(f, 'descripcion'),
+      tipo,
+      descuento_pct: tipo === 'porcentaje' ? nro(f, 'descuento_pct') : null,
+      compra_unidades: tipo === 'bonificacion' ? nro(f, 'compra_unidades') : null,
+      bonifica_unidades: tipo === 'bonificacion' ? nro(f, 'bonifica_unidades') : null,
+      minimo_unidades: nro(f, 'minimo_unidades') ?? 0,
+      desde: txt(f, 'desde'),
+      hasta: txt(f, 'hasta'),
+      todos_productos: productos.length === 0,
+      todos_distribuidores: distribuidores.length === 0,
+    })
+    .select('id')
+    .single();
+  if (error) volver('/campanas', { error: err(error) });
+  if (productos.length) await supabase.from('campana_productos').insert(productos.map((p) => ({ campana_id: data!.id, producto_id: p })));
+  if (distribuidores.length) await supabase.from('campana_distribuidores').insert(distribuidores.map((d) => ({ campana_id: data!.id, distribuidor_id: d })));
+  volver('/campanas', { ok: 'Campaña creada. Se aplica sola en los pedidos que cumplan las condiciones.' });
+}
+
+export async function activarCampana(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase.from('campanas').update({ activa: bool(f, 'activa') }).eq('id', txt(f, 'id')!);
+  volver('/campanas', { error: err(error), ok: 'Campaña actualizada' });
+}
+
+// ---------------------------------------------------------------------
+// Pedidos
+// ---------------------------------------------------------------------
+export async function crearPedido(f: FormData) {
+  const { supabase } = await sesion();
+  const { data, error } = await supabase.rpc('crear_pedido', {
+    p_distribuidor: txt(f, 'distribuidor_id'),
+    p_modalidad: txt(f, 'modalidad') ?? 'firme',
+    p_fecha: txt(f, 'fecha'),
+    p_observaciones: txt(f, 'observaciones'),
+    p_items: items(f),
+  });
+  if (error) volver('/pedidos/nuevo', { error: err(error) });
+  volver(`/pedidos/${data}`, { ok: 'Pedido creado' });
+}
+
+export async function entregarPedido(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase.rpc('entregar_pedido', { p_pedido: id, p_fecha: txt(f, 'fecha'), p_nro_factura: txt(f, 'nro_factura') });
+  volver(`/pedidos/${id}`, { error: err(error), ok: 'Pedido entregado: se sumó al stock del distribuidor' });
+}
+
+export async function cambiarEstadoPedido(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase.from('pedidos').update({ estado: txt(f, 'estado') }).eq('id', id);
+  volver(`/pedidos/${id}`, { error: err(error), ok: 'Estado actualizado' });
+}
+
+export async function quitarItemPedido(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase.from('pedido_items').delete().eq('id', txt(f, 'item_id')!);
+  volver(`/pedidos/${txt(f, 'id')}`, { error: err(error), ok: 'Renglón quitado' });
+}
+
+// ---------------------------------------------------------------------
+// Ventas del distribuidor (sell-out)
+// ---------------------------------------------------------------------
+export async function registrarVenta(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase.rpc('registrar_venta', {
+    p_distribuidor: txt(f, 'distribuidor_id'),
+    p_cliente: txt(f, 'cliente_id'),
+    p_fecha: txt(f, 'fecha'),
+    p_comprobante: txt(f, 'comprobante'),
+    p_notas: txt(f, 'notas'),
+    p_items: items(f),
+  });
+  if (error) volver('/ventas/nueva', { error: err(error) });
+  volver('/ventas', { ok: 'Venta registrada: se descontó del stock' });
+}
+
+export async function anularVenta(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase.rpc('anular_venta', { p_venta: txt(f, 'id') });
+  volver('/ventas', { error: err(error), ok: 'Venta anulada: se repuso el stock' });
+}
+
+// ---------------------------------------------------------------------
+// Cuenta corriente
+// ---------------------------------------------------------------------
+export async function registrarPago(f: FormData) {
+  const { supabase, interno } = await sesion();
+  const d = txt(f, 'distribuidor_id');
+  const { error } = await supabase.from('pagos').insert({
+    distribuidor_id: d,
+    fecha: txt(f, 'fecha') ?? undefined,
+    importe: nro(f, 'importe'),
+    medio: txt(f, 'medio') ?? 'transferencia',
+    numero: txt(f, 'numero'),
+    banco: txt(f, 'banco'),
+    fecha_acreditacion: txt(f, 'fecha_acreditacion'),
+    notas: txt(f, 'notas'),
+    estado: interno ? 'confirmado' : 'informado',
+  });
+  volver(`/cuenta-corriente${interno && d ? `?d=${d}` : ''}`, {
+    error: err(error),
+    ok: interno ? 'Pago registrado' : 'Pago informado. Se acreditará cuando lo confirmemos.',
+  });
+}
+
+export async function revisarPago(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase.from('pagos').update({ estado: txt(f, 'estado') }).eq('id', txt(f, 'id')!);
+  volver('/cuenta-corriente', { error: err(error), ok: txt(f, 'estado') === 'confirmado' ? 'Pago confirmado y acreditado' : 'Pago rechazado' });
+}
+
+export async function ajusteCuenta(f: FormData) {
+  const { supabase } = await sesion();
+  const d = txt(f, 'distribuidor_id')!;
+  const signo = txt(f, 'signo') === 'credito' ? -1 : 1;
+  const { error } = await supabase.from('cc_movimientos').insert({
+    distribuidor_id: d,
+    tipo: 'ajuste',
+    importe: signo * Math.abs(nro(f, 'importe') ?? 0),
+    vencimiento: txt(f, 'vencimiento'),
+    descripcion: txt(f, 'descripcion'),
+    comprobante: txt(f, 'comprobante'),
+  });
+  volver(`/cuenta-corriente?d=${d}`, { error: err(error), ok: 'Ajuste registrado' });
+}
+
+// ---------------------------------------------------------------------
+// Stock: ajustes, conteos y devoluciones
+// ---------------------------------------------------------------------
+export async function ajustarStock(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase.rpc('ajustar_stock', {
+    p_dist: txt(f, 'distribuidor_id'),
+    p_prod: txt(f, 'producto_id'),
+    p_mod: txt(f, 'modalidad'),
+    p_cantidad: nro(f, 'cantidad'),
+    p_nota: txt(f, 'nota'),
+  });
+  volver('/stock', { error: err(error), ok: 'Ajuste de stock registrado' });
+}
+
+export async function crearConteo(f: FormData) {
+  const { supabase } = await sesion();
+  const filas: { producto_id: string; modalidad: string; cantidad: number }[] = [];
+  for (const [k, v] of f.entries()) {
+    const m = k.match(/^c_(firme|consignacion)_(.+)$/);
+    if (m && String(v).trim() !== '') filas.push({ modalidad: m[1], producto_id: m[2], cantidad: Number(v) });
+  }
+  const { error } = await supabase.rpc('crear_conteo', { p_distribuidor: txt(f, 'distribuidor_id'), p_fecha: txt(f, 'fecha'), p_notas: txt(f, 'notas'), p_items: filas });
+  volver('/conteos', { error: err(error), ok: 'Conteo enviado. Las diferencias se ajustan al aprobarlo.' });
+}
+
+export async function revisarConteo(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id')!;
+  const { error } =
+    txt(f, 'accion') === 'aprobar'
+      ? await supabase.rpc('aprobar_conteo', { p_conteo: id })
+      : await supabase.from('conteos').update({ estado: 'rechazado' }).eq('id', id);
+  volver('/conteos', { error: err(error), ok: 'Conteo revisado' });
+}
+
+export async function crearDevolucion(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase.rpc('crear_devolucion', { p_distribuidor: txt(f, 'distribuidor_id'), p_fecha: txt(f, 'fecha'), p_motivo: txt(f, 'motivo'), p_items: items(f) });
+  volver('/conteos', { error: err(error), ok: 'Devolución registrada, pendiente de aprobación' });
+}
+
+export async function revisarDevolucion(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id')!;
+  const { error } =
+    txt(f, 'accion') === 'aprobar'
+      ? await supabase.rpc('aprobar_devolucion', { p_dev: id })
+      : await supabase.from('devoluciones').update({ estado: 'rechazado' }).eq('id', id);
+  volver('/conteos', { error: err(error), ok: 'Devolución revisada' });
+}
+
+// ---------------------------------------------------------------------
+// Clientes y referidos
+// ---------------------------------------------------------------------
+export async function guardarCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id');
+  const datos = {
+    distribuidor_id: txt(f, 'distribuidor_id'),
+    razon_social: txt(f, 'razon_social'),
+    nombre_fantasia: txt(f, 'nombre_fantasia'),
+    cuit: txt(f, 'cuit'),
+    canal: txt(f, 'canal') ?? 'otro',
+    provincia: txt(f, 'provincia'),
+    localidad: txt(f, 'localidad'),
+    direccion: txt(f, 'direccion'),
+    contacto: txt(f, 'contacto'),
+    telefono: txt(f, 'telefono'),
+    email: txt(f, 'email'),
+    notas: txt(f, 'notas'),
+  };
+  const { error } = id ? await supabase.from('clientes').update(datos).eq('id', id) : await supabase.from('clientes').insert(datos);
+  volver(txt(f, 'volver') ?? '/clientes', { error: err(error), ok: id ? 'Cliente actualizado' : 'Cliente creado' });
+}
+
+export async function crearReferido(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase.from('referidos').insert({
+    distribuidor_id: txt(f, 'distribuidor_id'),
+    nombre: txt(f, 'nombre'),
+    canal: txt(f, 'canal') ?? 'otro',
+    provincia: txt(f, 'provincia'),
+    localidad: txt(f, 'localidad'),
+    contacto: txt(f, 'contacto'),
+    telefono: txt(f, 'telefono'),
+    email: txt(f, 'email'),
+    notas: txt(f, 'notas'),
+  });
+  volver('/referidos', { error: err(error), ok: 'Referido asignado al distribuidor' });
+}
+
+export async function actualizarReferido(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase
+    .from('referidos')
+    .update({ estado: txt(f, 'estado'), notas: txt(f, 'notas'), motivo_perdida: txt(f, 'motivo_perdida') })
+    .eq('id', txt(f, 'id')!);
+  volver('/referidos', {
+    error: err(error),
+    ok: txt(f, 'estado') === 'convertido' ? 'Referido convertido: se creó el cliente automáticamente' : 'Referido actualizado',
+  });
+}
+
+// ---------------------------------------------------------------------
+// Competencia
+// ---------------------------------------------------------------------
+export async function crearProductoCompetencia(f: FormData) {
+  const { supabase } = await sesion();
+  let competidor = txt(f, 'competidor_id');
+  const nuevo = txt(f, 'competidor_nuevo');
+  if (nuevo) {
+    // si ya existe con ese nombre, se reutiliza
+    const { data: existe } = await supabase.from('competidores').select('id').ilike('nombre', nuevo).maybeSingle();
+    if (existe) competidor = existe.id;
+    else {
+      const { data, error } = await supabase.from('competidores').insert({ nombre: nuevo }).select('id').single();
+      if (error) volver('/competencia', { error: err(error) });
+      competidor = data!.id;
+    }
+  }
+  if (!competidor) volver('/competencia', { error: 'Elegí un competidor o escribí uno nuevo' });
+  const { data: pc, error } = await supabase
+    .from('productos_competencia')
+    .insert({
+      competidor_id: competidor,
+      nombre: txt(f, 'nombre'),
+      varietal: txt(f, 'varietal'),
+      segmento: txt(f, 'segmento'),
+      producto_ref_id: txt(f, 'producto_ref_id'),
+    })
+    .select('id')
+    .single();
+  if (error) volver('/competencia', { error: err(error) });
+  // opcional: precio relevado en el mismo paso
+  const precio = nro(f, 'precio');
+  if (precio && pc) {
+    const { error: e2 } = await supabase.from('relevamientos_precio').insert({
+      producto_competencia_id: pc.id,
+      distribuidor_id: txt(f, 'distribuidor_id'),
+      precio,
+      canal: txt(f, 'canal') ?? 'vinoteca',
+      localidad: txt(f, 'localidad'),
+      fuente: txt(f, 'fuente'),
+    });
+    if (e2) volver('/competencia', { error: err(e2) });
+  }
+  volver('/competencia', { ok: precio ? 'Producto y precio de la competencia cargados' : 'Producto de la competencia agregado' });
+}
+
+export async function registrarRelevamiento(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase.from('relevamientos_precio').insert({
+    producto_competencia_id: txt(f, 'producto_competencia_id'),
+    distribuidor_id: txt(f, 'distribuidor_id'),
+    fecha: txt(f, 'fecha') ?? undefined,
+    canal: txt(f, 'canal') ?? 'vinoteca',
+    tipo_precio: txt(f, 'tipo_precio') ?? 'publico',
+    precio: nro(f, 'precio'),
+    localidad: txt(f, 'localidad'),
+    fuente: txt(f, 'fuente'),
+  });
+  volver('/competencia', { error: err(error), ok: 'Precio registrado' });
+}
+
+// ---------------------------------------------------------------------
+// Usuarios (solo admin)
+// ---------------------------------------------------------------------
+export async function crearUsuario(f: FormData) {
+  const { admin } = await sesion();
+  if (!admin) volver('/usuarios', { error: 'Solo un administrador puede crear usuarios' });
+  const rol = txt(f, 'rol') ?? 'distribuidor';
+  const distribuidor = rol === 'distribuidor' ? txt(f, 'distribuidor_id') : null;
+  if (rol === 'distribuidor' && !distribuidor) volver('/usuarios', { error: 'Elegí a qué distribuidor pertenece el usuario' });
+
+  let sb;
+  try {
+    sb = createAdminClient();
+  } catch (e) {
+    volver('/usuarios', { error: (e as Error).message });
+  }
+  const { data, error } = await sb.auth.admin.createUser({
+    email: txt(f, 'email')!,
+    password: txt(f, 'password')!,
+    email_confirm: true,
+    user_metadata: { nombre: txt(f, 'nombre') },
+  });
+  if (error) volver('/usuarios', { error: error.message });
+  const { error: e2 } = await sb
+    .from('perfiles')
+    .upsert({ id: data.user!.id, nombre: txt(f, 'nombre') ?? txt(f, 'email'), email: txt(f, 'email'), rol, distribuidor_id: distribuidor });
+  volver('/usuarios', { error: err(e2), ok: `Usuario creado. Pasale su email y contraseña inicial: puede cambiarla en "Mi usuario".` });
+}
+
+export async function actualizarPerfil(f: FormData) {
+  const { supabase, admin } = await sesion();
+  if (!admin) volver('/usuarios', { error: 'Solo un administrador puede editar usuarios' });
+  const rol = txt(f, 'rol');
+  const { error } = await supabase
+    .from('perfiles')
+    .update({ rol, distribuidor_id: rol === 'distribuidor' ? txt(f, 'distribuidor_id') : null, activo: bool(f, 'activo'), nombre: txt(f, 'nombre') ?? undefined })
+    .eq('id', txt(f, 'id')!);
+  volver('/usuarios', { error: err(error), ok: 'Usuario actualizado' });
+}
+
+export async function cambiarPassword(f: FormData) {
+  const { supabase } = await sesion();
+  const p1 = txt(f, 'password');
+  if (!p1 || p1.length < 8) volver('/cuenta', { error: 'La contraseña debe tener al menos 8 caracteres' });
+  if (p1 !== txt(f, 'password2')) volver('/cuenta', { error: 'Las contraseñas no coinciden' });
+  const { error } = await supabase.auth.updateUser({ password: p1! });
+  volver('/cuenta', { error: err(error), ok: 'Contraseña actualizada' });
+}
+
+// ---------------------------------------------------------------------
+// Costos y gastos comerciales (solo interno)
+// ---------------------------------------------------------------------
+export async function guardarComponentes(f: FormData) {
+  const { supabase, interno } = await sesion();
+  const p = txt(f, 'producto_id')!;
+  if (!interno) volver('/', { error: 'Sin permiso' });
+  const conceptos = f.getAll('concepto').map((x) => String(x).trim());
+  const importes = f.getAll('importe').map((x) => String(x).trim());
+  const filas = conceptos
+    .map((c, i) => ({ producto_id: p, concepto: c, importe: Number((importes[i] || '').replace(',', '.')), orden: i }))
+    .filter((r) => r.concepto && importes[r.orden] !== '' && !Number.isNaN(r.importe));
+  const { error: e1 } = await supabase.from('costo_componentes').delete().eq('producto_id', p);
+  if (e1) volver(`/costos?p=${p}`, { error: err(e1) });
+  if (filas.length) {
+    const { error } = await supabase.from('costo_componentes').insert(filas);
+    if (error) volver(`/costos?p=${p}`, { error: err(error) });
+  }
+  const total = filas.reduce((s, r) => s + r.importe, 0);
+  volver(`/costos?p=${p}`, { ok: `Costo guardado: $${total.toLocaleString('es-AR')} por unidad` });
+}
+
+export async function registrarGasto(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase.from('gastos_comerciales').insert({
+    distribuidor_id: txt(f, 'distribuidor_id'),
+    fecha: txt(f, 'fecha') ?? undefined,
+    categoria: txt(f, 'categoria') ?? 'otro',
+    descripcion: txt(f, 'descripcion'),
+    importe: nro(f, 'importe'),
+  });
+  volver('/costos', { error: err(error), ok: 'Gasto registrado' });
+}
+
+export async function borrarGasto(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase.from('gastos_comerciales').delete().eq('id', txt(f, 'id')!);
+  volver('/costos', { error: err(error), ok: 'Gasto borrado' });
+}

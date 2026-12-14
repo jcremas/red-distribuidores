@@ -1,0 +1,58 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+
+type Item = { href: string; label: string };
+
+export function Nav({ items, nombre, sub, salir }: { items: Item[]; nombre: string; sub: string; salir: () => Promise<void> }) {
+  const path = usePathname();
+  const [abierto, setAbierto] = useState(false);
+  const activo = (h: string) => (h === '/' ? path === '/' : path.startsWith(h));
+
+  return (
+    <>
+      <div className="flex items-center justify-between bg-tinta px-4 py-3 text-white lg:hidden print:hidden">
+        <span className="text-sm font-semibold">Red de Distribuidores</span>
+        <button onClick={() => setAbierto(!abierto)} className="rounded border border-white/20 px-3 py-1 text-sm">
+          Menú
+        </button>
+      </div>
+      <aside
+        className={`${abierto ? 'block' : 'hidden'} w-full shrink-0 bg-tinta text-neutral-300 lg:sticky lg:top-0 lg:block lg:h-screen lg:w-60 lg:overflow-y-auto print:hidden`}
+      >
+        <div className="hidden px-5 pb-4 pt-6 lg:block">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c9a46a]">Descomunal</div>
+          <div className="mt-1 text-sm font-semibold text-white">Red de Distribuidores</div>
+        </div>
+        <nav className="space-y-0.5 px-3 py-2">
+          {items.map((i) => (
+            <Link
+              key={i.href}
+              href={i.href}
+              onClick={() => setAbierto(false)}
+              className={`block rounded-md px-3 py-2 text-sm transition ${
+                activo(i.href) ? 'bg-white/10 font-medium text-white' : 'hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              {i.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="mt-4 border-t border-white/10 px-5 py-4 text-xs">
+          <div className="font-medium text-white">{nombre}</div>
+          <div className="text-neutral-400">{sub}</div>
+          <div className="mt-3 flex gap-3">
+            <Link href="/cuenta" className="hover:text-white">
+              Mi usuario
+            </Link>
+            <form action={salir}>
+              <button className="hover:text-white">Salir</button>
+            </form>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}

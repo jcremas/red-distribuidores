@@ -1,0 +1,118 @@
+# Red de Distribuidores — Descomunal
+
+Aplicación web para gestionar la red de distribuidores oficiales: listas de precios, pedidos en firme y en consignación, stock de cada distribuidor, cuenta corriente (cuánto te debe cada uno y qué está vencido), ventas a sus clientes (sell-out), clientes, referidos, campañas, precios de la competencia, conteos físicos y devoluciones. Incluye **estadísticas**: rentabilidad y ROI por producto y por distribuidor (con costos por componente y gastos comerciales), sell-out, movimiento y rotación de stock (productos inmovilizados o lentos) y comparación de precios.
+
+Tiene tres tipos de usuario:
+
+| Rol | Qué hace |
+|---|---|
+| **Administrador** | Todo, incluida la gestión de usuarios |
+| **Vendedor** | Todo menos usuarios (tu equipo de ventas) |
+| **Distribuidor** | Portal propio: ve **solo lo suyo**: su stock, su cuenta, su lista de precios y las campañas vigentes. Puede registrar ventas, hacer pedidos, informar pagos, cargar clientes, conteos, devoluciones y precios de la competencia, y actualizar referidos |
+
+La seguridad está en la base de datos (Row Level Security de Postgres): aunque alguien manipule la app, un distribuidor no puede leer datos de otro ni tocar precios, stock o saldos.
+
+**Stack:** Next.js 15 (App Router, Server Actions) + Supabase (Postgres + Auth) + Tailwind. Se despliega en Vercel.
+
+---
+
+## Cómo funciona el negocio en la app
+
+**Stock = libro de movimientos.** Nunca se “escribe” un stock: se calcula sumando movimientos.
+
+| Evento | Stock del distribuidor | Cuenta corriente |
+|---|---|---|
+| Entregás un pedido **en firme** | + unidades (firme) | + factura, vence según su plazo de pago |
+| Entregás un pedido **en consignación** | + unidades (consignación) | nada (la mercadería sigue siendo tuya) |
+| El distribuidor registra una **venta a un cliente** de mercadería en firme | − unidades | nada (ya estaba facturada) |
+| …de mercadería **en consignación** | − unidades | + “consignación vendida” a precio de su lista |
+| **Conteo físico** aprobado | ajusta la diferencia | faltante de consignación → se le cobra |
+| **Devolución** aprobada | − unidades | si era en firme → nota de crédito |
+| **Pago** confirmado | — | − importe |
+
+- **Vencido:** los pagos cancelan primero lo más viejo; lo que queda impago con vencimiento pasado es deuda vencida.
+- **Campañas:** se aplican solas en cada pedido (el mejor % vigente y la mejor bonificación “compra N lleva M”). Pueden acumularse un % y una bonificación.
+- **Precios:** salen siempre de la lista asignada al distribuidor; un distribuidor no puede cambiarlos. El equipo interno sí puede poner precio manual en un pedido.
+- **Referidos:** derivás un comercio a un distribuidor; cuando lo marca “Convertido” se crea automáticamente como su cliente. Si no lo gestiona en 7 días, aparece una alerta.
+- **Costos (confidenciales):** se cargan por componente; cada cambio queda fechado y las ventas usan el costo vigente a su fecha. Los distribuidores nunca ven costos ni márgenes.
+- **ROI por distribuidor** = (facturación − costo de mercadería, incluidas bonificadas − gastos comerciales asignados) ÷ (costo + gastos). También muestra tu capital inmovilizado en consignación.
+- **Rotación:** *inmovilizado* (con stock y sin ventas en 90 días), *lento* (stock para más de 120 días), *riesgo de quiebre* (menos de 15 días).
+- **Precios:** tu lista vs. lo que realmente cobran los distribuidores (markup real y desvío contra el sugerido) vs. el promedio de la competencia. Los distribuidores pueden dar de alta productos de la competencia y cargar precios.
+- **Alertas automáticas:** deuda vencida, límite de crédito excedido, pagos por confirmar, stock bajo (cobertura en días según la venta de los últimos 30), pedidos solicitados, referidos sin gestión, conteos y devoluciones por aprobar, distribuidores sin conteo en 30 días, campañas por vencer.
+
+---
+
+## Puesta en marcha (≈ 20 minutos)
+
+### 1. Supabase
+1. Creá un proyecto en [supabase.com](https://supabase.com) (región São Paulo).
+2. **SQL Editor → New query** → pegá todo `supabase/migrations/0001_esquema.sql` → **Run**. Después, en otra query, `supabase/migrations/0002_estadisticas.sql` → **Run** (siempre en orden).
+3. (Opcional) Para probar con datos de ejemplo, ejecutá también `supabase/seed_demo.sql`. Son productos, precios y distribuidores **ficticios**: borralos antes de cargar los reales.
+4. **Authentication → Sign In / Providers → Email**: desactivá **“Allow new users to sign up”** (los usuarios los creás vos desde la app).
+5. **Authentication → Users → Add user**: creá tu usuario con email y contraseña (marcá *Auto Confirm*).
+6. Hacete administrador. En el SQL Editor:
+   ```sql
+   update perfiles set rol = 'admin', nombre = 'Javier Cremaschi' where email = 'TU_EMAIL';
+   ```
+7. **Project Settings → API**: copiá `Project URL`, la `anon public key` y la `service_role key`.
+
+### 2. Local
+```bash
+cp .env.example .env.local   # completá las 3 claves y la URL
+npm install
+npm run dev                  # http://localhost:3000
+```
+
+### 3. Vercel
+1. Subí el proyecto a un repo de GitHub.
+2. En Vercel: **Add New → Project** → importá el repo.
+3. En **Environment Variables** cargá las mismas variables de `.env.local` (`NEXT_PUBLIC_SITE_URL` = la URL de Vercel).
+4. Deploy. Cada `git push` vuelve a desplegar.
+
+> ⚠️ La `SUPABASE_SERVICE_ROLE_KEY` da acceso total a la base. Solo va en variables de entorno del servidor; nunca en el código ni con prefijo `NEXT_PUBLIC_`.
+
+---
+
+## Carga inicial recomendada
+1. **Productos** (SKU, marca, unidades por caja) y su **costo** en *Costos y gastos* (por componente o un renglón “Costo total”).
+2. **Listas de precios** → una “base” y las que necesites por zona/canal. Marcá cuál es la base.
+3. **Distribuidores** con su lista, plazo de pago y límite de crédito.
+4. **Stock actual de cada uno:** *Stock en la red → Ajuste manual* (motivo “Carga inicial”), separando firme y consignación.
+5. **Deuda actual:** *Cuenta corriente → distribuidor → Ajuste → Débito “Saldo inicial”* con su vencimiento (una línea por factura pendiente si querés el vencido exacto).
+6. **Usuarios** del portal: *Usuarios → Crear usuario* (rol Distribuidor + su empresa). Le pasás email y contraseña inicial.
+
+---
+
+## Estructura
+
+```
+supabase/
+  migrations/0001_esquema.sql   ← tablas, lógica (triggers/funciones), vistas y seguridad
+  migrations/0002_estadisticas.sql ← costos, gastos, ROI, rotación, precios de mercado
+  seed_demo.sql                 ← datos de ejemplo (opcional)
+  test/                         ← pruebas de flujo y permisos sobre Postgres local
+app/
+  login/                        ← ingreso
+  (app)/acciones.ts             ← todas las acciones (server actions)
+  (app)/page.tsx                ← panel (interno) / inicio (portal)
+  (app)/distribuidores, stock, pedidos, ventas, cuenta-corriente, clientes,
+        referidos, conteos, campanas, listas, productos, costos, estadisticas, competencia, usuarios, cuenta
+components/                     ← UI compartida (tablas, tarjetas, editor de renglones, exportar CSV)
+lib/                            ← cliente Supabase, sesión/roles, formatos
+```
+
+## Probar la base de datos localmente
+Con Postgres 15+ instalado:
+```bash
+bash supabase/test/correr_pruebas.sh
+```
+Crea una base temporal, carga el esquema y los datos de ejemplo, y simula 13 escenarios (permisos de distribuidor, ventas con consignación, stock insuficiente, precios adulterados, pagos, conteos, referidos, anulaciones).
+
+## Próximos pasos sugeridos
+- Facturación electrónica AFIP/ARCA al entregar pedidos (hoy se carga el número de factura a mano).
+- Envío automático por email de lista de precios, resumen de cuenta y recordatorio de vencimientos.
+- Importación masiva desde Excel (clientes, stock inicial, ventas).
+- Evolución de la deuda en el tiempo y días promedio de cobro por distribuidor.
+- Prorrateo de los gastos generales de la red entre distribuidores en el ROI.
+- Comisiones a distribuidores por referidos convertidos.
+- Multi-moneda (USD) para exportación.

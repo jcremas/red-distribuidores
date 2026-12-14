@@ -1,0 +1,33 @@
+import { redirect } from 'next/navigation';
+import { createClient } from './supabase/server';
+
+export type Rol = 'pendiente' | 'admin' | 'vendedor' | 'distribuidor';
+export type Perfil = {
+  id: string;
+  nombre: string;
+  email: string | null;
+  rol: Rol;
+  distribuidor_id: string | null;
+  activo: boolean;
+};
+
+/** Devuelve el cliente de Supabase y el perfil del usuario logueado. */
+export async function sesion() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+  const { data: perfil } = await supabase.from('perfiles').select('*').eq('id', user.id).single<Perfil>();
+  const p: Perfil = perfil ?? { id: user.id, nombre: user.email ?? '', email: user.email ?? null, rol: 'pendiente', distribuidor_id: null, activo: true };
+  const interno = p.activo && (p.rol === 'admin' || p.rol === 'vendedor');
+  const esDistribuidor = p.activo && p.rol === 'distribuidor';
+  return { supabase, user, perfil: p, interno, esDistribuidor, admin: p.activo && p.rol === 'admin' };
+}
+
+/** Para páginas solo del equipo interno. */
+export async function sesionInterna() {
+  const s = await sesion();
+  if (!s.interno) redirect('/');
+  return s;
+}

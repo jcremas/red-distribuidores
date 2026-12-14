@@ -1,0 +1,78 @@
+/**
+ * Gráfico de barras verticales de una sola serie (SVG, sin librerías).
+ * Pasá el mouse sobre cada barra para ver el valor exacto.
+ */
+export function Barras({
+  datos,
+  formato,
+  alto = 200,
+  titulo,
+}: {
+  datos: { etiqueta: string; valor: number; detalle?: string }[];
+  formato: (n: number) => string;
+  alto?: number;
+  titulo?: string;
+}) {
+  if (!datos.length) return <p className="py-6 text-center text-sm text-neutral-500">Sin datos en el período.</p>;
+  const W = 640;
+  const H = alto;
+  const m = { t: 18, r: 8, b: 26, l: 8 };
+  const max = Math.max(...datos.map((d) => d.valor), 0) || 1;
+  const min = Math.min(...datos.map((d) => d.valor), 0);
+  const rango = max - min || 1;
+  const y = (v: number) => m.t + ((max - v) / rango) * (H - m.t - m.b);
+  const paso = (W - m.l - m.r) / datos.length;
+  const ancho = Math.max(4, Math.min(48, paso - 6));
+  const cero = y(0);
+  const iMax = datos.reduce((bi, d, i, a) => (d.valor > a[bi].valor ? i : bi), 0);
+  const ultimo = datos.length - 1;
+
+  return (
+    <figure>
+      {titulo && <figcaption className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">{titulo}</figcaption>}
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={titulo}>
+        {[0.25, 0.5, 0.75, 1].map((f) => (
+          <line key={f} x1={m.l} x2={W - m.r} y1={y(min + rango * f)} y2={y(min + rango * f)} stroke="#eee" strokeWidth={1} />
+        ))}
+        <line x1={m.l} x2={W - m.r} y1={cero} y2={cero} stroke="#bbb" strokeWidth={1} />
+        {datos.map((d, i) => {
+          const x = m.l + i * paso + (paso - ancho) / 2;
+          const top = Math.min(y(d.valor), cero);
+          const h = Math.max(1, Math.abs(cero - y(d.valor)));
+          const etiquetar = i === iMax || i === ultimo;
+          return (
+            <g key={i}>
+              <rect x={m.l + i * paso} y={m.t} width={paso} height={H - m.t - m.b} fill="transparent">
+                <title>{`${d.etiqueta}: ${formato(d.valor)}${d.detalle ? ` · ${d.detalle}` : ''}`}</title>
+              </rect>
+              <rect x={x} y={top} width={ancho} height={h} rx={4} fill={d.valor < 0 ? '#b45309' : '#6b1f2a'} pointerEvents="none" />
+              {etiquetar && (
+                <text x={x + ancho / 2} y={top - 5} textAnchor="middle" fontSize={11} fill="#404040">
+                  {formato(d.valor)}
+                </text>
+              )}
+              {(datos.length <= 14 || i % Math.ceil(datos.length / 12) === 0) && (
+                <text x={x + ancho / 2} y={H - 8} textAnchor="middle" fontSize={11} fill="#737373">
+                  {d.etiqueta}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    </figure>
+  );
+}
+
+/** Barra horizontal dentro de una celda: participación sobre el total. */
+export function Participacion({ valor, total }: { valor: number; total: number }) {
+  const pct = total > 0 ? Math.max(0, Math.min(100, (100 * valor) / total)) : 0;
+  return (
+    <div className="flex items-center gap-2">
+      <div className="h-2 w-24 overflow-hidden rounded-full bg-neutral-100">
+        <div className="h-full rounded-full bg-vino" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="w-10 text-right text-xs tabular-nums text-neutral-500">{pct.toFixed(0)}%</span>
+    </div>
+  );
+}
