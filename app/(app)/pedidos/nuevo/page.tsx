@@ -11,7 +11,7 @@ export default async function NuevoPedido({ searchParams }: { searchParams: Prom
     supabase.from('productos').select('id,sku,nombre').eq('activo', true).order('marca').order('nombre'),
     supabase.from('distribuidores').select('id,razon_social').eq('activo', true).order('razon_social'),
     interno ? Promise.resolve({ data: [] as { producto_id: string; precio_distribuidor: number }[] }) : supabase.from('lista_precio_items').select('producto_id,precio_distribuidor'),
-    supabase.from('campanas').select('nombre,descripcion').eq('activa', true).lte('desde', hoy()).gte('hasta', hoy()),
+    supabase.from('campanas').select('nombre,descripcion').eq('audiencia', 'distribuidores').eq('activa', true).lte('desde', hoy()).gte('hasta', hoy()),
   ]);
   const opciones = (productos ?? []).map((p) => ({ ...p, precio: precios?.find((x) => x.producto_id === p.id)?.precio_distribuidor ?? null }));
 

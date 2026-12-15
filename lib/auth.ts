@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from './supabase/server';
 
-export type Rol = 'pendiente' | 'admin' | 'vendedor' | 'distribuidor';
+export type Rol = 'pendiente' | 'admin' | 'vendedor' | 'distribuidor' | 'cliente';
 export type TipoDistribuidor = 'distribuidor' | 'revendedor_directo';
 export type Perfil = {
   id: string;
@@ -10,7 +10,19 @@ export type Perfil = {
   email: string | null;
   rol: Rol;
   distribuidor_id: string | null;
+  cliente_id?: string | null;
   activo: boolean;
+};
+
+export type PortalCliente = {
+  cliente_id: string;
+  razon_social: string;
+  nombre_fantasia: string | null;
+  localidad: string | null;
+  distribuidor: string;
+  distribuidor_contacto: string | null;
+  distribuidor_telefono: string | null;
+  distribuidor_email: string | null;
 };
 
 /**
@@ -34,7 +46,14 @@ export const sesion = cache(async () => {
     distribuidor = data ? { razon_social: data.razon_social, tipo: (data.tipo ?? 'distribuidor') as TipoDistribuidor } : null;
   }
   const esDirecto = distribuidor?.tipo === 'revendedor_directo';
-  return { supabase, user, perfil: p, interno, esDistribuidor, esDirecto, distribuidor, admin: p.activo && p.rol === 'admin' };
+  // Cliente de la red (vinoteca que le compra a un distribuidor): portal propio en /cliente
+  let cliente: PortalCliente | null = null;
+  if (p.activo && p.rol === 'cliente') {
+    const { data } = await supabase.rpc('portal_cliente');
+    cliente = ((data ?? []) as PortalCliente[])[0] ?? null;
+  }
+  const esCliente = !!cliente;
+  return { supabase, user, perfil: p, interno, esDistribuidor, esDirecto, distribuidor, esCliente, cliente, admin: p.activo && p.rol === 'admin' };
 });
 
 /** Para páginas solo del equipo interno. */
@@ -42,4 +61,11 @@ export async function sesionInterna() {
   const s = await sesion();
   if (!s.interno) redirect('/');
   return s;
+}
+
+/** Para las páginas del portal de clientes. */
+export async function sesionCliente() {
+  const s = await sesion();
+  if (!s.esCliente || !s.cliente) redirect('/');
+  return { ...s, cliente: s.cliente };
 }

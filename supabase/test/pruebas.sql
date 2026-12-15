@@ -604,3 +604,125 @@ rollback to savepoint s;
 insert into distribuidores (razon_social, cuit) values ('Pasa a Directo SA', '30-77777777-7') returning id as pd \gset
 update distribuidores set tipo = 'revendedor_directo' where id = :'pd' returning razon_social as cambiado, tipo;
 rollback;
+
+\echo '== 31. Portal de clientes: el cliente solo ve su catálogo (precios sugeridos), sus promos y sus compras'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000e', 'compras@vinotecapalermo.com.ar');
+select id as cli, distribuidor_id as cli_dist from clientes where razon_social = 'Vinoteca Palermo' \gset
+select id as otro_cli from clientes where distribuidor_id <> :'cli_dist' limit 1 \gset
+update perfiles set rol = 'cliente', cliente_id = :'cli' where id = '00000000-0000-0000-0000-00000000000e';
+-- una promo para clientes de la red y una venta del distribuidor a la vinoteca (y otra a otro cliente)
+insert into campanas (nombre, tipo, descuento_pct, desde, hasta, audiencia)
+values ('Promo vinotecas', 'porcentaje', 50, current_date, current_date + 30, 'clientes_red') returning id as promo \gset
+select registrar_venta(:'cli_dist', :'cli', current_date, 'B-0001-00000077', null,
+       jsonb_build_array(jsonb_build_object('producto_id', p.id, 'cantidad', 1, 'precio_venta', 9999))) as venta_cli
+from productos p join movimientos_stock m on m.producto_id = p.id and m.distribuidor_id = :'cli_dist' and m.modalidad = 'firme'
+group by p.id having sum(m.cantidad) > 0 limit 1 \gset
+select registrar_venta(d.distribuidor_id, d.id, current_date, 'B-0001-00000078', null,
+       jsonb_build_array(jsonb_build_object('producto_id', p.id, 'cantidad', 1, 'precio_venta', 1111)))
+from clientes d, productos p
+where d.id = :'otro_cli' and exists (select 1 from movimientos_stock m where m.producto_id = p.id and m.distribuidor_id = d.distribuidor_id and m.modalidad = 'firme'
+  group by m.producto_id having sum(m.cantidad) > 0) limit 1;
+-- la promo para clientes NO se aplica en un pedido de un distribuidor a la bodega
+select crear_pedido(:'cli_dist', 'firme', current_date, null,
+       jsonb_build_array(jsonb_build_object('producto_id', (select producto_id from lista_precio_items limit 1), 'cantidad', 1))) as ped_promo \gset
+select count(*) filter (where campana_id = :'promo') as items_con_promo_clientes from pedido_items where pedido_id = :'ped_promo';
+-- lo esperado, calculado como administrador de la base
+select count(*) as compras_esperadas from ventas v join venta_items vi on vi.venta_id = v.id where v.cliente_id = :'cli' and not v.anulada \gset
+select count(*) as productos_esperados, sum(coalesce(lpi.precio_sugerido_mayorista, 0) + coalesce(lpi.precio_sugerido_publico, 0)) as suma_sugeridos
+from lista_precio_items lpi join distribuidores d on d.lista_precio_id = lpi.lista_id join productos p on p.id = lpi.producto_id and p.activo
+where d.id = :'cli_dist' \gset
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000e';
+select mi_cliente() = :'cli' as soy_el_cliente, mi_distribuidor() is null as sin_distribuidor, es_interno() as interno, mi_rol() as rol;
+select razon_social, distribuidor from portal_cliente();
+select count(*) = :productos_esperados as catalogo_completo,
+       sum(coalesce(precio_sugerido_mayorista, 0) + coalesce(precio_sugerido_publico, 0)) = :suma_sugeridos as son_los_sugeridos
+from precios_cliente();
+select nombre, descuento_pct from promos_cliente();
+select count(*) = :compras_esperadas as todas_sus_compras, count(*) filter (where comprobante = 'B-0001-00000078') as de_otro_cliente,
+       count(*) filter (where comprobante = 'B-0001-00000077') as la_nueva
+from compras_cliente();
+-- ninguna tabla ni vista le muestra datos (salvo su propio perfil)
+do $$
+declare r record; n bigint; visibles text := '';
+begin
+  for r in select c.relname from pg_class c join pg_namespace s on s.oid = c.relnamespace
+           where s.nspname = 'public' and c.relkind in ('r','v','m') order by 1 loop
+    begin
+      execute format('select count(*) from %I', r.relname) into n;
+      if n > 0 then visibles := visibles || r.relname || '(' || n || ') '; end if;
+    exception when others then null;  -- sin permiso: no ve nada
+    end;
+  end loop;
+  raise notice 'Tablas y vistas con filas para el cliente: %', coalesce(nullif(visibles, ''), 'ninguna');
+end $$;
+-- ni las funciones de estadísticas, tablero o cashflow
+select (select count(*) from est_facturacion(current_date - 3650, current_date, 'mes')) as est_facturacion,
+       (select count(*) from est_roi_distribuidores(current_date - 3650, current_date)) as est_roi,
+       (select count(*) from est_sellout(current_date - 3650, current_date, 'cliente')) as est_sellout,
+       (select coalesce(sum(entregas), 0) from est_movimientos(current_date - 3650, current_date)) as est_movimientos;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el cliente consulta el tablero de deuda (debe fallar o no devolver nada)'
+select count(*) from est_antiguedad_deuda('clientes');
+rollback to savepoint s;
+\echo '-- el cliente consulta el cashflow (debe fallar o no devolver nada)'
+select count(*) from cashflow_movimientos(current_date + 90, 100, 0);
+rollback to savepoint s;
+\echo '-- el cliente carga una venta (debe fallar)'
+insert into ventas (distribuidor_id, cliente_id, fecha) values (:'cli_dist', :'cli', current_date);
+rollback to savepoint s;
+\echo '-- el cliente carga un pedido a la bodega (debe fallar)'
+insert into pedidos (distribuidor_id, modalidad, estado) values (:'cli_dist', 'firme', 'solicitado');
+rollback to savepoint s;
+\echo '-- el cliente se pide acceso para otro (debe fallar)'
+insert into solicitudes_acceso (cliente_id, nombre, email) values (:'otro_cli', 'X', 'x@x.com');
+rollback to savepoint s;
+\echo '-- el cliente se cambia de cliente o de rol (no cambia nada)'
+update perfiles set cliente_id = :'otro_cli', rol = 'admin' where id = auth.uid();
+select rol, cliente_id = :'cli' as mismo_cliente from perfiles where id = auth.uid();
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+-- el distribuidor pide acceso para su cliente; no para el de otro distribuidor ni dos veces
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select mi_distribuidor() = :'cli_dist' as es_su_distribuidor \gset
+\if :es_su_distribuidor
+\else
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+\endif
+insert into solicitudes_acceso (cliente_id, nombre, email) values (:'cli', 'Compras Palermo', ' Compras@VinotecaPalermo.com.ar ')
+returning estado, email, distribuidor_id = :'cli_dist' as distribuidor_ok;
+select count(*) as solicitudes_que_ve from solicitudes_acceso;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- pedir acceso para un cliente de otro distribuidor (debe fallar)'
+insert into solicitudes_acceso (cliente_id, nombre, email) values (:'otro_cli', 'X', 'x@x.com');
+rollback to savepoint s;
+\echo '-- pedir acceso dos veces para el mismo cliente (debe fallar)'
+insert into solicitudes_acceso (cliente_id, nombre, email) values (:'cli', 'Otra', 'otra@x.com');
+rollback to savepoint s;
+\echo '-- el distribuidor se aprueba la solicitud (no cambia nada)'
+update solicitudes_acceso set estado = 'aprobada' where cliente_id = :'cli';
+select estado from solicitudes_acceso where cliente_id = :'cli';
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+-- el admin la rechaza con motivo (sin motivo falla)
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- rechazar sin motivo (debe fallar)'
+update solicitudes_acceso set estado = 'rechazada' where cliente_id = :'cli';
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+update solicitudes_acceso set estado = 'rechazada', motivo = 'Ya tiene usuario' where cliente_id = :'cli'
+returning estado, resuelto_por is not null as resuelta_por_alguien, resuelto_en is not null as con_fecha;
+-- un cliente dado de baja no ve nada
+reset role;
+update clientes set activo = false where id = :'cli';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000e';
+select mi_cliente() is null as baja_sin_acceso, (select count(*) from precios_cliente()) as catalogo, (select count(*) from compras_cliente()) as compras;
+rollback;

@@ -14,7 +14,7 @@ export type Grupo = { titulo?: string; items: Item[] };
  * con las opciones de la sección actual (así los submenús siempre están a la vista).
  * En pantallas chicas, un botón "Menú" muestra todo con los títulos de cada sección.
  */
-export function Nav({ grupos, nombre, sub, salir }: { grupos: Grupo[]; nombre: string; sub: string; salir: () => Promise<void> }) {
+export function Nav({ grupos, nombre, sub, salir, inicio = '/', cuenta = '/cuenta' }: { grupos: Grupo[]; nombre: string; sub: string; salir: () => Promise<void>; inicio?: string; cuenta?: string }) {
   const path = usePathname();
   const [abierto, setAbierto] = useState<string | null>(null); // desplegable abierto (desktop)
   const [movil, setMovil] = useState(false);
@@ -56,7 +56,7 @@ export function Nav({ grupos, nombre, sub, salir }: { grupos: Grupo[]; nombre: s
     <header className="sticky top-0 z-40 print:hidden">
       <div ref={barra} className="bg-tinta text-white shadow-sm">
         <div className="mx-auto flex max-w-screen-2xl items-center gap-2 px-4 py-2">
-          <Link href="/" className="mr-3 flex shrink-0 items-center gap-2">
+          <Link href={inicio} className="mr-3 flex shrink-0 items-center gap-2">
             <Image src="/logo-descomunal.png" alt="Descomunal" width={32} height={32} priority />
             <span className="hidden leading-tight sm:block">
               <span className="block text-[9px] font-semibold uppercase tracking-[0.25em] text-[#c9a46a]">Descomunal</span>
@@ -131,7 +131,7 @@ export function Nav({ grupos, nombre, sub, salir }: { grupos: Grupo[]; nombre: s
                   <div className="font-medium">{nombre}</div>
                   <div className="text-xs text-neutral-500">{sub}</div>
                 </div>
-                <Link href="/cuenta" className="block px-4 py-2 hover:bg-vino-claro">Mi usuario</Link>
+                <Link href={cuenta} className="block px-4 py-2 hover:bg-vino-claro">Mi usuario</Link>
                 <form action={salir}>
                   <button className="block w-full px-4 py-2 text-left hover:bg-vino-claro">Salir</button>
                 </form>
@@ -167,7 +167,7 @@ export function Nav({ grupos, nombre, sub, salir }: { grupos: Grupo[]; nombre: s
               <div className="font-medium text-white">{nombre}</div>
               <div>{sub}</div>
               <div className="mt-2 flex gap-4">
-                <Link href="/cuenta" className="hover:text-white">Mi usuario</Link>
+                <Link href={cuenta} className="hover:text-white">Mi usuario</Link>
                 <form action={salir}><button className="hover:text-white">Salir</button></form>
               </div>
               <div className="mt-2 text-[10px]">{textoVersion()}</div>
