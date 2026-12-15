@@ -47,6 +47,7 @@ const MENU_INTERNO: Grupo[] = [
       { href: '/cuenta-corriente/a-facturar', label: 'A facturar' },
       { href: '/pagos', label: 'Pagos y pendientes' },
       { href: '/cheques', label: 'Cheques' },
+      { href: '/comisiones', label: 'Comisiones' },
       { href: '/costos', label: 'Costos y gastos' },
     ],
   },

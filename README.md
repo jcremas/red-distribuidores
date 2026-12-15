@@ -65,6 +65,13 @@ Proyección de caja a 3, 6 o 12 meses, por semana o por mes. Parte del saldo de 
 
 Avisa si el saldo queda negativo, muestra el punto más bajo y el detalle de cada período. No incluye oportunidades del CRM.
 
+### Comisiones de vendedores
+Cada vendedor tiene un % de comisión (con fecha de vigencia) sobre lo **cobrado** de las facturas de los distribuidores que tiene asignados (precios netos de impuestos).
+- Se puede ver en cualquier momento lo devengado, lo que falta cobrar, lo liquidado, lo pagado y lo que queda por liquidar.
+- **Liquidar** (admin) toma todo lo devengado y no liquidado y lo carga como **factura a pagar** del vendedor, que existe como proveedor (si no hay uno con su nombre, se crea). Se paga desde Pagos como cualquier factura de proveedor y entra en el cashflow.
+- Una liquidación sin pagos se puede anular; las comisiones vuelven a quedar a liquidar.
+- El administrador ve a todos; cada vendedor ve solo lo suyo.
+
 ### Tablero de control (solo equipo interno)
 Venta mensual y anual (contra el año anterior), venta por distribuidor y por cliente (sell-out), en valor o en unidades; deuda de distribuidores y deuda con proveedores por antigüedad (a vencer, vencido 1-30, 31-60, 61-90 y más de 90 días).
 

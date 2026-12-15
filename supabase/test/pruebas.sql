@@ -489,3 +489,68 @@ select count(*) as filas, count(distinct distribuidor_id) as distribuidores from
 select facturar_consignacion(mi_distribuidor(), current_date, current_date, 'X');
 \set ON_ERROR_STOP 1
 commit;
+
+\echo '== 29. Comisiones de vendedores: sobre lo cobrado, liquidación como factura de proveedor'
+begin;
+insert into auth.users (id, email) values
+ ('00000000-0000-0000-0000-0000000000e1', 'vendedora@descomunal.com'),
+ ('00000000-0000-0000-0000-0000000000e2', 'otro.vendedor@descomunal.com');
+update perfiles set rol = 'vendedor', nombre = 'Ana Vendedora' where id = '00000000-0000-0000-0000-0000000000e1';
+update perfiles set rol = 'vendedor', nombre = 'Otro Vendedor' where id = '00000000-0000-0000-0000-0000000000e2';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into distribuidores (razon_social, cuit, dias_pago, vendedor_id)
+values ('Comisiones Test SA', '30-79999999-9', 30, '00000000-0000-0000-0000-0000000000e1') returning id as dc \gset
+insert into comisiones_vendedores (vendedor_id, vigente_desde, pct) values ('00000000-0000-0000-0000-0000000000e1', '2000-01-01', 5);
+select registrar_comprobante(:'dc', 'factura', current_date - 60, 'C-1', 100000, current_date - 30) is not null as f1,
+       registrar_comprobante(:'dc', 'factura', current_date - 10, 'C-2', 200000) is not null as f2,
+       registrar_comprobante(:'dc', 'nota_credito', current_date - 5, 'NC-1', 20000) is not null as nc;
+insert into pagos (distribuidor_id, importe, medio, numero, estado) values (:'dc', 150000, 'transferencia', 'TC-1', 'confirmado');
+-- F1: 80.000 cobrado (la NC achica primero la venta); F2: 70.000. Comisión 5%: 4.000 + 3.500
+select comprobante, vendedor, importe, cobrado, pct, devengada, a_liquidar from v_comisiones_facturas where distribuidor_id = :'dc' order by comprobante;
+select (select sum(cobrado) from v_comisiones_facturas where distribuidor_id = :'dc') = 150000 as cobrado_igual_pagos;
+select liquidar_comisiones('00000000-0000-0000-0000-0000000000e1') as liq1 \gset
+select l.importe = 7500 as liq_ok, l.estado, p.razon_social as proveedor, p.vendedor_id is not null as proveedor_vinculado,
+       (select bool_and(not activo) from depositos where proveedor_id = p.id) as deposito_inactivo,
+       f.importe as factura_proveedor, f.pendiente
+from v_comisiones_liquidaciones l join proveedores p on p.id = l.proveedor_id join v_facturas_proveedores f on f.id = l.factura_id
+where l.id = :'liq1';
+select sum(a_liquidar) as a_liquidar_despues from v_comisiones_facturas where vendedor_id = '00000000-0000-0000-0000-0000000000e1';
+-- un cobro nuevo genera la diferencia: 50.000 x 5% = 2.500
+insert into pagos (distribuidor_id, importe, medio, numero, estado) values (:'dc', 50000, 'transferencia', 'TC-2', 'confirmado');
+select liquidar_comisiones('00000000-0000-0000-0000-0000000000e1', current_date, 'FC-B-0001-00000077') as liq2 \gset
+select importe = 2500 as liq2_ok, comprobante from comisiones_liquidaciones where id = :'liq2';
+select anular_liquidacion_comisiones(:'liq2');
+select (select sum(a_liquidar) from v_comisiones_facturas where vendedor_id = '00000000-0000-0000-0000-0000000000e1') = 2500 as vuelve_a_liquidar,
+       (select count(*) from cc_proveedores where comprobante = 'FC-B-0001-00000077') as factura_borrada;
+-- se paga la primera liquidación como cualquier factura de proveedor
+select registrar_pago_emitido(current_date, 'transferencia', 7500, 'TR-COM', null, null,
+         (select proveedor_id from comisiones_liquidaciones where id = :'liq1'), null, null) as pcom \gset
+select aplicar_pago(:'pcom', jsonb_build_array(jsonb_build_object('factura_id', (select factura_id from comisiones_liquidaciones where id = :'liq1'), 'importe', 7500)));
+select vendedor, pct_actual, cobrado, devengada, liquidado, pagado, pendiente_pago, a_liquidar
+from v_comisiones_vendedores where vendedor_id = '00000000-0000-0000-0000-0000000000e1';
+select estado from v_comisiones_liquidaciones where id = :'liq1';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- anular una liquidación pagada (debe fallar)'
+select anular_liquidacion_comisiones(:'liq1');
+rollback to savepoint s;
+\echo '-- cambiar el vendedor de una factura ya liquidada (debe fallar)'
+select asignar_vendedor_factura((select id from cc_movimientos where comprobante = 'C-1' and distribuidor_id = :'dc'), '00000000-0000-0000-0000-0000000000e2');
+rollback to savepoint s;
+\echo '-- liquidar sin nada cobrado (debe fallar)'
+select liquidar_comisiones('00000000-0000-0000-0000-0000000000e2');
+rollback to savepoint s;
+\echo '-- la vendedora no puede liquidar (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e1';
+select liquidar_comisiones('00000000-0000-0000-0000-0000000000e1');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+-- cada vendedor ve solo lo suyo; un distribuidor no ve nada
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e1';
+select 'vendedora' as quien, (select count(*) from v_comisiones_facturas) as facturas, (select count(*) from v_comisiones_liquidaciones) as liquidaciones, (select count(*) from v_comisiones_vendedores) as vendedores;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e2';
+select 'otro' as quien, (select count(*) from v_comisiones_facturas) as facturas, (select count(*) from v_comisiones_liquidaciones) as liquidaciones;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select 'distribuidor' as quien, (select count(*) from v_comisiones_facturas) as facturas, (select count(*) from comisiones_vendedores) as porcentajes;
+rollback;
