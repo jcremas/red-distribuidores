@@ -22,11 +22,11 @@ export default async function Listas({ searchParams }: { searchParams: Promise<{
         <PageHeader
           titulo="Lista de precios"
           sub={lista ? `${lista.nombre} · vigente desde ${fecha(lista.vigente_desde)} · precios en ${lista.moneda}` : 'Sin lista asignada'}
-          acciones={<><Imprimir /><ExportarCSV nombre="lista-precios" filas={filas.map((i) => ({ SKU: i.productos.sku, Producto: i.productos.nombre, 'Precio distribuidor': i.precio_distribuidor, 'Sugerido mayorista': i.precio_sugerido_mayorista, 'Sugerido público': i.precio_sugerido_publico }))} /></>}
+          acciones={<><Imprimir /><ExportarCSV nombre="lista-precios" filas={filas.map((i) => ({ SKU: i.productos.sku, Producto: i.productos.nombre, 'Precio distribuidor por unidad': i.precio_distribuidor, 'Unidades por caja': i.productos.unidades_por_caja, 'Precio por caja': i.precio_distribuidor * i.productos.unidades_por_caja, 'Sugerido mayorista por unidad': i.precio_sugerido_mayorista, 'Sugerido público por unidad': i.precio_sugerido_publico }))} /></>}
         />
         <Card>
           <Tabla>
-            <thead><tr><th>SKU</th><th>Producto</th><th>Marca</th><th className="num">Unid./caja</th><th className="num">Tu precio</th><th className="num">Precio caja</th><th className="num">Sugerido mayorista</th><th className="num">Sugerido público</th></tr></thead>
+            <thead><tr><th>SKU</th><th>Producto</th><th>Marca</th><th className="num">Unid./caja</th><th className="num">Tu precio por unidad</th><th className="num">Precio por caja</th><th className="num">Sugerido mayorista por unidad</th><th className="num">Sugerido público por unidad</th></tr></thead>
             <tbody>
               {filas.map((i) => (
                 <tr key={i.producto_id}>
