@@ -166,3 +166,75 @@ export function ExportarCSV({ nombre, filas }: { nombre: string; filas: Record<s
     </button>
   );
 }
+
+export type OpcionDeposito = { valor: string; etiqueta: string; unidad: string; disponible?: number };
+type LineaDep = { valor: string; cantidad: string };
+
+/**
+ * Renglones de productos e insumos para depósitos (ingresos, ajustes, traslados).
+ * valor = "p:<producto_id>" o "i:<insumo_id>". Serializa en el input oculto "items".
+ * permitirNegativo: para ajustes (una cantidad negativa descuenta).
+ */
+export function ItemsDeposito({ opciones, permitirNegativo = false }: { opciones: OpcionDeposito[]; permitirNegativo?: boolean }) {
+  const [lineas, setLineas] = useState<LineaDep[]>([{ valor: '', cantidad: '' }]);
+  const porValor = useMemo(() => Object.fromEntries(opciones.map((o) => [o.valor, o])), [opciones]);
+  const set = (i: number, patch: Partial<LineaDep>) => setLineas((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const validas = lineas.filter((l) => l.valor && Number(l.cantidad) !== 0 && l.cantidad !== '');
+  const productos = opciones.filter((o) => o.valor.startsWith('p:'));
+  const insumos = opciones.filter((o) => o.valor.startsWith('i:'));
+
+  return (
+    <div className="space-y-2">
+      <input
+        type="hidden"
+        name="items"
+        value={JSON.stringify(
+          validas.map((l) => ({
+            [l.valor.startsWith('p:') ? 'producto_id' : 'insumo_id']: l.valor.slice(2),
+            cantidad: Number(l.cantidad.replace(',', '.')),
+          })),
+        )}
+      />
+      {lineas.map((l, i) => {
+        const o = porValor[l.valor];
+        const excede = !permitirNegativo && o?.disponible !== undefined && Number(l.cantidad) > o.disponible;
+        return (
+          <div key={i} className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 p-2">
+            <select className="input min-w-56 flex-1" value={l.valor} onChange={(e) => set(i, { valor: e.target.value })}>
+              <option value="">Producto o insumo…</option>
+              {!!productos.length && (
+                <optgroup label="Productos terminados">
+                  {productos.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
+                </optgroup>
+              )}
+              {!!insumos.length && (
+                <optgroup label="Insumos">
+                  {insumos.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
+                </optgroup>
+              )}
+            </select>
+            <input
+              className={`input w-32 ${excede ? 'border-red-400' : ''}`}
+              type="number"
+              step="any"
+              min={permitirNegativo ? undefined : 0}
+              placeholder={permitirNegativo ? '+ / − cantidad' : 'Cantidad'}
+              value={l.cantidad}
+              onChange={(e) => set(i, { cantidad: e.target.value })}
+            />
+            <span className="w-8 text-xs text-neutral-500">{o?.unidad}</span>
+            {o?.disponible !== undefined && (
+              <span className={`text-xs ${excede ? 'text-red-600' : 'text-neutral-500'}`}>Hay: {o.disponible}</span>
+            )}
+            <button type="button" className="ml-auto text-xs text-neutral-400 hover:text-red-600" onClick={() => setLineas((ls) => ls.filter((_, j) => j !== i))}>
+              Quitar
+            </button>
+          </div>
+        );
+      })}
+      <button type="button" className="btn-sec" onClick={() => setLineas((ls) => [...ls, { valor: '', cantidad: '' }])}>
+        + Agregar renglón
+      </button>
+    </div>
+  );
+}

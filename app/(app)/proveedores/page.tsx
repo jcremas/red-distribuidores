@@ -1,0 +1,94 @@
+import Link from 'next/link';
+import { sesionInterna } from '@/lib/auth';
+import { et, fecha, hoy, pesos } from '@/lib/format';
+import { Aviso, Badge, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { ExportarCSV } from '@/components/client';
+import { FormProveedor } from './FormProveedor';
+
+const masDias = (n: number) => {
+  const d = new Date(hoy() + 'T12:00:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+export default async function Proveedores({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const sp = await searchParams;
+  const { supabase } = await sesionInterna();
+  const [{ data: saldos }, { data: vencimientos }, { data: cheques }] = await Promise.all([
+    supabase.from('v_saldos_proveedores').select('*').order('proveedor'),
+    supabase.from('v_facturas_proveedores').select('*').gt('pendiente', 0).lte('vencimiento', masDias(15)).order('vencimiento').limit(100),
+    supabase.from('pagos_proveedores').select('*, proveedores(razon_social)').in('medio', ['echeq', 'cheque']).gte('fecha_acreditacion', hoy()).order('fecha_acreditacion'),
+  ]);
+  const tot = (k: string) => (saldos ?? []).reduce((s, r) => s + Number(r[k] ?? 0), 0);
+
+  return (
+    <>
+      <PageHeader
+        titulo="Proveedores"
+        sub="Fasoneros y proveedores de insumos: lo que les debemos y el stock nuestro que tienen"
+        acciones={<ExportarCSV nombre="proveedores" filas={(saldos ?? []).map((s) => ({ Proveedor: s.proveedor, Rubro: s.rubro ?? '', Saldo: s.saldo, Vencido: s.vencido, 'Ultimo pago': s.ultimo_pago ?? '' }))} />}
+      />
+      <Aviso sp={sp} />
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <Stat label="Les debemos" valor={pesos(tot('saldo'))} />
+        <Stat label="Vencido" valor={pesos(tot('vencido'))} tono={tot('vencido') > 0 ? 'alerta' : 'ok'} />
+        <Stat label="Cheques emitidos a cobrar" valor={pesos((cheques ?? []).reduce((s, c) => s + Number(c.importe), 0))} detalle={`${cheques?.length ?? 0} cheques / eCheqs`} />
+      </div>
+      <Card titulo="Proveedores">
+        <Tabla>
+          <thead><tr><th>Proveedor</th><th>Rubro</th><th className="num">Saldo</th><th className="num">Vencido</th><th className="num">Plazo</th><th>Último pago</th><th></th></tr></thead>
+          <tbody>
+            {saldos?.map((s) => (
+              <tr key={s.proveedor_id}>
+                <td><Link href={`/proveedores/${s.proveedor_id}`} className="link">{s.proveedor}</Link></td>
+                <td>{s.rubro}</td>
+                <td className="num font-medium">{pesos(s.saldo)}</td>
+                <td className={`num ${s.vencido > 0 ? 'font-medium text-red-700' : ''}`}>{pesos(s.vencido)}</td>
+                <td className="num">{s.dias_pago} días</td>
+                <td>{fecha(s.ultimo_pago)}</td>
+                <td>{!s.activo && <Badge>Inactivo</Badge>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Tabla>
+        {!saldos?.length && <Vacio>Todavía no cargaste proveedores.</Vacio>}
+      </Card>
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Card titulo="Facturas vencidas y por vencer en los próximos 15 días">
+          {vencimientos?.length ? (
+            <Tabla>
+              <thead><tr><th>Vence</th><th>Proveedor</th><th>Comprobante</th><th className="num">Pendiente</th><th>Estado</th></tr></thead>
+              <tbody>
+                {vencimientos.map((f) => (
+                  <tr key={f.id}>
+                    <td className={f.estado === 'vencida' ? 'text-red-700' : ''}>{fecha(f.vencimiento)}</td>
+                    <td><Link href={`/proveedores/${f.proveedor_id}`} className="link">{f.proveedor}</Link></td>
+                    <td className="text-xs">{et(f.tipo)} {f.comprobante}</td>
+                    <td className="num font-medium">{pesos(f.pendiente)}</td>
+                    <td><Badge estado={f.estado}>{et(f.estado)}</Badge></td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tabla>
+          ) : <Vacio>Nada vence en los próximos 15 días.</Vacio>}
+        </Card>
+        <Card titulo="Cheques / eCheqs emitidos">
+          {cheques?.length ? (
+            <Tabla>
+              <thead><tr><th>Vence</th><th>Proveedor</th><th>Banco / N°</th><th className="num">Importe</th></tr></thead>
+              <tbody>
+                {cheques.map((c) => (
+                  <tr key={c.id}><td>{fecha(c.fecha_acreditacion)}</td><td>{c.proveedores?.razon_social}</td><td className="text-xs">{c.banco} {c.numero}</td><td className="num">{pesos(c.importe)}</td></tr>
+                ))}
+              </tbody>
+            </Tabla>
+          ) : <Vacio>Sin cheques pendientes de cobro.</Vacio>}
+        </Card>
+      </div>
+      <Card titulo="Nuevo proveedor" className="mt-6">
+        <FormProveedor />
+        <p className="mt-2 text-xs text-neutral-500">Al crearlo se crea también su depósito, para registrar el stock nuestro (productos e insumos) que tiene.</p>
+      </Card>
+    </>
+  );
+}

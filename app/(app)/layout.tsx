@@ -25,6 +25,10 @@ const MENU_INTERNO = [
   { href: '/campanas', label: 'Campañas' },
   { href: '/listas', label: 'Listas de precios' },
   { href: '/productos', label: 'Productos' },
+  { href: '/proveedores', label: 'Proveedores' },
+  { href: '/depositos', label: 'Depósitos' },
+  { href: '/insumos', label: 'Insumos y recetas' },
+  { href: '/produccion', label: 'Producción' },
   { href: '/costos', label: 'Costos y gastos' },
   { href: '/competencia', label: 'Competencia' },
 ];

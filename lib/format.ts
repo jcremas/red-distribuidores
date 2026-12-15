@@ -67,6 +67,21 @@ export const etiquetas: Record<string, string> = {
   echeq: 'eCheq',
   cheque: 'Cheque',
   efectivo: 'Efectivo',
+  vino: 'Vino',
+  botella: 'Botella',
+  etiqueta: 'Etiqueta',
+  contraetiqueta: 'Contraetiqueta',
+  tapon: 'Tapón',
+  tapa: 'Tapa',
+  capsula: 'Cápsula',
+  caja: 'Caja',
+  ingreso: 'Ingreso',
+  produccion: 'Producción',
+  consumo: 'Consumo en producción',
+  traslado: 'Traslado',
+  entrega_pedido: 'Entrega de pedido',
+  propio: 'Propio',
+  proveedor: 'En proveedor',
   porcentaje: '% descuento',
   bonificacion: 'Bonificación',
   admin: 'Administrador',
@@ -77,3 +92,9 @@ export const et = (k: string | null | undefined) => (k ? etiquetas[k] ?? k : '�
 
 export const CANALES = ['vinoteca', 'restaurante', 'hotel', 'supermercado', 'almacen', 'mayorista', 'online', 'otro'];
 export const MEDIOS = ['transferencia', 'deposito', 'echeq', 'cheque', 'efectivo', 'otro'];
+
+export const CATEGORIAS_INSUMO = ['vino', 'botella', 'etiqueta', 'contraetiqueta', 'tapon', 'tapa', 'capsula', 'caja', 'otro'];
+export const UNIDADES = ['u', 'L', 'kg', 'm'];
+/** 1234.5 → "1.234,5" (cantidades de insumos) */
+export const cant = (n: number | string | null | undefined) =>
+  n == null || n === '' ? '—' : new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 }).format(Number(n));
