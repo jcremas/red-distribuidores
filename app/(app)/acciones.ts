@@ -1105,3 +1105,44 @@ export async function marcarIngresoPrevisto(f: FormData) {
     : await supabase.from('ingresos_previstos').update({ realizado: true }).eq('id', id);
   volver(volverA(f, '/cashflow'), { error: err(error), ok: txt(f, 'accion') === 'borrar' ? 'Ingreso borrado' : 'Marcado como cobrado' });
 }
+
+// ---------------------------------------------------------------------
+// Comisiones de vendedores
+// ---------------------------------------------------------------------
+export async function guardarPctComision(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase
+    .from('comisiones_vendedores')
+    .upsert({ vendedor_id: txt(f, 'vendedor_id'), vigente_desde: txt(f, 'vigente_desde') ?? hoyAR(), pct: nro(f, 'pct') }, { onConflict: 'vendedor_id,vigente_desde' });
+  volver(volverA(f, '/comisiones'), { error: err(error), ok: 'Porcentaje de comisión guardado' });
+}
+
+export async function borrarPctComision(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.from('comisiones_vendedores').delete().eq('vendedor_id', txt(f, 'vendedor_id')!).eq('vigente_desde', txt(f, 'vigente_desde')!);
+  volver(volverA(f, '/comisiones'), { error: err(error), ok: 'Porcentaje borrado' });
+}
+
+export async function liquidarComisiones(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.rpc('liquidar_comisiones', {
+    p_vendedor: txt(f, 'vendedor_id'),
+    p_fecha: txt(f, 'fecha') ?? hoyAR(),
+    p_numero: txt(f, 'numero'),
+    p_vencimiento: txt(f, 'vencimiento'),
+    p_notas: txt(f, 'notas'),
+  });
+  volver(volverA(f, '/comisiones'), { error: err(error), ok: 'Comisiones liquidadas: quedaron como factura a pagar del vendedor' });
+}
+
+export async function anularLiquidacionComisiones(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.rpc('anular_liquidacion_comisiones', { p_liq: txt(f, 'id') });
+  volver(volverA(f, '/comisiones'), { error: err(error), ok: 'Liquidación anulada: las comisiones vuelven a quedar a liquidar' });
+}
+
+export async function asignarVendedorFactura(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.rpc('asignar_vendedor_factura', { p_cc: txt(f, 'cc_id'), p_vendedor: txt(f, 'vendedor_id') });
+  volver(volverA(f, '/comisiones'), { error: err(error), ok: 'Vendedor de la factura actualizado' });
+}
