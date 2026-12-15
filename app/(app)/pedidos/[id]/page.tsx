@@ -4,21 +4,24 @@ import { sesion } from '@/lib/auth';
 import { cajas, et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar, Imprimir } from '@/components/client';
-import { cambiarEstadoPedido, entregarPedido, quitarItemPedido } from '../../acciones';
+import { cambiarEstadoPedido, entregarPedido, facturarPedido, quitarItemPedido } from '../../acciones';
 
 export default async function Pedido({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const { supabase, interno } = await sesion();
-  const [{ data: p }, { data: items }] = await Promise.all([
+  const [{ data: p }, { data: items }, { data: factura }] = await Promise.all([
     supabase.from('v_pedidos').select('*').eq('id', id).single(),
     supabase.from('pedido_items').select('*, productos(sku,nombre,unidades_por_caja), campanas(nombre)').eq('pedido_id', id),
+    supabase.from('cc_movimientos').select('id,comprobante,fecha,vencimiento,importe').eq('pedido_id', id).eq('tipo', 'factura').maybeSingle(),
   ]);
   if (!p) notFound();
   const { data: depositos } = interno
     ? await supabase.from('depositos').select('id,nombre').eq('activo', true).order('tipo').order('nombre')
     : { data: [] };
-  const editable = interno && ['solicitado', 'borrador', 'confirmado'].includes(p.estado);
+  const entregable = interno && ['solicitado', 'borrador', 'confirmado'].includes(p.estado);
+  const editable = entregable && !factura; // un pedido facturado no cambia sus ítems
+  const facturable = interno && p.modalidad === 'firme' && ['confirmado', 'entregado'].includes(p.estado) && !factura;
 
   return (
     <>
@@ -62,20 +65,42 @@ export default async function Pedido({ params, searchParams }: { params: Promise
           </tbody>
         </Tabla>
         {p.observaciones && <p className="mt-3 text-sm text-neutral-600">Obs.: {p.observaciones}</p>}
-        {p.estado === 'entregado' && (
+        {(p.estado === 'entregado' || factura) && (
           <p className="mt-3 text-sm text-neutral-600">
-            Entregado el {fecha(p.fecha_entrega)}{p.nro_factura && ` · Factura ${p.nro_factura}`}{p.vencimiento && ` · Vence ${fecha(p.vencimiento)}`}
+            {p.estado === 'entregado' && `Entregado el ${fecha(p.fecha_entrega)}`}
+            {p.estado === 'entregado' && factura && ' · '}
+            {factura && `Factura ${factura.comprobante} del ${fecha(factura.fecha)} por ${pesos(factura.importe)} · Vence ${fecha(factura.vencimiento)}`}
           </p>
+        )}
+        {p.modalidad === 'firme' && p.estado === 'entregado' && !factura && (
+          <p className="mt-3 text-sm text-amber-700">Entregado y todavía sin facturar: no genera deuda hasta que se facture.</p>
         )}
       </Card>
 
-      {editable && (
+      {(entregable || facturable) && (
         <div className="mt-6 grid gap-6 lg:grid-cols-2 print:hidden">
+          {facturable && (
+            <Card titulo="Facturar">
+              <p className="mb-3 text-sm text-neutral-600">
+                Genera la factura en la cuenta corriente del distribuidor: recién ahí nace la deuda. Se puede facturar antes o después de entregar. Una vez facturado, el pedido no cambia sus ítems ni se anula (se corrige con nota de crédito).
+              </p>
+              <form action={facturarPedido} className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="id" value={id} />
+                <Campo label="N° de factura *"><input name="numero" required className="input" placeholder="A-0001-00001234" /></Campo>
+                <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
+                <Campo label="Vencimiento" ayuda="Vacío: fecha + plazo de pago del distribuidor."><input type="date" name="vencimiento" className="input" /></Campo>
+                <Enviar confirmar={`¿Facturar el pedido #${p.numero} por ${pesos(p.total)}?`}>Facturar</Enviar>
+              </form>
+            </Card>
+          )}
+          {entregable && (
           <Card titulo="Entregar">
             <p className="mb-3 text-sm text-neutral-600">
               {p.modalidad === 'firme'
-                ? 'Suma la mercadería al stock del distribuidor y genera la factura en su cuenta corriente con vencimiento según su plazo de pago.'
-                : 'Suma la mercadería al stock en consignación del distribuidor. No genera deuda hasta que la venda.'}
+                ? factura
+                  ? 'Suma la mercadería al stock del distribuidor. El pedido ya está facturado.'
+                  : 'Suma la mercadería al stock del distribuidor. No genera deuda: queda a facturar, salvo que marques "Facturar ahora".'
+                : 'Suma la mercadería al stock en consignación del distribuidor. No genera deuda: lo que venda a sus clientes queda a facturar.'}
             </p>
             <form action={entregarPedido} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="id" value={id} />
@@ -88,10 +113,17 @@ export default async function Pedido({ params, searchParams }: { params: Promise
                   </select>
                 </Campo>
               )}
-              {p.modalidad === 'firme' && <Campo label="N° de factura"><input name="nro_factura" defaultValue={p.nro_factura ?? ''} className="input" placeholder="A-0001-00001234" /></Campo>}
+              {p.modalidad === 'firme' && !factura && (
+                <>
+                  <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="facturar" /> Facturar ahora</label>
+                  <Campo label="N° de factura"><input name="nro_factura" className="input" placeholder="A-0001-00001234" /></Campo>
+                </>
+              )}
               <Enviar confirmar="¿Confirmás la entrega? No se puede deshacer (luego se corrige con una devolución).">Entregar pedido</Enviar>
             </form>
           </Card>
+          )}
+          {entregable && !factura && (
           <Card titulo="Estado">
             <form action={cambiarEstadoPedido} className="flex flex-wrap gap-2">
               <input type="hidden" name="id" value={id} />
@@ -99,6 +131,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
               <button name="estado" value="anulado" className="btn-peligro">Anular pedido</button>
             </form>
           </Card>
+          )}
         </div>
       )}
       {!interno && p.estado === 'solicitado' && (

@@ -97,7 +97,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
     <>
       <PageHeader
         titulo="Tablero de control"
-        sub={`Ventas ${anio}${anio === anioActual ? ' (a la fecha)' : ''} y estado de deudas hoy`}
+        sub={`Ventas facturadas ${anio}${anio === anioActual ? ' (a la fecha)' : ''} y estado de deudas hoy. Lo entregado o vendido en consignación sin facturar no cuenta como venta ni como deuda.`}
         acciones={<ExportarCSV nombre={`ventas-mensuales-${anio}`} filas={meses.map((m) => ({ Mes: `${MESES[m - 1]} ${anio}`, Unidades: mes(anio, m).unidades, Valor: mes(anio, m).importe, 'Unidades año anterior': mes(anio - 1, m).unidades, 'Valor año anterior': mes(anio - 1, m).importe }))} />}
       />
       <div className="mb-6 flex flex-wrap items-center gap-2 text-sm print:hidden">
@@ -147,7 +147,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
               detalle: [`${numero(f.unidades)} u. · ${pesos(f.importe)}`, totDist ? `${((100 * valor(f)) / totDist).toFixed(0)}% del total` : ''].filter(Boolean),
             }))}
           />
-          <p className="mt-2 text-xs text-neutral-500">Lo que les vendimos: entregas en firme y consignación vendida, menos devoluciones.</p>
+          <p className="mt-2 text-xs text-neutral-500">Lo que les facturamos: pedidos en firme y consignación vendida, en la fecha de la factura, menos devoluciones.</p>
         </Card>
         <Card titulo={`Venta por cliente ${anio} (top 15)`} acciones={<Link href={`/estadisticas?tab=sellout&desde=${desdeAnio}&hasta=${hastaAnio}`} className="link text-xs">Sell-out completo →</Link>}>
           <BarrasH

@@ -221,7 +221,7 @@ async function Ventas({ desde, hasta, d }: { desde: string; hasta: string; d: st
           </tbody>
         </Tabla>
         <p className="mt-3 text-xs text-neutral-500">
-          Facturación = ventas en firme + consignación vendida − devoluciones. Resultado = facturación − costo de mercadería (incluye bonificadas) − gastos comerciales asignados al distribuidor.
+          Facturación = pedidos en firme facturados + consignación vendida facturada (en la fecha de la factura) − devoluciones. Resultado = facturación − costo de mercadería (incluye bonificadas) − gastos comerciales asignados al distribuidor.
           ROI = resultado ÷ (costo + gastos). “Consig. a costo” es tu capital inmovilizado en su depósito.
         </p>
       </Card>

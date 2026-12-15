@@ -20,12 +20,16 @@ La seguridad está en la base de datos (Row Level Security de Postgres): aunque 
 
 **Stock = libro de movimientos.** Nunca se “escribe” un stock: se calcula sumando movimientos.
 
+**La deuda nace con la factura.** Lo entregado o vendido en consignación y todavía sin facturar se ve en *Finanzas → A facturar*; no es deuda, ni venta en el tablero, ni cobro en el cashflow hasta que se factura.
+
 | Evento | Stock del distribuidor | Cuenta corriente |
 |---|---|---|
-| Entregás un pedido **en firme** | + unidades (firme) | + factura, vence según su plazo de pago |
+| Entregás un pedido **en firme** | + unidades (firme) | nada: queda **a facturar** (o “Entregar y facturar” en un paso) |
+| **Facturás** un pedido en firme (antes o después de entregarlo) | — | + factura con su número, vence según su plazo de pago |
 | Entregás un pedido **en consignación** | + unidades (consignación) | nada (la mercadería sigue siendo tuya) |
 | El distribuidor registra una **venta a un cliente** de mercadería en firme | − unidades | nada (ya estaba facturada) |
-| …de mercadería **en consignación** | − unidades | + “consignación vendida” a precio de su lista |
+| …de mercadería **en consignación** | − unidades | nada: queda **a facturar** a precio de su lista |
+| **Facturás** la consignación vendida (todo lo vendido hasta una fecha) | — | + factura |
 | **Conteo físico** aprobado | ajusta la diferencia | faltante de consignación → se le cobra |
 | **Devolución** aprobada | − unidades | si era en firme → nota de crédito |
 | **Factura / nota de crédito** cargada a mano | — | + factura / − nota de crédito |
@@ -125,6 +129,7 @@ supabase/
   migrations/0006_tablero.sql  ← antigüedad de deuda para el tablero de control
   migrations/0007_pagos_pendientes.sql ← pendientes de pago, aplicación de pagos y cartera de cheques
   migrations/0008_cashflow.sql ← cajas y bancos, ingresos previstos y proyección de caja
+  migrations/0009_facturacion.sql ← la deuda nace con la factura: facturar pedidos y consignación vendida
   seed_demo.sql                 ← datos de ejemplo (opcional)
   test/                         ← pruebas de flujo y permisos sobre Postgres local
 app/
@@ -142,7 +147,7 @@ Con Postgres 15+ instalado:
 ```bash
 bash supabase/test/correr_pruebas.sh
 ```
-Crea una base temporal, carga el esquema y los datos de ejemplo, y simula 26 escenarios (permisos de distribuidor, ventas con consignación, stock insuficiente, precios adulterados, pagos, conteos, referidos, anulaciones).
+Crea una base temporal, carga el esquema y los datos de ejemplo, y simula 28 escenarios (permisos de distribuidor, ventas con consignación, stock insuficiente, precios adulterados, pagos, conteos, referidos, anulaciones).
 
 ## Próximos pasos sugeridos
 - Facturación electrónica AFIP/ARCA al entregar pedidos (hoy se carga el número de factura a mano).

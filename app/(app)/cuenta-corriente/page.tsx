@@ -52,16 +52,22 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
       supabase.from('pagos').select('*, distribuidores(razon_social)').in('medio', ['echeq', 'cheque']).eq('estado', 'confirmado').gte('fecha_acreditacion', hoy()).order('fecha_acreditacion'),
       supabase.from('v_facturas').select('*').gt('pendiente', 0).lte('vencimiento', masDias(15)).order('vencimiento').limit(100),
     ]);
+    const [{ data: pedAF }, { data: consAF }] = await Promise.all([
+      supabase.from('v_pedidos_a_facturar').select('importe').eq('estado', 'entregado'),
+      supabase.from('v_consignacion_a_facturar').select('importe').limit(5000),
+    ]);
+    const aFacturar = [...(pedAF ?? []), ...(consAF ?? [])].reduce((s, x) => s + Number(x.importe), 0);
     const tot = (k: string) => (saldos ?? []).reduce((s, r) => s + Number(r[k] ?? 0), 0);
     return (
       <>
         <PageHeader titulo="Cuenta corriente" sub="Cuánto te debe cada distribuidor, qué está vencido y qué pagos faltan confirmar"
           acciones={<ExportarCSV nombre="saldos" filas={(saldos ?? []).map((s) => ({ Distribuidor: s.distribuidor, Saldo: s.saldo, Vencido: s.vencido, 'Limite credito': s.limite_credito, 'Ultimo pago': s.ultimo_pago ?? '' }))} />} />
         <Aviso sp={sp} />
-        <div className="mb-6 grid gap-3 sm:grid-cols-3">
-          <Stat label="Total adeudado" valor={pesos(tot('saldo'))} />
+        <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Total adeudado" valor={pesos(tot('saldo'))} detalle="Facturado y no cobrado" />
           <Stat label="Vencido" valor={pesos(tot('vencido'))} tono={tot('vencido') > 0 ? 'alerta' : 'ok'} />
-          <Stat label="Cheques en cartera" valor={pesos((cartera ?? []).reduce((s, c) => s + Number(c.importe), 0))} detalle={`${cartera?.length ?? 0} cheques a cobrar`} />
+          <Stat label="Cheques en cartera" valor={pesos((cartera ?? []).reduce((s, c) => s + Number(c.importe), 0))} detalle={`${cartera?.length ?? 0} cheques a cobrar`} href="/cheques" />
+          <Stat label="A facturar (todavía no es deuda)" valor={pesos(aFacturar)} detalle="Pedidos entregados y consignación vendida" tono={aFacturar > 0 ? 'alerta' : 'ok'} href="/cuenta-corriente/a-facturar" />
         </div>
         <Card titulo="Saldos por distribuidor">
           <Tabla>
@@ -139,11 +145,13 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
   }
 
   // ----- Cuenta de un distribuidor -----
-  const [{ data: s }, { data: movs }, { data: pagos }, { data: facturas }] = await Promise.all([
+  const [{ data: s }, { data: movs }, { data: pagos }, { data: facturas }, { data: consAF }, { data: pedAF }] = await Promise.all([
     supabase.from('v_saldos').select('*').eq('distribuidor_id', d!).single(),
     supabase.from('cc_movimientos').select('*').eq('distribuidor_id', d!).order('fecha').order('created_at'),
     supabase.from('pagos').select('*').eq('distribuidor_id', d!).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(100),
     supabase.from('v_facturas').select('*').eq('distribuidor_id', d!).order('vencimiento', { ascending: false }).limit(200),
+    supabase.from('v_consignacion_a_facturar').select('importe,cantidad').eq('distribuidor_id', d!).limit(5000),
+    supabase.from('v_pedidos_a_facturar').select('importe').eq('distribuidor_id', d!).eq('estado', 'entregado'),
   ]);
   const [verTodas, pendientesFact] = [sp.facturas === 'todas', (facturas ?? []).filter((f) => f.estado !== 'pagada')];
   const facturasVisibles = verTodas ? facturas ?? [] : pendientesFact;
@@ -165,6 +173,15 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
         <Stat label="A vencer" valor={pesos(Math.max(0, Number(s?.saldo ?? 0) - Number(s?.vencido ?? 0)))} />
         <Stat label="Crédito disponible" valor={pesos(s?.credito_disponible)} detalle={`Límite ${pesos(s?.limite_credito)}`} tono={Number(s?.credito_disponible) < 0 ? 'alerta' : 'neutro'} />
       </div>
+      {(consAF?.length || pedAF?.length) ? (
+        <p className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          A facturar (todavía no es deuda):{' '}
+          {!!pedAF?.length && <>pedidos entregados sin facturar por {pesos(pedAF.reduce((x, r) => x + Number(r.importe), 0))}</>}
+          {!!pedAF?.length && !!consAF?.length && ' · '}
+          {!!consAF?.length && <>consignación vendida por {pesos(consAF.reduce((x, r) => x + Number(r.importe), 0))} ({consAF.reduce((x, r) => x + Number(r.cantidad), 0)} u)</>}
+          {interno && <> · <Link href="/cuenta-corriente/a-facturar" className="link">Facturar →</Link></>}
+        </p>
+      ) : null}
       <Card
         titulo={verTodas ? `Facturas (${facturas?.length ?? 0})` : `Facturas pendientes (${pendientesFact.length})`}
         className="mb-6"

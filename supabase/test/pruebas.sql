@@ -21,7 +21,7 @@ select (select count(*) from distribuidores) as distribuidores_visibles,
        (select count(*) from listas_precio) as listas_visibles,
        (select count(*) from historial_precios) as historial_visible;
 
-\echo '== 2. Distribuidor registra venta con consignación (debe generar deuda)'
+\echo '== 2. Distribuidor registra venta con consignación (queda a facturar: NO genera deuda)'
 insert into ventas (cliente_id, fecha, comprobante)
   values ((select id from clientes where razon_social = 'Vinoteca Palermo'), current_date, 'X-0001-90') returning id as venta \gset
 insert into venta_items (venta_id, producto_id, modalidad, cantidad, precio_venta)
@@ -91,7 +91,7 @@ select distribuidor, producto, firme, consignacion from v_stock_detalle where pr
 select tipo, mensaje from v_alertas;
 commit;
 
-\echo '== 12. Admin anula una venta (revierte stock y deuda)'
+\echo '== 12. Admin anula una venta (revierte stock; no estaba facturada)'
 begin;
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
@@ -418,4 +418,74 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select (select count(*) from cashflow_movimientos(current_date + 365)) movimientos,
        (select count(*) from cashflow_resumen(current_date + 365)) periodos,
        (select count(*) from v_saldos_fondos) cuentas, (select count(*) from ingresos_previstos) ingresos;
+commit;
+
+\echo '== 27. La deuda nace con la factura: pedidos en firme y consignación vendida'
+\set ON_ERROR_STOP 1
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+-- Ninguna venta nueva a clientes generó deuda (las del seed son posteriores a la regla)
+select count(*) as consumos_nuevos from cc_movimientos where tipo = 'consumo_consignacion';
+select distribuidor, fecha, comprobante, producto, cantidad, importe from v_consignacion_a_facturar order by fecha, producto;
+select numero, distribuidor, estado, importe from v_pedidos_a_facturar order by numero;
+-- Pedido en firme facturado ANTES de entregarlo; entregar después no vuelve a facturar
+insert into pedidos (distribuidor_id, fecha, modalidad, estado)
+values ((select id from distribuidores where cuit = '30-72222222-2'), current_date, 'firme', 'confirmado') returning id as pf \gset
+insert into pedido_items (pedido_id, producto_id, cantidad) select :'pf', id, 12 from productos where sku = 'TN-MAL';
+select saldo as saldo_antes from v_saldos where distribuidor_id = (select id from distribuidores where cuit = '30-72222222-2');
+select facturar_pedido(:'pf', current_date, 'A-0001-00003000', current_date + 45) is not null as facturado;
+select entregar_pedido(:'pf', current_date);
+select count(*) as facturas_del_pedido from cc_movimientos where pedido_id = :'pf' and tipo = 'factura';
+select nro_factura, vencimiento - current_date as vence_en, estado from pedidos where id = :'pf';
+select saldo as saldo_despues from v_saldos where distribuidor_id = (select id from distribuidores where cuit = '30-72222222-2');
+-- Consignación vendida de AMBA: se factura todo lo pendiente hasta hoy
+select sum(importe) as a_facturar_amba from v_consignacion_a_facturar where distribuidor = 'Distribuidora Río de la Plata SRL';
+select facturar_consignacion((select id from distribuidores where cuit = '30-71111111-1'), current_date, current_date, 'A-0001-00003001') as fc \gset
+select importe, vencimiento - fecha as plazo, descripcion from cc_movimientos where id = :'fc';
+select count(*) as quedan_amba from v_consignacion_a_facturar where distribuidor = 'Distribuidora Río de la Plata SRL';
+-- Ventas = lo facturado: aparece la consignación facturada
+select origen, sum(unidades) as unidades, sum(importe) as importe from v_facturacion group by origen order by origen;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- facturar dos veces el mismo pedido (debe fallar)'
+select facturar_pedido(:'pf', current_date, 'A-0001-00003002');
+rollback to savepoint s;
+\echo '-- número de factura repetido (debe fallar)'
+insert into pedidos (distribuidor_id, modalidad, estado) values ((select id from distribuidores where cuit = '30-72222222-2'), 'firme', 'confirmado') returning id as pf3 \gset
+insert into pedido_items (pedido_id, producto_id, cantidad) select :'pf3', id, 6 from productos where sku = 'TN-MAL';
+select facturar_pedido(:'pf3', current_date, 'A-0001-00003000');
+rollback to savepoint s;
+\echo '-- facturar un pedido en consignación (debe fallar)'
+select facturar_pedido((select id from pedidos where modalidad = 'consignacion' limit 1), current_date, 'A-0001-00003003');
+rollback to savepoint s;
+\echo '-- anular una venta con consignación ya facturada (debe fallar)'
+select anular_venta((select v.id from ventas v join venta_items vi on vi.venta_id = v.id join consignacion_facturada cf on cf.venta_item_id = vi.id limit 1));
+rollback to savepoint s;
+\echo '-- anular un pedido confirmado ya facturado (debe fallar)'
+insert into pedidos (distribuidor_id, modalidad, estado) values ((select id from distribuidores where cuit = '30-72222222-2'), 'firme', 'confirmado') returning id as pf2 \gset
+insert into pedido_items (pedido_id, producto_id, cantidad) select :'pf2', id, 6 from productos where sku = 'TN-MAL';
+select facturar_pedido(:'pf2', current_date, 'A-0001-00003004');
+update pedidos set estado = 'anulado' where id = :'pf2';
+rollback to savepoint s;
+\echo '-- cambiar los ítems de un pedido confirmado ya facturado (debe fallar)'
+insert into pedidos (distribuidor_id, modalidad, estado) values ((select id from distribuidores where cuit = '30-72222222-2'), 'firme', 'confirmado') returning id as pf4 \gset
+insert into pedido_items (pedido_id, producto_id, cantidad) select :'pf4', id, 6 from productos where sku = 'TN-MAL';
+select facturar_pedido(:'pf4', current_date, 'A-0001-00003006') is not null as facturado;
+update pedido_items set cantidad = 1 where pedido_id = :'pf4';
+rollback to savepoint s;
+\echo '-- no hay nada para facturar (debe fallar)'
+select facturar_consignacion((select id from distribuidores where cuit = '30-71111111-1'), current_date, current_date, 'A-0001-00003005');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+commit;
+
+\echo '== 28. Distribuidor: ve lo suyo a facturar pero no puede facturar'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select count(*) as filas, count(distinct distribuidor_id) as distribuidores from v_consignacion_a_facturar;
+\set ON_ERROR_STOP 0
+select facturar_consignacion(mi_distribuidor(), current_date, current_date, 'X');
+\set ON_ERROR_STOP 1
 commit;
