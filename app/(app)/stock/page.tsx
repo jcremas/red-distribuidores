@@ -11,7 +11,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
   if (sp.d) q = q.eq('distribuidor_id', sp.d);
   const [{ data }, { data: ds }, { data: productos }, { data: movs }] = await Promise.all([
     q,
-    interno ? supabase.from('distribuidores').select('id,razon_social').order('razon_social') : Promise.resolve({ data: [] }),
+    interno ? supabase.from('distribuidores').select('id,razon_social').eq('tipo', 'distribuidor').order('razon_social') : Promise.resolve({ data: [] }),
     interno ? supabase.from('productos').select('id,nombre').eq('activo', true).order('nombre') : Promise.resolve({ data: [] }),
     (sp.d || !interno)
       ? (() => {

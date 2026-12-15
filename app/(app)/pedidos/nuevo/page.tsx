@@ -36,7 +36,7 @@ export default async function NuevoPedido({ searchParams }: { searchParams: Prom
               <input type="hidden" name="distribuidor_id" value={ds?.[0]?.id ?? ''} />
             )}
             {interno ? (
-              <Campo label="Modalidad" ayuda="Firme = se factura al entregar. Consignación = queda en su depósito y se factura cuando lo vende.">
+              <Campo label="Modalidad" ayuda="Firme = se factura al entregar. Consignación = queda en su depósito y se factura cuando lo vende (no aplica a revendedores directos).">
                 <select name="modalidad" className="input w-full">
                   <option value="firme">Venta en firme</option>
                   <option value="consignacion">Consignación</option>

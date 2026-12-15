@@ -11,7 +11,7 @@ type Mensual = { distribuidor_id: string; mes: string; sell_in: number; sell_out
 const ORDEN: Record<string, number> = { alta: 0, media: 1, baja: 2 };
 
 export default async function Panel() {
-  const { supabase, interno, perfil } = await sesion();
+  const { supabase, interno, perfil, esDirecto } = await sesion();
   const mes = new Date().toISOString().slice(0, 7) + '-01';
 
   const [{ data: saldos }, { data: stock }, { data: alertas }, { data: mensual }, { data: campanas }] = await Promise.all([
@@ -41,8 +41,14 @@ export default async function Panel() {
           sub={s?.distribuidor}
           acciones={
             <>
-              <BotonLink href="/ventas/nueva">Registrar venta</BotonLink>
-              <BotonLink href="/pedidos/nuevo" variante="secundario">Hacer pedido</BotonLink>
+              {esDirecto ? (
+                <BotonLink href="/pedidos/nuevo">Hacer pedido</BotonLink>
+              ) : (
+                <>
+                  <BotonLink href="/ventas/nueva">Registrar venta</BotonLink>
+                  <BotonLink href="/pedidos/nuevo" variante="secundario">Hacer pedido</BotonLink>
+                </>
+              )}
               <BotonLink href="/cuenta-corriente" variante="secundario">Informar pago</BotonLink>
             </>
           }
@@ -50,7 +56,11 @@ export default async function Panel() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Saldo de cuenta" valor={pesos(s?.saldo)} detalle={s?.pagos_por_confirmar ? `${pesos(s.pagos_por_confirmar)} en pagos por confirmar` : undefined} href="/cuenta-corriente" />
           <Stat label="Vencido" valor={pesos(s?.vencido)} tono={Number(s?.vencido) > 0 ? 'alerta' : 'ok'} href="/cuenta-corriente" />
-          <Stat label="Stock total" valor={`${numero(sum(St, (x) => x.total))} u.`} detalle={`${numero(sum(St, (x) => x.consignacion))} u. en consignación`} href="/stock" />
+          {esDirecto ? (
+            <Stat label="Compras del mes" valor={`${numero(m?.sell_in ?? 0)} u.`} detalle="Unidades entregadas este mes" href="/pedidos" />
+          ) : (
+            <Stat label="Stock total" valor={`${numero(sum(St, (x) => x.total))} u.`} detalle={`${numero(sum(St, (x) => x.consignacion))} u. en consignación`} href="/stock" />
+          )}
           <Stat
             label="Objetivo del mes"
             valor={m?.objetivo ? `${Math.round((100 * (m.sell_in ?? 0)) / m.objetivo)}%` : '—'}

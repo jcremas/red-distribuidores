@@ -42,21 +42,23 @@ function TablaDeuda({ filas, enlace }: { filas: Deuda[]; enlace: (id: string) =>
   );
 }
 
-export default async function Tablero({ searchParams }: { searchParams: Promise<{ anio?: string; medida?: string }> }) {
+export default async function Tablero({ searchParams }: { searchParams: Promise<{ anio?: string; medida?: string; tipo?: string }> }) {
   const sp = await searchParams;
   const { supabase } = await sesionInterna();
   const h = hoy();
   const anioActual = Number(h.slice(0, 4));
   const anio = Number(sp.anio) >= anioActual - 5 && Number(sp.anio) <= anioActual ? Number(sp.anio) : anioActual;
   const enUnidades = sp.medida === 'unidades';
+  // Canal: distribuidores, revendedores directos o todos (vacío)
+  const tipo = sp.tipo === 'distribuidor' || sp.tipo === 'revendedor_directo' ? sp.tipo : null;
   const valor = (f: { unidades: number; importe: number }) => Number(enUnidades ? f.unidades : f.importe);
   const fmt = enUnidades ? (n: number) => `${numero(n)} u.` : (n: number) => pesos(n);
   const desdeAnio = `${anio}-01-01`;
   const hastaAnio = anio === anioActual ? h : `${anio}-12-31`;
 
   const [{ data: mensual }, { data: porDist }, { data: porCliente }, { data: deudaCli }, { data: deudaProv }] = await Promise.all([
-    supabase.rpc('est_facturacion', { p_desde: `${anioActual - 4}-01-01`, p_hasta: h, p_dim: 'mes' }),
-    supabase.rpc('est_facturacion', { p_desde: desdeAnio, p_hasta: hastaAnio, p_dim: 'distribuidor' }),
+    supabase.rpc('est_facturacion', { p_desde: `${anioActual - 4}-01-01`, p_hasta: h, p_dim: 'mes', p_tipo: tipo }),
+    supabase.rpc('est_facturacion', { p_desde: desdeAnio, p_hasta: hastaAnio, p_dim: 'distribuidor', p_tipo: tipo }),
     supabase.rpc('est_sellout', { p_desde: desdeAnio, p_hasta: hastaAnio, p_dim: 'cliente' }),
     supabase.rpc('est_antiguedad_deuda', { p_tipo: 'clientes' }),
     supabase.rpc('est_antiguedad_deuda', { p_tipo: 'proveedores' }),
@@ -89,7 +91,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
   const totCli = clientes.reduce((s, f) => s + valor(f), 0);
   const q = (extra: Record<string, string | undefined>) => {
     const u = new URLSearchParams();
-    for (const [k, v] of Object.entries({ anio: sp.anio, medida: sp.medida, ...extra })) if (v) u.set(k, v);
+    for (const [k, v] of Object.entries({ anio: sp.anio, medida: sp.medida, tipo: tipo ?? undefined, ...extra })) if (v) u.set(k, v);
     return `?${u}`;
   };
 
@@ -106,12 +108,16 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
         <span className="ml-4 text-xs text-neutral-500">Ver en:</span>
         <Link href={q({ medida: undefined })} className={!enUnidades ? 'btn !py-1' : 'btn-sec !py-1'}>Valor ($)</Link>
         <Link href={q({ medida: 'unidades' })} className={enUnidades ? 'btn !py-1' : 'btn-sec !py-1'}>Unidades</Link>
+        <span className="ml-4 text-xs text-neutral-500">Canal:</span>
+        <Link href={q({ tipo: undefined })} className={!tipo ? 'btn !py-1' : 'btn-sec !py-1'}>Todos</Link>
+        <Link href={q({ tipo: 'distribuidor' })} className={tipo === 'distribuidor' ? 'btn !py-1' : 'btn-sec !py-1'}>Distribuidores</Link>
+        <Link href={q({ tipo: 'revendedor_directo' })} className={tipo === 'revendedor_directo' ? 'btn !py-1' : 'btn-sec !py-1'}>Revendedores directos</Link>
       </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label={`Venta ${MESES[mesKpi - 1].toLowerCase()} ${anio}`} valor={fmt(valor(mesSel))} detalle={`${enUnidades ? pesos(mesSel.importe) : `${numero(mesSel.unidades)} u.`} · ${variacion(valor(mesSel), valor(mesAnt))}`} />
         <Stat label={`Venta ${anio}${anio === anioActual ? ' a la fecha' : ''}`} valor={fmt(valor(ytd))} detalle={`${enUnidades ? pesos(ytd.importe) : `${numero(ytd.unidades)} u.`} · ${variacion(valor(ytd), valor(ytdAnt))}`} />
-        <Stat label="Nos deben (distribuidores)" valor={pesos(tot(DC, 'saldo'))} detalle={`Vencido: ${pesos(tot(DC, 'vencido'))}`} tono={tot(DC, 'vencido') > 0 ? 'alerta' : 'neutro'} href="/cuenta-corriente" />
+        <Stat label="Nos deben (distribuidores y directos)" valor={pesos(tot(DC, 'saldo'))} detalle={`Vencido: ${pesos(tot(DC, 'vencido'))}`} tono={tot(DC, 'vencido') > 0 ? 'alerta' : 'neutro'} href="/cuenta-corriente" />
         <Stat label="Debemos (proveedores)" valor={pesos(tot(DP, 'saldo'))} detalle={`Vencido: ${pesos(tot(DP, 'vencido'))}`} tono={tot(DP, 'vencido') > 0 ? 'alerta' : 'neutro'} href="/proveedores" />
       </div>
 
@@ -138,7 +144,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card titulo={`Venta por distribuidor ${anio}`} acciones={<Link href={`/estadisticas?tab=ventas&desde=${desdeAnio}&hasta=${hastaAnio}`} className="link text-xs">Rentabilidad →</Link>}>
+        <Card titulo={`Venta por ${tipo === 'revendedor_directo' ? 'revendedor directo' : 'distribuidor'} ${anio}`} acciones={<Link href={`/estadisticas?tab=ventas&desde=${desdeAnio}&hasta=${hastaAnio}${tipo ? `&tipo=${tipo}` : ''}`} className="link text-xs">Rentabilidad →</Link>}>
           <BarrasH
             formato={fmt}
             datos={dist.map((f) => ({

@@ -72,6 +72,13 @@ Cada vendedor tiene un % de comisión (con fecha de vigencia) sobre lo **cobrado
 - Una liquidación sin pagos se puede anular; las comisiones vuelven a quedar a liquidar.
 - El administrador ve a todos; cada vendedor ve solo lo suyo.
 
+### Revendedores directos (vinotecas, restaurantes)
+Un comercio que le compra a la bodega sin distribuidor en el medio se carga en **Configuración → Distribuidores** con tipo **Revendedor directo**. Tiene lista de precios, plazo, límite de crédito, pedidos, facturas, cuenta corriente y comisión del vendedor, igual que un distribuidor. Diferencias:
+- Compra solo en firme; no se le entrega en consignación y no registra ventas a clientes.
+- Lo que compra es destino final: **no suma al stock de la red** (Stock en la red, rotación, alertas de stock).
+- Su portal es reducido: inicio, hacer pedido, mis pedidos, cuenta corriente, lista de precios y promociones.
+- En el Tablero y en Estadísticas → Ventas y rentabilidad se filtra por canal: distribuidores, revendedores directos o todos.
+
 ### Tablero de control (solo equipo interno)
 Venta mensual y anual (contra el año anterior), venta por distribuidor y por cliente (sell-out), en valor o en unidades; deuda de distribuidores y deuda con proveedores por antigüedad (a vencer, vencido 1-30, 31-60, 61-90 y más de 90 días).
 

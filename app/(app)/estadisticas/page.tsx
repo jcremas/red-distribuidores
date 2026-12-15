@@ -5,7 +5,8 @@ import { Badge, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
 import { Barras, Participacion } from '@/components/Barras';
 
-type SP = { tab?: string; desde?: string; hasta?: string; d?: string; clase?: string };
+type SP = { tab?: string; desde?: string; hasta?: string; d?: string; clase?: string; tipo?: string };
+const TIPOS: Record<string, string> = { distribuidor: 'Distribuidores', revendedor_directo: 'Revendedores directos' };
 type Fact = { clave: string; etiqueta: string; unidades: number; bonificadas: number; importe: number; descuento: number; costo: number | null };
 type Sell = { clave: string; etiqueta: string; unidades: number; importe: number; clientes: number; operaciones: number };
 
@@ -27,6 +28,8 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
   const desde = sp.desde || haceUnAnio;
   const hasta = sp.hasta || h;
   const d = interno ? sp.d || null : null;
+  // Canal (solo interno, en Ventas y rentabilidad): distribuidores o revendedores directos; vacío = todos
+  const tipo = interno && sp.tipo && TIPOS[sp.tipo] ? sp.tipo : null;
   const tabs = interno
     ? [
         { id: 'ventas', label: 'Ventas y rentabilidad' },
@@ -40,9 +43,9 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
         { id: 'precios', label: 'Precios' },
       ];
   const tab = tabs.find((t) => t.id === sp.tab)?.id ?? tabs[0].id;
-  const { data: ds } = interno ? await supabase.from('distribuidores').select('id,razon_social').order('razon_social') : { data: [] };
+  const { data: ds } = interno ? await supabase.from('distribuidores').select('id,razon_social,tipo').order('razon_social') : { data: [] };
   const qs = (extra: Record<string, string>) =>
-    '?' + new URLSearchParams({ ...(sp.desde ? { desde } : {}), ...(sp.hasta ? { hasta } : {}), ...(d ? { d } : {}), ...extra }).toString();
+    '?' + new URLSearchParams({ ...(sp.desde ? { desde } : {}), ...(sp.hasta ? { hasta } : {}), ...(d ? { d } : {}), ...(tipo ? { tipo } : {}), ...extra }).toString();
 
   return (
     <>
@@ -63,8 +66,19 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
             <label className="text-xs text-neutral-600">
               Distribuidor
               <select name="d" defaultValue={d ?? ''} className="input mt-1 block">
-                <option value="">Toda la red</option>
-                {ds?.map((x) => <option key={x.id} value={x.id}>{x.razon_social}</option>)}
+                <option value="">{tab === 'ventas' ? 'Todos' : 'Toda la red'}</option>
+                {ds?.filter((x) => tab === 'ventas' || x.tipo !== 'revendedor_directo').map((x) => (
+                  <option key={x.id} value={x.id}>{x.razon_social}{x.tipo === 'revendedor_directo' ? ' (directo)' : ''}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {interno && tab === 'ventas' && (
+            <label className="text-xs text-neutral-600">
+              Canal
+              <select name="tipo" defaultValue={tipo ?? ''} className="input mt-1 block">
+                <option value="">Todos</option>
+                {Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
           )}
@@ -75,12 +89,12 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
               ['Últimos 90 días', new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10)],
               ['Últimos 12 meses', haceUnAnio],
             ].map(([l, v]) => (
-              <Link key={l} href={'?' + new URLSearchParams({ tab, desde: v, hasta: h, ...(d ? { d } : {}) }).toString()} className="link">{l}</Link>
+              <Link key={l} href={'?' + new URLSearchParams({ tab, desde: v, hasta: h, ...(d ? { d } : {}), ...(tipo ? { tipo } : {}) }).toString()} className="link">{l}</Link>
             ))}
           </div>
         </form>
       )}
-      {tab === 'ventas' && interno && <Ventas desde={desde} hasta={hasta} d={d} />}
+      {tab === 'ventas' && interno && <Ventas desde={desde} hasta={hasta} d={d} tipo={tipo} />}
       {tab === 'sellout' && <Sellout desde={desde} hasta={hasta} d={d} interno={interno} />}
       {tab === 'stock' && <Stock desde={desde} hasta={hasta} d={d} interno={interno} clase={sp.clase} qs={qs} />}
       {tab === 'precios' && <Precios interno={interno} />}
@@ -91,24 +105,26 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
 // ---------------------------------------------------------------------------
 // Ventas y rentabilidad (solo interno: usa costos)
 // ---------------------------------------------------------------------------
-async function Ventas({ desde, hasta, d }: { desde: string; hasta: string; d: string | null }) {
+async function Ventas({ desde, hasta, d, tipo }: { desde: string; hasta: string; d: string | null; tipo: string | null }) {
   const { supabase } = await sesion();
-  const args = { p_desde: desde, p_hasta: hasta, p_distribuidor: d };
+  const args = { p_desde: desde, p_hasta: hasta, p_distribuidor: d, p_tipo: tipo };
+  const { data: delTipo } = tipo ? await supabase.from('distribuidores').select('id').eq('tipo', tipo) : { data: null };
   const [{ data: porMes }, { data: porProd }, { data: porMarca }, { data: roi }, { data: gastos }] = await Promise.all([
     supabase.rpc('est_facturacion', { ...args, p_dim: 'mes' }),
     supabase.rpc('est_facturacion', { ...args, p_dim: 'producto' }),
     supabase.rpc('est_facturacion', { ...args, p_dim: 'marca' }),
-    supabase.rpc('est_roi_distribuidores', { p_desde: desde, p_hasta: hasta }),
+    supabase.rpc('est_roi_distribuidores', { p_desde: desde, p_hasta: hasta, p_tipo: tipo }),
     (() => {
       let q = supabase.from('gastos_comerciales').select('categoria, importe, distribuidor_id').gte('fecha', desde).lte('fecha', hasta);
       if (d) q = q.eq('distribuidor_id', d);
+      if (delTipo) q = q.in('distribuidor_id', delTipo.map((x) => x.id));
       return q;
     })(),
   ]);
   const M = (porMes ?? []) as Fact[];
   const P = ((porProd ?? []) as Fact[]).sort((a, b) => b.importe - a.importe);
   const B = ((porMarca ?? []) as Fact[]).sort((a, b) => b.importe - a.importe);
-  type Roi = { distribuidor_id: string; distribuidor: string; unidades: number; importe: number; costo: number; margen: number; margen_pct: number | null; descuentos: number; gastos: number; resultado: number; roi_pct: number | null; consignacion_a_costo: number; saldo: number; vencido: number };
+  type Roi = { distribuidor_id: string; distribuidor: string; unidades: number; importe: number; costo: number; margen: number; margen_pct: number | null; descuentos: number; gastos: number; resultado: number; roi_pct: number | null; consignacion_a_costo: number; saldo: number; vencido: number; tipo?: string };
   const R = ((roi ?? []) as Roi[]).filter((r) => !d || r.distribuidor_id === d);
   const tot = (k: keyof Fact) => P.reduce((s, r) => s + Number(r[k] ?? 0), 0);
   const importe = tot('importe');
@@ -200,13 +216,13 @@ async function Ventas({ desde, hasta, d }: { desde: string; hasta: string; d: st
         </Card>
       </div>
 
-      <Card titulo="ROI por distribuidor" acciones={<ExportarCSV nombre="roi-distribuidores" filas={R.map((r) => ({ Distribuidor: r.distribuidor, Unidades: r.unidades, Facturacion: r.importe, Costo: r.costo, Margen: r.margen, Gastos: r.gastos, Resultado: r.resultado, 'ROI %': r.roi_pct ?? '', 'Consignacion a costo': r.consignacion_a_costo, Saldo: r.saldo, Vencido: r.vencido }))} />}>
+      <Card titulo="ROI por distribuidor" acciones={<ExportarCSV nombre="roi-distribuidores" filas={R.map((r) => ({ Distribuidor: r.distribuidor, Canal: TIPOS[r.tipo ?? 'distribuidor'] ?? '', Unidades: r.unidades, Facturacion: r.importe, Costo: r.costo, Margen: r.margen, Gastos: r.gastos, Resultado: r.resultado, 'ROI %': r.roi_pct ?? '', 'Consignacion a costo': r.consignacion_a_costo, Saldo: r.saldo, Vencido: r.vencido }))} />}>
         <Tabla>
           <thead><tr><th>Distribuidor</th><th className="num">Unid.</th><th className="num">Facturación</th><th className="num">Margen</th><th className="num">Margen %</th><th className="num">Gastos</th><th className="num">Resultado</th><th className="num">ROI</th><th className="num">Consig. a costo</th><th className="num">Deuda (vencida)</th></tr></thead>
           <tbody>
             {R.map((r) => (
               <tr key={r.distribuidor_id}>
-                <td><Link className="link" href={`/distribuidores/${r.distribuidor_id}`}>{r.distribuidor}</Link></td>
+                <td><Link className="link" href={`/distribuidores/${r.distribuidor_id}`}>{r.distribuidor}</Link>{r.tipo === 'revendedor_directo' && <> <Badge tono="azul">Directo</Badge></>}</td>
                 <td className="num">{numero(r.unidades)}</td>
                 <td className="num">{pesos(r.importe)}</td>
                 <td className="num">{pesos(r.margen)}</td>
