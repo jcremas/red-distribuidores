@@ -554,3 +554,53 @@ select 'otro' as quien, (select count(*) from v_comisiones_facturas) as facturas
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select 'distribuidor' as quien, (select count(*) from v_comisiones_facturas) as facturas, (select count(*) from comisiones_vendedores) as porcentajes;
 rollback;
+
+\echo '== 30. Revendedores directos: compran en firme, su stock no es de la red'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select lpi.producto_id as prod, lpi.lista_id as lista from lista_precio_items lpi
+  join listas_precio l on l.id = lpi.lista_id where l.es_base order by lpi.producto_id limit 1 \gset
+insert into distribuidores (razon_social, cuit, tipo, lista_precio_id)
+values ('Vinoteca Directa SRL', '30-78888888-8', 'revendedor_directo', :'lista') returning id as rd \gset
+select crear_pedido(:'rd', 'firme', current_date, null,
+       jsonb_build_array(jsonb_build_object('producto_id', :'prod', 'cantidad', 12))) as ped \gset
+select entregar_pedido(:'ped', current_date, 'D-0001-00000001');
+-- la compra queda facturada y en su cuenta; el stock existe pero no es de la red
+select (select count(*) from cc_movimientos where distribuidor_id = :'rd' and tipo = 'factura') as facturas,
+       (select saldo > 0 from v_saldos where distribuidor_id = :'rd') as debe,
+       (select sum(cantidad) from movimientos_stock where distribuidor_id = :'rd' and producto_id = :'prod') as stock_propio,
+       (select count(*) from v_stock_detalle where distribuidor_id = :'rd') as en_stock_red,
+       (select count(*) from v_rotacion where distribuidor_id = :'rd') as en_rotacion;
+-- estadísticas por tipo
+select (select sum(unidades) from est_facturacion(current_date, current_date, 'distribuidor', null, 'revendedor_directo') where clave = :'rd') as unidades_directo,
+       (select count(*) from est_facturacion(current_date, current_date, 'distribuidor', null, 'distribuidor') where clave = :'rd') as en_distribuidores,
+       (select count(*) from est_facturacion(current_date, current_date, 'distribuidor') where clave = :'rd') as en_todos,
+       (select tipo from est_roi_distribuidores(current_date, current_date, 'revendedor_directo') where distribuidor_id = :'rd') as roi_tipo,
+       (select count(*) from est_roi_distribuidores(current_date, current_date, 'distribuidor') where distribuidor_id = :'rd') as roi_en_distribuidores;
+select (select entregas from est_movimientos(current_date, current_date, :'rd')) as entregas_directo,
+       coalesce((select entregas from est_movimientos(current_date, current_date)), 0)
+       = (select coalesce(sum(m.cantidad), 0) from movimientos_stock m join distribuidores d on d.id = m.distribuidor_id
+          where m.fecha = current_date and m.tipo = 'entrega' and d.tipo = 'distribuidor') as red_sin_directos;
+-- una devolución del revendedor directo funciona y genera nota de crédito
+select aprobar_devolucion(crear_devolucion(:'rd', current_date, 'rotura',
+       jsonb_build_array(jsonb_build_object('producto_id', :'prod', 'cantidad', 2, 'modalidad', 'firme'))));
+select (select sum(cantidad) from movimientos_stock where distribuidor_id = :'rd' and producto_id = :'prod') as stock_despues_devolucion,
+       (select count(*) from cc_movimientos where distribuidor_id = :'rd' and tipo = 'nota_credito') as notas_credito;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- pedido en consignación a un revendedor directo (debe fallar)'
+select crear_pedido(:'rd', 'consignacion', current_date, null, jsonb_build_array(jsonb_build_object('producto_id', :'prod', 'cantidad', 6)));
+rollback to savepoint s;
+\echo '-- un revendedor directo registra una venta a cliente (debe fallar)'
+select registrar_venta(:'rd', null, current_date, null, null, jsonb_build_array(jsonb_build_object('producto_id', :'prod', 'cantidad', 1)));
+rollback to savepoint s;
+\echo '-- pasar a revendedor directo un distribuidor con consignación (debe fallar)'
+update distribuidores set tipo = 'revendedor_directo'
+where id = (select distribuidor_id from v_stock where consignacion > 0 limit 1);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+-- un distribuidor sin consignación sí puede pasar a revendedor directo, y sale de la red
+insert into distribuidores (razon_social, cuit) values ('Pasa a Directo SA', '30-77777777-7') returning id as pd \gset
+update distribuidores set tipo = 'revendedor_directo' where id = :'pd' returning razon_social as cambiado, tipo;
+rollback;

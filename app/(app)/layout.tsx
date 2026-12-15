@@ -91,8 +91,28 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
   },
 ];
 
+// Revendedor directo (vinoteca, restaurante): compra para su propio comercio. No vende a clientes ni tiene stock en la red.
+const MENU_DIRECTO: Grupo[] = [
+  { items: [{ href: '/', label: 'Inicio' }] },
+  {
+    titulo: 'Compras',
+    items: [
+      { href: '/pedidos/nuevo', label: 'Hacer pedido' },
+      { href: '/pedidos', label: 'Mis pedidos' },
+    ],
+  },
+  { titulo: 'Cuenta', items: [{ href: '/cuenta-corriente', label: 'Mi cuenta corriente' }] },
+  {
+    titulo: 'Comercial',
+    items: [
+      { href: '/listas', label: 'Lista de precios' },
+      { href: '/campanas', label: 'Promociones vigentes' },
+    ],
+  },
+];
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { perfil, interno, esDistribuidor, admin, supabase } = await sesion();
+  const { perfil, interno, esDistribuidor, esDirecto, distribuidor, admin } = await sesion();
 
   if (!interno && !esDistribuidor) {
     return (
@@ -111,13 +131,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   let sub = et(perfil.rol);
-  if (esDistribuidor) {
-    const { data } = await supabase.from('distribuidores').select('razon_social').single();
-    sub = data?.razon_social ?? 'Distribuidor';
-  }
+  if (esDistribuidor) sub = distribuidor?.razon_social ?? (esDirecto ? 'Cliente' : 'Distribuidor');
   const grupos = interno
     ? MENU_INTERNO.map((g) => (g.titulo === 'Configuración' && admin ? { ...g, items: [...g.items, ...SOLO_ADMIN] } : g))
-    : MENU_DISTRIBUIDOR;
+    : esDirecto
+      ? MENU_DIRECTO
+      : MENU_DISTRIBUIDOR;
 
   return (
     <div className="min-h-screen">

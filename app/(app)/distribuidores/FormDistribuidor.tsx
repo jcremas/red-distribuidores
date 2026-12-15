@@ -10,6 +10,12 @@ export function FormDistribuidor({ d, listas, vendedores }: { d?: any; listas: O
     <form action={guardarDistribuidor} className="space-y-4">
       {d && <input type="hidden" name="id" value={d.id} />}
       <div className="grid-form">
+        <Campo label="Tipo" ayuda="Revendedor directo: vinoteca o comercio que compra en firme para vender en su local. Su stock no cuenta en la red.">
+          <select name="tipo" defaultValue={d?.tipo ?? 'distribuidor'} className="input w-full">
+            <option value="distribuidor">Distribuidor</option>
+            <option value="revendedor_directo">Revendedor directo</option>
+          </select>
+        </Campo>
         <Campo label="Razón social *"><input name="razon_social" required defaultValue={d?.razon_social} className="input w-full" /></Campo>
         <Campo label="Nombre de fantasía"><input name="nombre_fantasia" defaultValue={d?.nombre_fantasia ?? ''} className="input w-full" /></Campo>
         <Campo label="CUIT"><input name="cuit" defaultValue={d?.cuit ?? ''} className="input w-full" placeholder="30-12345678-9" /></Campo>

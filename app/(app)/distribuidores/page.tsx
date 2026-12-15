@@ -17,7 +17,10 @@ export default async function Distribuidores({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader titulo="Distribuidores" sub={`${ds?.length ?? 0} distribuidores oficiales`} />
+      <PageHeader
+        titulo="Distribuidores"
+        sub={`${ds?.filter((d) => d.tipo !== 'revendedor_directo').length ?? 0} distribuidores oficiales · ${ds?.filter((d) => d.tipo === 'revendedor_directo').length ?? 0} revendedores directos`}
+      />
       <Aviso sp={sp} />
       <Card>
         <Tabla>
@@ -32,7 +35,11 @@ export default async function Distribuidores({ searchParams }: { searchParams: P
               const s = saldo(d.id);
               return (
                 <tr key={d.id}>
-                  <td><Link href={`/distribuidores/${d.id}`} className="link">{d.razon_social}</Link><div className="text-xs text-neutral-400">{d.cuit}</div></td>
+                  <td>
+                    <Link href={`/distribuidores/${d.id}`} className="link">{d.razon_social}</Link>
+                    {d.tipo === 'revendedor_directo' && <> <Badge tono="azul">Revendedor directo</Badge></>}
+                    <div className="text-xs text-neutral-400">{d.cuit}</div>
+                  </td>
                   <td>{d.zona}<div className="text-xs text-neutral-400">{d.localidad}</div></td>
                   <td>{d.contacto}<div className="text-xs text-neutral-400">{d.telefono}</div></td>
                   <td>{(d.listas_precio as { nombre: string } | null)?.nombre ?? <span className="text-red-600">Sin lista</span>}</td>

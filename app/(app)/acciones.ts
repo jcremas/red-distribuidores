@@ -44,6 +44,7 @@ export async function guardarDistribuidor(f: FormData) {
   const id = txt(f, 'id');
   const datos = {
     razon_social: txt(f, 'razon_social'),
+    tipo: txt(f, 'tipo') === 'revendedor_directo' ? 'revendedor_directo' : 'distribuidor',
     nombre_fantasia: txt(f, 'nombre_fantasia'),
     cuit: txt(f, 'cuit'),
     zona: txt(f, 'zona'),
