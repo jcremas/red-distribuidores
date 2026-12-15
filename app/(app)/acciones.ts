@@ -906,3 +906,127 @@ export async function guardarEtapa(f: FormData) {
   const { error } = id ? await supabase.from('crm_etapas').update(datos).eq('id', id) : await supabase.from('crm_etapas').insert(datos);
   volver('/crm/etapas', { error: err(error), ok: 'Etapa guardada' });
 }
+
+// ---------------------------------------------------------------------
+// Pendientes de pago, pagos emitidos y cheques
+// ---------------------------------------------------------------------
+export async function crearPendientes(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const frecuencia = txt(f, 'frecuencia') ?? 'unica';
+  const { error } = await supabase.rpc('crear_pendientes', {
+    p_concepto: txt(f, 'concepto'),
+    p_categoria: txt(f, 'categoria') ?? 'otro',
+    p_beneficiario: txt(f, 'beneficiario'),
+    p_importe: nro(f, 'importe'),
+    p_vencimiento: txt(f, 'vencimiento'),
+    p_frecuencia: frecuencia,
+    p_cantidad: nro(f, 'cantidad') ?? 1,
+    p_notas: txt(f, 'notas'),
+  });
+  volver(volverA(f, '/pagos'), { error: err(error), ok: frecuencia === 'unica' ? 'Pendiente cargado' : 'Vencimientos cargados' });
+}
+
+export async function editarPendiente(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase
+    .from('pendientes_pago')
+    .update({
+      concepto: txt(f, 'concepto'),
+      categoria: txt(f, 'categoria') ?? 'otro',
+      beneficiario: txt(f, 'beneficiario'),
+      importe: nro(f, 'importe'),
+      vencimiento: txt(f, 'vencimiento'),
+      notas: txt(f, 'notas'),
+    })
+    .eq('id', txt(f, 'id')!);
+  volver(volverA(f, '/pagos'), { error: err(error), ok: 'Pendiente actualizado' });
+}
+
+export async function anularPendiente(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const anular = txt(f, 'anular') !== 'no';
+  let q = supabase.from('pendientes_pago').update({ anulado: anular });
+  // "y los siguientes": anula también las cuotas posteriores de la misma serie
+  if (txt(f, 'serie') && anular) q = q.eq('serie_id', txt(f, 'serie')!).gte('vencimiento', txt(f, 'desde')!);
+  else q = q.eq('id', txt(f, 'id')!);
+  const { error } = await q;
+  volver(volverA(f, '/pagos'), { error: err(error), ok: anular ? 'Anulado' : 'Reactivado' });
+}
+
+export async function registrarPagoEmitido(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const cheques = f.getAll('cheque').map(String).filter(Boolean);
+  const { data, error } = await supabase.rpc('registrar_pago_emitido', {
+    p_fecha: txt(f, 'fecha'),
+    p_medio: cheques.length ? 'cheque' : txt(f, 'medio') ?? 'transferencia',
+    p_importe: nro(f, 'importe'),
+    p_numero: txt(f, 'numero'),
+    p_banco: txt(f, 'banco'),
+    p_vencimiento: txt(f, 'fecha_acreditacion'),
+    p_proveedor: txt(f, 'proveedor_id'),
+    p_beneficiario: txt(f, 'beneficiario'),
+    p_notas: txt(f, 'notas'),
+    p_cheques: cheques.length ? cheques : null,
+  });
+  if (error) volver(volverA(f, '/pagos/nuevo'), { error: err(error) });
+  const destino = txt(f, 'destino_pendiente') ? `?pendiente=${txt(f, 'destino_pendiente')}` : txt(f, 'destino_factura') ? `?factura=${txt(f, 'destino_factura')}` : '';
+  volver(`/pagos/${data}${destino}`, { ok: 'Pago registrado. Ahora indicá a qué se aplica.' });
+}
+
+export async function aplicarPago(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const pago = txt(f, 'pago_id')!;
+  const lista: Record<string, unknown>[] = [];
+  for (const [k, v] of f.entries()) {
+    const imp = Number(String(v).replace(',', '.'));
+    if (!String(v).trim() || !(imp > 0)) continue;
+    if (k.startsWith('fac_')) lista.push({ factura_id: k.slice(4), importe: imp });
+    if (k.startsWith('pen_')) lista.push({ pendiente_id: k.slice(4), importe: imp });
+  }
+  if ((nro(f, 'cuenta_importe') ?? 0) > 0 && txt(f, 'cuenta_proveedor'))
+    lista.push({ proveedor_id: txt(f, 'cuenta_proveedor'), importe: nro(f, 'cuenta_importe') });
+  if ((nro(f, 'gasto_importe') ?? 0) > 0)
+    lista.push({ categoria_gasto: txt(f, 'gasto_categoria') ?? 'otro', descripcion: txt(f, 'gasto_descripcion'), importe: nro(f, 'gasto_importe') });
+  const { error } = await supabase.rpc('aplicar_pago', { p_pago: pago, p_items: lista, p_fecha: txt(f, 'fecha') });
+  volver(`/pagos/${pago}`, { error: err(error), ok: 'Pago aplicado' });
+}
+
+export async function quitarAplicacion(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.from('aplicaciones_pago').delete().eq('id', txt(f, 'id')!);
+  volver(volverA(f, '/pagos'), { error: err(error), ok: 'Aplicación quitada' });
+}
+
+export async function cambiarEstadoCheque(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.rpc('cambiar_estado_cheque', {
+    p_cheque: txt(f, 'id'),
+    p_estado: txt(f, 'estado'),
+    p_fecha: txt(f, 'fecha'),
+    p_notas: txt(f, 'notas'),
+  });
+  volver(volverA(f, '/cheques'), { error: err(error), ok: `Cheque ${txt(f, 'estado')}` });
+}
+
+export async function cargarChequeTercero(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.from('cheques').insert({
+    tipo: 'tercero',
+    estado: 'en_cartera',
+    echeq: bool(f, 'echeq'),
+    numero: txt(f, 'numero'),
+    banco: txt(f, 'banco'),
+    librador: txt(f, 'librador'),
+    importe: nro(f, 'importe'),
+    fecha_emision: txt(f, 'fecha_emision'),
+    fecha_pago: txt(f, 'fecha_pago'),
+    notas: txt(f, 'notas'),
+  });
+  volver('/cheques', { error: err(error), ok: 'Cheque cargado en cartera' });
+}
+
+export async function incorporarCheques() {
+  const { supabase } = await sesionInterna();
+  const { data, error } = await supabase.rpc('incorporar_cheques_recibidos');
+  volver('/cheques', { error: err(error), ok: data ? `Se incorporaron ${data} cheques recibidos` : 'No había cheques recibidos para incorporar' });
+}

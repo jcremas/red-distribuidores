@@ -298,3 +298,89 @@ set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select count(*) as filas_clientes, (select count(*) from est_antiguedad_deuda('proveedores')) as filas_proveedores from est_antiguedad_deuda('clientes');
 commit;
+
+\echo '== 23. Pendientes de pago, pagos emitidos con aplicación y cartera de cheques'
+\set ON_ERROR_STOP 1
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+-- El eCheq confirmado del seed ya entró en cartera solo; incorporar no duplica
+select incorporar_cheques_recibidos() as incorporados;
+select tipo, estado, numero, importe, distribuidor from v_cheques order by created_at;
+-- Alquiler en 3 cuotas mensuales desde el 31/01 (fin de mes) y un impuesto vencido
+select crear_pendientes('Alquiler oficina', 'alquiler', 'Inmobiliaria Sur', 350000, date '2027-01-31', 'mensual', 3) is not null as serie;
+select crear_pendientes('Anticipo de ganancias', 'impuestos', 'ARCA', 120000, current_date - 5) is not null as impuesto;
+select concepto, cuota, cuotas, vencimiento, estado from v_pendientes_pago order by vencimiento;
+-- Transferencia sin proveedor: parte al impuesto, parte a un gasto sin factura; el resto queda sin aplicar
+select registrar_pago_emitido(current_date, 'transferencia', 200000, null, null, null, null, 'Varios', null) as p_varios \gset
+select aplicar_pago(:'p_varios', jsonb_build_array(
+  jsonb_build_object('pendiente_id', (select id from pendientes_pago where categoria = 'impuestos'), 'importe', 120000),
+  jsonb_build_object('categoria_gasto', 'servicios', 'descripcion', 'Luz depósito', 'importe', 50000))) as aplicaciones;
+-- Cheque propio para la 1.ª cuota del alquiler: queda en cheques emitidos
+select registrar_pago_emitido(current_date, 'cheque', 350000, '00099', 'Galicia', current_date + 10, null, 'Inmobiliaria Sur', null) as p_alq \gset
+select aplicar_pago(:'p_alq', jsonb_build_array(jsonb_build_object('pendiente_id', (select id from pendientes_pago where cuota = 1), 'importe', 350000)));
+-- Endoso del eCheq de la cartera al fasonero, aplicado a mano a la factura más nueva
+select registrar_pago_emitido(current_date, 'echeq', null, null, null, null, (select id from proveedores where cuit = '30-79999999-9'), null,
+  'Endoso', array(select id from cheques where tipo = 'tercero' and estado = 'en_cartera')) as p_endoso \gset
+select aplicar_pago(:'p_endoso', jsonb_build_array(jsonb_build_object('factura_id',
+  (select id from cc_proveedores where comprobante = 'A-0003-00000120'), 'importe', 250000)));
+-- Transferencia cargada sin proveedor y aplicada después a una factura del fasonero (genera el pago en su cuenta)
+select registrar_pago_emitido(current_date, 'transferencia', 80000, null, null, null, null, 'Bodega Fasón', null) as p_tr \gset
+select aplicar_pago(:'p_tr', jsonb_build_array(
+  jsonb_build_object('factura_id', (select id from cc_proveedores where comprobante = 'A-0003-00000100'), 'importe', 60000),
+  jsonb_build_object('proveedor_id', (select id from proveedores where cuit = '30-79999999-9'), 'importe', 20000)));
+select destinatario, medio, importe, aplicado, sin_aplicar, cheques_terceros from v_pagos_emitidos order by created_at;
+select pagado_a, destino, detalle, importe from v_aplicaciones_pago order by created_at;
+select concepto, cuota, importe, pagado, saldo, estado from v_pendientes_pago order by vencimiento;
+select tipo, estado, numero, importe, entregado_a from v_cheques order by created_at;
+select comprobante, importe, aplicado_manual, cancelado, pendiente, estado from v_facturas_proveedores order by vencimiento;
+select proveedor, saldo, vencido from v_saldos_proveedores;
+-- coherencia: lo pendiente de las facturas = saldo deudor del proveedor
+select bool_and(coalesce(f.pend, 0) = greatest(s.saldo, 0)) as facturas_ok
+from v_saldos_proveedores s left join (select proveedor_id, sum(pendiente) pend from v_facturas_proveedores group by 1) f on f.proveedor_id = s.proveedor_id;
+-- Cheque propio debitado
+select cambiar_estado_cheque((select id from cheques where numero = '00099'), 'debitado');
+-- Quitar la aplicación "a cuenta" borra su movimiento en la cuenta del proveedor
+delete from aplicaciones_pago where proveedor_id is not null;
+select count(*) as movimientos_a_cuenta from cc_proveedores where descripcion like '%a cuenta%';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- aplicar más de lo que queda del pago (debe fallar)'
+select aplicar_pago(:'p_varios', jsonb_build_array(jsonb_build_object('categoria_gasto', 'otro', 'importe', 40000)));
+rollback to savepoint s;
+\echo '-- aplicar un pago hecho a un proveedor a un pendiente (debe fallar)'
+select aplicar_pago(:'p_endoso', jsonb_build_array(jsonb_build_object('pendiente_id', (select id from pendientes_pago where cuota = 2), 'importe', 1)));
+rollback to savepoint s;
+\echo '-- pagar de más un pendiente (debe fallar)'
+select aplicar_pago(:'p_varios', jsonb_build_array(jsonb_build_object('pendiente_id', (select id from pendientes_pago where categoria = 'impuestos'), 'importe', 1)));
+rollback to savepoint s;
+\echo '-- endosar un cheque ya endosado (debe fallar)'
+select registrar_pago_emitido(current_date, 'cheque', null, null, null, null, null, 'X', null, array(select id from cheques where estado = 'endosado' limit 1));
+rollback to savepoint s;
+\echo '-- pago sin proveedor ni beneficiario (debe fallar)'
+select registrar_pago_emitido(current_date, 'efectivo', 1000, null, null, null, null, null, null);
+rollback to savepoint s;
+\echo '-- bajar el importe de un pendiente por debajo de lo pagado (debe fallar)'
+update pendientes_pago set importe = 1000 where categoria = 'impuestos';
+rollback to savepoint s;
+\echo '-- depositar un cheque endosado (debe fallar)'
+select cambiar_estado_cheque((select id from cheques where estado = 'endosado' limit 1), 'depositado');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+-- Un insert directo no puede hacerse pasar por endoso
+insert into pagos_proveedores (beneficiario, importe, medio, cheques_terceros) values ('Prueba', 10, 'efectivo', true) returning cheques_terceros;
+-- Anular las cuotas que quedan del alquiler
+update pendientes_pago set anulado = true where cuota = 3;
+select concepto, cuota, saldo, estado from v_pendientes_pago where serie_id is not null and cuotas is not null order by cuota;
+commit;
+
+\echo '== 24. Distribuidor no ve pendientes, pagos emitidos ni cheques'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from v_pendientes_pago) pendientes, (select count(*) from v_pagos_emitidos) pagos,
+       (select count(*) from v_cheques) cheques, (select count(*) from aplicaciones_pago) aplicaciones;
+\set ON_ERROR_STOP 0
+select crear_pendientes('X', 'otro', null, 1, current_date);
+\set ON_ERROR_STOP 1
+commit;

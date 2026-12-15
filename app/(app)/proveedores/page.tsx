@@ -17,7 +17,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
   const [{ data: saldos }, { data: vencimientos }, { data: cheques }] = await Promise.all([
     supabase.from('v_saldos_proveedores').select('*').order('proveedor'),
     supabase.from('v_facturas_proveedores').select('*').gt('pendiente', 0).lte('vencimiento', masDias(15)).order('vencimiento').limit(100),
-    supabase.from('pagos_proveedores').select('*, proveedores(razon_social)').in('medio', ['echeq', 'cheque']).gte('fecha_acreditacion', hoy()).order('fecha_acreditacion'),
+    supabase.from('v_cheques').select('*').eq('tipo', 'propio').eq('estado', 'emitido').order('fecha_pago'),
   ]);
   const tot = (k: string) => (saldos ?? []).reduce((s, r) => s + Number(r[k] ?? 0), 0);
 
@@ -32,7 +32,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <Stat label="Les debemos" valor={pesos(tot('saldo'))} />
         <Stat label="Vencido" valor={pesos(tot('vencido'))} tono={tot('vencido') > 0 ? 'alerta' : 'ok'} />
-        <Stat label="Cheques emitidos a cobrar" valor={pesos((cheques ?? []).reduce((s, c) => s + Number(c.importe), 0))} detalle={`${cheques?.length ?? 0} cheques / eCheqs`} />
+        <Stat href="/cheques?v=emitidos" label="Cheques propios a debitar" valor={pesos((cheques ?? []).reduce((s, c) => s + Number(c.importe), 0))} detalle={`${cheques?.length ?? 0} cheques / eCheqs`} />
       </div>
       <Card titulo="Proveedores">
         <Tabla>
@@ -72,17 +72,17 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
             </Tabla>
           ) : <Vacio>Nada vence en los próximos 15 días.</Vacio>}
         </Card>
-        <Card titulo="Cheques / eCheqs emitidos">
+        <Card titulo="Cheques / eCheqs propios a debitar" acciones={<Link href="/cheques?v=emitidos" className="link text-xs">Ver cheques →</Link>}>
           {cheques?.length ? (
             <Tabla>
-              <thead><tr><th>Vence</th><th>Proveedor</th><th>Banco / N°</th><th className="num">Importe</th></tr></thead>
+              <thead><tr><th>Vence</th><th>A quién</th><th>Banco / N°</th><th className="num">Importe</th></tr></thead>
               <tbody>
                 {cheques.map((c) => (
-                  <tr key={c.id}><td>{fecha(c.fecha_acreditacion)}</td><td>{c.proveedores?.razon_social}</td><td className="text-xs">{c.banco} {c.numero}</td><td className="num">{pesos(c.importe)}</td></tr>
+                  <tr key={c.id}><td>{fecha(c.fecha_pago)}</td><td>{c.entregado_a}</td><td className="text-xs">{c.banco} {c.numero}</td><td className="num">{pesos(c.importe)}</td></tr>
                 ))}
               </tbody>
             </Tabla>
-          ) : <Vacio>Sin cheques pendientes de cobro.</Vacio>}
+          ) : <Vacio>Sin cheques propios pendientes de débito.</Vacio>}
         </Card>
       </div>
       <Card titulo="Nuevo proveedor" className="mt-6">

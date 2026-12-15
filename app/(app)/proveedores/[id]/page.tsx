@@ -21,7 +21,7 @@ export default async function Proveedor({
     supabase.from('proveedores').select('*').eq('id', id).single(),
     supabase.from('v_saldos_proveedores').select('*').eq('proveedor_id', id).single(),
     supabase.from('cc_proveedores').select('*').eq('proveedor_id', id).order('fecha').order('created_at'),
-    supabase.from('pagos_proveedores').select('*').eq('proveedor_id', id).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(100),
+    supabase.from('v_pagos_emitidos').select('*').eq('proveedor_id', id).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(100),
     supabase.from('v_facturas_proveedores').select('*').eq('proveedor_id', id).order('vencimiento', { ascending: false }).limit(200),
     supabase.from('depositos').select('id,nombre').eq('proveedor_id', id),
   ]);
@@ -57,7 +57,7 @@ export default async function Proveedor({
         acciones={<Link href={verTodas ? '?' : '?facturas=todas'} className="link text-xs">{verTodas ? 'Ver solo pendientes' : 'Ver todas, incluidas las pagadas'}</Link>}
       >
         <Tabla>
-          <thead><tr><th>Fecha</th><th>Comprobante</th><th>Vence</th><th className="num">Importe</th><th className="num">Pagado</th><th className="num">Pendiente</th><th>Estado</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Comprobante</th><th>Vence</th><th className="num">Importe</th><th className="num">Pagado</th><th className="num">Pendiente</th><th>Estado</th><th></th></tr></thead>
           <tbody>
             {visibles.map((f) => (
               <tr key={f.id}>
@@ -67,13 +67,14 @@ export default async function Proveedor({
                 <td className="num">{pesos(f.importe)}</td>
                 <td className="num text-emerald-700">{Number(f.cancelado) > 0 ? pesos(f.cancelado) : ''}</td>
                 <td className="num font-medium">{Number(f.pendiente) > 0 ? pesos(f.pendiente) : ''}</td>
-                <td><Badge estado={f.estado}>{et(f.estado)}</Badge></td>
+                <td><Badge estado={f.estado}>{et(f.estado)}</Badge>{Number(f.aplicado_manual) > 0 && <div className="text-xs text-neutral-500">{pesos(f.aplicado_manual)} aplicado a mano</div>}</td>
+                <td className="text-right print:hidden">{f.tipo === 'factura' && Number(f.pendiente) > 0 && <Link href={`/pagos/nuevo?factura=${f.id}`} className="link text-xs">Pagar</Link>}</td>
               </tr>
             ))}
           </tbody>
         </Tabla>
         {!visibles.length && <Vacio>{verTodas ? 'Sin facturas.' : 'No hay facturas pendientes.'}</Vacio>}
-        <p className="mt-2 text-xs text-neutral-500">Los pagos y notas de crédito cancelan primero las facturas que vencen antes.</p>
+        <p className="mt-2 text-xs text-neutral-500">Lo que se aplicó a mano a una factura la cancela primero; el resto de los pagos y notas de crédito cancelan las facturas que vencen antes.</p>
       </Card>
 
       <Card titulo="Movimientos de la cuenta">
@@ -98,21 +99,24 @@ export default async function Proveedor({
 
       <Card titulo="Pagos" className="mt-6">
         <Tabla>
-          <thead><tr><th>Fecha</th><th>Tipo</th><th>Número</th><th>Banco</th><th>Vencimiento</th><th className="num">Importe</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Tipo</th><th>Número</th><th>Banco</th><th>Vencimiento</th><th className="num">Importe</th><th className="num">Aplicado a facturas</th><th></th></tr></thead>
           <tbody>
             {pagos?.map((x) => (
               <tr key={x.id}>
                 <td>{fecha(x.fecha)}</td>
-                <td>{et(x.medio)}{x.notas && <div className="max-w-xs truncate text-xs text-neutral-400">{x.notas}</div>}</td>
+                <td>{et(x.medio)}{x.cheques_terceros && ' de terceros'}{x.notas && <div className="max-w-xs truncate text-xs text-neutral-400">{x.notas}</div>}</td>
                 <td className="text-xs">{x.numero ?? '—'}</td>
                 <td className="text-xs">{x.banco ?? '—'}</td>
                 <td>{fecha(x.fecha_acreditacion)}</td>
                 <td className="num">{pesos(x.importe)}</td>
+                <td className="num">{Number(x.aplicado) > 0 ? pesos(x.aplicado) : ''}</td>
+                <td className="text-right"><Link href={`/pagos/${x.id}`} className="link text-xs">Aplicar →</Link></td>
               </tr>
             ))}
           </tbody>
         </Tabla>
         {!pagos?.length && <Vacio>Sin pagos registrados.</Vacio>}
+        <p className="mt-2 text-xs text-neutral-500">Acá se ven los pagos cargados a nombre del proveedor. Los pagos cargados sin proveedor y aplicados a sus facturas aparecen en los movimientos de la cuenta.</p>
       </Card>
 
       <Card titulo="Stock nuestro en este proveedor" className="mt-6" acciones={deps?.[0] && <Link href={`/depositos?d=${deps[0].id}`} className="link text-xs">Ingresos, ajustes y traslados →</Link>}>
@@ -152,7 +156,7 @@ export default async function Proveedor({
             <div><Enviar>Registrar comprobante</Enviar></div>
           </form>
         </Card>
-        <Card titulo="Registrar pago al proveedor">
+        <Card titulo="Registrar pago al proveedor" acciones={<Link href={`/pagos/nuevo?proveedor=${id}`} className="link text-xs">Con cheques de la cartera →</Link>}>
           <form action={registrarPagoProveedor} className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="proveedor_id" value={id} />
             <Campo label="Fecha del pago"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
