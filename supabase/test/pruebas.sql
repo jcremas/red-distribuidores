@@ -280,3 +280,21 @@ select (select count(*) from crm_cuentas) cuentas, (select count(*) from v_crm_o
 \set ON_ERROR_STOP 0
 select crm_cuenta_desde((select id from clientes limit 1));
 commit;
+
+\echo '== 21. Tablero: antigüedad de deuda de distribuidores y proveedores'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select nombre, saldo, a_vencer, vencido, d0_30, d31_60, d61_90, mas_90 from est_antiguedad_deuda('clientes');
+-- coherencia: a vencer + vencido = saldo (cuando el saldo es deudor) y vencido = v_saldos.vencido
+select bool_and(a.a_vencer + a.vencido = greatest(a.saldo, 0)) as suma_ok,
+       bool_and(a.vencido = s.vencido) as vencido_ok
+from est_antiguedad_deuda('clientes') a join v_saldos s on s.distribuidor_id = a.id;
+select nombre, saldo, a_vencer, vencido, d0_30, d31_60 from est_antiguedad_deuda('proveedores');
+commit;
+\echo '== 22. Distribuidor: solo ve su propia deuda en el tablero'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select count(*) as filas_clientes, (select count(*) from est_antiguedad_deuda('proveedores')) as filas_proveedores from est_antiguedad_deuda('clientes');
+commit;

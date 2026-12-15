@@ -49,6 +49,9 @@ La seguridad está en la base de datos (Row Level Security de Postgres): aunque 
 - **Recetas:** cuánto insumo lleva cada unidad de producto y su **costo**. Con un botón se pasa al costo del producto (Costos y gastos) y alimenta margen y ROI.
 - **Producción / fasón:** propone los insumos según la receta, se corrigen (mermas, roturas), y al registrar descuenta insumos y suma producto terminado en ese depósito, con su costo de insumos.
 
+### Tablero de control (solo equipo interno)
+Venta mensual y anual (contra el año anterior), venta por distribuidor y por cliente (sell-out), en valor o en unidades; deuda de distribuidores y deuda con proveedores por antigüedad (a vencer, vencido 1-30, 31-60, 61-90 y más de 90 días).
+
 ### CRM (solo equipo interno)
 - **Cuentas:** prospectos de distribuidor, clientes directos (hoteles, restaurantes, empresas, exportación…), clientes de la red (se traen de los clientes de un distribuidor) y distribuidores. Cada una con su responsable y sus **contactos**.
 - **Oportunidades** en un tablero por etapas: Nuevo → Contactado → Degustación / muestra → Propuesta enviada → Negociación → Ganada / Perdida (con motivo). Monto, probabilidad, pronóstico ponderado y fecha de cierre estimada. Las etapas se configuran (admin).
@@ -107,6 +110,7 @@ supabase/
   migrations/0003_cuenta_corriente.sql ← facturas/NC manuales, estado de facturas, pago por depósito
   migrations/0004_proveedores_insumos.sql ← proveedores y su cuenta, depósitos, insumos, recetas con costo, producción
   migrations/0005_crm.sql      ← CRM: cuentas, contactos, oportunidades por etapa, actividades y tareas
+  migrations/0006_tablero.sql  ← antigüedad de deuda para el tablero de control
   seed_demo.sql                 ← datos de ejemplo (opcional)
   test/                         ← pruebas de flujo y permisos sobre Postgres local
 app/
@@ -124,7 +128,7 @@ Con Postgres 15+ instalado:
 ```bash
 bash supabase/test/correr_pruebas.sh
 ```
-Crea una base temporal, carga el esquema y los datos de ejemplo, y simula 20 escenarios (permisos de distribuidor, ventas con consignación, stock insuficiente, precios adulterados, pagos, conteos, referidos, anulaciones).
+Crea una base temporal, carga el esquema y los datos de ejemplo, y simula 22 escenarios (permisos de distribuidor, ventas con consignación, stock insuficiente, precios adulterados, pagos, conteos, referidos, anulaciones).
 
 ## Próximos pasos sugeridos
 - Facturación electrónica AFIP/ARCA al entregar pedidos (hoy se carga el número de factura a mano).
