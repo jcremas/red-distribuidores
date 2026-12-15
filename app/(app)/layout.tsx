@@ -42,6 +42,7 @@ const MENU_INTERNO: Grupo[] = [
   {
     titulo: 'Finanzas',
     items: [
+      { href: '/cashflow', label: 'Cashflow' },
       { href: '/cuenta-corriente', label: 'Cuenta corriente' },
       { href: '/pagos', label: 'Pagos y pendientes' },
       { href: '/cheques', label: 'Cheques' },

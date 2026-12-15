@@ -133,6 +133,18 @@ export const etiquetas: Record<string, string> = {
   trimestral: 'Trimestral',
   semestral: 'Semestral',
   anual: 'Anual',
+  banco: 'Banco',
+  billetera: 'Billetera virtual',
+  inversion: 'Inversión',
+  venta: 'Venta',
+  aporte: 'Aporte de socios',
+  reintegro: 'Reintegro',
+  cobros: 'Cobro de facturas',
+  cheques_terceros: 'Cheques de terceros',
+  otros_ingresos: 'Otros ingresos',
+  proveedores: 'Facturas de proveedores',
+  pendientes: 'Pendientes de pago',
+  cheques_propios: 'Cheques propios',
 };
 export const et = (k: string | null | undefined) => (k ? etiquetas[k] ?? k : '—');
 
