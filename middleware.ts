@@ -2,6 +2,20 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export async function middleware(request: NextRequest) {
+  try {
+    return await proteger(request);
+  } catch (e) {
+    // Diagnóstico: muestra el error real (sin valores secretos) en vez de la página genérica de Vercel.
+    const msg = e instanceof Error ? e.message : String(e);
+    const vars = {
+      NEXT_PUBLIC_SUPABASE_URL: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    };
+    return new NextResponse(`Error en el middleware: ${msg}\nVariables presentes: ${JSON.stringify(vars)}`, { status: 500 });
+  }
+}
+
+async function proteger(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
