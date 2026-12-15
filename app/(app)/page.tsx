@@ -19,7 +19,7 @@ export default async function Panel() {
     supabase.from('v_stock_detalle').select('distribuidor_id,total,consignacion,valor_total,valor_consignacion,vendidas_30d'),
     supabase.from('v_alertas').select('*'),
     supabase.from('v_mensual').select('*').eq('mes', mes),
-    supabase.from('campanas').select('id,nombre,descripcion,hasta').eq('activa', true).gte('hasta', new Date().toISOString().slice(0, 10)).order('hasta'),
+    supabase.from('campanas').select('id,nombre,descripcion,hasta').eq('audiencia', 'distribuidores').eq('activa', true).gte('hasta', new Date().toISOString().slice(0, 10)).order('hasta'),
   ]);
 
   const S = (saldos ?? []) as Saldo[];

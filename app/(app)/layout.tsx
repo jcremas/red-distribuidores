@@ -112,7 +112,9 @@ const MENU_DIRECTO: Grupo[] = [
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { perfil, interno, esDistribuidor, esDirecto, distribuidor, admin } = await sesion();
+  const { perfil, interno, esDistribuidor, esDirecto, esCliente, distribuidor, admin } = await sesion();
+  // Los clientes de la red tienen su propio portal
+  if (esCliente) redirect('/cliente');
 
   if (!interno && !esDistribuidor) {
     return (

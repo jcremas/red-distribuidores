@@ -1,22 +1,38 @@
+import Link from 'next/link';
 import { sesion } from '@/lib/auth';
 import { CANALES, et, fecha, numero, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
-import { guardarCliente } from '../acciones';
+import { guardarCliente, solicitarAccesoCliente } from '../acciones';
 
 export default async function Clientes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; canal?: string; q?: string }> }) {
   const sp = await searchParams;
-  const { supabase, interno } = await sesion();
+  const { supabase, interno, admin, esDistribuidor } = await sesion();
   let q = supabase.from('clientes').select('*, distribuidores(razon_social)').order('razon_social');
   if (sp.d) q = q.eq('distribuidor_id', sp.d);
   if (sp.canal) q = q.eq('canal', sp.canal);
   if (sp.q) q = q.ilike('razon_social', `%${sp.q}%`);
   const desde = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
-  const [{ data: clientes }, { data: ds }, { data: ventas }] = await Promise.all([
+  const [{ data: clientes }, { data: ds }, { data: ventas }, { data: solicitudes }, { data: usuarios }] = await Promise.all([
     q,
     supabase.from('distribuidores').select('id,razon_social').order('razon_social'),
     supabase.from('ventas').select('cliente_id, fecha, venta_items(cantidad, precio_venta)').eq('anulada', false).gte('fecha', desde).not('cliente_id', 'is', null),
+    supabase.from('solicitudes_acceso').select('cliente_id, estado, motivo, email, created_at').order('created_at'),
+    interno ? supabase.from('perfiles').select('cliente_id').eq('rol', 'cliente').eq('activo', true) : Promise.resolve({ data: [] }),
   ]);
+  // Acceso al portal de clientes: usuario activo (lo ven los internos) o la última solicitud del distribuidor
+  type Sol = { cliente_id: string; estado: string; motivo: string | null; email: string };
+  const ultimaSolicitud = new Map<string, Sol>();
+  for (const x of (solicitudes ?? []) as Sol[]) ultimaSolicitud.set(x.cliente_id, x);
+  const conUsuario = new Set(((usuarios ?? []) as { cliente_id: string | null }[]).map((u) => u.cliente_id));
+  const portal = (id: string) => {
+    if (conUsuario.has(id)) return <Badge tono="verde">Con acceso</Badge>;
+    const x = ultimaSolicitud.get(id);
+    if (x?.estado === 'aprobada') return <Badge tono="verde">Con acceso</Badge>;
+    if (x?.estado === 'pendiente') return <Badge tono="ambar">Acceso pedido</Badge>;
+    if (x?.estado === 'rechazada') return <span title={x.motivo ?? ''}><Badge tono="gris">Rechazado</Badge></span>;
+    return admin ? <Link href={`/usuarios?cliente=${id}`} className="link text-xs">Dar acceso</Link> : null;
+  };
   type V = { cliente_id: string; fecha: string; venta_items: { cantidad: number; precio_venta: number | null }[] };
   const stats = (id: string) => {
     const vs = ((ventas ?? []) as V[]).filter((v) => v.cliente_id === id);
@@ -52,7 +68,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
       </Filtros>
       <Card>
         <Tabla>
-          <thead><tr><th>Cliente</th><th>Canal</th><th>Localidad</th>{interno && <th>Distribuidor</th>}<th>Contacto</th><th className="num">Unid. 90d</th><th className="num">Compras 90d</th><th>Última compra</th><th></th></tr></thead>
+          <thead><tr><th>Cliente</th><th>Canal</th><th>Localidad</th>{interno && <th>Distribuidor</th>}<th>Contacto</th><th className="num">Unid. 90d</th><th className="num">Compras 90d</th><th>Última compra</th><th>Portal</th><th></th></tr></thead>
           <tbody>
             {filas.map((c) => (
               <tr key={c.id} className={c.activo ? '' : 'opacity-50'}>
@@ -64,6 +80,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                 <td className="num">{numero(c.unidades)}</td>
                 <td className="num">{pesos(c.importe)}</td>
                 <td className={c.ultima ? '' : 'text-amber-700'}>{c.ultima ? fecha(c.ultima) : 'Sin compras'}</td>
+                <td>{portal(c.id)}</td>
                 <td>{c.origen === 'referido' && <Badge tono="vino">Referido</Badge>}</td>
               </tr>
             ))}
@@ -71,6 +88,25 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
         </Tabla>
         {!filas.length && <Vacio>No hay clientes cargados.</Vacio>}
       </Card>
+      {esDistribuidor && !!filas.length && (
+        <Card titulo="Dar acceso al portal a un cliente" className="mt-6">
+          <p className="mb-3 text-sm text-neutral-600">
+            Tu cliente entra con su usuario y ve el catálogo con los precios sugeridos de tu lista, las promociones de la bodega y lo que le vendiste.
+            Nunca ve tu precio de compra ni tu cuenta con la bodega. La bodega revisa el pedido y crea el usuario.
+          </p>
+          <form action={solicitarAccesoCliente} className="grid-form">
+            <Campo label="Cliente *">
+              <select name="cliente_id" required className="input w-full">
+                <option value="">Elegí…</option>
+                {filas.filter((c) => c.activo).map((c) => <option key={c.id} value={c.id}>{c.razon_social}</option>)}
+              </select>
+            </Campo>
+            <Campo label="Nombre de quien va a entrar *"><input name="nombre" required className="input w-full" /></Campo>
+            <Campo label="Email *" ayuda="Va a ser su usuario"><input name="email" type="email" required className="input w-full" /></Campo>
+            <div className="flex items-end"><Enviar>Pedir acceso</Enviar></div>
+          </form>
+        </Card>
+      )}
       <Card titulo="Nuevo cliente" className="mt-6">
         <form action={guardarCliente} className="space-y-3">
           <div className="grid-form">

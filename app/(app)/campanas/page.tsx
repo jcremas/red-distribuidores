@@ -6,9 +6,12 @@ import { activarCampana, crearCampana } from '../acciones';
 
 export default async function Campanas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
-  const { supabase, interno } = await sesion();
+  const { supabase, interno, esDirecto } = await sesion();
+  let qc = supabase.from('campanas').select('*, campana_productos(productos(nombre)), campana_distribuidores(distribuidores(razon_social))').order('hasta', { ascending: false });
+  // El revendedor directo solo ve las campañas que se le aplican; el distribuidor ve también las de sus clientes
+  if (esDirecto) qc = qc.eq('audiencia', 'distribuidores');
   const [{ data: cs }, { data: productos }, { data: ds }, { data: uso }] = await Promise.all([
-    supabase.from('campanas').select('*, campana_productos(productos(nombre)), campana_distribuidores(distribuidores(razon_social))').order('hasta', { ascending: false }),
+    qc,
     supabase.from('productos').select('id,nombre').eq('activo', true).order('nombre'),
     interno ? supabase.from('distribuidores').select('id,razon_social').eq('activo', true).order('razon_social') : Promise.resolve({ data: [] }),
     interno ? supabase.from('pedido_items').select('campana_id, cantidad, subtotal, precio_lista, pedidos!inner(estado)').not('campana_id', 'is', null).eq('pedidos.estado', 'entregado') : Promise.resolve({ data: [] }),
@@ -21,11 +24,11 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader titulo={interno ? 'Campañas y descuentos' : 'Campañas vigentes'} sub="Las campañas activas se aplican automáticamente en cada pedido que cumpla las condiciones" />
+      <PageHeader titulo={interno ? 'Campañas y descuentos' : 'Campañas vigentes'} sub="Las campañas para distribuidores se aplican solas en cada pedido que cumpla las condiciones. Las promociones para clientes de la red se muestran en el portal de clientes y las da el distribuidor al venderles." />
       <Aviso sp={sp} />
       <Card>
         <Tabla>
-          <thead><tr><th>Campaña</th><th>Beneficio</th><th>Vigencia</th><th>Productos</th>{interno && <th>Distribuidores</th>}{interno && <th className="num">Unid. vendidas</th>}<th>Estado</th></tr></thead>
+          <thead><tr><th>Campaña</th><th>Para</th><th>Beneficio</th><th>Vigencia</th><th>Productos</th>{interno && <th>Distribuidores</th>}{interno && <th className="num">Unid. vendidas</th>}<th>Estado</th></tr></thead>
           <tbody>
             {cs?.map((c) => {
               const vigente = c.activa && c.desde <= h && c.hasta >= h;
@@ -33,6 +36,7 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
               return (
                 <tr key={c.id}>
                   <td>{c.nombre}<div className="max-w-xs whitespace-normal text-xs text-neutral-400">{c.descripcion}</div></td>
+                  <td>{c.audiencia === 'clientes_red' ? <Badge tono="vino">Clientes de la red</Badge> : <Badge tono="gris">Distribuidores</Badge>}</td>
                   <td>
                     {c.tipo === 'porcentaje' ? `${c.descuento_pct}% off` : `${c.compra_unidades} + ${c.bonifica_unidades} sin cargo`}
                     {c.minimo_unidades > 0 && <div className="text-xs text-neutral-400">mín. {c.minimo_unidades} u. por producto</div>}
@@ -65,6 +69,12 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
             <div className="grid-form">
               <Campo label="Nombre *"><input name="nombre" required className="input w-full" placeholder="Día del Malbec" /></Campo>
               <Campo label="Descripción"><input name="descripcion" className="input w-full" /></Campo>
+              <Campo label="Para" ayuda="Clientes de la red: se ve en el portal de clientes (vinotecas de cada distribuidor) y NO descuenta en los pedidos a la bodega">
+                <select name="audiencia" className="input w-full">
+                  <option value="distribuidores">Distribuidores y revendedores directos (se aplica en sus pedidos)</option>
+                  <option value="clientes_red">Clientes de la red (informativa, en el portal de clientes)</option>
+                </select>
+              </Campo>
               <Campo label="Tipo">
                 <select name="tipo" className="input w-full">
                   <option value="porcentaje">{et('porcentaje')}</option>
@@ -86,7 +96,7 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
                 </div>
               </fieldset>
               <fieldset>
-                <legend className="mb-1 text-xs font-medium text-neutral-600">Distribuidores (ninguno marcado = todos)</legend>
+                <legend className="mb-1 text-xs font-medium text-neutral-600">Distribuidores (ninguno marcado = todos; en promos para clientes, los clientes de esos distribuidores)</legend>
                 <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-neutral-200 p-2 text-sm">
                   {ds?.map((d) => <label key={d.id} className="flex items-center gap-2"><input type="checkbox" name="distribuidores" value={d.id} /> {d.razon_social}</label>)}
                 </div>

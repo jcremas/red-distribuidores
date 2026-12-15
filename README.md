@@ -79,6 +79,15 @@ Un comercio que le compra a la bodega sin distribuidor en el medio se carga en *
 - Su portal es reducido: inicio, hacer pedido, mis pedidos, cuenta corriente, lista de precios y promociones.
 - En el Tablero y en Estadísticas → Ventas y rentabilidad se filtra por canal: distribuidores, revendedores directos o todos.
 
+### Portal de clientes de la red (vinotecas de cada distribuidor)
+Un cliente de un distribuidor (Mis clientes) puede tener su propio usuario con rol **Cliente**. Entra a `/cliente` y ve:
+- **Catálogo y precios**: el precio *sugerido mayorista* y el *sugerido al público* de la lista de su distribuidor (por unidad y por caja). Nunca ve el precio de compra del distribuidor, costos ni datos de otros.
+- **Promociones**: las campañas creadas *para clientes de la red* (Campañas → Para). Son informativas: el beneficio lo da el distribuidor al venderle y no descuentan en los pedidos a la bodega.
+- **Mis compras**: lo que le vendió su distribuidor (las ventas que el distribuidor registra con ese cliente).
+- Los datos de contacto de su distribuidor.
+
+Alta: el distribuidor lo pide desde **Mis clientes → Dar acceso al portal a un cliente** y el administrador lo aprueba en **Usuarios** (crea el usuario con contraseña inicial). El admin también puede crearlo directo en Usuarios con rol Cliente.
+
 ### Tablero de control (solo equipo interno)
 Venta mensual y anual (contra el año anterior), venta por distribuidor y por cliente (sell-out), en valor o en unidades; deuda de distribuidores y deuda con proveedores por antigüedad (a vencer, vencido 1-30, 31-60, 61-90 y más de 90 días).
 

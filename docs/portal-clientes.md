@@ -81,8 +81,8 @@ cliente envía ─▶ ENVIADO ─▶ bodega revisa ─▶ DERIVADO al distribuid
 5. **Revendedores directos como "distribuidor tipo directo".** Recomendado: sí, por lo explicado en A.
 
 ## Fases sugeridas (un PR por fase)
-1. **Revendedores directos:** tipo, menú reducido, filtros en estadísticas. Es chico y da valor inmediato.
-2. **Rol cliente:** acceso, catálogo con `precios_cliente()`, mis compras, promos (solo informativas para la red). Incluye las pruebas de seguridad.
+1. **Revendedores directos:** tipo, menú reducido, filtros en estadísticas. Es chico y da valor inmediato. *Hecha (0011, v1.11.0).*
+2. **Rol cliente:** acceso, catálogo con `precios_cliente()`, mis compras, promos (solo informativas para la red). Incluye las pruebas de seguridad. *Hecha (0012, v1.12.0)*: la audiencia de campañas quedó en `distribuidores` | `clientes_red` (los revendedores directos reciben las de distribuidores); el cliente no tiene permiso sobre ninguna tabla, todo se lee con `portal_cliente()`, `precios_cliente()`, `promos_cliente()` y `compras_cliente()`; solicitudes de acceso en `solicitudes_acceso`.
 3. **Pedidos de clientes:** flujo bodega → distribuidor → entrega con venta automática, y alertas.
 4. **Apoyo comercial y recursos descargables.**
 5. **Opcionales:** notificaciones por email (pedido nuevo, derivado, confirmado; requiere configurar SMTP, por ejemplo Resend, en Supabase Auth), cuenta corriente vinoteca–distribuidor y promos financiadas por la bodega.

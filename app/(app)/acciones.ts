@@ -185,13 +185,18 @@ export async function crearCampana(f: FormData) {
       hasta: txt(f, 'hasta'),
       todos_productos: productos.length === 0,
       todos_distribuidores: distribuidores.length === 0,
+      audiencia: txt(f, 'audiencia') === 'clientes_red' ? 'clientes_red' : 'distribuidores',
     })
     .select('id')
     .single();
   if (error) volver('/campanas', { error: err(error) });
   if (productos.length) await supabase.from('campana_productos').insert(productos.map((p) => ({ campana_id: data!.id, producto_id: p })));
   if (distribuidores.length) await supabase.from('campana_distribuidores').insert(distribuidores.map((d) => ({ campana_id: data!.id, distribuidor_id: d })));
-  volver('/campanas', { ok: 'Campaña creada. Se aplica sola en los pedidos que cumplan las condiciones.' });
+  volver('/campanas', {
+    ok: txt(f, 'audiencia') === 'clientes_red'
+      ? 'Promoción creada. La ven los clientes de la red en su portal.'
+      : 'Campaña creada. Se aplica sola en los pedidos que cumplan las condiciones.',
+  });
 }
 
 export async function activarCampana(f: FormData) {
@@ -527,7 +532,9 @@ export async function crearUsuario(f: FormData) {
   if (!admin) volver('/usuarios', { error: 'Solo un administrador puede crear usuarios' });
   const rol = txt(f, 'rol') ?? 'distribuidor';
   const distribuidor = rol === 'distribuidor' ? txt(f, 'distribuidor_id') : null;
+  const cliente = rol === 'cliente' ? txt(f, 'cliente_id') : null;
   if (rol === 'distribuidor' && !distribuidor) volver('/usuarios', { error: 'Elegí a qué distribuidor pertenece el usuario' });
+  if (rol === 'cliente' && !cliente) volver('/usuarios', { error: 'Elegí a qué cliente pertenece el usuario' });
 
   let sb;
   try {
@@ -544,7 +551,12 @@ export async function crearUsuario(f: FormData) {
   if (error) volver('/usuarios', { error: error.message });
   const { error: e2 } = await sb
     .from('perfiles')
-    .upsert({ id: data.user!.id, nombre: txt(f, 'nombre') ?? txt(f, 'email'), email: txt(f, 'email'), rol, distribuidor_id: distribuidor });
+    .upsert({ id: data.user!.id, nombre: txt(f, 'nombre') ?? txt(f, 'email'), email: txt(f, 'email'), rol, distribuidor_id: distribuidor, cliente_id: cliente });
+  // Si venía de una solicitud de acceso del distribuidor, queda aprobada
+  const solicitud = txt(f, 'solicitud_id');
+  if (!e2 && solicitud) {
+    await sb.from('solicitudes_acceso').update({ estado: 'aprobada', perfil_id: data.user!.id }).eq('id', solicitud).eq('estado', 'pendiente');
+  }
   volver('/usuarios', { error: err(e2), ok: `Usuario creado. Pasale su email y contraseña inicial: puede cambiarla en "Mi usuario".` });
 }
 
@@ -554,18 +566,40 @@ export async function actualizarPerfil(f: FormData) {
   const rol = txt(f, 'rol');
   const { error } = await supabase
     .from('perfiles')
-    .update({ rol, distribuidor_id: rol === 'distribuidor' ? txt(f, 'distribuidor_id') : null, activo: bool(f, 'activo'), nombre: txt(f, 'nombre') ?? undefined })
+    .update({
+      rol,
+      distribuidor_id: rol === 'distribuidor' ? txt(f, 'distribuidor_id') : null,
+      cliente_id: rol === 'cliente' ? txt(f, 'cliente_id') : null,
+      activo: bool(f, 'activo'),
+      nombre: txt(f, 'nombre') ?? undefined,
+    })
     .eq('id', txt(f, 'id')!);
   volver('/usuarios', { error: err(error), ok: 'Usuario actualizado' });
 }
 
+// Acceso al portal de clientes: el distribuidor lo pide, el administrador lo aprueba creando el usuario
+export async function solicitarAccesoCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase.from('solicitudes_acceso').insert({ cliente_id: txt(f, 'cliente_id'), nombre: txt(f, 'nombre'), email: txt(f, 'email') });
+  const e = error?.message.includes('solicitudes_acceso_pendiente') ? 'Ese cliente ya tiene una solicitud pendiente' : err(error);
+  volver('/clientes', { error: e, ok: 'Solicitud enviada. Te avisamos cuando el usuario esté creado.' });
+}
+
+export async function rechazarSolicitudAcceso(f: FormData) {
+  const { supabase, admin } = await sesion();
+  if (!admin) volver('/usuarios', { error: 'Solo un administrador puede resolver solicitudes' });
+  const { error } = await supabase.from('solicitudes_acceso').update({ estado: 'rechazada', motivo: txt(f, 'motivo') }).eq('id', txt(f, 'id')!);
+  volver('/usuarios', { error: err(error), ok: 'Solicitud rechazada' });
+}
+
 export async function cambiarPassword(f: FormData) {
   const { supabase } = await sesion();
+  const ruta = volverA(f, '/cuenta');
   const p1 = txt(f, 'password');
-  if (!p1 || p1.length < 8) volver('/cuenta', { error: 'La contraseña debe tener al menos 8 caracteres' });
-  if (p1 !== txt(f, 'password2')) volver('/cuenta', { error: 'Las contraseñas no coinciden' });
+  if (!p1 || p1.length < 8) volver(ruta, { error: 'La contraseña debe tener al menos 8 caracteres' });
+  if (p1 !== txt(f, 'password2')) volver(ruta, { error: 'Las contraseñas no coinciden' });
   const { error } = await supabase.auth.updateUser({ password: p1! });
-  volver('/cuenta', { error: err(error), ok: 'Contraseña actualizada' });
+  volver(ruta, { error: err(error), ok: 'Contraseña actualizada' });
 }
 
 // ---------------------------------------------------------------------

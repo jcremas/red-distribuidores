@@ -1,0 +1,35 @@
+import { sesionCliente } from '@/lib/auth';
+import { fecha, hoy } from '@/lib/format';
+import { beneficio, type PromoCliente } from '@/lib/portal';
+import { Badge, Card, PageHeader, Vacio } from '@/components/ui';
+
+export default async function Promociones() {
+  const { supabase, cliente } = await sesionCliente();
+  const { data } = await supabase.rpc('promos_cliente');
+  const P = (data ?? []) as PromoCliente[];
+  const h = hoy();
+
+  return (
+    <>
+      <PageHeader titulo="Promociones" sub={`Beneficios de la bodega para los clientes de ${cliente.distribuidor}. Se aplican cuando le comprás a tu distribuidor.`} />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {P.map((p) => (
+          <Card key={p.campana_id}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="text-base font-semibold">{p.nombre}</div>
+              <Badge tono={p.desde <= h ? 'verde' : 'azul'}>{p.desde <= h ? 'Vigente' : 'Próximamente'}</Badge>
+            </div>
+            <div className="mt-2 text-2xl font-semibold text-vino">{beneficio(p)}</div>
+            {p.descripcion && <p className="mt-2 text-sm text-neutral-600">{p.descripcion}</p>}
+            <dl className="mt-3 space-y-1 text-sm">
+              <div><dt className="inline text-neutral-500">Productos: </dt><dd className="inline">{p.productos ?? 'Todos'}</dd></div>
+              {p.minimo_unidades > 0 && <div><dt className="inline text-neutral-500">Mínimo: </dt><dd className="inline">{p.minimo_unidades} unidades por producto</dd></div>}
+              <div><dt className="inline text-neutral-500">Vigencia: </dt><dd className="inline">{fecha(p.desde)} al {fecha(p.hasta)}</dd></div>
+            </dl>
+          </Card>
+        ))}
+      </div>
+      {!P.length && <Card><Vacio>No hay promociones vigentes por ahora.</Vacio></Card>}
+    </>
+  );
+}
