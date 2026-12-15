@@ -1,0 +1,164 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { sesion } from '@/lib/auth';
+import { fecha, hoy, numero, pesos } from '@/lib/format';
+import { precioItem, totalPedido, type PedidoCliente } from '@/lib/portal';
+import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
+import { Enviar } from '@/components/client';
+import { Seguimiento } from '@/components/pedidos-cliente';
+import { confirmarPedidoCliente, derivarPedidoCliente, editarPedidoCliente, entregarPedidoCliente, rechazarPedidoCliente } from '../../acciones';
+
+type Cli = { razon_social: string; localidad: string | null; direccion: string | null; contacto: string | null; telefono: string | null; email: string | null };
+
+export default async function PedidoDeCliente({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const { supabase, interno } = await sesion();
+  const { data } = await supabase
+    .from('pedidos_cliente')
+    .select('*, pedido_cliente_items(*), clientes(razon_social,localidad,direccion,contacto,telefono,email), distribuidores(razon_social,lista_precio_id)')
+    .eq('id', id)
+    .maybeSingle();
+  if (!data) notFound();
+  const p = data as PedidoCliente & { clientes: Cli | null; distribuidores: { razon_social: string; lista_precio_id: string | null } | null };
+  const items = [...(p.pedido_cliente_items ?? [])].sort((a, b) => a.producto.localeCompare(b.producto));
+  const t = totalPedido(items);
+
+  // stock del distribuidor de cada producto del pedido, y productos que la bodega puede agregar
+  const [{ data: stock }, { data: lista }] = await Promise.all([
+    supabase.from('v_stock').select('producto_id,firme,consignacion').eq('distribuidor_id', p.distribuidor_id).in('producto_id', items.map((i) => i.producto_id)),
+    interno && p.estado === 'enviado' && p.distribuidores?.lista_precio_id
+      ? supabase.from('lista_precio_items').select('producto_id, productos!inner(nombre,activo)').eq('lista_id', p.distribuidores.lista_precio_id).eq('productos.activo', true)
+      : Promise.resolve({ data: [] }),
+  ]);
+  const st = (prod: string) => (stock ?? []).find((s) => s.producto_id === prod) as { firme: number; consignacion: number } | undefined;
+  const agregables = ((lista ?? []) as unknown as { producto_id: string; productos: { nombre: string } }[])
+    .filter((l) => !items.some((i) => i.producto_id === l.producto_id))
+    .sort((a, b) => a.productos.nombre.localeCompare(b.productos.nombre));
+
+  const editable = interno && p.estado === 'enviado';
+  const confirmable = p.estado === 'derivado';
+  const entregable = p.estado === 'confirmado';
+  const rechazable = interno ? ['enviado', 'derivado', 'confirmado'].includes(p.estado) : ['derivado', 'confirmado'].includes(p.estado);
+
+  return (
+    <>
+      <PageHeader
+        titulo={`Pedido de cliente #${p.numero}`}
+        sub={<>{p.clientes?.razon_social} → {p.distribuidores?.razon_social}{p.fecha_deseada ? ` · para el ${fecha(p.fecha_deseada)}` : ''}</>}
+        acciones={<Link href="/pedidos-clientes" className="btn-sec">Volver</Link>}
+      />
+      <Aviso sp={sp} />
+      <Seguimiento p={p} />
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+        <Card titulo="Productos" className="xl:col-span-2">
+          <form action={editarPedidoCliente}>
+            <input type="hidden" name="id" value={p.id} />
+            <Tabla>
+              <thead>
+                <tr><th>Producto</th><th className="num">Cantidad</th><th className="num">Sugerido</th><th className="num">Precio final</th><th className="num">Subtotal</th><th className="num">Stock del distribuidor</th></tr>
+              </thead>
+              <tbody>
+                {items.map((i) => {
+                  const s = st(i.producto_id);
+                  const falta = (s?.firme ?? 0) + (s?.consignacion ?? 0) < i.cantidad;
+                  return (
+                    <tr key={i.id}>
+                      <td>{i.producto}<div className="text-xs text-neutral-400">{i.sku}</div></td>
+                      <td className="num">
+                        {editable ? <input name={`cant_${i.producto_id}`} type="number" min={0} defaultValue={i.cantidad} className="input w-24 py-1 text-right" /> : numero(i.cantidad)}
+                      </td>
+                      <td className="num">{i.precio_referencia == null ? '—' : pesos(i.precio_referencia)}</td>
+                      <td className="num">{i.precio_final == null ? '—' : pesos(i.precio_final)}</td>
+                      <td className="num">{precioItem(i) ? pesos(i.cantidad * precioItem(i)) : '—'}</td>
+                      <td className={`num ${falta && !['entregado', 'rechazado', 'cancelado'].includes(p.estado) ? 'text-red-700' : ''}`}>
+                        {numero(s?.firme ?? 0)} firme{s?.consignacion ? ` + ${numero(s.consignacion)} consig.` : ''}
+                      </td>
+                    </tr>
+                  );
+                })}
+                <tr className="font-medium"><td>Total</td><td className="num">{numero(t.unidades)}</td><td></td><td></td><td className="num">{pesos(t.importe)}</td><td></td></tr>
+              </tbody>
+            </Tabla>
+            {editable && (
+              <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-neutral-100 pt-3">
+                <Campo label="Agregar producto">
+                  <select name="nuevo_producto" className="input">
+                    <option value="">—</option>
+                    {agregables.map((a) => <option key={a.producto_id} value={a.producto_id}>{a.productos.nombre}</option>)}
+                  </select>
+                </Campo>
+                <Campo label="Unidades"><input name="nuevo_cantidad" type="number" min={1} className="input w-24" /></Campo>
+                <Enviar variante="secundario">Guardar cambios</Enviar>
+                <span className="text-xs text-neutral-500">Cantidad 0 = quitar el producto</span>
+              </div>
+            )}
+          </form>
+          {p.observaciones && <p className="mt-3 text-sm text-neutral-600"><b>Observaciones del cliente:</b> {p.observaciones}</p>}
+          {p.nota_bodega && <p className="mt-1 text-sm text-neutral-600"><b>Nota de la bodega:</b> {p.nota_bodega}</p>}
+          {p.venta_id && <p className="mt-2 text-sm text-emerald-700">La venta al cliente quedó registrada en Ventas{interno ? ' de distribuidores' : ''} y descontó el stock.</p>}
+        </Card>
+
+        <div className="space-y-6">
+          <Card titulo="Cliente">
+            <div className="space-y-1 text-sm">
+              <div className="font-medium">{p.clientes?.razon_social}</div>
+              {p.clientes?.direccion && <div>{p.clientes.direccion}{p.clientes.localidad ? `, ${p.clientes.localidad}` : ''}</div>}
+              {p.clientes?.contacto && <div>{p.clientes.contacto}</div>}
+              {p.clientes?.telefono && <div>{p.clientes.telefono}</div>}
+              {p.clientes?.email && <div>{p.clientes.email}</div>}
+            </div>
+          </Card>
+
+          {editable && (
+            <Card titulo="Derivar al distribuidor">
+              <form action={derivarPedidoCliente} className="space-y-3">
+                <input type="hidden" name="id" value={p.id} />
+                <Campo label="Nota (la ven el cliente y el distribuidor)"><input name="nota" className="input w-full" placeholder="Opcional" /></Campo>
+                <Enviar>Derivar a {p.distribuidores?.razon_social}</Enviar>
+              </form>
+            </Card>
+          )}
+
+          {confirmable && (
+            <Card titulo="Confirmar">
+              <form action={confirmarPedidoCliente} className="space-y-3">
+                <input type="hidden" name="id" value={p.id} />
+                <p className="text-xs text-neutral-500">Precio final por unidad que le cobrás al cliente. Vacío = el sugerido.</p>
+                {items.map((i) => (
+                  <Campo key={i.id} label={`${i.producto} (${i.cantidad} u.)`}>
+                    <input name={`precio_${i.id}`} type="number" min={0} step="0.01" placeholder={i.precio_referencia == null ? 'Precio' : String(i.precio_referencia)} className="input w-full" />
+                  </Campo>
+                ))}
+                <Enviar>Confirmar pedido</Enviar>
+              </form>
+            </Card>
+          )}
+
+          {entregable && (
+            <Card titulo="Entregar">
+              <form action={entregarPedidoCliente} className="space-y-3">
+                <input type="hidden" name="id" value={p.id} />
+                <Campo label="Fecha de entrega"><input type="date" name="fecha" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
+                <Campo label="Comprobante" ayuda="Tu factura o remito al cliente"><input name="comprobante" className="input w-full" /></Campo>
+                <p className="text-xs text-neutral-500">Se registra la venta al cliente y se descuenta el stock: primero lo que tenés en firme y el resto de consignación.</p>
+                <Enviar confirmar="¿Marcar como entregado y registrar la venta?">Marcar entregado</Enviar>
+              </form>
+            </Card>
+          )}
+
+          {rechazable && (
+            <Card titulo="Rechazar">
+              <form action={rechazarPedidoCliente} className="space-y-3">
+                <input type="hidden" name="id" value={p.id} />
+                <Campo label="Motivo (lo ve el cliente)"><input name="motivo" required className="input w-full" placeholder="Sin stock, fuera de zona…" /></Campo>
+                <Enviar variante="peligro" confirmar="¿Rechazar el pedido?">Rechazar</Enviar>
+              </form>
+            </Card>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

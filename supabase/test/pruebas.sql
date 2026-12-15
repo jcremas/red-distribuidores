@@ -726,3 +726,132 @@ set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000e';
 select mi_cliente() is null as baja_sin_acceso, (select count(*) from precios_cliente()) as catalogo, (select count(*) from compras_cliente()) as compras;
 rollback;
+
+\echo '== 32. Pedidos de clientes: cliente envía → bodega revisa y deriva → distribuidor confirma y entrega (genera la venta una sola vez)'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000f', 'pedidos@vinotecapalermo.com.ar');
+select id as cli, distribuidor_id as cli_dist from clientes where razon_social = 'Vinoteca Palermo' \gset
+update perfiles set rol = 'cliente', cliente_id = :'cli' where id = '00000000-0000-0000-0000-00000000000f';
+select case when (select distribuidor_id from perfiles where id = '00000000-0000-0000-0000-00000000000b') = :'cli_dist'
+            then '00000000-0000-0000-0000-00000000000b' else '00000000-0000-0000-0000-00000000000c' end as dist_user,
+       case when (select distribuidor_id from perfiles where id = '00000000-0000-0000-0000-00000000000b') = :'cli_dist'
+            then '00000000-0000-0000-0000-00000000000c' else '00000000-0000-0000-0000-00000000000b' end as otro_user \gset
+-- un producto con stock en firme y en consignación (para probar que la entrega descuenta primero firme) y otro solo con firme
+select ajustar_stock(:'cli_dist', (select id from productos where sku = 'TN-DES'), 'firme', 2, 'Prueba pedidos de clientes');
+insert into productos (sku, nombre, marca) values ('FUERA-1', 'Producto fuera de lista', 'Prueba');
+select producto_id as p1, stock_actual(:'cli_dist', producto_id, 'firme') as p1_firme, stock_actual(:'cli_dist', producto_id, 'consignacion') as p1_consig
+from lista_precio_items lpi join distribuidores d on d.lista_precio_id = lpi.lista_id
+where d.id = :'cli_dist' and stock_actual(:'cli_dist', producto_id, 'firme') > 0 and stock_actual(:'cli_dist', producto_id, 'consignacion') > 0
+limit 1 \gset
+select producto_id as p2 from lista_precio_items lpi join distribuidores d on d.lista_precio_id = lpi.lista_id
+where d.id = :'cli_dist' and lpi.producto_id <> :'p1' and stock_actual(:'cli_dist', producto_id, 'firme') >= 2 limit 1 \gset
+select id as p_fuera from productos where id not in (select lpi.producto_id from lista_precio_items lpi join distribuidores d on d.lista_precio_id = lpi.lista_id where d.id = :'cli_dist') limit 1 \gset
+select count(*) as productos_fuera_de_lista from productos where id = :'p_fuera';
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000f';
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id', :'p1', 'cantidad', :p1_firme + 1),
+                                              jsonb_build_object('producto_id', :'p2', 'cantidad', 1)),
+                            'Entregar a la mañana', current_date + 2) as pc \gset
+select estado, observaciones, (select count(*) from pedido_cliente_items where pedido_id = :'pc') as renglones,
+       (select bool_and(precio_referencia is not distinct from (select precios_cliente.precio_sugerido_mayorista from precios_cliente() where precios_cliente.producto_id = i.producto_id))
+        from pedido_cliente_items i where pedido_id = :'pc') as precio_es_el_sugerido
+from pedidos_cliente where id = :'pc';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el cliente pide un producto fuera de su catálogo (debe fallar)'
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id', :'p_fuera', 'cantidad', 1)));
+rollback to savepoint s;
+\echo '-- el cliente deriva su propio pedido (debe fallar)'
+select derivar_pedido_cliente(:'pc');
+rollback to savepoint s;
+\echo '-- el cliente escribe directo en la tabla (debe fallar)'
+update pedidos_cliente set estado = 'entregado' where id = :'pc';
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+-- el distribuidor todavía no lo ve (la bodega no lo derivó)
+set local request.jwt.claim.sub = :'dist_user';
+select (select count(*) from pedidos_cliente) as dist_ve_antes_de_derivar, (select count(*) from pedido_cliente_items) as renglones_que_ve;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el distribuidor confirma un pedido no derivado (debe fallar)'
+select confirmar_pedido_cliente(:'pc');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+-- la bodega lo ve en alertas, ajusta cantidades y lo deriva
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select count(*) as alerta_sin_revisar from v_alertas where tipo = 'pedido_cliente_sin_revisar';
+select editar_pedido_cliente(:'pc', jsonb_build_array(jsonb_build_object('producto_id', :'p1', 'cantidad', :p1_firme + 1),
+                                                      jsonb_build_object('producto_id', :'p2', 'cantidad', 2)));
+select derivar_pedido_cliente(:'pc', 'Lo entrega RDP el jueves');
+select estado, derivado_en is not null as con_fecha, (select sum(cantidad) from pedido_cliente_items where pedido_id = :'pc') = :p1_firme + 3 as cantidades_editadas
+from pedidos_cliente where id = :'pc';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- editar un pedido ya derivado (debe fallar)'
+select editar_pedido_cliente(:'pc', jsonb_build_array(jsonb_build_object('producto_id', :'p1', 'cantidad', 1)));
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+-- otro distribuidor no lo ve ni lo puede tocar
+set local request.jwt.claim.sub = :'otro_user';
+select count(*) as otro_dist_ve from pedidos_cliente;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- otro distribuidor confirma el pedido (debe fallar)'
+select confirmar_pedido_cliente(:'pc');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+-- su distribuidor lo ve, tiene la alerta y lo confirma con precio final
+set local request.jwt.claim.sub = :'dist_user';
+select (select count(*) from pedidos_cliente) as dist_ve, (select count(*) from v_alertas where tipo = 'pedido_cliente_sin_confirmar') as alerta_por_confirmar;
+select confirmar_pedido_cliente(:'pc', jsonb_build_array(jsonb_build_object('item_id', (select id from pedido_cliente_items where pedido_id = :'pc' and producto_id = :'p1'), 'precio', 12345)));
+select estado, (select string_agg(coalesce(precio_final::text, 'null'), ',' order by producto_id = :'p1' desc) from pedido_cliente_items where pedido_id = :'pc') as precios_finales,
+       (select bool_and(precio_final = precio_referencia) from pedido_cliente_items where pedido_id = :'pc' and producto_id = :'p2') as sin_precio_toma_referencia
+from pedidos_cliente where id = :'pc';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el cliente cancela un pedido confirmado (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000f';
+select cancelar_pedido_cliente(:'pc');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+-- entrega: genera la venta al cliente, primero firme y el resto de consignación
+set local request.jwt.claim.sub = :'dist_user';
+select entregar_pedido_cliente(:'pc', current_date, 'B-0001-00000500') as venta \gset
+select estado, venta_id = :'venta' as venta_vinculada from pedidos_cliente where id = :'pc';
+select vi.modalidad, sum(vi.cantidad) as unidades, min(vi.precio_venta) as precio
+from venta_items vi join ventas v on v.id = vi.venta_id where v.id = :'venta' and vi.producto_id = :'p1' group by 1 order by 1;
+reset role;
+select stock_actual(:'cli_dist', :'p1', 'firme') as p1_firme_despues, stock_actual(:'cli_dist', :'p1', 'consignacion') = :p1_consig - 1 as consig_bajo_uno,
+       (select cliente_id = :'cli' from ventas where id = :'venta') as venta_al_cliente;
+set local role authenticated;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- entregar dos veces (debe fallar)'
+select entregar_pedido_cliente(:'pc');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+-- el cliente ve el pedido entregado y la compra
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000f';
+select estado, nota_bodega from pedidos_cliente where id = :'pc';
+select count(*) as renglones_en_mis_compras from compras_cliente() where comprobante = 'B-0001-00000500';
+-- un pedido que el cliente cancela y otro que la bodega rechaza
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id', :'p2', 'cantidad', 1))) as pc2 \gset
+select cancelar_pedido_cliente(:'pc2');
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id', :'p2', 'cantidad', 1))) as pc3 \gset
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- rechazar sin motivo (debe fallar)'
+select rechazar_pedido_cliente(:'pc3', ' ');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+select rechazar_pedido_cliente(:'pc3', 'Producto discontinuado');
+select numero is not null as numerado, estado, rechazado_por, motivo_rechazo from pedidos_cliente where id in (:'pc2', :'pc3') order by numero;
+rollback;

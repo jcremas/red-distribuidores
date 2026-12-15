@@ -18,6 +18,7 @@ const MENU_INTERNO: Grupo[] = [
     items: [
       { href: '/crm', label: 'CRM' },
       { href: '/pedidos', label: 'Pedidos' },
+      { href: '/pedidos-clientes', label: 'Pedidos de clientes' },
       { href: '/ventas', label: 'Ventas de distribuidores' },
       { href: '/campanas', label: 'Campañas' },
       { href: '/referidos', label: 'Referidos' },
@@ -75,6 +76,7 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
       { href: '/ventas', label: 'Registrar ventas' },
       { href: '/stock', label: 'Mi stock' },
       { href: '/pedidos', label: 'Mis pedidos' },
+      { href: '/pedidos-clientes', label: 'Pedidos de clientes' },
       { href: '/clientes', label: 'Mis clientes' },
       { href: '/conteos', label: 'Conteo y devoluciones' },
     ],

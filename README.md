@@ -86,6 +86,14 @@ Un cliente de un distribuidor (Mis clientes) puede tener su propio usuario con r
 - **Mis compras**: lo que le vendió su distribuidor (las ventas que el distribuidor registra con ese cliente).
 - Los datos de contacto de su distribuidor.
 
+**Pedidos de clientes** (Hacer pedido / Mis pedidos en el portal):
+1. El cliente arma el pedido con el catálogo (importe estimado con el sugerido mayorista) y lo envía.
+2. La bodega lo ve en **Ventas → Pedidos de clientes** (y en los avisos del Panel): puede cambiar cantidades, agregar o quitar productos, y lo **deriva** al distribuidor o lo **rechaza** con motivo.
+3. El distribuidor lo ve en **Mi negocio → Pedidos de clientes**, lo **confirma** con su precio final (vacío = el sugerido) o lo rechaza. A las 48 h sin confirmar, el aviso pasa a prioridad alta.
+4. Al marcarlo **entregado** se registra sola la venta del distribuidor a ese cliente: descuenta primero su stock en firme y el resto de consignación (que queda a facturar como cualquier venta de consignación). Aparece en el sell-out y en Mis compras del cliente.
+
+El cliente puede cancelar mientras la bodega no lo derivó.
+
 Alta: el distribuidor lo pide desde **Mis clientes → Dar acceso al portal a un cliente** y el administrador lo aprueba en **Usuarios** (crea el usuario con contraseña inicial). El admin también puede crearlo directo en Usuarios con rol Cliente.
 
 ### Tablero de control (solo equipo interno)

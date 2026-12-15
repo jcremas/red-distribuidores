@@ -21,7 +21,14 @@ const MENU_CLIENTE: Grupo[] = [
       { href: '/cliente/promociones', label: 'Promociones' },
     ],
   },
-  { titulo: 'Compras', items: [{ href: '/cliente/compras', label: 'Mis compras' }] },
+  {
+    titulo: 'Compras',
+    items: [
+      { href: '/cliente/pedidos/nuevo', label: 'Hacer pedido' },
+      { href: '/cliente/pedidos', label: 'Mis pedidos' },
+      { href: '/cliente/compras', label: 'Mis compras' },
+    ],
+  },
 ];
 
 export default async function ClienteLayout({ children }: { children: React.ReactNode }) {

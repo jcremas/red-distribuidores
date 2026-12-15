@@ -1,0 +1,82 @@
+import Link from 'next/link';
+import { sesion } from '@/lib/auth';
+import { et, fecha, numero, pesos } from '@/lib/format';
+import { fechaHora, totalPedido, type PedidoCliente } from '@/lib/portal';
+import { Aviso, Badge, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
+
+type Fila = PedidoCliente & { clientes: { razon_social: string; localidad: string | null } | null; distribuidores: { razon_social: string } | null };
+const ESTADOS = ['enviado', 'derivado', 'confirmado', 'entregado', 'rechazado', 'cancelado'];
+
+export default async function PedidosClientes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string; d?: string }> }) {
+  const sp = await searchParams;
+  const { supabase, interno } = await sesion();
+  // Por defecto, lo que espera una acción: la bodega revisa los enviados; el distribuidor confirma y entrega
+  const pendientes = interno ? ['enviado'] : ['derivado', 'confirmado'];
+  const estado = sp.estado ?? 'pendientes';
+  let q = supabase
+    .from('pedidos_cliente')
+    .select('*, pedido_cliente_items(*), clientes(razon_social,localidad), distribuidores(razon_social)')
+    .order('numero', { ascending: false })
+    .limit(300);
+  if (estado === 'pendientes') q = q.in('estado', pendientes);
+  else if (estado) q = q.eq('estado', estado);
+  if (interno && sp.d) q = q.eq('distribuidor_id', sp.d);
+  const [{ data }, { data: ds }] = await Promise.all([
+    q,
+    interno ? supabase.from('distribuidores').select('id,razon_social').eq('tipo', 'distribuidor').order('razon_social') : Promise.resolve({ data: [] }),
+  ]);
+  const P = (data ?? []) as Fila[];
+
+  return (
+    <>
+      <PageHeader
+        titulo="Pedidos de clientes"
+        sub={
+          interno
+            ? 'Lo que piden las vinotecas y restaurantes desde el portal: revisalos y derivalos a su distribuidor'
+            : 'Pedidos de tus clientes que la bodega te derivó: confirmalos con tu precio y marcalos entregados (se registra la venta sola)'
+        }
+      />
+      <Aviso sp={sp} />
+      <Filtros>
+        <select name="estado" defaultValue={estado} className="input">
+          <option value="pendientes">{interno ? 'Por revisar' : 'Por confirmar o entregar'}</option>
+          <option value="">Todos</option>
+          {ESTADOS.filter((e) => interno || e !== 'enviado').map((e) => <option key={e} value={e}>{et(e)}</option>)}
+        </select>
+        {interno && (
+          <select name="d" defaultValue={sp.d ?? ''} className="input">
+            <option value="">Todos los distribuidores</option>
+            {ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
+          </select>
+        )}
+        <button className="btn-sec">Filtrar</button>
+      </Filtros>
+      <Card>
+        <Tabla>
+          <thead>
+            <tr><th>Pedido</th><th>Enviado</th><th>Cliente</th>{interno && <th>Distribuidor</th>}<th>Para el</th><th>Estado</th><th className="num">Unidades</th><th className="num">Importe</th></tr>
+          </thead>
+          <tbody>
+            {P.map((p) => {
+              const t = totalPedido(p.pedido_cliente_items);
+              return (
+                <tr key={p.id}>
+                  <td><Link className="link" href={`/pedidos-clientes/${p.id}`}>#{p.numero}</Link></td>
+                  <td>{fechaHora(p.enviado_en)}</td>
+                  <td>{p.clientes?.razon_social}<div className="text-xs text-neutral-400">{p.clientes?.localidad}</div></td>
+                  {interno && <td>{p.distribuidores?.razon_social}</td>}
+                  <td>{p.fecha_deseada ? fecha(p.fecha_deseada) : '—'}</td>
+                  <td><Badge estado={p.estado}>{et(p.estado)}</Badge></td>
+                  <td className="num">{numero(t.unidades)}</td>
+                  <td className="num">{pesos(t.importe)}{!p.confirmado_en && <div className="text-xs text-neutral-400">sugerido</div>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Tabla>
+        {!P.length && <Vacio>{estado === 'pendientes' ? 'No hay pedidos pendientes.' : 'No hay pedidos.'}</Vacio>}
+      </Card>
+    </>
+  );
+}

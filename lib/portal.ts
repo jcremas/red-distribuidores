@@ -39,3 +39,45 @@ export type CompraCliente = {
 
 export const beneficio = (p: Pick<PromoCliente, 'tipo' | 'descuento_pct' | 'compra_unidades' | 'bonifica_unidades'>) =>
   p.tipo === 'porcentaje' ? `${Number(p.descuento_pct)}% off` : `${p.compra_unidades} + ${p.bonifica_unidades} sin cargo`;
+
+export type EstadoPedidoCliente = 'enviado' | 'derivado' | 'confirmado' | 'entregado' | 'rechazado' | 'cancelado';
+export type ItemPedidoCliente = {
+  id: string;
+  producto_id: string;
+  producto: string;
+  sku: string;
+  cantidad: number;
+  precio_referencia: number | null;
+  precio_final: number | null;
+};
+export type PedidoCliente = {
+  id: string;
+  numero: number;
+  cliente_id: string;
+  distribuidor_id: string;
+  estado: EstadoPedidoCliente;
+  observaciones: string | null;
+  fecha_deseada: string | null;
+  nota_bodega: string | null;
+  motivo_rechazo: string | null;
+  rechazado_por: 'bodega' | 'distribuidor' | null;
+  enviado_en: string;
+  derivado_en: string | null;
+  confirmado_en: string | null;
+  entregado_en: string | null;
+  rechazado_en: string | null;
+  cancelado_en: string | null;
+  venta_id: string | null;
+  pedido_cliente_items?: ItemPedidoCliente[];
+};
+
+/** Precio de un renglón: el final si el distribuidor ya lo confirmó, si no el de referencia */
+export const precioItem = (i: Pick<ItemPedidoCliente, 'precio_final' | 'precio_referencia'>) => Number(i.precio_final ?? i.precio_referencia ?? 0);
+export const totalPedido = (items: ItemPedidoCliente[] = []) => ({
+  unidades: items.reduce((s, i) => s + i.cantidad, 0),
+  importe: items.reduce((s, i) => s + i.cantidad * precioItem(i), 0),
+});
+
+/** Fecha y hora en Argentina de un timestamptz */
+export const fechaHora = (ts: string | null | undefined) =>
+  ts ? new Date(ts).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
