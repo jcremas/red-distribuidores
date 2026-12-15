@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from './supabase/server';
 
@@ -11,8 +12,11 @@ export type Perfil = {
   activo: boolean;
 };
 
-/** Devuelve el cliente de Supabase y el perfil del usuario logueado. */
-export async function sesion() {
+/**
+ * Devuelve el cliente de Supabase y el perfil del usuario logueado.
+ * `cache`: el layout y la página comparten una sola consulta por pedido.
+ */
+export const sesion = cache(async () => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -23,7 +27,7 @@ export async function sesion() {
   const interno = p.activo && (p.rol === 'admin' || p.rol === 'vendedor');
   const esDistribuidor = p.activo && p.rol === 'distribuidor';
   return { supabase, user, perfil: p, interno, esDistribuidor, admin: p.activo && p.rol === 'admin' };
-}
+});
 
 /** Para páginas solo del equipo interno. */
 export async function sesionInterna() {
