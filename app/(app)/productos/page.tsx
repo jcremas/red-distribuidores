@@ -12,7 +12,7 @@ function Form({ p }: { p?: any }) {
       <Campo label="Nombre *" className="sm:col-span-2"><input name="nombre" required defaultValue={p?.nombre} className="input w-full" /></Campo>
       <Campo label="Marca *"><input name="marca" required defaultValue={p?.marca} className="input w-full" list="marcas" /></Campo>
       <Campo label="Varietal"><input name="varietal" defaultValue={p?.varietal ?? ''} className="input w-full" /></Campo>
-      <Campo label="Unid./caja"><input name="unidades_por_caja" type="number" min={1} defaultValue={p?.unidades_por_caja ?? 6} className="input w-full" /></Campo>
+      <Campo label="Unid./caja" ayuda="Solo para mostrar cajas: precios y cantidades van por unidad."><input name="unidades_por_caja" type="number" min={1} defaultValue={p?.unidades_por_caja ?? 6} className="input w-full" /></Campo>
       <div className="flex items-end gap-3">
         {p && <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="activo" defaultChecked={p.activo} /> Activo</label>}
         <Enviar variante={p ? 'secundario' : 'primario'}>{p ? 'Guardar' : 'Agregar'}</Enviar>

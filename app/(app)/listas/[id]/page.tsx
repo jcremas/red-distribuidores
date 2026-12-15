@@ -42,6 +42,7 @@ export default async function Lista({ params, searchParams }: { params: Promise<
         <input type="hidden" name="lista_id" value={id} />
         <input type="hidden" name="productos" value={productos?.map((p) => p.id).join(',')} />
         <Card titulo="Precios (por unidad)" acciones={<Enviar>Guardar precios</Enviar>}>
+          <p className="mb-3 text-sm text-neutral-600">Todos los precios se cargan <strong>por unidad</strong> (botella), netos de impuestos. El precio de la caja es el de la unidad × las unidades por caja del producto.</p>
           <div className="mb-4 flex flex-wrap items-end gap-3 print:hidden">
             <Campo label="Nombre"><input name="nombre" defaultValue={l.nombre} className="input w-64" /></Campo>
             <Campo label="Vigente desde"><input type="date" name="vigente_desde" defaultValue={l.vigente_desde} className="input" /></Campo>
@@ -50,7 +51,7 @@ export default async function Lista({ params, searchParams }: { params: Promise<
             <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="activa" defaultChecked={l.activa} /> Activa</label>
           </div>
           <Tabla>
-            <thead><tr><th>Producto</th><th className="num">Costo</th><th className="num">Precio distribuidor</th><th className="num">Margen</th><th className="num">Sugerido mayorista</th><th className="num">Sugerido público</th></tr></thead>
+            <thead><tr><th>Producto</th><th className="num">Costo<br /><span className="font-normal">por unidad</span></th><th className="num">Precio distribuidor<br /><span className="font-normal">por unidad</span></th><th className="num">Caja<br /><span className="font-normal">guardado</span></th><th className="num">Margen</th><th className="num">Sugerido mayorista<br /><span className="font-normal">por unidad</span></th><th className="num">Sugerido público<br /><span className="font-normal">por unidad</span></th></tr></thead>
             <tbody>
               {productos?.map((p) => {
                 const i = precio(p.id);
@@ -61,6 +62,7 @@ export default async function Lista({ params, searchParams }: { params: Promise<
                     <td>{p.nombre}<div className="font-mono text-xs text-neutral-400">{p.sku}</div></td>
                     <td className="num text-neutral-500">{pesos(costo)}</td>
                     <td className="num"><input name={`d_${p.id}`} type="number" step="any" min={0} defaultValue={i?.precio_distribuidor ?? ''} className="input w-32 text-right" /></td>
+                    <td className="num text-neutral-500">{i ? <>{pesos(i.precio_distribuidor * p.unidades_por_caja)}<div className="text-xs text-neutral-400">{p.unidades_por_caja} u.</div></> : '—'}</td>
                     <td className={`num ${margen !== null && margen < 20 ? 'text-red-700' : 'text-neutral-500'}`}>{margen === null ? '—' : `${margen}%`}</td>
                     <td className="num"><input name={`m_${p.id}`} type="number" step="any" min={0} defaultValue={i?.precio_sugerido_mayorista ?? ''} className="input w-32 text-right" /></td>
                     <td className="num"><input name={`p_${p.id}`} type="number" step="any" min={0} defaultValue={i?.precio_sugerido_publico ?? ''} className="input w-32 text-right" /></td>

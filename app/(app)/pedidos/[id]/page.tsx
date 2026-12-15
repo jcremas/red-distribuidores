@@ -33,7 +33,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
       <Aviso sp={sp} />
       <Card>
         <Tabla>
-          <thead><tr><th>Producto</th><th className="num">Cantidad</th><th className="num">Bonif.</th><th className="num">Precio lista</th><th className="num">Desc.</th><th className="num">Precio neto</th><th className="num">Subtotal</th><th>Campaña</th>{editable && <th></th>}</tr></thead>
+          <thead><tr><th>Producto</th><th className="num">Cantidad</th><th className="num">Bonif.</th><th className="num">Precio lista (unidad)</th><th className="num">Desc.</th><th className="num">Precio neto (unidad)</th><th className="num">Subtotal</th><th>Campaña</th>{editable && <th></th>}</tr></thead>
           <tbody>
             {items?.map((i) => (
               <tr key={i.id}>
