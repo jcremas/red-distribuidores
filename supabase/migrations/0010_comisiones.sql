@@ -298,6 +298,8 @@ create policy lee   on comisiones_liquidacion_items for select to authenticated 
 revoke execute on function vendedor_de_factura(), pct_comision(uuid, date), proveedor_de_vendedor(uuid),
   liquidar_comisiones(uuid, date, text, date, text), anular_liquidacion_comisiones(uuid),
   asignar_vendedor_factura(uuid, uuid) from public, anon;
+-- Supabase da permiso de ejecución por defecto a las funciones nuevas: la del trigger no se expone
+revoke execute on function vendedor_de_factura() from authenticated;
 grant execute on function pct_comision(uuid, date), proveedor_de_vendedor(uuid),
   liquidar_comisiones(uuid, date, text, date, text), anular_liquidacion_comisiones(uuid),
   asignar_vendedor_factura(uuid, uuid) to authenticated;
