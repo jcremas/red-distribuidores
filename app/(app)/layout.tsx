@@ -119,9 +119,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     : MENU_DISTRIBUIDOR;
 
   return (
-    <div className="lg:flex">
+    <div className="min-h-screen">
       <Nav grupos={grupos} nombre={perfil.nombre} sub={sub} salir={salir} />
-      <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+      <main className="mx-auto min-w-0 max-w-screen-2xl p-4 sm:p-6 lg:p-8">{children}</main>
     </div>
   );
 }
