@@ -52,6 +52,7 @@ const tonoPorEstado: Record<string, string> = {
   solicitado: 'ambar', pendiente: 'ambar', informado: 'ambar', nuevo: 'ambar', borrador: 'gris',
   anulado: 'rojo', rechazado: 'rojo', perdido: 'rojo', contactado: 'azul', en_negociacion: 'azul',
   consignacion: 'vino', firme: 'gris', alta: 'rojo', media: 'ambar', baja: 'gris',
+  pagada: 'verde', parcial: 'azul', vencida: 'rojo',
 };
 export function Badge({ children, tono, estado }: { children: ReactNode; tono?: keyof typeof tonos; estado?: string }) {
   const t = tono ?? (estado ? tonoPorEstado[estado] : undefined) ?? 'gris';

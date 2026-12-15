@@ -3,7 +3,13 @@ import { sesion } from '@/lib/auth';
 import { MEDIOS, et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
-import { ajusteCuenta, registrarPago, revisarPago } from '../acciones';
+import { ajusteCuenta, registrarComprobante, registrarPago, revisarPago } from '../acciones';
+
+const masDias = (n: number) => {
+  const d = new Date(hoy() + 'T12:00:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+};
 
 function FormPago({ distribuidores, d, interno }: { distribuidores: { id: string; razon_social: string }[]; d?: string; interno: boolean }) {
   return (
@@ -18,21 +24,21 @@ function FormPago({ distribuidores, d, interno }: { distribuidores: { id: string
       ) : (
         <input type="hidden" name="distribuidor_id" value={d ?? ''} />
       )}
-      <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
+      <Campo label="Fecha del pago"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
       <Campo label="Importe *"><input type="number" name="importe" step="0.01" min={0.01} required className="input w-full" /></Campo>
-      <Campo label="Medio">
+      <Campo label="Tipo de pago">
         <select name="medio" className="input w-full">{MEDIOS.map((m) => <option key={m} value={m}>{et(m)}</option>)}</select>
       </Campo>
-      <Campo label="N° (transferencia / cheque)"><input name="numero" className="input w-full" /></Campo>
+      <Campo label="Número" ayuda="N° de cheque, operación o comprobante. Obligatorio en cheques."><input name="numero" className="input w-full" /></Campo>
       <Campo label="Banco"><input name="banco" className="input w-full" /></Campo>
-      <Campo label="Fecha de cobro (cheques)"><input type="date" name="fecha_acreditacion" className="input w-full" /></Campo>
+      <Campo label="Vencimiento" ayuda="Fecha de cobro del cheque / eCheq. Obligatoria en cheques."><input type="date" name="fecha_acreditacion" className="input w-full" /></Campo>
       <Campo label="Notas"><input name="notas" className="input w-full" /></Campo>
       <div><Enviar>{interno ? 'Registrar pago' : 'Informar pago'}</Enviar></div>
     </form>
   );
 }
 
-export default async function CuentaCorriente({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string }> }) {
+export default async function CuentaCorriente({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; facturas?: string }> }) {
   const sp = await searchParams;
   const { supabase, interno } = await sesion();
   const { data: ds } = await supabase.from('distribuidores').select('id,razon_social').order('razon_social');
@@ -40,10 +46,11 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
 
   // ----- Resumen de toda la red (interno sin filtro) -----
   if (interno && !d) {
-    const [{ data: saldos }, { data: pendientes }, { data: cartera }] = await Promise.all([
+    const [{ data: saldos }, { data: pendientes }, { data: cartera }, { data: vencimientos }] = await Promise.all([
       supabase.from('v_saldos').select('*').order('saldo', { ascending: false }),
       supabase.from('pagos').select('*, distribuidores(razon_social)').eq('estado', 'informado').order('fecha'),
       supabase.from('pagos').select('*, distribuidores(razon_social)').in('medio', ['echeq', 'cheque']).eq('estado', 'confirmado').gte('fecha_acreditacion', hoy()).order('fecha_acreditacion'),
+      supabase.from('v_facturas').select('*').gt('pendiente', 0).lte('vencimiento', masDias(15)).order('vencimiento').limit(100),
     ]);
     const tot = (k: string) => (saldos ?? []).reduce((s, r) => s + Number(r[k] ?? 0), 0);
     return (
@@ -107,17 +114,39 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
             ) : <Vacio>Sin cheques a cobrar.</Vacio>}
           </Card>
         </div>
+        <Card titulo="Facturas vencidas y por vencer en los próximos 15 días" className="mt-6">
+          {vencimientos?.length ? (
+            <Tabla>
+              <thead><tr><th>Vence</th><th>Distribuidor</th><th>Comprobante</th><th className="num">Importe</th><th className="num">Pendiente</th><th>Estado</th></tr></thead>
+              <tbody>
+                {vencimientos.map((f) => (
+                  <tr key={f.id}>
+                    <td className={f.estado === 'vencida' ? 'text-red-700' : ''}>{fecha(f.vencimiento)}{f.dias_vencida ? <div className="text-xs">hace {f.dias_vencida} días</div> : null}</td>
+                    <td><Link href={`?d=${f.distribuidor_id}`} className="link">{f.distribuidor}</Link></td>
+                    <td className="text-xs">{et(f.tipo)} {f.comprobante}</td>
+                    <td className="num">{pesos(f.importe)}</td>
+                    <td className="num font-medium">{pesos(f.pendiente)}</td>
+                    <td><Badge estado={f.estado}>{et(f.estado)}</Badge></td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tabla>
+          ) : <Vacio>No hay facturas vencidas ni por vencer en los próximos 15 días.</Vacio>}
+        </Card>
         <Card titulo="Registrar pago recibido" className="mt-6"><FormPago distribuidores={ds ?? []} interno /></Card>
       </>
     );
   }
 
   // ----- Cuenta de un distribuidor -----
-  const [{ data: s }, { data: movs }, { data: pagos }] = await Promise.all([
+  const [{ data: s }, { data: movs }, { data: pagos }, { data: facturas }] = await Promise.all([
     supabase.from('v_saldos').select('*').eq('distribuidor_id', d!).single(),
     supabase.from('cc_movimientos').select('*').eq('distribuidor_id', d!).order('fecha').order('created_at'),
-    supabase.from('pagos').select('*').eq('distribuidor_id', d!).neq('estado', 'confirmado').order('fecha', { ascending: false }).limit(10),
+    supabase.from('pagos').select('*').eq('distribuidor_id', d!).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(100),
+    supabase.from('v_facturas').select('*').eq('distribuidor_id', d!).order('vencimiento', { ascending: false }).limit(200),
   ]);
+  const [verTodas, pendientesFact] = [sp.facturas === 'todas', (facturas ?? []).filter((f) => f.estado !== 'pagada')];
+  const facturasVisibles = verTodas ? facturas ?? [] : pendientesFact;
   let acum = 0;
   const filas = (movs ?? []).map((m) => ({ ...m, saldo: (acum += Number(m.importe)) })).reverse();
   const hoyStr = hoy();
@@ -136,6 +165,35 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
         <Stat label="A vencer" valor={pesos(Math.max(0, Number(s?.saldo ?? 0) - Number(s?.vencido ?? 0)))} />
         <Stat label="Crédito disponible" valor={pesos(s?.credito_disponible)} detalle={`Límite ${pesos(s?.limite_credito)}`} tono={Number(s?.credito_disponible) < 0 ? 'alerta' : 'neutro'} />
       </div>
+      <Card
+        titulo={verTodas ? `Facturas (${facturas?.length ?? 0})` : `Facturas pendientes (${pendientesFact.length})`}
+        className="mb-6"
+        acciones={
+          <Link href={`?${interno ? `d=${d}&` : ''}${verTodas ? '' : 'facturas=todas'}`} className="link text-xs">
+            {verTodas ? 'Ver solo pendientes' : 'Ver todas, incluidas las pagadas'}
+          </Link>
+        }
+      >
+        <Tabla>
+          <thead><tr><th>Fecha</th><th>Comprobante</th><th>Vence</th><th className="num">Importe</th><th className="num">Pagado</th><th className="num">Pendiente</th><th>Estado</th></tr></thead>
+          <tbody>
+            {facturasVisibles.map((f) => (
+              <tr key={f.id}>
+                <td>{fecha(f.fecha)}</td>
+                <td>{et(f.tipo)} <span className="text-xs">{f.comprobante}</span><div className="max-w-xs truncate text-xs text-neutral-400">{f.descripcion}</div></td>
+                <td className={f.estado === 'vencida' ? 'text-red-700' : ''}>{fecha(f.vencimiento)}{f.dias_vencida ? <div className="text-xs">hace {f.dias_vencida} días</div> : null}</td>
+                <td className="num">{pesos(f.importe)}</td>
+                <td className="num text-emerald-700">{Number(f.cancelado) > 0 ? pesos(f.cancelado) : ''}</td>
+                <td className="num font-medium">{Number(f.pendiente) > 0 ? pesos(f.pendiente) : ''}</td>
+                <td><Badge estado={f.estado}>{et(f.estado)}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </Tabla>
+        {!facturasVisibles.length && <Vacio>{verTodas ? 'Sin facturas.' : 'No hay facturas pendientes.'}</Vacio>}
+        <p className="mt-2 text-xs text-neutral-500">Los pagos y notas de crédito cancelan primero las facturas que vencen antes.</p>
+      </Card>
+
       <Card titulo="Movimientos">
         <Tabla>
           <thead><tr><th>Fecha</th><th>Concepto</th><th>Comprobante</th><th>Vence</th><th className="num">Debe</th><th className="num">Haber</th><th className="num">Saldo</th></tr></thead>
@@ -156,24 +214,53 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
         {!filas.length && <Vacio>Sin movimientos.</Vacio>}
       </Card>
 
-      {!!pagos?.length && (
-        <Card titulo="Pagos informados" className="mt-6">
-          <ul className="text-sm">
-            {pagos.map((p) => (
-              <li key={p.id} className="flex justify-between py-1">
-                <span>{fecha(p.fecha)} · {et(p.medio)} {p.numero} · {pesos(p.importe)}</span>
-                <Badge estado={p.estado}>{et(p.estado)}</Badge>
-              </li>
+      <Card titulo="Pagos" className="mt-6">
+        <Tabla>
+          <thead><tr><th>Fecha</th><th>Tipo</th><th>Número</th><th>Banco</th><th>Vencimiento</th><th className="num">Importe</th><th>Estado</th></tr></thead>
+          <tbody>
+            {pagos?.map((p) => (
+              <tr key={p.id}>
+                <td>{fecha(p.fecha)}</td>
+                <td>{et(p.medio)}{p.notas && <div className="max-w-xs truncate text-xs text-neutral-400">{p.notas}</div>}</td>
+                <td className="text-xs">{p.numero ?? '—'}</td>
+                <td className="text-xs">{p.banco ?? '—'}</td>
+                <td>{fecha(p.fecha_acreditacion)}</td>
+                <td className="num">{pesos(p.importe)}</td>
+                <td><Badge estado={p.estado}>{et(p.estado)}</Badge></td>
+              </tr>
             ))}
-          </ul>
-        </Card>
-      )}
+          </tbody>
+        </Tabla>
+        {!pagos?.length && <Vacio>Sin pagos registrados.</Vacio>}
+      </Card>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card titulo={interno ? 'Registrar pago recibido' : 'Informar un pago'}>
           <FormPago distribuidores={ds ?? []} d={d} interno={interno} />
           {!interno && <p className="mt-2 text-xs text-neutral-500">El pago se acredita en tu cuenta cuando lo confirmamos.</p>}
         </Card>
+        {interno && (
+          <Card titulo="Cargar factura o nota de crédito">
+            <form action={registrarComprobante} className="grid gap-3 sm:grid-cols-2">
+              <input type="hidden" name="distribuidor_id" value={d} />
+              <Campo label="Tipo">
+                <select name="tipo" className="input w-full">
+                  <option value="factura">Factura (aumenta la deuda)</option>
+                  <option value="nota_credito">Nota de crédito (a favor del distribuidor)</option>
+                </select>
+              </Campo>
+              <Campo label="Número *"><input name="numero" required className="input w-full" placeholder="A-0001-00001234" /></Campo>
+              <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
+              <Campo label="Importe *"><input type="number" name="importe" step="0.01" min={0.01} required className="input w-full" /></Campo>
+              <Campo label="Vencimiento" ayuda={`Si lo dejás vacío: fecha + ${s?.dias_pago ?? 30} días (plazo del distribuidor). No aplica a notas de crédito.`}>
+                <input type="date" name="vencimiento" className="input w-full" />
+              </Campo>
+              <Campo label="Descripción"><input name="descripcion" className="input w-full" placeholder="Flete, factura anterior al sistema…" /></Campo>
+              <div><Enviar>Registrar comprobante</Enviar></div>
+            </form>
+            <p className="mt-2 text-xs text-neutral-500">Las facturas de pedidos se generan solas al entregar el pedido; usá esto para las que no salen de la app.</p>
+          </Card>
+        )}
         {interno && (
           <Card titulo="Ajuste de cuenta">
             <form action={ajusteCuenta} className="grid gap-3 sm:grid-cols-2">

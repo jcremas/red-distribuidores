@@ -45,6 +45,9 @@ export const etiquetas: Record<string, string> = {
   pago: 'Pago',
   ajuste: 'Ajuste',
   anulacion: 'Anulación',
+  pagada: 'Pagada',
+  parcial: 'Pago parcial',
+  vencida: 'Vencida',
   entrega: 'Entrega',
   venta_cliente: 'Venta a cliente',
   devolucion: 'Devolución',
@@ -60,6 +63,7 @@ export const etiquetas: Record<string, string> = {
   online: 'Online',
   otro: 'Otro',
   transferencia: 'Transferencia',
+  deposito: 'Depósito',
   echeq: 'eCheq',
   cheque: 'Cheque',
   efectivo: 'Efectivo',
@@ -72,4 +76,4 @@ export const etiquetas: Record<string, string> = {
 export const et = (k: string | null | undefined) => (k ? etiquetas[k] ?? k : '—');
 
 export const CANALES = ['vinoteca', 'restaurante', 'hotel', 'supermercado', 'almacen', 'mayorista', 'online', 'otro'];
-export const MEDIOS = ['transferencia', 'echeq', 'cheque', 'efectivo', 'otro'];
+export const MEDIOS = ['transferencia', 'deposito', 'echeq', 'cheque', 'efectivo', 'otro'];

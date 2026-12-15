@@ -28,9 +28,11 @@ La seguridad está en la base de datos (Row Level Security de Postgres): aunque 
 | …de mercadería **en consignación** | − unidades | + “consignación vendida” a precio de su lista |
 | **Conteo físico** aprobado | ajusta la diferencia | faltante de consignación → se le cobra |
 | **Devolución** aprobada | − unidades | si era en firme → nota de crédito |
-| **Pago** confirmado | — | − importe |
+| **Factura / nota de crédito** cargada a mano | — | + factura / − nota de crédito |
+| **Pago** confirmado (transferencia, depósito, cheque, eCheq, efectivo) | — | − importe |
 
-- **Vencido:** los pagos cancelan primero lo más viejo; lo que queda impago con vencimiento pasado es deuda vencida.
+- **Vencido:** los pagos cancelan primero lo que vence antes; lo que queda impago con vencimiento pasado es deuda vencida. Cada factura muestra cuánto se pagó, cuánto queda y su estado (pendiente, pago parcial, vencida, pagada).
+- **Pagos:** se registra el tipo (transferencia, depósito, cheque, eCheq, efectivo), el número, el banco, la fecha y el vencimiento. En cheques y eCheqs el número y el vencimiento son obligatorios.
 - **Campañas:** se aplican solas en cada pedido (el mejor % vigente y la mejor bonificación “compra N lleva M”). Pueden acumularse un % y una bonificación.
 - **Precios:** salen siempre de la lista asignada al distribuidor; un distribuidor no puede cambiarlos. El equipo interno sí puede poner precio manual en un pedido.
 - **Referidos:** derivás un comercio a un distribuidor; cuando lo marca “Convertido” se crea automáticamente como su cliente. Si no lo gestiona en 7 días, aparece una alerta.
@@ -46,7 +48,7 @@ La seguridad está en la base de datos (Row Level Security de Postgres): aunque 
 
 ### 1. Supabase
 1. Creá un proyecto en [supabase.com](https://supabase.com) (región São Paulo).
-2. **SQL Editor → New query** → pegá todo `supabase/migrations/0001_esquema.sql` → **Run**. Después, en otra query, `supabase/migrations/0002_estadisticas.sql` → **Run** (siempre en orden).
+2. **SQL Editor → New query** → pegá todo `supabase/migrations/0001_esquema.sql` → **Run**. Después, en otra query, `supabase/migrations/0002_estadisticas.sql` → **Run**, y así con cada archivo de `migrations/` (siempre en orden).
 3. (Opcional) Para probar con datos de ejemplo, ejecutá también `supabase/seed_demo.sql`. Son productos, precios y distribuidores **ficticios**: borralos antes de cargar los reales.
 4. **Authentication → Sign In / Providers → Email**: desactivá **“Allow new users to sign up”** (los usuarios los creás vos desde la app).
 5. **Authentication → Users → Add user**: creá tu usuario con email y contraseña (marcá *Auto Confirm*).
@@ -78,7 +80,7 @@ npm run dev                  # http://localhost:3000
 2. **Listas de precios** → una “base” y las que necesites por zona/canal. Marcá cuál es la base.
 3. **Distribuidores** con su lista, plazo de pago y límite de crédito.
 4. **Stock actual de cada uno:** *Stock en la red → Ajuste manual* (motivo “Carga inicial”), separando firme y consignación.
-5. **Deuda actual:** *Cuenta corriente → distribuidor → Ajuste → Débito “Saldo inicial”* con su vencimiento (una línea por factura pendiente si querés el vencido exacto).
+5. **Deuda actual:** *Cuenta corriente → distribuidor → Cargar factura* con su número y vencimiento, una por cada factura pendiente (o un *Ajuste → Débito “Saldo inicial”* si no necesitás el detalle).
 6. **Usuarios** del portal: *Usuarios → Crear usuario* (rol Distribuidor + su empresa). Le pasás email y contraseña inicial.
 
 ---
@@ -89,6 +91,7 @@ npm run dev                  # http://localhost:3000
 supabase/
   migrations/0001_esquema.sql   ← tablas, lógica (triggers/funciones), vistas y seguridad
   migrations/0002_estadisticas.sql ← costos, gastos, ROI, rotación, precios de mercado
+  migrations/0003_cuenta_corriente.sql ← facturas/NC manuales, estado de facturas, pago por depósito
   seed_demo.sql                 ← datos de ejemplo (opcional)
   test/                         ← pruebas de flujo y permisos sobre Postgres local
 app/
@@ -106,7 +109,7 @@ Con Postgres 15+ instalado:
 ```bash
 bash supabase/test/correr_pruebas.sh
 ```
-Crea una base temporal, carga el esquema y los datos de ejemplo, y simula 13 escenarios (permisos de distribuidor, ventas con consignación, stock insuficiente, precios adulterados, pagos, conteos, referidos, anulaciones).
+Crea una base temporal, carga el esquema y los datos de ejemplo, y simula 15 escenarios (permisos de distribuidor, ventas con consignación, stock insuficiente, precios adulterados, pagos, conteos, referidos, anulaciones).
 
 ## Próximos pasos sugeridos
 - Facturación electrónica AFIP/ARCA al entregar pedidos (hoy se carga el número de factura a mano).

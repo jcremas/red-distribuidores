@@ -110,3 +110,41 @@ select (select count(*) from distribuidores) d, (select count(*) from productos)
 update perfiles set rol = 'admin' where id = auth.uid();
 select rol from perfiles where id = auth.uid();
 commit;
+
+\echo '== 14. Cuenta corriente: facturas manuales, pagos con cheque/depósito y estado de facturas'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select registrar_comprobante((select id from distribuidores where cuit='30-72222222-2'), 'factura', current_date - 60, 'A-0001-00009001', 50000, current_date - 30, 'Factura anterior') is not null as factura_vencida;
+select registrar_comprobante((select id from distribuidores where cuit='30-72222222-2'), 'factura', current_date, 'A-0001-00009002', 80000, null, 'Vence según plazo') is not null as factura_a_vencer;
+select registrar_comprobante((select id from distribuidores where cuit='30-72222222-2'), 'nota_credito', current_date, 'NC-0001-00000001', 10000) is not null as nota_credito;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- factura repetida (debe fallar)'
+select registrar_comprobante((select id from distribuidores where cuit='30-72222222-2'), 'factura', current_date, 'A-0001-00009001', 1);
+rollback to savepoint s;
+\echo '-- cheque sin vencimiento (debe fallar)'
+insert into pagos (distribuidor_id, importe, medio, numero, estado) values ((select id from distribuidores where cuit='30-72222222-2'), 1000, 'cheque', '123', 'confirmado');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+insert into pagos (distribuidor_id, importe, medio, numero, banco, fecha_acreditacion, estado)
+values ((select id from distribuidores where cuit='30-72222222-2'), 30000, 'echeq', 'E-555', 'Galicia', current_date + 30, 'confirmado'),
+       ((select id from distribuidores where cuit='30-72222222-2'), 15000, 'deposito', 'D-77', 'Nación', null, 'confirmado');
+select tipo, importe, comprobante, descripcion from cc_movimientos
+ where distribuidor_id = (select id from distribuidores where cuit='30-72222222-2') and tipo in ('pago','nota_credito') order by created_at;
+select comprobante, vencimiento - current_date as vence_en, importe, cancelado, pendiente, estado, dias_vencida
+ from v_facturas where distribuidor = (select razon_social from distribuidores where cuit='30-72222222-2') order by vencimiento;
+-- coherencia: suma pendiente = saldo, y pendiente vencido = vencido de v_saldos
+select s.saldo, (select sum(pendiente) from v_facturas f where f.distribuidor_id = s.distribuidor_id) as pendiente_facturas,
+       s.vencido, (select coalesce(sum(pendiente),0) from v_facturas f where f.distribuidor_id = s.distribuidor_id and estado = 'vencida') as vencido_facturas
+ from v_saldos s where s.distribuidor_id = (select id from distribuidores where cuit='30-72222222-2');
+commit;
+
+\echo '== 15. Distribuidor no puede cargar facturas y solo ve sus facturas'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select count(distinct distribuidor_id) as facturas_de from v_facturas;
+\set ON_ERROR_STOP 0
+select registrar_comprobante(mi_distribuidor(), 'nota_credito', current_date, 'NC-TRUCHA', 999999);
+commit;
