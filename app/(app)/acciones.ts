@@ -219,13 +219,42 @@ export async function entregarPedido(f: FormData) {
   const { supabase } = await sesion();
   const id = txt(f, 'id')!;
   const deposito = txt(f, 'deposito_id');
+  // Con número de factura, entrega y factura en un paso; sin número queda "a facturar"
+  const nroFactura = bool(f, 'facturar') ? txt(f, 'nro_factura') : null;
+  if (bool(f, 'facturar') && !nroFactura) volver(`/pedidos/${id}`, { error: 'Para entregar y facturar indicá el número de factura.' });
   const { error } = deposito
-    ? await supabase.rpc('entregar_pedido_desde', { p_pedido: id, p_fecha: txt(f, 'fecha'), p_nro_factura: txt(f, 'nro_factura'), p_deposito: deposito })
-    : await supabase.rpc('entregar_pedido', { p_pedido: id, p_fecha: txt(f, 'fecha'), p_nro_factura: txt(f, 'nro_factura') });
+    ? await supabase.rpc('entregar_pedido_desde', { p_pedido: id, p_fecha: txt(f, 'fecha'), p_nro_factura: nroFactura, p_deposito: deposito })
+    : await supabase.rpc('entregar_pedido', { p_pedido: id, p_fecha: txt(f, 'fecha'), p_nro_factura: nroFactura });
   volver(`/pedidos/${id}`, {
     error: err(error),
-    ok: deposito ? 'Pedido entregado: se descontó del depósito y se sumó al stock del distribuidor' : 'Pedido entregado: se sumó al stock del distribuidor',
+    ok:
+      (deposito ? 'Pedido entregado: se descontó del depósito y se sumó al stock del distribuidor' : 'Pedido entregado: se sumó al stock del distribuidor') +
+      (nroFactura ? `. Factura ${nroFactura} cargada en su cuenta corriente.` : ''),
   });
+}
+
+export async function facturarPedido(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase.rpc('facturar_pedido', {
+    p_pedido: id,
+    p_fecha: txt(f, 'fecha'),
+    p_numero: txt(f, 'numero'),
+    p_vencimiento: txt(f, 'vencimiento'),
+  });
+  volver(volverA(f, `/pedidos/${id}`), { error: err(error), ok: `Factura ${txt(f, 'numero')} cargada en la cuenta corriente` });
+}
+
+export async function facturarConsignacion(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.rpc('facturar_consignacion', {
+    p_dist: txt(f, 'distribuidor_id'),
+    p_hasta: txt(f, 'hasta'),
+    p_fecha: txt(f, 'fecha'),
+    p_numero: txt(f, 'numero'),
+    p_vencimiento: txt(f, 'vencimiento'),
+  });
+  volver(volverA(f, '/cuenta-corriente/a-facturar'), { error: err(error), ok: `Factura ${txt(f, 'numero')} cargada en la cuenta corriente` });
 }
 
 export async function cambiarEstadoPedido(f: FormData) {

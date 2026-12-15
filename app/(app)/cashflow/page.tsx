@@ -41,14 +41,17 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
 
   const { supabase } = await sesionInterna();
   const finVer = sp.ver ? (porMes ? sumarDias(sumarMeses(sp.ver, 1), -1) : sumarDias(sp.ver, 6)) : null;
-  const [{ data: resumen, error }, { data: cuentas }, { data: ingresos }, { data: detalle }] = await Promise.all([
+  const [{ data: resumen, error }, { data: cuentas }, { data: ingresos }, { data: detalle }, { data: pedAF }, { data: consAF }] = await Promise.all([
     supabase.rpc('cashflow_resumen', { ...params, p_periodo: porMes ? 'mes' : 'semana' }),
     supabase.from('v_saldos_fondos').select('*').order('activa', { ascending: false }).order('nombre'),
     supabase.from('ingresos_previstos').select('*').eq('realizado', false).order('fecha').limit(200),
     sp.ver && finVer
       ? supabase.rpc('cashflow_movimientos', { ...params, p_hasta: finVer < hasta ? finVer : hasta }).gte('fecha', sp.ver).limit(1000)
       : Promise.resolve({ data: null }),
+    supabase.from('v_pedidos_a_facturar').select('importe').eq('estado', 'entregado'),
+    supabase.from('v_consignacion_a_facturar').select('importe').limit(5000),
   ]);
+  const aFacturar = [...(pedAF ?? []), ...(consAF ?? [])].reduce((s, x) => s + Number(x.importe), 0);
 
   const activas = (cuentas ?? []).filter((c) => c.activa);
   const disponible = activas.reduce((s, c) => s + Number(c.saldo), 0);
@@ -162,7 +165,7 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
         </Tabla>
         {!filas.length && <Vacio>Sin datos.</Vacio>}
         <p className="mt-2 text-xs text-neutral-500">
-          Las facturas de distribuidores entran en su vencimiento. Lo ya vencido entra según el supuesto de arriba. Los cheques de terceros entran en su fecha de cobro, incluidos los depositados. Lo que tenemos que pagar y ya venció se cuenta para hoy. No se consideran oportunidades del CRM ni pagos informados sin confirmar.
+          Las facturas de distribuidores entran en su vencimiento. Lo entregado o vendido en consignación y todavía sin facturar ({pesos(aFacturar)}, ver <Link href="/cuenta-corriente/a-facturar" className="link">A facturar</Link>) no entra hasta que se facture. Lo ya vencido entra según el supuesto de arriba. Los cheques de terceros entran en su fecha de cobro, incluidos los depositados. Lo que tenemos que pagar y ya venció se cuenta para hoy. No se consideran oportunidades del CRM ni pagos informados sin confirmar.
         </p>
       </Card>
 
