@@ -21,9 +21,9 @@ export async function middleware(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims refresca la sesión si hace falta y valida el token localmente (claves asimétricas).
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub;
 
   const path = request.nextUrl.pathname;
   const publica = path.startsWith('/login') || path.startsWith('/auth');
