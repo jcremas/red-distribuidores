@@ -238,3 +238,45 @@ select (select count(*) from proveedores) prov, (select count(*) from insumos) i
 \set ON_ERROR_STOP 0
 select registrar_produccion((select id from depositos limit 1), (select id from productos limit 1), 1, current_date);
 commit;
+
+\echo '== 19. CRM: cuentas, contactos, oportunidades por etapa, actividades y tareas'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into crm_cuentas (nombre, tipo, canal, provincia, origen) values ('Hotel Patagonia', 'cliente_directo', 'hotel', 'Neuquén', 'Feria Vinos 2026') returning id as cta \gset
+insert into crm_cuentas (nombre, tipo, provincia) values ('Distribuidora Cuyo SRL', 'prospecto_distribuidor', 'Mendoza');
+insert into crm_contactos (cuenta_id, nombre, cargo, telefono, principal) values (:'cta', 'Ana Gómez', 'Sommelier', '299-555-1111', true);
+insert into crm_contactos (cuenta_id, nombre, cargo, principal) values (:'cta', 'Pedro Ruiz', 'Compras', true);
+select nombre, principal from crm_contactos order by nombre;
+insert into crm_oportunidades (cuenta_id, titulo, etapa_id, monto_estimado, fecha_cierre_estimada)
+values (:'cta', 'Carta de vinos 2027', (select id from crm_etapas where nombre = 'Nuevo'), 2400000, current_date + 30) returning id as opo \gset
+update crm_oportunidades set etapa_id = (select id from crm_etapas where nombre = 'Degustación / muestra') where id = :'opo';
+insert into crm_actividades (oportunidad_id, tipo, descripcion) values (:'opo', 'degustacion', 'Degustación con Ana: gustó el Malbec y el Cabernet Franc');
+insert into crm_actividades (oportunidad_id, tipo, fecha, descripcion, pendiente) values (:'opo', 'propuesta', current_date - 1, 'Enviar propuesta con precios', true);
+select cuenta, etapa, estado, monto_estimado, probabilidad_efectiva, monto_ponderado, responsable, ultima_actividad = current_date as act_hoy, proxima_tarea from v_crm_oportunidades;
+select cuenta, oportunidad, descripcion, vencida from v_crm_tareas;
+update crm_actividades set pendiente = false where pendiente;
+select count(*) as tareas_pendientes, (select count(*) from crm_actividades where completada_en is not null) as completadas from v_crm_tareas;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- perder sin motivo (debe fallar)'
+update crm_oportunidades set etapa_id = (select id from crm_etapas where nombre = 'Perdida') where id = :'opo';
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+update crm_oportunidades set etapa_id = (select id from crm_etapas where nombre = 'Ganada') where id = :'opo';
+select etapa, estado, cerrada_en = current_date as cerrada_hoy from v_crm_oportunidades;
+select e.nombre from crm_historial_etapas h join crm_etapas e on e.id = h.etapa_id order by h.created_at;
+-- Cuenta desde un cliente de la red y desde un distribuidor (idempotente)
+select crm_cuenta_desde((select id from clientes where razon_social = 'Vinoteca Palermo')) = crm_cuenta_desde((select id from clientes where razon_social = 'Vinoteca Palermo')) as idempotente;
+select crm_cuenta_desde(null, (select id from distribuidores where cuit = '30-72222222-2')) is not null as cuenta_distribuidor;
+select nombre, tipo, origen, contactos, contacto_principal, oportunidades_abiertas from v_crm_cuentas order by nombre;
+commit;
+
+\echo '== 20. Distribuidor no ve el CRM'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from crm_cuentas) cuentas, (select count(*) from v_crm_oportunidades) oportunidades, (select count(*) from crm_actividades) actividades, (select count(*) from crm_etapas) etapas;
+\set ON_ERROR_STOP 0
+select crm_cuenta_desde((select id from clientes limit 1));
+commit;

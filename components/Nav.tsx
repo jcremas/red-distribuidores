@@ -3,15 +3,49 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { esPrueba, etiquetaEntorno, textoVersion, version } from '@/lib/version';
 
-type Item = { href: string; label: string };
+export type Item = { href: string; label: string };
+export type Grupo = { titulo?: string; items: Item[] };
 
-export function Nav({ items, nombre, sub, salir }: { items: Item[]; nombre: string; sub: string; salir: () => Promise<void> }) {
+const CLAVE = 'menu-grupos-abiertos';
+
+export function Nav({ grupos, nombre, sub, salir }: { grupos: Grupo[]; nombre: string; sub: string; salir: () => Promise<void> }) {
   const path = usePathname();
   const [abierto, setAbierto] = useState(false);
-  const activo = (h: string) => (h === '/' ? path === '/' : path.startsWith(h));
+  const [abiertos, setAbiertos] = useState<string[]>([]);
+  // Ruta activa: la coincidencia más larga (así /crm/etapas no marca también /crm)
+  const todos = grupos.flatMap((g) => g.items);
+  const activoHref = todos
+    .filter((i) => (i.href === '/' ? path === '/' : path === i.href || path.startsWith(i.href + '/')))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const grupoActivo = grupos.find((g) => g.items.some((i) => i.href === activoHref))?.titulo;
+
+  useEffect(() => {
+    try {
+      setAbiertos(JSON.parse(localStorage.getItem(CLAVE) ?? '[]'));
+    } catch {
+      /* sin preferencias guardadas */
+    }
+  }, []);
+  const alternar = (t: string) =>
+    setAbiertos((xs) => {
+      const nuevo = xs.includes(t) ? xs.filter((x) => x !== t) : [...xs, t];
+      localStorage.setItem(CLAVE, JSON.stringify(nuevo));
+      return nuevo;
+    });
+
+  const enlace = (i: Item) => (
+    <Link
+      key={i.href}
+      href={i.href}
+      onClick={() => setAbierto(false)}
+      className={`block rounded-md px-3 py-1.5 text-sm transition ${i.href === activoHref ? 'bg-white/10 font-medium text-white' : 'hover:bg-white/5 hover:text-white'}`}
+    >
+      {i.label}
+    </Link>
+  );
 
   return (
     <>
@@ -36,19 +70,25 @@ export function Nav({ items, nombre, sub, salir }: { items: Item[]; nombre: stri
             {esPrueba && <span className="mt-1 inline-block rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold uppercase text-tinta">{etiquetaEntorno}{version.pr && ` · PR #${version.pr}`}</span>}
           </div>
         </div>
-        <nav className="space-y-0.5 px-3 py-2">
-          {items.map((i) => (
-            <Link
-              key={i.href}
-              href={i.href}
-              onClick={() => setAbierto(false)}
-              className={`block rounded-md px-3 py-2 text-sm transition ${
-                activo(i.href) ? 'bg-white/10 font-medium text-white' : 'hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              {i.label}
-            </Link>
-          ))}
+        <nav className="px-3 py-2">
+          {grupos.map((g, gi) => {
+            if (!g.titulo) return <div key={gi} className="mb-2 space-y-0.5">{g.items.map(enlace)}</div>;
+            const visible = g.titulo === grupoActivo || abiertos.includes(g.titulo);
+            return (
+              <div key={g.titulo} className="mb-1">
+                <button
+                  type="button"
+                  onClick={() => alternar(g.titulo!)}
+                  aria-expanded={visible}
+                  className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-500 hover:text-neutral-300"
+                >
+                  {g.titulo}
+                  <span className={`transition ${visible ? 'rotate-90' : ''}`} aria-hidden>›</span>
+                </button>
+                {visible && <div className="space-y-0.5 pb-1">{g.items.map(enlace)}</div>}
+              </div>
+            );
+          })}
         </nav>
         <div className="mt-4 border-t border-white/10 px-5 py-4 text-xs">
           <div className="font-medium text-white">{nombre}</div>

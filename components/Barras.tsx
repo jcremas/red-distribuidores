@@ -76,3 +76,50 @@ export function Participacion({ valor, total }: { valor: number; total: number }
     </div>
   );
 }
+
+/**
+ * Barras horizontales de una sola serie (embudo por etapas, rankings).
+ * Una barra por fila, valor al final; al pasar el mouse o con el teclado se ve el detalle.
+ */
+export function BarrasH({
+  datos,
+  formato,
+  titulo,
+}: {
+  datos: { etiqueta: string; valor: number; detalle?: string[] }[];
+  formato: (n: number) => string;
+  titulo?: string;
+}) {
+  if (!datos.length) return <p className="py-6 text-center text-sm text-neutral-500">Sin datos.</p>;
+  const max = Math.max(...datos.map((d) => d.valor), 0) || 1;
+  return (
+    <figure>
+      {titulo && <figcaption className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">{titulo}</figcaption>}
+      <ul className="space-y-1" role="list" aria-label={titulo}>
+        {datos.map((d) => (
+          <li
+            key={d.etiqueta}
+            tabIndex={0}
+            aria-label={`${d.etiqueta}: ${formato(d.valor)}${d.detalle?.length ? `. ${d.detalle.join('. ')}` : ''}`}
+            className="group relative grid grid-cols-[minmax(7rem,11rem)_1fr] items-center gap-3 rounded-md px-1 py-1.5 outline-none hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-vino/30"
+          >
+            <span className="truncate text-sm text-neutral-700">{d.etiqueta}</span>
+            <span className="flex items-center gap-2">
+              <span
+                className="h-5 max-w-full rounded-r bg-[#a83a4f]"
+                style={{ width: `${(Math.max(0, d.valor) / max) * 85}%`, minWidth: d.valor > 0 ? 2 : 0 }}
+              />
+              <span className="whitespace-nowrap text-xs tabular-nums text-neutral-600">{formato(d.valor)}</span>
+            </span>
+            {!!d.detalle?.length && (
+              <span className="pointer-events-none absolute left-40 top-full z-10 mt-1 hidden min-w-48 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-700 shadow-lg group-hover:block group-focus-visible:block">
+                <b className="block text-neutral-900">{d.etiqueta}</b>
+                {d.detalle.map((x) => <span key={x} className="block">{x}</span>)}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}
