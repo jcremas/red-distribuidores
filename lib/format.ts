@@ -102,6 +102,37 @@ export const etiquetas: Record<string, string> = {
   admin: 'Administrador',
   vendedor: 'Vendedor',
   distribuidor: 'Distribuidor',
+  pagado: 'Pagado',
+  vencido: 'Vencido',
+  en_cartera: 'En cartera',
+  depositado: 'Depositado',
+  acreditado: 'Acreditado',
+  endosado: 'Endosado',
+  emitido: 'Emitido',
+  debitado: 'Debitado',
+  tercero: 'De terceros',
+  a_cuenta: 'A cuenta',
+  gasto: 'Gasto sin factura',
+  sueldos: 'Sueldos',
+  cargas_sociales: 'Cargas sociales',
+  impuestos: 'Impuestos',
+  alquiler: 'Alquiler',
+  servicios: 'Servicios',
+  prestamo: 'Préstamo',
+  tarjeta: 'Tarjeta',
+  honorarios: 'Honorarios',
+  flete: 'Flete',
+  comisiones: 'Comisiones',
+  bancarios: 'Gastos bancarios',
+  retiro: 'Retiro de socios',
+  unica: 'Una sola vez',
+  semanal: 'Semanal',
+  quincenal: 'Cada 2 semanas',
+  mensual: 'Mensual',
+  bimestral: 'Bimestral',
+  trimestral: 'Trimestral',
+  semestral: 'Semestral',
+  anual: 'Anual',
 };
 export const et = (k: string | null | undefined) => (k ? etiquetas[k] ?? k : '—');
 
@@ -115,4 +146,6 @@ export const cant = (n: number | string | null | undefined) =>
   n == null || n === '' ? '—' : new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 }).format(Number(n));
 
 export const TIPOS_CUENTA = ['prospecto_distribuidor', 'cliente_directo', 'cliente_red', 'distribuidor', 'otro'];
+export const CATEGORIAS_PAGO = ['sueldos', 'cargas_sociales', 'impuestos', 'alquiler', 'servicios', 'prestamo', 'tarjeta', 'honorarios', 'flete', 'comisiones', 'bancarios', 'retiro', 'otro'];
+export const FRECUENCIAS = ['unica', 'mensual', 'semanal', 'quincenal', 'bimestral', 'trimestral', 'semestral', 'anual'];
 export const TIPOS_ACTIVIDAD = ['llamada', 'reunion', 'visita', 'degustacion', 'muestra', 'email', 'whatsapp', 'propuesta', 'nota', 'otro'];
