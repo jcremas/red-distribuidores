@@ -1181,3 +1181,82 @@ export async function asignarVendedorFactura(f: FormData) {
   const { error } = await supabase.rpc('asignar_vendedor_factura', { p_cc: txt(f, 'cc_id'), p_vendedor: txt(f, 'vendedor_id') });
   volver(volverA(f, '/comisiones'), { error: err(error), ok: 'Vendedor de la factura actualizado' });
 }
+
+// ---------------------------------------------------------------------
+// Pedidos de clientes de la red (portal de clientes, etapa 3)
+// cliente envía → bodega revisa y deriva → distribuidor confirma y entrega (genera su venta)
+// ---------------------------------------------------------------------
+export async function crearPedidoCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const lista = items(f).map((i: { producto_id: string; cantidad: number }) => ({ producto_id: i.producto_id, cantidad: i.cantidad }));
+  if (!lista.length) volver('/cliente/pedidos/nuevo', { error: 'Agregá al menos un producto' });
+  const { data, error } = await supabase.rpc('crear_pedido_cliente', {
+    p_items: lista,
+    p_observaciones: txt(f, 'observaciones'),
+    p_fecha_deseada: txt(f, 'fecha_deseada'),
+  });
+  if (error) volver('/cliente/pedidos/nuevo', { error: err(error) });
+  volver(`/cliente/pedidos/${data}`, { ok: 'Pedido enviado. La bodega lo revisa y se lo pasa a tu distribuidor.' });
+}
+
+export async function cancelarPedidoCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase.rpc('cancelar_pedido_cliente', { p_pedido: id });
+  volver(`/cliente/pedidos/${id}`, { error: err(error), ok: 'Pedido cancelado' });
+}
+
+export async function editarPedidoCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id')!;
+  // cantidades de los renglones actuales (0 = quitar) + un producto nuevo opcional
+  const lista: { producto_id: string; cantidad: number }[] = [];
+  for (const [k, v] of f.entries()) {
+    if (k.startsWith('cant_') && Number(v) > 0) lista.push({ producto_id: k.slice(5), cantidad: Math.round(Number(v)) });
+  }
+  const nuevo = txt(f, 'nuevo_producto');
+  const cantNuevo = nro(f, 'nuevo_cantidad');
+  if (nuevo && cantNuevo && cantNuevo > 0) {
+    const ya = lista.find((l) => l.producto_id === nuevo);
+    if (ya) ya.cantidad += Math.round(cantNuevo);
+    else lista.push({ producto_id: nuevo, cantidad: Math.round(cantNuevo) });
+  }
+  if (!lista.length) volver(`/pedidos-clientes/${id}`, { error: 'El pedido tiene que tener al menos un producto. Si no corresponde, rechazalo.' });
+  const { error } = await supabase.rpc('editar_pedido_cliente', { p_pedido: id, p_items: lista });
+  volver(`/pedidos-clientes/${id}`, { error: err(error), ok: 'Pedido actualizado' });
+}
+
+export async function derivarPedidoCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase.rpc('derivar_pedido_cliente', { p_pedido: id, p_nota: txt(f, 'nota') });
+  volver(`/pedidos-clientes/${id}`, { error: err(error), ok: 'Pedido derivado al distribuidor' });
+}
+
+export async function rechazarPedidoCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase.rpc('rechazar_pedido_cliente', { p_pedido: id, p_motivo: txt(f, 'motivo') });
+  volver(`/pedidos-clientes/${id}`, { error: err(error), ok: 'Pedido rechazado' });
+}
+
+export async function confirmarPedidoCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id')!;
+  const precios: { item_id: string; precio: number | null }[] = [];
+  for (const [k, v] of f.entries()) {
+    if (k.startsWith('precio_')) {
+      const s = String(v).trim().replace(',', '.');
+      precios.push({ item_id: k.slice(7), precio: s === '' ? null : Number(s) });
+    }
+  }
+  const { error } = await supabase.rpc('confirmar_pedido_cliente', { p_pedido: id, p_precios: precios });
+  volver(`/pedidos-clientes/${id}`, { error: err(error), ok: 'Pedido confirmado. Cuando lo entregues, marcalo como entregado y se registra la venta.' });
+}
+
+export async function entregarPedidoCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase.rpc('entregar_pedido_cliente', { p_pedido: id, p_fecha: txt(f, 'fecha') ?? hoyAR(), p_comprobante: txt(f, 'comprobante') });
+  volver(`/pedidos-clientes/${id}`, { error: err(error), ok: 'Pedido entregado: la venta al cliente quedó registrada y se descontó tu stock.' });
+}

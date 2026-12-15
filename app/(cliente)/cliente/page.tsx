@@ -9,9 +9,10 @@ export default async function InicioCliente() {
   const h = hoy();
   const mes = h.slice(0, 7) + '-01';
   const hace90 = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
-  const [{ data: compras }, { data: promos }] = await Promise.all([
+  const [{ data: compras }, { data: promos }, { count: enCurso }] = await Promise.all([
     supabase.rpc('compras_cliente', { p_desde: hace90 }),
     supabase.rpc('promos_cliente'),
+    supabase.from('pedidos_cliente').select('id', { count: 'exact', head: true }).in('estado', ['enviado', 'derivado', 'confirmado']),
   ]);
   const C = (compras ?? []) as CompraCliente[];
   const P = ((promos ?? []) as PromoCliente[]).filter((p) => p.desde <= h);
@@ -32,12 +33,17 @@ export default async function InicioCliente() {
       <PageHeader
         titulo={`Hola, ${perfil.nombre.split(' ')[0]}`}
         sub={cliente.nombre_fantasia || cliente.razon_social}
-        acciones={<BotonLink href="/cliente/catalogo">Ver catálogo y precios</BotonLink>}
+        acciones={
+          <>
+            <BotonLink href="/cliente/pedidos/nuevo">Hacer pedido</BotonLink>
+            <BotonLink href="/cliente/catalogo" variante="secundario">Ver catálogo y precios</BotonLink>
+          </>
+        }
       />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Compras del mes" valor={`${numero(delMes.reduce((s, c) => s + c.cantidad, 0))} u.`} detalle={pesos(total(delMes))} href="/cliente/compras" />
         <Stat label="Últimos 90 días" valor={`${numero(C.reduce((s, c) => s + c.cantidad, 0))} u.`} detalle={pesos(total(C))} href="/cliente/compras" />
-        <Stat label="Promociones vigentes" valor={numero(P.length)} href="/cliente/promociones" />
+        <Stat label="Pedidos en curso" valor={numero(enCurso ?? 0)} href="/cliente/pedidos" />
         <Stat label="Última compra" valor={ultimas[0] ? fecha(ultimas[0].fecha) : '—'} detalle={ultimas[0]?.comprobante ?? undefined} />
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
@@ -49,7 +55,7 @@ export default async function InicioCliente() {
               <div><a className="link" href={`tel:${cliente.distribuidor_telefono.replace(/[^\d+]/g, '')}`}>{cliente.distribuidor_telefono}</a></div>
             )}
             {cliente.distribuidor_email && <div><a className="link" href={`mailto:${cliente.distribuidor_email}`}>{cliente.distribuidor_email}</a></div>}
-            <p className="pt-2 text-xs text-neutral-500">Tus pedidos y el precio final los acordás con tu distribuidor.</p>
+            <p className="pt-2 text-xs text-neutral-500">Tus pedidos los revisa la bodega y te los confirma y entrega tu distribuidor.</p>
           </div>
         </Card>
         <Card titulo="Promociones vigentes" acciones={<Link href="/cliente/promociones" className="link text-xs">Ver todas</Link>}>
