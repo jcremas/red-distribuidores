@@ -12,7 +12,7 @@ async function salir() {
 }
 
 const MENU_INTERNO: Grupo[] = [
-  { items: [{ href: '/', label: 'Panel' }, { href: '/estadisticas', label: 'Estadísticas' }] },
+  { items: [{ href: '/', label: 'Panel' }, { href: '/tablero', label: 'Tablero de control' }, { href: '/estadisticas', label: 'Estadísticas' }] },
   {
     titulo: 'Ventas',
     items: [
