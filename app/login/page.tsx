@@ -2,6 +2,7 @@ import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { Enviar } from '@/components/client';
+import { textoVersion } from '@/lib/version';
 
 async function ingresar(formData: FormData) {
   'use server';
@@ -30,6 +31,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <div className="[&>button]:w-full">
           <Enviar>Ingresar</Enviar>
         </div>
+        <p className="pt-2 text-center text-[10px] text-neutral-400">{textoVersion()}</p>
       </form>
     </main>
   );
