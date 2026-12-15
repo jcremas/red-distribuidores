@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
+import { esPrueba, etiquetaEntorno, textoVersion, version } from '@/lib/version';
 
 type Item = { href: string; label: string };
 
@@ -18,6 +19,7 @@ export function Nav({ items, nombre, sub, salir }: { items: Item[]; nombre: stri
         <span className="flex items-center gap-2 text-sm font-semibold">
           <Image src="/logo-descomunal.png" alt="Descomunal" width={24} height={24} />
           Red de Distribuidores
+          {esPrueba && <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold uppercase text-tinta">{etiquetaEntorno}</span>}
         </span>
         <button onClick={() => setAbierto(!abierto)} className="rounded border border-white/20 px-3 py-1 text-sm">
           Menú
@@ -31,6 +33,7 @@ export function Nav({ items, nombre, sub, salir }: { items: Item[]; nombre: stri
           <div>
             <div className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c9a46a]">Descomunal</div>
             <div className="mt-1 text-sm font-semibold text-white">Red de Distribuidores</div>
+            {esPrueba && <span className="mt-1 inline-block rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold uppercase text-tinta">{etiquetaEntorno}{version.pr && ` · PR #${version.pr}`}</span>}
           </div>
         </div>
         <nav className="space-y-0.5 px-3 py-2">
@@ -58,6 +61,7 @@ export function Nav({ items, nombre, sub, salir }: { items: Item[]; nombre: stri
               <button className="hover:text-white">Salir</button>
             </form>
           </div>
+          <div className="mt-4 text-[10px] leading-relaxed text-neutral-500" title={version.fecha}>{textoVersion()}</div>
         </div>
       </aside>
     </>
