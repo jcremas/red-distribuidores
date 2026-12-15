@@ -1030,3 +1030,49 @@ export async function incorporarCheques() {
   const { data, error } = await supabase.rpc('incorporar_cheques_recibidos');
   volver('/cheques', { error: err(error), ok: data ? `Se incorporaron ${data} cheques recibidos` : 'No había cheques recibidos para incorporar' });
 }
+
+// ---------------------------------------------------------------------
+// Cashflow
+// ---------------------------------------------------------------------
+export async function guardarCuentaFondos(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id');
+  const datos = { nombre: txt(f, 'nombre'), tipo: txt(f, 'tipo') ?? 'banco', activa: id ? bool(f, 'activa') : true };
+  const { data, error } = id
+    ? await supabase.from('cuentas_fondos').update(datos).eq('id', id).select('id').single()
+    : await supabase.from('cuentas_fondos').insert(datos).select('id').single();
+  if (!error && !id && nro(f, 'saldo') !== null && data) {
+    const r = await supabase.from('saldos_fondos').insert({ cuenta_id: data.id, saldo: nro(f, 'saldo') });
+    volver(volverA(f, '/cashflow'), { error: err(r.error), ok: 'Cuenta creada' });
+  }
+  volver(volverA(f, '/cashflow'), { error: err(error), ok: id ? 'Cuenta actualizada' : 'Cuenta creada' });
+}
+
+export async function registrarSaldoFondos(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase
+    .from('saldos_fondos')
+    .upsert({ cuenta_id: txt(f, 'cuenta_id'), fecha: txt(f, 'fecha') ?? hoyAR(), saldo: nro(f, 'saldo'), notas: txt(f, 'notas') }, { onConflict: 'cuenta_id,fecha' });
+  volver(volverA(f, '/cashflow'), { error: err(error), ok: 'Saldo actualizado' });
+}
+
+export async function guardarIngresoPrevisto(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.from('ingresos_previstos').insert({
+    concepto: txt(f, 'concepto'),
+    categoria: txt(f, 'categoria') ?? 'otro',
+    importe: nro(f, 'importe'),
+    fecha: txt(f, 'fecha'),
+    notas: txt(f, 'notas'),
+  });
+  volver(volverA(f, '/cashflow'), { error: err(error), ok: 'Ingreso previsto cargado' });
+}
+
+export async function marcarIngresoPrevisto(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id')!;
+  const { error } = txt(f, 'accion') === 'borrar'
+    ? await supabase.from('ingresos_previstos').delete().eq('id', id)
+    : await supabase.from('ingresos_previstos').update({ realizado: true }).eq('id', id);
+  volver(volverA(f, '/cashflow'), { error: err(error), ok: txt(f, 'accion') === 'borrar' ? 'Ingreso borrado' : 'Marcado como cobrado' });
+}

@@ -384,3 +384,38 @@ select (select count(*) from v_pendientes_pago) pendientes, (select count(*) fro
 select crear_pendientes('X', 'otro', null, 1, current_date);
 \set ON_ERROR_STOP 1
 commit;
+
+\echo '== 25. Cashflow: saldo disponible, proyección por semana y por mes'
+\set ON_ERROR_STOP 1
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into cuentas_fondos (nombre, tipo) values ('Banco Galicia', 'banco'), ('Caja', 'caja');
+insert into saldos_fondos (cuenta_id, fecha, saldo) select id, current_date - 3, 1000000 from cuentas_fondos where nombre = 'Banco Galicia';
+insert into saldos_fondos (cuenta_id, fecha, saldo) select id, current_date, 1200000 from cuentas_fondos where nombre = 'Banco Galicia';
+insert into saldos_fondos (cuenta_id, saldo) select id, 50000 from cuentas_fondos where nombre = 'Caja';
+insert into ingresos_previstos (concepto, categoria, importe, fecha) values ('Préstamo bancario', 'prestamo', 2000000, current_date + 20);
+select nombre, saldo, fecha = current_date as hoy from v_saldos_fondos order by nombre;
+select origen, count(*) as movimientos, sum(importe) as total, bool_or(vencido) as hay_vencidos
+from cashflow_movimientos(current_date + 120) group by origen order by origen;
+-- lo vencido de distribuidores entra al 50 % en 15 días (por defecto); al 0 % no entra
+select (select coalesce(sum(importe), 0) from cashflow_movimientos(current_date + 120, 0) where vencido and origen = 'cobros') as vencido_al_0,
+       (select coalesce(sum(importe), 0) from cashflow_movimientos(current_date + 120, 100) where vencido and origen = 'cobros') as vencido_al_100,
+       (select min(fecha) - current_date from cashflow_movimientos(current_date + 120) where vencido and origen = 'cobros') as dias;
+-- nada queda antes de hoy
+select bool_and(fecha >= current_date) as desde_hoy from cashflow_movimientos(current_date + 120);
+-- el resumen suma lo mismo que los movimientos, por semana y por mes
+select (select sum(neto) from cashflow_resumen(current_date + 120, 'semana')) = (select sum(importe) from cashflow_movimientos(current_date + 120)) as semanas_ok,
+       (select sum(neto) from cashflow_resumen(current_date + 120, 'mes')) = (select sum(importe) from cashflow_movimientos(current_date + 120)) as meses_ok,
+       (select count(*) from cashflow_resumen(current_date + 120, 'mes')) as meses;
+select inicio, cobros, cheques_terceros, otros_ingresos, proveedores, pendientes, cheques_propios, neto from cashflow_resumen(current_date + 120, 'mes');
+commit;
+
+\echo '== 26. Distribuidor no ve el cashflow'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from cashflow_movimientos(current_date + 365)) movimientos,
+       (select count(*) from cashflow_resumen(current_date + 365)) periodos,
+       (select count(*) from v_saldos_fondos) cuentas, (select count(*) from ingresos_previstos) ingresos;
+commit;

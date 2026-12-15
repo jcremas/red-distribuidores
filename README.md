@@ -54,6 +54,13 @@ La seguridad está en la base de datos (Row Level Security de Postgres): aunque 
 - **Pagos emitidos**: cada pago que hacemos (transferencia, depósito, efectivo, cheque o eCheq propio, o endoso de cheques de terceros), a un proveedor o a cualquier otro. Después se aplica, en una o varias partes, a facturas de proveedores, a cuenta de un proveedor, a pendientes o a gastos sin factura. Lo no aplicado queda a la vista.
 - **Cheques**: cartera de cheques de terceros (entran solos al confirmar un pago de un distribuidor con cheque) para depositar o endosar, y cheques propios emitidos hasta que se debitan.
 
+### Cashflow (solo equipo interno)
+Proyección de caja a 3, 6 o 12 meses, por semana o por mes. Parte del saldo de cajas y bancos, que se actualiza a mano.
+- **Entra:** facturas de distribuidores en su vencimiento (lo vencido según un supuesto de cobro ajustable), cheques de terceros en cartera y otros ingresos previstos.
+- **Sale:** facturas de proveedores, pendientes de pago y cheques propios a debitar.
+
+Avisa si el saldo queda negativo, muestra el punto más bajo y el detalle de cada período. No incluye oportunidades del CRM.
+
 ### Tablero de control (solo equipo interno)
 Venta mensual y anual (contra el año anterior), venta por distribuidor y por cliente (sell-out), en valor o en unidades; deuda de distribuidores y deuda con proveedores por antigüedad (a vencer, vencido 1-30, 31-60, 61-90 y más de 90 días).
 
@@ -117,6 +124,7 @@ supabase/
   migrations/0005_crm.sql      ← CRM: cuentas, contactos, oportunidades por etapa, actividades y tareas
   migrations/0006_tablero.sql  ← antigüedad de deuda para el tablero de control
   migrations/0007_pagos_pendientes.sql ← pendientes de pago, aplicación de pagos y cartera de cheques
+  migrations/0008_cashflow.sql ← cajas y bancos, ingresos previstos y proyección de caja
   seed_demo.sql                 ← datos de ejemplo (opcional)
   test/                         ← pruebas de flujo y permisos sobre Postgres local
 app/
@@ -134,7 +142,7 @@ Con Postgres 15+ instalado:
 ```bash
 bash supabase/test/correr_pruebas.sh
 ```
-Crea una base temporal, carga el esquema y los datos de ejemplo, y simula 24 escenarios (permisos de distribuidor, ventas con consignación, stock insuficiente, precios adulterados, pagos, conteos, referidos, anulaciones).
+Crea una base temporal, carga el esquema y los datos de ejemplo, y simula 26 escenarios (permisos de distribuidor, ventas con consignación, stock insuficiente, precios adulterados, pagos, conteos, referidos, anulaciones).
 
 ## Próximos pasos sugeridos
 - Facturación electrónica AFIP/ARCA al entregar pedidos (hoy se carga el número de factura a mano).
