@@ -3,13 +3,13 @@ import { sesionInterna } from '@/lib/auth';
 import { TIPOS_CUENTA, et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
-import { guardarEtapa, guardarOportunidad } from '../acciones';
+import { guardarOportunidad } from '../acciones';
 import { TareaFila, responsablesInternos } from './componentes';
 
 export default async function Crm({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; r?: string; tipo?: string; etapas?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; r?: string; tipo?: string }>;
 }) {
   const sp = await searchParams;
   const { supabase, user, admin } = await sesionInterna();
@@ -54,8 +54,13 @@ export default async function Crm({
     <>
       <PageHeader
         titulo="CRM"
-        sub={<>Oportunidades, contactos y seguimiento comercial · <Link href="/crm/cuentas" className="link">Cuentas y contactos →</Link></>}
-        acciones={<ExportarCSV nombre="oportunidades" filas={(opos ?? []).map((o) => ({ Numero: o.numero, Cuenta: o.cuenta, Tipo: et(o.tipo_cuenta), Oportunidad: o.titulo, Etapa: o.etapa, Monto: o.monto_estimado ?? '', Probabilidad: o.probabilidad_efectiva, 'Cierre estimado': o.fecha_cierre_estimada ?? '', Responsable: o.responsable ?? '', 'Ultima actividad': o.ultima_actividad ?? '' }))} />}
+        sub="Oportunidades, contactos y seguimiento comercial"
+        acciones={<>
+          <Link href="/crm/cuentas" className="btn-sec">Cuentas y contactos</Link>
+          <Link href="/crm/graficos" className="btn-sec">Gráficos</Link>
+          {admin && <Link href="/crm/etapas" className="btn-sec">Etapas</Link>}
+          <ExportarCSV nombre="oportunidades" filas={(opos ?? []).map((o) => ({ Numero: o.numero, Cuenta: o.cuenta, Tipo: et(o.tipo_cuenta), Oportunidad: o.titulo, Etapa: o.etapa, Monto: o.monto_estimado ?? '', Probabilidad: o.probabilidad_efectiva, 'Cierre estimado': o.fecha_cierre_estimada ?? '', Responsable: o.responsable ?? '', 'Ultima actividad': o.ultima_actividad ?? '' }))} />
+        </>}
       />
       <Aviso sp={sp} />
 
@@ -164,30 +169,6 @@ export default async function Crm({
               ))}
             </tbody>
           </Tabla>
-        </Card>
-      )}
-
-      {admin && (
-        <Card titulo="Etapas del embudo" className="mt-6" acciones={<Link href={sp.etapas ? '?' : '?etapas=1'} className="link text-xs">{sp.etapas ? 'Cerrar' : 'Configurar'}</Link>}>
-          {sp.etapas ? (
-            <div className="space-y-2">
-              {[...(etapas ?? []), null].map((e, i) => (
-                <form key={e?.id ?? `n${i}`} action={guardarEtapa} className="flex flex-wrap items-end gap-2">
-                  {e && <input type="hidden" name="id" value={e.id} />}
-                  <Campo label={e ? 'Nombre' : 'Nueva etapa'}><input name="nombre" required defaultValue={e?.nombre} className="input w-56" /></Campo>
-                  <Campo label="Orden"><input name="orden" type="number" defaultValue={e?.orden ?? 60} className="input w-20" /></Campo>
-                  <Campo label="Tipo">
-                    <select name="tipo" defaultValue={e?.tipo ?? 'abierta'} className="input w-32">{['abierta', 'ganada', 'perdida'].map((t) => <option key={t} value={t}>{et(t)}</option>)}</select>
-                  </Campo>
-                  <Campo label="Probabilidad %"><input name="probabilidad" type="number" min={0} max={100} defaultValue={e?.probabilidad ?? 50} className="input w-24" /></Campo>
-                  {e && <label className="mb-2 flex items-center gap-1 text-xs"><input type="checkbox" name="activa" defaultChecked={e.activa} /> Activa</label>}
-                  <Enviar variante="secundario">{e ? 'Guardar' : 'Agregar'}</Enviar>
-                </form>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-neutral-600">{(etapas ?? []).filter((e) => e.activa).map((e) => `${e.nombre} (${e.probabilidad}%)`).join(' → ')}</p>
-          )}
         </Card>
       )}
     </>

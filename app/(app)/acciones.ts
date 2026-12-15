@@ -904,5 +904,5 @@ export async function guardarEtapa(f: FormData) {
     activa: id ? bool(f, 'activa') : true,
   };
   const { error } = id ? await supabase.from('crm_etapas').update(datos).eq('id', id) : await supabase.from('crm_etapas').insert(datos);
-  volver('/crm?etapas=1', { error: err(error), ok: 'Etapa guardada' });
+  volver('/crm/etapas', { error: err(error), ok: 'Etapa guardada' });
 }

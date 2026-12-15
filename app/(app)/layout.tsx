@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { Nav } from '@/components/Nav';
+import { Nav, type Grupo, type Item } from '@/components/Nav';
 import { et } from '@/lib/format';
 
 async function salir() {
@@ -11,42 +11,79 @@ async function salir() {
   redirect('/login');
 }
 
-const MENU_INTERNO = [
-  { href: '/', label: 'Panel' },
-  { href: '/estadisticas', label: 'Estadísticas' },
-  { href: '/crm', label: 'CRM' },
-  { href: '/distribuidores', label: 'Distribuidores' },
-  { href: '/stock', label: 'Stock en la red' },
-  { href: '/pedidos', label: 'Pedidos' },
-  { href: '/ventas', label: 'Ventas de distribuidores' },
-  { href: '/cuenta-corriente', label: 'Cuenta corriente' },
-  { href: '/clientes', label: 'Clientes' },
-  { href: '/referidos', label: 'Referidos' },
-  { href: '/conteos', label: 'Conteos y devoluciones' },
-  { href: '/campanas', label: 'Campañas' },
-  { href: '/listas', label: 'Listas de precios' },
-  { href: '/productos', label: 'Productos' },
-  { href: '/proveedores', label: 'Proveedores' },
-  { href: '/depositos', label: 'Depósitos' },
-  { href: '/insumos', label: 'Insumos y recetas' },
-  { href: '/produccion', label: 'Producción' },
-  { href: '/costos', label: 'Costos y gastos' },
-  { href: '/competencia', label: 'Competencia' },
+const MENU_INTERNO: Grupo[] = [
+  { items: [{ href: '/', label: 'Panel' }, { href: '/estadisticas', label: 'Estadísticas' }] },
+  {
+    titulo: 'Ventas',
+    items: [
+      { href: '/crm', label: 'CRM' },
+      { href: '/pedidos', label: 'Pedidos' },
+      { href: '/ventas', label: 'Ventas de distribuidores' },
+      { href: '/campanas', label: 'Campañas' },
+      { href: '/referidos', label: 'Referidos' },
+      { href: '/competencia', label: 'Competencia' },
+    ],
+  },
+  {
+    titulo: 'Red',
+    items: [
+      { href: '/stock', label: 'Stock en la red' },
+      { href: '/conteos', label: 'Conteos y devoluciones' },
+    ],
+  },
+  {
+    titulo: 'Compras y producción',
+    items: [
+      { href: '/proveedores', label: 'Proveedores' },
+      { href: '/depositos', label: 'Depósitos' },
+      { href: '/produccion', label: 'Producción' },
+    ],
+  },
+  {
+    titulo: 'Finanzas',
+    items: [
+      { href: '/cuenta-corriente', label: 'Cuenta corriente' },
+      { href: '/costos', label: 'Costos y gastos' },
+    ],
+  },
+  {
+    titulo: 'Configuración',
+    items: [
+      { href: '/distribuidores', label: 'Distribuidores' },
+      { href: '/clientes', label: 'Clientes' },
+      { href: '/productos', label: 'Productos' },
+      { href: '/listas', label: 'Listas de precios' },
+      { href: '/insumos', label: 'Insumos y recetas' },
+    ],
+  },
+];
+const SOLO_ADMIN: Item[] = [
+  { href: '/crm/etapas', label: 'Etapas del CRM' },
+  { href: '/usuarios', label: 'Usuarios' },
 ];
 
-const MENU_DISTRIBUIDOR = [
-  { href: '/', label: 'Inicio' },
-  { href: '/estadisticas', label: 'Mis estadísticas' },
-  { href: '/stock', label: 'Mi stock' },
-  { href: '/ventas', label: 'Registrar ventas' },
-  { href: '/pedidos', label: 'Mis pedidos' },
-  { href: '/cuenta-corriente', label: 'Mi cuenta corriente' },
-  { href: '/clientes', label: 'Mis clientes' },
-  { href: '/referidos', label: 'Referidos' },
-  { href: '/conteos', label: 'Conteo y devoluciones' },
-  { href: '/listas', label: 'Lista de precios' },
-  { href: '/campanas', label: 'Campañas vigentes' },
-  { href: '/competencia', label: 'Precios competencia' },
+const MENU_DISTRIBUIDOR: Grupo[] = [
+  { items: [{ href: '/', label: 'Inicio' }, { href: '/estadisticas', label: 'Mis estadísticas' }] },
+  {
+    titulo: 'Mi negocio',
+    items: [
+      { href: '/ventas', label: 'Registrar ventas' },
+      { href: '/stock', label: 'Mi stock' },
+      { href: '/pedidos', label: 'Mis pedidos' },
+      { href: '/clientes', label: 'Mis clientes' },
+      { href: '/conteos', label: 'Conteo y devoluciones' },
+    ],
+  },
+  { titulo: 'Cuenta', items: [{ href: '/cuenta-corriente', label: 'Mi cuenta corriente' }] },
+  {
+    titulo: 'Comercial',
+    items: [
+      { href: '/listas', label: 'Lista de precios' },
+      { href: '/campanas', label: 'Campañas vigentes' },
+      { href: '/referidos', label: 'Referidos' },
+      { href: '/competencia', label: 'Precios competencia' },
+    ],
+  },
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -73,11 +110,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const { data } = await supabase.from('distribuidores').select('razon_social').single();
     sub = data?.razon_social ?? 'Distribuidor';
   }
-  const items = interno ? [...MENU_INTERNO, ...(admin ? [{ href: '/usuarios', label: 'Usuarios' }] : [])] : MENU_DISTRIBUIDOR;
+  const grupos = interno
+    ? MENU_INTERNO.map((g) => (g.titulo === 'Configuración' && admin ? { ...g, items: [...g.items, ...SOLO_ADMIN] } : g))
+    : MENU_DISTRIBUIDOR;
 
   return (
     <div className="lg:flex">
-      <Nav items={items} nombre={perfil.nombre} sub={sub} salir={salir} />
+      <Nav grupos={grupos} nombre={perfil.nombre} sub={sub} salir={salir} />
       <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
     </div>
   );
