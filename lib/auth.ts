@@ -15,14 +15,13 @@ export type Perfil = {
 /**
  * Devuelve el cliente de Supabase y el perfil del usuario logueado.
  * `cache`: el layout y la página comparten una sola consulta por pedido.
- * `getClaims` valida el token sin ir al servidor de Auth cuando las claves de firma son asimétricas.
  */
 export const sesion = cache(async () => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const claims = data?.claims;
-  if (!claims?.sub) redirect('/login');
-  const user = { id: claims.sub, email: (claims.email as string | undefined) ?? null };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
   const { data: perfil } = await supabase.from('perfiles').select('*').eq('id', user.id).single<Perfil>();
   const p: Perfil = perfil ?? { id: user.id, nombre: user.email ?? '', email: user.email ?? null, rol: 'pendiente', distribuidor_id: null, activo: true };
   const interno = p.activo && (p.rol === 'admin' || p.rol === 'vendedor');
