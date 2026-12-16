@@ -1029,3 +1029,36 @@ select count(*) as distribuidor_lee_avisos from avisos;
 reset role;
 select enviar_avisos() as enviados_sin_pg_net;
 rollback;
+
+\echo '== 35. Auditoría de seguridad: sin sesión no hay permisos; el % de comisión solo lo ven el admin y el propio vendedor'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000e2', 'vende2@descomunal.com');
+update perfiles set rol = 'vendedor' where id = '00000000-0000-0000-0000-0000000000e2';
+insert into comisiones_vendedores (vendedor_id, vigente_desde, pct) values ('00000000-0000-0000-0000-0000000000e2', '2000-01-01', 7);
+select count(*) as permisos_de_anon_sobre_tablas from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public';
+select count(*) as funciones_ejecutables_por_anon from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pct_comision('00000000-0000-0000-0000-0000000000e2', current_date) as distribuidor_ve_pct;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e2';
+select pct_comision('00000000-0000-0000-0000-0000000000e2', current_date) as vendedor_ve_el_suyo;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pct_comision('00000000-0000-0000-0000-0000000000e2', current_date) as admin_lo_ve;
+-- un usuario recién registrado (rol pendiente) no ve ninguna fila de ninguna tabla ni vista
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000e3', 'intruso@x.com');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e3';
+do $$
+declare t text; n bigint; ve text := '';
+begin
+  for t in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','v') order by 1 loop
+    begin
+      execute format('select count(*) from public.%I', t) into n;
+      if n > 0 then ve := ve || t || '(' || n || ') '; end if;
+    exception when insufficient_privilege then null;
+    end;
+  end loop;
+  raise notice 'pendiente ve: %', coalesce(nullif(ve, ''), 'nada');
+end $$;
+rollback;
