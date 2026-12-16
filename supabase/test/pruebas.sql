@@ -936,3 +936,96 @@ returning estado, resuelto_en is not null as con_fecha;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000010';
 select estado, respuesta, gasto_id is not null as tiene_gasto from solicitudes_apoyo where id = :'sol_cli';
 rollback;
+
+\echo '== 34. Avisos por email: se encolan al cambiar de estado, sin el autor, respetando la baja y escapando el texto'
+begin;
+set constraints all immediate;  -- los triggers de avisos son diferidos: acá corren al final de cada sentencia
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000011', 'avisos@vinotecapalermo.com.ar');
+select id as cli, distribuidor_id as cli_dist from clientes where razon_social = 'Vinoteca Palermo' \gset
+update perfiles set rol = 'cliente', cliente_id = :'cli' where id = '00000000-0000-0000-0000-000000000011';
+select case when (select distribuidor_id from perfiles where id = '00000000-0000-0000-0000-00000000000b') = :'cli_dist'
+            then '00000000-0000-0000-0000-00000000000b' else '00000000-0000-0000-0000-00000000000c' end as dist_user \gset
+select lpi.producto_id as p1 from lista_precio_items lpi join distribuidores d on d.lista_precio_id = lpi.lista_id where d.id = :'cli_dist' limit 1 \gset
+
+-- desactivados: no se encola nada
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000011';
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id', :'p1', 'cantidad', 1))) as pc0 \gset
+reset role;
+select count(*) as avisos_desactivados from avisos;
+
+update config_avisos set activo = true;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000011';
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id', :'p1', 'cantidad', 3)), 'Tocar timbre <script>alert(1)</script>') as pc \gset
+select count(*) as cliente_ve_avisos from avisos;
+reset role;
+select tipo, count(*) as cant, bool_and(p.rol in ('admin','vendedor')) as solo_internos,
+       bool_and(a.html like '%&lt;script&gt;%' and a.html not like '%<script>%') as texto_escapado,
+       bool_and(a.html like '%/pedidos-clientes/' || :'pc' || '%') as con_link
+from avisos a join perfiles p on p.id = a.perfil_id where referencia_id = :'pc' group by tipo;
+
+-- la bodega lo deriva: avisa al distribuidor y al cliente, no al admin que lo hizo
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select derivar_pedido_cliente(:'pc', 'Lo entrega el jueves');
+reset role;
+select string_agg(p.rol::text, ',' order by p.rol::text) as derivado_avisa_a,
+       bool_or(a.perfil_id = '00000000-0000-0000-0000-00000000000a') as avisa_al_autor
+from avisos a join perfiles p on p.id = a.perfil_id where referencia_id = :'pc' and tipo = 'pedido_cliente_derivado';
+
+-- 48 h sin confirmar: un solo recordatorio
+update pedidos_cliente set derivado_en = now() - interval '3 days' where id = :'pc';
+select recordar_pedidos_cliente() > 0 as recordo, recordar_pedidos_cliente() as la_segunda_vez;
+
+-- el distribuidor confirma: al cliente le llega con el total
+set local role authenticated;
+set local request.jwt.claim.sub = :'dist_user';
+select confirmar_pedido_cliente(:'pc', jsonb_build_array(jsonb_build_object('item_id', (select id from pedido_cliente_items where pedido_id = :'pc'), 'precio', 1000)));
+reset role;
+select count(*) as confirmado_al_cliente, bool_and(html like '%Total%') as con_total
+from avisos where referencia_id = :'pc' and tipo = 'pedido_cliente_confirmado' and perfil_id = '00000000-0000-0000-0000-000000000011';
+
+-- el cliente se da de baja: el rechazo de otro pedido no le llega
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000011';
+select cambiar_recibe_avisos(false);
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select rechazar_pedido_cliente(:'pc0', 'Sin stock');
+reset role;
+select count(*) as rechazo_al_cliente_dado_de_baja from avisos where referencia_id = :'pc0' and tipo = 'pedido_cliente_rechazado';
+
+-- apoyo comercial, pedido y pago del distribuidor avisan a la bodega
+set local role authenticated;
+set local request.jwt.claim.sub = :'dist_user';
+insert into solicitudes_apoyo (tipo, descripcion) values ('degustacion', 'Degustación en el local');
+insert into pagos (distribuidor_id, importe, medio) values (:'cli_dist', 5000, 'transferencia');
+reset role;
+select tipo, count(*) from avisos where tipo in ('apoyo_nuevo','pago_informado') group by tipo order by tipo;
+
+-- solo el admin ve y configura; nadie dispara el envío desde la app
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select (estado_avisos()->>'pendientes')::int > 0 as admin_ve_pendientes, count(*) > 0 as admin_lee_avisos from avisos;
+select probar_avisos() as prueba_encolada;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- configurar el remitente sin email (debe fallar)'
+select configurar_avisos(false, 'Descomunal', null, 'https://x.com');
+rollback to savepoint s;
+\echo '-- activar sin API key (debe fallar)'
+select configurar_avisos(true, 'Descomunal <avisos@x.com>', null, 'https://x.com');
+rollback to savepoint s;
+set local request.jwt.claim.sub = :'dist_user';
+\echo '-- el distribuidor ve la configuración (debe fallar)'
+select estado_avisos();
+rollback to savepoint s;
+\echo '-- el distribuidor dispara el envío (debe fallar)'
+select enviar_avisos();
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+set local request.jwt.claim.sub = :'dist_user';
+select count(*) as distribuidor_lee_avisos from avisos;
+reset role;
+select enviar_avisos() as enviados_sin_pg_net;
+rollback;

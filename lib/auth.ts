@@ -12,6 +12,7 @@ export type Perfil = {
   distribuidor_id: string | null;
   cliente_id?: string | null;
   activo: boolean;
+  recibe_avisos?: boolean;
 };
 
 export type PortalCliente = {

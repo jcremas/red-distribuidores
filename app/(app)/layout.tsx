@@ -68,6 +68,7 @@ const MENU_INTERNO: Grupo[] = [
 const SOLO_ADMIN: Item[] = [
   { href: '/crm/etapas', label: 'Etapas del CRM' },
   { href: '/usuarios', label: 'Usuarios' },
+  { href: '/avisos', label: 'Avisos por email' },
 ];
 
 const MENU_DISTRIBUIDOR: Grupo[] = [

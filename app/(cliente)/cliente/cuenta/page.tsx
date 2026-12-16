@@ -2,6 +2,7 @@ import { sesionCliente } from '@/lib/auth';
 import { Aviso, Campo, Card, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { cambiarPassword } from '@/app/(app)/acciones';
+import { PreferenciaAvisos } from '@/components/avisos';
 
 export default async function CuentaCliente({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
@@ -18,6 +19,7 @@ export default async function CuentaCliente({ searchParams }: { searchParams: Pr
           <Enviar>Actualizar contraseña</Enviar>
         </form>
       </Card>
+      <PreferenciaAvisos recibe={perfil.recibe_avisos !== false} email={perfil.email} volver="/cliente/cuenta" que="cuando tu pedido se deriva, se confirma, se entrega o se rechaza, y cuando la bodega responde tus solicitudes de apoyo" />
     </>
   );
 }

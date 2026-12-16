@@ -85,7 +85,7 @@ cliente envía ─▶ ENVIADO ─▶ bodega revisa ─▶ DERIVADO al distribuid
 2. **Rol cliente:** acceso, catálogo con `precios_cliente()`, mis compras, promos (solo informativas para la red). Incluye las pruebas de seguridad. *Hecha (0012, v1.12.0)*: la audiencia de campañas quedó en `distribuidores` | `clientes_red` (los revendedores directos reciben las de distribuidores); el cliente no tiene permiso sobre ninguna tabla, todo se lee con `portal_cliente()`, `precios_cliente()`, `promos_cliente()` y `compras_cliente()`; solicitudes de acceso en `solicitudes_acceso`.
 3. **Pedidos de clientes:** flujo bodega → distribuidor → entrega con venta automática, y alertas. *Hecha (0013, v1.13.0)*: `pedidos_cliente` + `pedido_cliente_items` (solo lectura por RLS; todo cambio por funciones), el cliente puede cancelar mientras está enviado, la entrega descuenta primero firme y el resto de consignación.
 4. **Apoyo comercial y recursos descargables.** *Hecha (0014, v1.14.0)*: `solicitudes_apoyo` (+ `solicitudes_apoyo_notas` solo internas), `registrar_gasto_apoyo()`, `recursos` con `visible_para` (todos | distribuidores) y bucket privado `recursos`.
-5. **Opcionales:** notificaciones por email (pedido nuevo, derivado, confirmado; requiere configurar SMTP, por ejemplo Resend, en Supabase Auth), cuenta corriente vinoteca–distribuidor y promos financiadas por la bodega.
+5. **Opcionales:** notificaciones por email (*hechas, 0015, v1.15.0*: cola `avisos` + Resend por pg_net/pg_cron, configuración en `/avisos`), cuenta corriente vinoteca–distribuidor y promos financiadas por la bodega.
 
 ## Criterios de aceptación generales
 - `npm run build` sin errores y `bash supabase/test/correr_pruebas.sh` con los escenarios nuevos:

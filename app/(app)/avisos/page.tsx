@@ -1,0 +1,159 @@
+import { redirect } from 'next/navigation';
+import { sesion } from '@/lib/auth';
+import { fechaHora } from '@/lib/portal';
+import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Enviar } from '@/components/client';
+import { guardarConfigAvisos, probarAvisos, reintentarAvisos } from '../acciones';
+
+type Estado = {
+  activo: boolean;
+  remitente: string;
+  responder_a: string | null;
+  url_app: string;
+  clave_cargada: boolean;
+  envio_programado: boolean;
+  pendientes: number;
+  enviados_7d: number;
+  errores: number;
+};
+
+const TIPOS: Record<string, string> = {
+  pedido_cliente_nuevo: 'Pedido de cliente nuevo',
+  pedido_cliente_derivado: 'Pedido de cliente derivado',
+  pedido_cliente_recordatorio: 'Recordatorio 48 h',
+  pedido_cliente_confirmado: 'Pedido de cliente confirmado',
+  pedido_cliente_entregado: 'Pedido de cliente entregado',
+  pedido_cliente_rechazado: 'Pedido de cliente rechazado',
+  pedido_cliente_cancelado: 'Pedido de cliente cancelado',
+  apoyo_nuevo: 'Solicitud de apoyo',
+  apoyo_resuelta: 'Apoyo resuelto',
+  apoyo_rechazada: 'Apoyo rechazado',
+  acceso_solicitado: 'Pedido de acceso',
+  pedido_solicitado: 'Pedido de distribuidor',
+  pedido_confirmado: 'Pedido confirmado',
+  pedido_entregado: 'Pedido entregado',
+  pago_informado: 'Pago informado',
+  pago_confirmado: 'Pago confirmado',
+  pago_rechazado: 'Pago rechazado',
+  prueba: 'Prueba',
+};
+const ESTADOS: Record<string, { label: string; tono: 'verde' | 'ambar' | 'rojo' | 'azul' }> = {
+  enviado: { label: 'Enviado', tono: 'verde' },
+  pendiente: { label: 'En cola', tono: 'ambar' },
+  enviando: { label: 'Enviando', tono: 'azul' },
+  error: { label: 'Error', tono: 'rojo' },
+};
+
+export default async function Avisos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string }> }) {
+  const sp = await searchParams;
+  const { supabase, admin } = await sesion();
+  if (!admin) redirect('/');
+  let q = supabase.from('avisos').select('id,tipo,email,asunto,estado,intentos,error,created_at,enviado_en').order('id', { ascending: false }).limit(100);
+  if (sp.estado && ESTADOS[sp.estado]) q = q.eq('estado', sp.estado);
+  const [{ data: est, error }, { data: avisos }] = await Promise.all([supabase.rpc('estado_avisos'), q]);
+  const e = (est ?? {}) as Estado;
+
+  return (
+    <>
+      <PageHeader
+        titulo="Avisos por email"
+        sub="La app avisa sola por email a quien tiene que actuar: pedidos de clientes, pedidos y pagos de distribuidores, solicitudes de apoyo y de acceso"
+      />
+      <Aviso sp={sp} />
+      {error && <Aviso sp={{ error: error.message }} />}
+
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Estado" valor={e.activo ? 'Activos' : 'Desactivados'} tono={e.activo ? 'ok' : 'alerta'} detalle={e.clave_cargada ? 'API key cargada' : 'Falta la API key'} />
+        <Stat label="Enviados (7 días)" valor={e.enviados_7d ?? 0} />
+        <Stat label="En cola" valor={e.pendientes ?? 0} href="/avisos?estado=pendiente" />
+        <Stat label="Con error" valor={e.errores ?? 0} tono={e.errores ? 'alerta' : 'neutro'} href="/avisos?estado=error" />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card titulo="Configuración">
+          <form action={guardarConfigAvisos} className="space-y-3">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" name="activo" defaultChecked={e.activo} /> Avisos activos
+            </label>
+            <Campo label="Remitente" ayuda="Nombre y email desde el que salen. El dominio tiene que estar verificado en Resend; mientras tanto usá onboarding@resend.dev (solo llega a tu propia casilla).">
+              <input name="remitente" defaultValue={e.remitente} required className="input w-full" placeholder="Descomunal <avisos@tudominio.com>" />
+            </Campo>
+            <Campo label="Responder a (opcional)" ayuda="Si alguien responde el email, le llega a esta casilla.">
+              <input name="responder_a" type="email" defaultValue={e.responder_a ?? ''} className="input w-full" placeholder="ventas@tudominio.com" />
+            </Campo>
+            <Campo label="Dirección de la app" ayuda="Para los botones de los emails.">
+              <input name="url_app" defaultValue={e.url_app} required className="input w-full" />
+            </Campo>
+            <Campo
+              label={e.clave_cargada ? 'API key de Resend (ya cargada; completá solo para cambiarla)' : 'API key de Resend'}
+              ayuda="Empieza con re_. Se guarda cifrada en la base (Supabase Vault) y no se vuelve a mostrar."
+            >
+              <input name="api_key" type="password" autoComplete="off" className="input w-full font-mono" placeholder={e.clave_cargada ? '••••••••' : 're_...'} />
+            </Campo>
+            <Enviar>Guardar</Enviar>
+          </form>
+        </Card>
+
+        <Card titulo="Probar y reintentar">
+          <p className="mb-3 text-sm text-neutral-600">Te manda un email de prueba a tu casilla (aunque los avisos estén desactivados). Llega en menos de un minuto; si no, mirá el error en la lista de abajo.</p>
+          <form action={probarAvisos} className="mb-6">
+            <Enviar variante="secundario">Enviarme un email de prueba</Enviar>
+          </form>
+          {!!e.errores && (
+            <>
+              <p className="mb-3 text-sm text-neutral-600">Los que fallaron 5 veces quedan con error. Después de corregir la configuración, podés volver a mandarlos.</p>
+              <form action={reintentarAvisos} className="mb-6">
+                <Enviar variante="secundario">Reintentar los {e.errores} con error</Enviar>
+              </form>
+            </>
+          )}
+          <div className="space-y-1 text-xs text-neutral-500">
+            <p>Quién recibe qué:</p>
+            <ul className="list-disc space-y-1 pl-4">
+              <li>Admins y el vendedor del distribuidor: pedidos de clientes nuevos, rechazados o cancelados; pedidos y pagos de distribuidores; solicitudes de apoyo; pedidos de acceso (solo admins).</li>
+              <li>Distribuidor: pedidos de clientes derivados (y recordatorio a las 48 h sin confirmar), sus pedidos confirmados o entregados, sus pagos confirmados o rechazados, respuesta a sus solicitudes de apoyo.</li>
+              <li>Cliente: su pedido derivado, confirmado (con el total), entregado o rechazado, y la respuesta a sus solicitudes de apoyo.</li>
+              <li>Nunca se avisa a quien hizo la acción. Cada usuario puede darse de baja desde Mi usuario.</li>
+            </ul>
+            {!e.envio_programado && <p className="text-red-700">El envío programado (pg_cron + pg_net) no está instalado en esta base.</p>}
+          </div>
+        </Card>
+      </div>
+
+      <Card titulo={`Últimos avisos${sp.estado && ESTADOS[sp.estado] ? ` · ${ESTADOS[sp.estado].label}` : ''}`} className="mt-6">
+        {!avisos?.length ? (
+          <Vacio>Todavía no hay avisos.</Vacio>
+        ) : (
+          <Tabla>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Tipo</th>
+                <th>Para</th>
+                <th>Asunto</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {avisos.map((a) => (
+                <tr key={a.id}>
+                  <td className="whitespace-nowrap">{fechaHora(a.enviado_en ?? a.created_at)}</td>
+                  <td className="whitespace-nowrap">{TIPOS[a.tipo] ?? a.tipo}</td>
+                  <td>{a.email}</td>
+                  <td>
+                    {a.asunto}
+                    {a.error && <div className="mt-1 max-w-md break-words text-xs text-red-700">{a.error}</div>}
+                  </td>
+                  <td className="whitespace-nowrap">
+                    <Badge tono={ESTADOS[a.estado]?.tono ?? 'gris'}>{ESTADOS[a.estado]?.label ?? a.estado}</Badge>
+                    {a.intentos > 1 && <span className="ml-1 text-xs text-neutral-500">{a.intentos} intentos</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Tabla>
+        )}
+      </Card>
+    </>
+  );
+}

@@ -1341,3 +1341,42 @@ export async function borrarRecurso(f: FormData) {
   if (!error && r?.archivo) await supabase.storage.from('recursos').remove([r.archivo]);
   volver('/material', { error: err(error), ok: 'Material borrado' });
 }
+
+// ---------------------------------------------------------------------
+// Avisos por email (configuración solo admin; cada usuario elige si los recibe)
+// ---------------------------------------------------------------------
+export async function guardarConfigAvisos(f: FormData) {
+  const { supabase, admin } = await sesion();
+  if (!admin) volver('/', { error: 'Sin permiso' });
+  const { error } = await supabase.rpc('configurar_avisos', {
+    p_activo: bool(f, 'activo'),
+    p_remitente: txt(f, 'remitente') ?? '',
+    p_responder_a: txt(f, 'responder_a'),
+    p_url_app: txt(f, 'url_app') ?? '',
+    p_api_key: txt(f, 'api_key'),
+  });
+  volver('/avisos', { error: err(error), ok: 'Configuración guardada' });
+}
+
+export async function probarAvisos() {
+  const { supabase, admin } = await sesion();
+  if (!admin) volver('/', { error: 'Sin permiso' });
+  const { data, error } = await supabase.rpc('probar_avisos');
+  if (!error && !data) volver('/avisos', { error: 'No se encoló: revisá que tu usuario tenga email y reciba avisos (Mi usuario)' });
+  volver('/avisos', { error: err(error), ok: 'Email de prueba en camino: llega a tu casilla en menos de un minuto' });
+}
+
+export async function reintentarAvisos() {
+  const { supabase, admin } = await sesion();
+  if (!admin) volver('/', { error: 'Sin permiso' });
+  const { data, error } = await supabase.rpc('reintentar_avisos');
+  volver('/avisos', { error: err(error), ok: `${data ?? 0} avisos vuelven a la cola` });
+}
+
+export async function cambiarRecibeAvisos(f: FormData) {
+  const { supabase } = await sesion();
+  const ruta = volverA(f, '/cuenta');
+  const recibe = bool(f, 'recibe');
+  const { error } = await supabase.rpc('cambiar_recibe_avisos', { p_recibe: recibe });
+  volver(ruta, { error: err(error), ok: recibe ? 'Vas a recibir los avisos por email' : 'Listo, no vas a recibir más avisos por email' });
+}
