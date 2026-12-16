@@ -3,10 +3,16 @@ import { et } from '@/lib/format';
 import { Aviso, Campo, Card, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { cambiarPassword } from '../acciones';
+import { PreferenciaAvisos } from '@/components/avisos';
 
 export default async function MiCuenta({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
-  const { perfil } = await sesion();
+  const { perfil, interno, esCliente } = await sesion();
+  const que = interno
+    ? 'cuando llega un pedido, un pago, una solicitud de apoyo o un pedido de acceso'
+    : esCliente
+      ? 'cuando cambia el estado de tus pedidos y solicitudes'
+      : 'cuando te derivan un pedido de un cliente, la bodega confirma tus pedidos o pagos, o responde tus solicitudes';
   return (
     <>
       <PageHeader titulo="Mi usuario" sub={`${perfil.nombre} · ${perfil.email} · ${et(perfil.rol)}`} />
@@ -18,6 +24,7 @@ export default async function MiCuenta({ searchParams }: { searchParams: Promise
           <Enviar>Actualizar contraseña</Enviar>
         </form>
       </Card>
+      <PreferenciaAvisos recibe={perfil.recibe_avisos !== false} email={perfil.email} volver="/cuenta" que={que} />
     </>
   );
 }

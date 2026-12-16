@@ -98,6 +98,8 @@ El cliente puede cancelar mientras la bodega no lo derivó.
 
 **Material descargable** (**Ventas → Material descargable**): fichas, fotos, logos y presentaciones, generales o por producto, como archivo (hasta 50 MB, en Storage privado con enlaces temporales) o como link. Cada uno se publica para todo el portal o solo para distribuidores.
 
+**Avisos por email** (admin: **Configuración → Avisos por email**): la app avisa sola a quien tiene que actuar (pedido de cliente nuevo, derivado, confirmado, entregado o rechazado; recordatorio a las 48 h sin confirmar; pedidos y pagos de distribuidores; solicitudes de apoyo y de acceso). Se envían con Resend: se carga la API key y el remitente en esa pantalla, se prueba con "Enviarme un email de prueba" y se activan. Cada usuario puede darse de baja en **Mi usuario**.
+
 Alta: el distribuidor lo pide desde **Mis clientes → Dar acceso al portal a un cliente** y el administrador lo aprueba en **Usuarios** (crea el usuario con contraseña inicial). El admin también puede crearlo directo en Usuarios con rol Cliente.
 
 ### Tablero de control (solo equipo interno)
