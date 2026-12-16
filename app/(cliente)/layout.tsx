@@ -19,6 +19,8 @@ const MENU_CLIENTE: Grupo[] = [
     items: [
       { href: '/cliente/catalogo', label: 'Catálogo y precios' },
       { href: '/cliente/promociones', label: 'Promociones' },
+      { href: '/cliente/apoyo', label: 'Apoyo comercial' },
+      { href: '/cliente/material', label: 'Material' },
     ],
   },
   {

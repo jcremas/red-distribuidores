@@ -32,6 +32,18 @@ export const etiquetas: Record<string, string> = {
   enviado: 'Enviado',
   derivado: 'Derivado al distribuidor',
   cancelado: 'Cancelado',
+  material_pop: 'Material POP',
+  capacitacion: 'Capacitación',
+  fichas_tecnicas: 'Fichas técnicas',
+  muestras: 'Muestras',
+  nueva: 'Nueva',
+  en_curso: 'En curso',
+  resuelta: 'Resuelta',
+  ficha_tecnica: 'Ficha técnica',
+  foto: 'Fotos',
+  logo: 'Logos',
+  presentacion: 'Presentación',
+  video: 'Video',
   nuevo: 'Nuevo',
   contactado: 'Contactado',
   en_negociacion: 'En negociación',
@@ -169,3 +181,5 @@ export const TIPOS_CUENTA = ['prospecto_distribuidor', 'cliente_directo', 'clien
 export const CATEGORIAS_PAGO = ['sueldos', 'cargas_sociales', 'impuestos', 'alquiler', 'servicios', 'prestamo', 'tarjeta', 'honorarios', 'flete', 'comisiones', 'bancarios', 'retiro', 'otro'];
 export const FRECUENCIAS = ['unica', 'mensual', 'semanal', 'quincenal', 'bimestral', 'trimestral', 'semestral', 'anual'];
 export const TIPOS_ACTIVIDAD = ['llamada', 'reunion', 'visita', 'degustacion', 'muestra', 'email', 'whatsapp', 'propuesta', 'nota', 'otro'];
+export const TIPOS_APOYO = ['degustacion', 'material_pop', 'capacitacion', 'fichas_tecnicas', 'muestras', 'otro'];
+export const TIPOS_RECURSO = ['ficha_tecnica', 'foto', 'logo', 'presentacion', 'video', 'otro'];

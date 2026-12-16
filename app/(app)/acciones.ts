@@ -1260,3 +1260,84 @@ export async function entregarPedidoCliente(f: FormData) {
   const { error } = await supabase.rpc('entregar_pedido_cliente', { p_pedido: id, p_fecha: txt(f, 'fecha') ?? hoyAR(), p_comprobante: txt(f, 'comprobante') });
   volver(`/pedidos-clientes/${id}`, { error: err(error), ok: 'Pedido entregado: la venta al cliente quedó registrada y se descontó tu stock.' });
 }
+
+// ---------------------------------------------------------------------
+// Apoyo comercial y material descargable (portal de clientes, etapa 4)
+// ---------------------------------------------------------------------
+export async function crearSolicitudApoyo(f: FormData) {
+  const { supabase, esCliente } = await sesion();
+  const ruta = esCliente ? '/cliente/apoyo' : '/apoyo';
+  // quién la pide y para qué distribuidor/cliente lo completa la base según el usuario
+  const { data, error } = await supabase
+    .from('solicitudes_apoyo')
+    .insert({
+      tipo: txt(f, 'tipo') ?? 'otro',
+      descripcion: txt(f, 'descripcion'),
+      fecha_deseada: txt(f, 'fecha_deseada'),
+      cliente_id: esCliente ? null : txt(f, 'cliente_id'),
+      distribuidor_id: txt(f, 'distribuidor_id'),
+    })
+    .select('id')
+    .single();
+  if (error) volver(ruta, { error: err(error) });
+  volver(`${ruta}/${data!.id}`, { ok: 'Solicitud enviada. La bodega la va a atender y te responde por acá.' });
+}
+
+export async function actualizarSolicitudApoyo(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase
+    .from('solicitudes_apoyo')
+    .update({ estado: txt(f, 'estado'), responsable_id: txt(f, 'responsable_id'), respuesta: txt(f, 'respuesta') })
+    .eq('id', id);
+  if (error) volver(`/apoyo/${id}`, { error: err(error) });
+  const { error: e2 } = await supabase.from('solicitudes_apoyo_notas').upsert({ solicitud_id: id, notas: txt(f, 'notas'), updated_at: new Date().toISOString() });
+  volver(`/apoyo/${id}`, { error: err(e2), ok: 'Solicitud actualizada' });
+}
+
+export async function registrarGastoApoyo(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase.rpc('registrar_gasto_apoyo', {
+    p_solicitud: id,
+    p_importe: nro(f, 'importe'),
+    p_fecha: txt(f, 'fecha') ?? hoyAR(),
+    p_descripcion: txt(f, 'descripcion'),
+  });
+  volver(`/apoyo/${id}`, { error: err(error), ok: 'Gasto comercial registrado: ya suma en el ROI del distribuidor' });
+}
+
+export async function crearRecurso(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const archivo = txt(f, 'archivo');
+  const url = txt(f, 'url');
+  if (!archivo && !url) volver('/material', { error: 'Subí un archivo (esperá a que diga "Listo") o poné un link' });
+  const { error } = await supabase.from('recursos').insert({
+    titulo: txt(f, 'titulo'),
+    descripcion: txt(f, 'descripcion'),
+    tipo: txt(f, 'tipo') ?? 'otro',
+    producto_id: txt(f, 'producto_id'),
+    archivo,
+    nombre_archivo: archivo ? txt(f, 'nombre_archivo') : null,
+    tamano: archivo ? nro(f, 'tamano') : null,
+    url: archivo ? null : url,
+    visible_para: txt(f, 'visible_para') === 'distribuidores' ? 'distribuidores' : 'todos',
+  });
+  if (error && archivo) await supabase.storage.from('recursos').remove([archivo]);
+  volver('/material', { error: err(error), ok: 'Material publicado' });
+}
+
+export async function activarRecurso(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.from('recursos').update({ activo: bool(f, 'activo') }).eq('id', txt(f, 'id')!);
+  volver('/material', { error: err(error), ok: bool(f, 'activo') ? 'Material visible otra vez' : 'Material oculto del portal' });
+}
+
+export async function borrarRecurso(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id')!;
+  const { data: r } = await supabase.from('recursos').select('archivo').eq('id', id).single();
+  const { error } = await supabase.from('recursos').delete().eq('id', id);
+  if (!error && r?.archivo) await supabase.storage.from('recursos').remove([r.archivo]);
+  volver('/material', { error: err(error), ok: 'Material borrado' });
+}
