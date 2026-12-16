@@ -14,7 +14,9 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
   if (sp.tipo) q = q.eq('tipo', sp.tipo);
   if (sp.r) q = q.eq('responsable_id', sp.r);
   if (!sp.inactivas) q = q.eq('activo', true);
-  if (sp.q) q = q.or(`nombre.ilike.%${sp.q.replace(/[%,()]/g, ' ')}%,localidad.ilike.%${sp.q.replace(/[%,()]/g, ' ')}%`);
+  // Solo letras, números, espacios y signos sueltos: nada que pueda cortar el filtro de PostgREST
+  const busca = sp.q?.replace(/[^\p{L}\p{N} .'-]/gu, ' ').trim().slice(0, 60);
+  if (busca) q = q.or(`nombre.ilike.%${busca}%,localidad.ilike.%${busca}%`);
   const [{ data: cuentas }, responsables, { data: clientes }, { data: distribuidores }, { data: yaVinculadas }] = await Promise.all([
     q,
     responsablesInternos(supabase),
