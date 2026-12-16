@@ -37,10 +37,20 @@ App para gestionar la red de distribuidores oficiales de Descomunal (marcas Traj
 - **Estadísticas**: `v_facturacion` = lo facturado en la fecha de la factura (pedidos en firme facturados + consignación facturada + consumos anteriores a 0009 − devoluciones), funciones `est_facturacion`, `est_roi_distribuidores`, `est_sellout`, `est_movimientos`; vistas `v_rotacion`, `v_precios_mercado`, `v_costos`. Tablero de control (`/tablero`): `est_facturacion` por mes/distribuidor, `est_sellout` por cliente y `est_antiguedad_deuda('clientes'|'proveedores')` (0006: a vencer y vencido 1-30/31-60/61-90/+90 días). Agregar en SQL, no traer filas sueltas al front (límite de 1000 filas de Supabase).
 
 ## Seguridad
-- Roles en `perfiles.rol`: pendiente | admin | vendedor | distribuidor. Helpers SQL: `es_interno()`, `es_admin()`, `mi_distribuidor()`, `puede_operar()`.
+- Roles en `perfiles.rol`: pendiente | admin | vendedor | distribuidor | cliente. Helpers SQL: `es_interno()`, `es_admin()`, `mi_distribuidor()`, `puede_operar()`.
 - RLS en todas las tablas. Distribuidor: solo filas con su `distribuidor_id`; triggers `forzar_distribuidor()` lo completan solos.
 - Vistas con `security_invoker = on` (respetan RLS).
 - `revoke execute` general + `grant` explícito de las funciones expuestas. Si agregás una función que el front llama por `rpc`, **agregala al grant del final de la migración**.
+- `anon` (sin sesión) no tiene ningún permiso sobre tablas, secuencias ni funciones (0017). No le des grants nunca.
+- **Auditoría de seguridad antes de cada versión *minor* grande** (o cuando se agregue un rol, una tabla con datos sensibles o una función `security definer`). Repetir lo que hizo la de 0017 (PR #18) y dejar el resultado en el PR:
+  1. `get_advisors` (security) de Supabase sin advertencias nuevas.
+  2. En producción, como `anon` y como un usuario `pendiente`: ninguna tabla ni vista devuelve filas (bloque `do` que recorre todas, como la prueba 35).
+  3. Toda tabla con RLS y toda vista con `security_invoker`; toda función `security definer` expuesta a `authenticated` valida rol o dueño (`es_interno`, `es_admin`, `mi_distribuidor`, `mi_cliente`, `auth.uid()`), tiene `search_path` fijo y las de trigger o internas no son ejecutables.
+  4. Inyección SQL: nada de SQL armado con texto del usuario. En la base, SQL dinámico solo con `format(%I/%L)` o `using`; en el front, nunca interpolar texto del usuario en `.or()`/`.filter()` sin limpiarlo (ver la búsqueda de `crm/cuentas`).
+  5. XSS: sin `dangerouslySetInnerHTML`; en los emails todo texto de usuario pasa por `html_esc()`.
+  6. `createAdminClient()` solo en acciones que verifican `admin`; ninguna clave secreta con prefijo `NEXT_PUBLIC_`.
+  7. Las pruebas 31 (cliente), 34 y 35 pasan; agregar escenarios para lo nuevo.
+  8. En Supabase Auth: registro abierto desactivado, protección de contraseñas filtradas activa, largo mínimo de 10+.
 
 ## Convenciones
 - Cambios de esquema: **nueva migración** `supabase/migrations/000N_descripcion.sql`, nunca editar una ya aplicada en producción.
