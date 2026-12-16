@@ -21,6 +21,8 @@ const MENU_INTERNO: Grupo[] = [
       { href: '/pedidos-clientes', label: 'Pedidos de clientes' },
       { href: '/ventas', label: 'Ventas de distribuidores' },
       { href: '/campanas', label: 'Campañas' },
+      { href: '/apoyo', label: 'Apoyo comercial' },
+      { href: '/material', label: 'Material descargable' },
       { href: '/referidos', label: 'Referidos' },
       { href: '/competencia', label: 'Competencia' },
     ],
@@ -87,6 +89,8 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
     items: [
       { href: '/listas', label: 'Lista de precios' },
       { href: '/campanas', label: 'Campañas vigentes' },
+      { href: '/apoyo', label: 'Apoyo comercial' },
+      { href: '/material', label: 'Material descargable' },
       { href: '/referidos', label: 'Referidos' },
       { href: '/competencia', label: 'Precios competencia' },
     ],
@@ -109,6 +113,8 @@ const MENU_DIRECTO: Grupo[] = [
     items: [
       { href: '/listas', label: 'Lista de precios' },
       { href: '/campanas', label: 'Promociones vigentes' },
+      { href: '/apoyo', label: 'Apoyo comercial' },
+      { href: '/material', label: 'Material descargable' },
     ],
   },
 ];

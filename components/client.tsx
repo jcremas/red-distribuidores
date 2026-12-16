@@ -238,3 +238,4 @@ export function ItemsDeposito({ opciones, permitirNegativo = false }: { opciones
     </div>
   );
 }
+

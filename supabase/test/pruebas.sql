@@ -855,3 +855,84 @@ rollback to savepoint s;
 select rechazar_pedido_cliente(:'pc3', 'Producto discontinuado');
 select numero is not null as numerado, estado, rechazado_por, motivo_rechazo from pedidos_cliente where id in (:'pc2', :'pc3') order by numero;
 rollback;
+
+\echo '== 33. Apoyo comercial y material descargable'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000010', 'apoyo@vinotecapalermo.com.ar');
+select id as cli, distribuidor_id as cli_dist from clientes where razon_social = 'Vinoteca Palermo' \gset
+select id as otro_cli from clientes where distribuidor_id <> :'cli_dist' limit 1 \gset
+update perfiles set rol = 'cliente', cliente_id = :'cli' where id = '00000000-0000-0000-0000-000000000010';
+select case when (select distribuidor_id from perfiles where id = '00000000-0000-0000-0000-00000000000b') = :'cli_dist'
+            then '00000000-0000-0000-0000-00000000000b' else '00000000-0000-0000-0000-00000000000c' end as dist_user,
+       case when (select distribuidor_id from perfiles where id = '00000000-0000-0000-0000-00000000000b') = :'cli_dist'
+            then '00000000-0000-0000-0000-00000000000c' else '00000000-0000-0000-0000-00000000000b' end as otro_user \gset
+insert into recursos (titulo, tipo, url, visible_para) values
+  ('Ficha Traje Negro Malbec', 'ficha_tecnica', 'https://example.com/ficha.pdf', 'todos'),
+  ('Presentación de márgenes para distribuidores', 'presentacion', 'https://example.com/margenes.pdf', 'distribuidores'),
+  ('Logo viejo', 'logo', 'https://example.com/logo.png', 'todos');
+update recursos set activo = false where titulo = 'Logo viejo';
+
+set local role authenticated;
+-- el cliente pide una degustación (intenta elegir otro cliente, distribuidor y estado: la base lo corrige)
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000010';
+insert into solicitudes_apoyo (tipo, descripcion, distribuidor_id, cliente_id, estado, respuesta)
+values ('degustacion', 'Degustación el viernes a la noche', (select distribuidor_id from clientes where id = :'otro_cli'), :'cli', 'resuelta', 'trucho')
+returning numero is not null as numerada, solicitado_por, distribuidor_id = :'cli_dist' as distribuidor_ok, estado, respuesta, id as sol_cli \gset
+select solicitado_por, distribuidor_id = :'cli_dist' as distribuidor_ok, estado, respuesta is null as sin_respuesta from solicitudes_apoyo where id = :'sol_cli';
+select count(*) as cliente_ve_solicitudes from solicitudes_apoyo;
+select string_agg(titulo, ' | ' order by titulo) as cliente_ve_material from recursos;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el cliente pide para otro cliente (la base la pone a su nombre)'
+insert into solicitudes_apoyo (tipo, descripcion, cliente_id) values ('otro', 'x', :'otro_cli') returning cliente_id = :'cli' as a_su_nombre;
+rollback to savepoint s;
+\echo '-- el cliente marca su solicitud resuelta (no cambia nada)'
+update solicitudes_apoyo set estado = 'resuelta' where id = :'sol_cli';
+select estado from solicitudes_apoyo where id = :'sol_cli';
+rollback to savepoint s;
+\echo '-- el cliente lee notas internas (no ve nada)'
+select count(*) from solicitudes_apoyo_notas;
+rollback to savepoint s;
+\echo '-- el cliente sube material (debe fallar)'
+insert into recursos (titulo, url) values ('x', 'https://x.com');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+-- el distribuidor ve la del cliente, pide material POP para su cliente, y no puede pedir para el de otro
+set local request.jwt.claim.sub = :'dist_user';
+insert into solicitudes_apoyo (tipo, descripcion, cliente_id) values ('material_pop', 'Exhibidor para la vinoteca', :'cli')
+returning solicitado_por, distribuidor_id = :'cli_dist' as distribuidor_ok, estado;
+select count(*) as dist_ve_solicitudes, count(*) filter (where solicitado_por = 'cliente') as de_su_cliente from solicitudes_apoyo;
+select count(*) as dist_ve_material from recursos;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el distribuidor pide para un cliente de otro distribuidor (debe fallar)'
+insert into solicitudes_apoyo (tipo, descripcion, cliente_id) values ('otro', 'x', :'otro_cli');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+set local request.jwt.claim.sub = :'otro_user';
+select count(*) as otro_dist_ve from solicitudes_apoyo;
+
+-- la bodega la ve en alertas, la atiende, anota internamente y registra el gasto
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select count(*) as alertas_apoyo from v_alertas where tipo = 'apoyo_nuevo';
+update solicitudes_apoyo set estado = 'en_curso', responsable_id = auth.uid() where id = :'sol_cli';
+insert into solicitudes_apoyo_notas (solicitud_id, notas) values (:'sol_cli', 'Llevar 2 cajas de Traje Negro');
+select registrar_gasto_apoyo(:'sol_cli', 45000, current_date, null) is not null as gasto_registrado;
+select g.categoria, g.importe, g.distribuidor_id = :'cli_dist' as imputado_al_distribuidor
+from gastos_comerciales g join solicitudes_apoyo s on s.gasto_id = g.id where s.id = :'sol_cli';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- registrar el gasto dos veces (debe fallar)'
+select registrar_gasto_apoyo(:'sol_cli', 1000);
+rollback to savepoint s;
+\echo '-- rechazar sin respuesta (debe fallar)'
+update solicitudes_apoyo set estado = 'rechazada' where solicitado_por = 'distribuidor';
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+update solicitudes_apoyo set estado = 'resuelta', respuesta = 'Confirmada para el viernes 20 h' where id = :'sol_cli'
+returning estado, resuelto_en is not null as con_fecha;
+-- el cliente ve la respuesta pero no las notas internas
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000010';
+select estado, respuesta, gasto_id is not null as tiene_gasto from solicitudes_apoyo where id = :'sol_cli';
+rollback;

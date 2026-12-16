@@ -94,6 +94,10 @@ Un cliente de un distribuidor (Mis clientes) puede tener su propio usuario con r
 
 El cliente puede cancelar mientras la bodega no lo derivó.
 
+**Apoyo comercial** (clientes, distribuidores y revendedores directos): piden degustaciones, material POP, capacitación, fichas técnicas o muestras. La bodega las atiende en **Ventas → Apoyo comercial** (responsable, respuesta que ve quien la pidió, notas internas) y puede registrar lo que costó como **gasto comercial** del distribuidor, que entra en su ROI.
+
+**Material descargable** (**Ventas → Material descargable**): fichas, fotos, logos y presentaciones, generales o por producto, como archivo (hasta 50 MB, en Storage privado con enlaces temporales) o como link. Cada uno se publica para todo el portal o solo para distribuidores.
+
 Alta: el distribuidor lo pide desde **Mis clientes → Dar acceso al portal a un cliente** y el administrador lo aprueba en **Usuarios** (crea el usuario con contraseña inicial). El admin también puede crearlo directo en Usuarios con rol Cliente.
 
 ### Tablero de control (solo equipo interno)
