@@ -169,7 +169,11 @@ export async function aumentarLista(f: FormData) {
 export async function crearCampana(f: FormData) {
   const { supabase } = await sesion();
   const productos = f.getAll('productos').map(String);
-  const distribuidores = f.getAll('distribuidores').map(String);
+  // "Todos" ignora lo marcado; "Solo los que marque" exige al menos uno
+  const algunos = txt(f, 'alcance') === 'algunos';
+  const marcados = f.getAll('distribuidores').map(String);
+  if (algunos && !marcados.length) volver('/campanas', { error: 'Marcá al menos un distribuidor, o elegí "Todos los distribuidores"' });
+  const distribuidores = algunos ? marcados : [];
   const tipo = txt(f, 'tipo');
   const { data, error } = await supabase
     .from('campanas')
