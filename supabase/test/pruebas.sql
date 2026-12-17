@@ -1113,3 +1113,37 @@ select count(*) as admin_ve_solicitudes from solicitudes_registro;
 update solicitudes_registro set estado = 'descartada', motivo = 'Zona cubierta';
 select estado, resuelto_por is not null as sellado from solicitudes_registro;
 rollback;
+
+\echo '== 37. Reasignar un cliente a otro distribuidor: solo la bodega, sin pedidos derivados abiertos; los enviados lo siguen'
+begin;
+select c.id as cli37, c.distribuidor_id as dist37_ant, (select id from distribuidores d where d.id <> c.distribuidor_id and d.tipo = 'distribuidor' order by razon_social limit 1) as dist37_nuevo
+  from clientes c join distribuidores d on d.id = c.distribuidor_id where d.tipo = 'distribuidor' order by c.razon_social limit 1 \gset
+insert into pedidos_cliente (cliente_id, distribuidor_id, estado) values (:'cli37', :'dist37_ant', 'enviado');
+select (select count(*) from ventas where cliente_id = :'cli37') as ventas_antes;
+-- el distribuidor intenta pasarlo: forzar_distribuidor lo deja en el suyo (o RLS no lo deja ver)
+set local role authenticated;
+set local request.jwt.claim.sub = :'dist_user';
+update clientes set distribuidor_id = :'dist37_nuevo' where id = :'cli37';
+reset role;
+select distribuidor_id = :'dist37_ant' as distribuidor_no_pudo_moverlo from clientes where id = :'cli37';
+-- con un pedido derivado abierto no se puede
+update pedidos_cliente set estado = 'derivado', derivado_en = now() where cliente_id = :'cli37';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- reasignar con un pedido derivado sin entregar (debe fallar)'
+update clientes set distribuidor_id = :'dist37_nuevo' where id = :'cli37';
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+reset role;
+update pedidos_cliente set estado = 'enviado', derivado_en = null where cliente_id = :'cli37';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update clientes set distribuidor_id = :'dist37_nuevo' where id = :'cli37';
+reset role;
+select c.distribuidor_id = :'dist37_nuevo' as cliente_reasignado,
+       (select bool_and(distribuidor_id = :'dist37_nuevo') from pedidos_cliente where cliente_id = :'cli37') as pedido_enviado_lo_sigue,
+       (select count(*) from ventas where cliente_id = :'cli37' and distribuidor_id = :'dist37_ant') as ventas_quedan_con_el_anterior
+  from clientes c where c.id = :'cli37';
+rollback;

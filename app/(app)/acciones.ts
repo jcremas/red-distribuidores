@@ -431,7 +431,11 @@ export async function guardarCliente(f: FormData) {
     email: txt(f, 'email'),
     notas: txt(f, 'notas'),
   };
-  const { error } = id ? await supabase.from('clientes').update(datos).eq('id', id) : await supabase.from('clientes').insert(datos);
+  // Al editar, el distribuidor solo viene si lo manda la bodega (reasignar: lo valida la base, ver 0019)
+  const { distribuidor_id, ...cambios } = datos;
+  const { error } = id
+    ? await supabase.from('clientes').update({ ...cambios, activo: bool(f, 'activo'), ...(distribuidor_id ? { distribuidor_id } : {}) }).eq('id', id)
+    : await supabase.from('clientes').insert({ ...cambios, distribuidor_id });
   volver(txt(f, 'volver') ?? '/clientes', { error: err(error), ok: id ? 'Cliente actualizado' : 'Cliente creado' });
 }
 

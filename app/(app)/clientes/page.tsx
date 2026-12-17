@@ -77,7 +77,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
           <tbody>
             {filas.map((c) => (
               <tr key={c.id} className={c.activo ? '' : 'opacity-50'}>
-                <td>{c.razon_social}<div className="text-xs text-neutral-400">{c.cuit}</div></td>
+                <td><Link href={`/clientes/${c.id}`} className="link">{c.razon_social}</Link><div className="text-xs text-neutral-400">{c.cuit}</div></td>
                 <td>{et(c.canal)}</td>
                 <td>{c.localidad}</td>
                 {interno && <td>{c.distribuidores?.razon_social}</td>}
