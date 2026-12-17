@@ -314,6 +314,7 @@ export async function registrarPago(f: FormData) {
     banco: txt(f, 'banco'),
     fecha_acreditacion: txt(f, 'fecha_acreditacion'),
     notas: txt(f, 'notas'),
+    comprobante_archivo: txt(f, 'comprobante_archivo'),
     estado: interno ? 'confirmado' : 'informado',
   });
   volver(`/cuenta-corriente${interno && d ? `?d=${d}` : ''}`, {
