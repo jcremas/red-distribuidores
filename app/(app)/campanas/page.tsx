@@ -96,7 +96,11 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
                 </div>
               </fieldset>
               <fieldset>
-                <legend className="mb-1 text-xs font-medium text-neutral-600">Distribuidores (ninguno marcado = todos; en promos para clientes, los clientes de esos distribuidores)</legend>
+                <legend className="mb-1 text-xs font-medium text-neutral-600">¿Para qué distribuidores? (en promos para clientes: los clientes de esos distribuidores)</legend>
+                <div className="mb-2 flex flex-wrap gap-4 text-sm">
+                  <label className="flex items-center gap-2"><input type="radio" name="alcance" value="todos" defaultChecked /> Todos los distribuidores</label>
+                  <label className="flex items-center gap-2"><input type="radio" name="alcance" value="algunos" /> Solo los que marque abajo</label>
+                </div>
                 <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-neutral-200 p-2 text-sm">
                   {ds?.map((d) => <label key={d.id} className="flex items-center gap-2"><input type="checkbox" name="distribuidores" value={d.id} /> {d.razon_social}</label>)}
                 </div>
