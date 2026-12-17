@@ -32,6 +32,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <div className="[&>button]:w-full">
           <Enviar>Ingresar</Enviar>
         </div>
+        <Link href="/login/recuperar" className="block text-center text-sm text-neutral-500 hover:underline">¿Olvidaste tu contraseña?</Link>
         <p className="text-center text-sm text-neutral-500">
           ¿Todavía no tenés acceso?{' '}
           <Link href="/login/solicitar" className="font-medium text-vino hover:underline">Solicitalo</Link>
