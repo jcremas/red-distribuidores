@@ -29,6 +29,7 @@ const TIPOS: Record<string, string> = {
   apoyo_resuelta: 'Apoyo resuelto',
   apoyo_rechazada: 'Apoyo rechazado',
   acceso_solicitado: 'Pedido de acceso',
+  registro_solicitado: 'Solicitud desde el login',
   pedido_solicitado: 'Pedido de distribuidor',
   pedido_confirmado: 'Pedido confirmado',
   pedido_entregado: 'Pedido entregado',

@@ -1062,3 +1062,54 @@ begin
   raise notice 'pendiente ve: %', coalesce(nullif(ve, ''), 'nada');
 end $$;
 rollback;
+
+\echo '== 36. Solicitudes de acceso desde el login: solo el servidor las crea, solo los admin las ven y les llega el aviso'
+begin;
+update config_avisos set activo = true;
+select email as email_existente from perfiles where email is not null limit 1 \gset
+select has_function_privilege('anon', 'registrar_solicitud_registro(text,text,text,text,text,text,text,text,text)', 'execute') as anon_puede_pedir,
+       has_function_privilege('authenticated', 'registrar_solicitud_registro(text,text,text,text,text,text,text,text,text)', 'execute') as usuario_puede_pedir,
+       has_function_privilege('service_role', 'registrar_solicitud_registro(text,text,text,text,text,text,text,text,text)', 'execute') as servidor_puede_pedir;
+set local role service_role;
+select registrar_solicitud_registro('Ana Pérez', ' Ana@Vinoteca.com ', '351 555', 'Vinoteca <b>Ana</b>', null, 'Córdoba', 'distribuidor', null, 'Quiero vender sus vinos');
+-- repetida, o de un email que ya tiene usuario: responde igual y no guarda nada
+select registrar_solicitud_registro('Ana otra vez', 'ana@vinoteca.com', null, null, null, null, 'cliente', null, null) as repetida_responde_igual;
+select registrar_solicitud_registro('Ya existe', :'email_existente', null, null, null, null, 'otro', null, null) as existente_responde_igual;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- email inválido (debe fallar)'
+select registrar_solicitud_registro('Pepe', 'no-es-email', null, null, null, null, 'otro', null, null);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+reset role;
+set constraints all immediate;
+select count(*) as solicitudes_guardadas, min(email) as email_normalizado from solicitudes_registro;
+select count(*) as avisos_a_admins, bool_and(html like '%Vinoteca &lt;b&gt;Ana&lt;/b&gt;%') as html_escapado
+  from avisos where tipo = 'registro_solicitado';
+\set ON_ERROR_STOP 0
+set local role authenticated;
+set local request.jwt.claim.sub = :'dist_user';
+savepoint s;
+\echo '-- un usuario común crea la solicitud (debe fallar)'
+select registrar_solicitud_registro('X', 'x@x.com', null, null, null, null, 'otro', null, null);
+rollback to savepoint s;
+set local request.jwt.claim.sub = :'dist_user';
+\echo '-- un usuario común la inserta directo (debe fallar)'
+insert into solicitudes_registro (nombre, email) values ('X', 'x@x.com');
+rollback to savepoint s;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+\echo '-- el admin la descarta sin motivo (debe fallar)'
+update solicitudes_registro set estado = 'descartada';
+rollback to savepoint s;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+\echo '-- el admin cambia los datos que mandó la persona (debe fallar)'
+update solicitudes_registro set email = 'otro@x.com';
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+set local request.jwt.claim.sub = :'dist_user';
+select count(*) as distribuidor_ve_solicitudes from solicitudes_registro;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select count(*) as admin_ve_solicitudes from solicitudes_registro;
+update solicitudes_registro set estado = 'descartada', motivo = 'Zona cubierta';
+select estado, resuelto_por is not null as sellado from solicitudes_registro;
+rollback;

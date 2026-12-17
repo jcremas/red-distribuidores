@@ -3,18 +3,20 @@ import { sesion } from '@/lib/auth';
 import { et } from '@/lib/format';
 import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar } from '@/components/client';
-import { actualizarPerfil, crearUsuario, rechazarSolicitudAcceso } from '../acciones';
+import { actualizarPerfil, crearUsuario, descartarSolicitudRegistro, rechazarSolicitudAcceso } from '../acciones';
 
 export default async function Usuarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; cliente?: string }> }) {
   const sp = await searchParams;
   const { supabase, admin } = await sesion();
   if (!admin) redirect('/');
-  const [{ data: perfiles }, { data: ds }, { data: cls }, { data: solicitudes }] = await Promise.all([
+  const [{ data: perfiles }, { data: ds }, { data: cls }, { data: solicitudes }, { data: registros }] = await Promise.all([
     supabase.from('perfiles').select('*').order('rol').order('nombre'),
     supabase.from('distribuidores').select('id,razon_social').order('razon_social'),
     supabase.from('clientes').select('id,razon_social,distribuidores(razon_social)').eq('activo', true).order('razon_social'),
     supabase.from('solicitudes_acceso').select('*, clientes(razon_social), distribuidores(razon_social)').eq('estado', 'pendiente').order('created_at'),
+    supabase.from('solicitudes_registro').select('*').eq('estado', 'pendiente').order('created_at'),
   ]);
+  const TIPO_REGISTRO: Record<string, string> = { distribuidor: 'Distribuidor (o quiere serlo)', cliente: 'Cliente de un distribuidor', otro: 'Otro' };
   type Cli = { id: string; razon_social: string; distribuidores: { razon_social: string } | null };
   const clientes = (cls ?? []) as unknown as Cli[];
   const opcionesClientes = clientes.map((c) => <option key={c.id} value={c.id}>{c.razon_social} ({c.distribuidores?.razon_social})</option>);
@@ -23,6 +25,61 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
     <>
       <PageHeader titulo="Usuarios" sub="Quién entra a la app: tu equipo (admin / vendedor), los usuarios del portal de cada distribuidor y los clientes de la red" />
       <Aviso sp={sp} />
+      {!!registros?.length && (
+        <Card titulo={`Solicitudes de acceso desde el login (${registros.length})`} className="mb-6">
+          <p className="mb-3 text-sm text-neutral-600">
+            Personas sin usuario que pidieron acceso desde la pantalla de ingreso. Para aprobar, elegí el rol y a qué distribuidor o cliente
+            pertenece, y poné una contraseña inicial: se crea el usuario y la solicitud queda aprobada. Si un cliente todavía no está cargado,
+            primero cargalo en Clientes.
+          </p>
+          <div className="divide-y divide-neutral-100">
+            {registros.map((x) => (
+              <div key={x.id} className="space-y-2 py-3">
+                <div className="text-sm">
+                  <span className="font-medium">{x.nombre}</span> · {x.email}{x.telefono && ` · ${x.telefono}`}
+                  <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-600">{TIPO_REGISTRO[x.tipo] ?? x.tipo}</span>
+                  <div className="text-xs text-neutral-500">
+                    {[x.empresa, x.cuit && `CUIT ${x.cuit}`, x.localidad, x.distribuidor_mencionado && `Distribuidor: ${x.distribuidor_mencionado}`,
+                      new Date(x.created_at).toLocaleDateString('es-AR')].filter(Boolean).join(' · ')}
+                  </div>
+                  {x.mensaje && <div className="mt-1 text-xs italic text-neutral-600">“{x.mensaje}”</div>}
+                </div>
+                <div className="flex flex-wrap items-end gap-3">
+                  <form action={crearUsuario} className="flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="registro_id" value={x.id} />
+                    <Campo label="Nombre"><input name="nombre" defaultValue={x.nombre} required className="input w-40 py-1" /></Campo>
+                    <Campo label="Email"><input name="email" type="email" defaultValue={x.email} required className="input w-48 py-1" /></Campo>
+                    <Campo label="Rol">
+                      <select name="rol" defaultValue={x.tipo === 'cliente' ? 'cliente' : 'distribuidor'} className="input py-1">
+                        {['distribuidor', 'cliente', 'vendedor', 'admin'].map((r) => <option key={r} value={r}>{et(r)}</option>)}
+                      </select>
+                    </Campo>
+                    <Campo label="Distribuidor (rol distribuidor)">
+                      <select name="distribuidor_id" defaultValue="" className="input w-48 py-1">
+                        <option value="">—</option>
+                        {ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
+                      </select>
+                    </Campo>
+                    <Campo label="Cliente (rol cliente)">
+                      <select name="cliente_id" defaultValue="" className="input w-48 py-1">
+                        <option value="">—</option>
+                        {opcionesClientes}
+                      </select>
+                    </Campo>
+                    <Campo label="Contraseña inicial"><input name="password" required minLength={8} className="input w-36 py-1" /></Campo>
+                    <Enviar>Aprobar y crear</Enviar>
+                  </form>
+                  <form action={descartarSolicitudRegistro} className="flex items-end gap-2">
+                    <input type="hidden" name="id" value={x.id} />
+                    <Campo label="Motivo"><input name="motivo" required className="input w-40 py-1" placeholder="No es de la red" /></Campo>
+                    <Enviar variante="secundario">Descartar</Enviar>
+                  </form>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
       {!!solicitudes?.length && (
         <Card titulo={`Solicitudes de acceso de clientes (${solicitudes.length})`} className="mb-6">
           <p className="mb-3 text-sm text-neutral-600">

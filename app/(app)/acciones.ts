@@ -557,6 +557,12 @@ export async function crearUsuario(f: FormData) {
   if (!e2 && solicitud) {
     await sb.from('solicitudes_acceso').update({ estado: 'aprobada', perfil_id: data.user!.id }).eq('id', solicitud).eq('estado', 'pendiente');
   }
+  // Si venía de una solicitud hecha desde el login, queda aprobada (con la sesión del admin: queda sellado quién la resolvió)
+  const registro = txt(f, 'registro_id');
+  if (!e2 && registro) {
+    const { supabase } = await sesion();
+    await supabase.from('solicitudes_registro').update({ estado: 'aprobada', perfil_id: data.user!.id }).eq('id', registro).eq('estado', 'pendiente');
+  }
   volver('/usuarios', { error: err(e2), ok: `Usuario creado. Pasale su email y contraseña inicial: puede cambiarla en "Mi usuario".` });
 }
 
@@ -590,6 +596,13 @@ export async function rechazarSolicitudAcceso(f: FormData) {
   if (!admin) volver('/usuarios', { error: 'Solo un administrador puede resolver solicitudes' });
   const { error } = await supabase.from('solicitudes_acceso').update({ estado: 'rechazada', motivo: txt(f, 'motivo') }).eq('id', txt(f, 'id')!);
   volver('/usuarios', { error: err(error), ok: 'Solicitud rechazada' });
+}
+
+export async function descartarSolicitudRegistro(f: FormData) {
+  const { supabase, admin } = await sesion();
+  if (!admin) volver('/usuarios', { error: 'Solo un administrador puede resolver solicitudes' });
+  const { error } = await supabase.from('solicitudes_registro').update({ estado: 'descartada', motivo: txt(f, 'motivo') }).eq('id', txt(f, 'id')!);
+  volver('/usuarios', { error: err(error), ok: 'Solicitud descartada' });
 }
 
 export async function cambiarPassword(f: FormData) {
