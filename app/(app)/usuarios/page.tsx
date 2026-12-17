@@ -3,11 +3,11 @@ import { sesion } from '@/lib/auth';
 import { et } from '@/lib/format';
 import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar } from '@/components/client';
-import { actualizarPerfil, crearUsuario, descartarSolicitudRegistro, rechazarSolicitudAcceso } from '../acciones';
+import { actualizarPerfil, cambiarClaveUsuario, crearUsuario, descartarSolicitudRegistro, rechazarSolicitudAcceso } from '../acciones';
 
 export default async function Usuarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; cliente?: string }> }) {
   const sp = await searchParams;
-  const { supabase, admin } = await sesion();
+  const { supabase, admin, user } = await sesion();
   if (!admin) redirect('/');
   const [{ data: perfiles }, { data: ds }, { data: cls }, { data: solicitudes }, { data: registros }] = await Promise.all([
     supabase.from('perfiles').select('*').order('rol').order('nombre'),
@@ -144,6 +144,21 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
             ))}
           </tbody>
         </Tabla>
+      </Card>
+      <Card titulo="Cambiar la contraseña de un usuario" className="mt-6">
+        <p className="mb-3 text-sm text-neutral-600">
+          Para cuando alguien se olvidó la clave y no puede recuperarla por email. Le ponés una nueva, se la pasás y después la cambia en "Mi usuario".
+        </p>
+        <form action={cambiarClaveUsuario} className="flex flex-wrap items-end gap-3">
+          <Campo label="Usuario">
+            <select name="id" required defaultValue="" className="input w-72">
+              <option value="">Elegí…</option>
+              {perfiles?.filter((p) => p.id !== user.id).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {p.email} ({et(p.rol)})</option>)}
+            </select>
+          </Campo>
+          <Campo label="Nueva contraseña"><input name="password" required minLength={8} autoComplete="new-password" className="input w-48" /></Campo>
+          <Enviar>Cambiar contraseña</Enviar>
+        </form>
       </Card>
       <Card titulo="Crear usuario" className="mt-6">
         <form action={crearUsuario} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

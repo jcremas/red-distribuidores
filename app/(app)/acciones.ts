@@ -609,6 +609,24 @@ export async function descartarSolicitudRegistro(f: FormData) {
   volver('/usuarios', { error: err(error), ok: 'Solicitud descartada' });
 }
 
+export async function cambiarClaveUsuario(f: FormData) {
+  const { admin, user } = await sesion();
+  if (!admin) volver('/usuarios', { error: 'Solo un administrador puede cambiar contraseñas' });
+  const id = txt(f, 'id');
+  const p1 = txt(f, 'password');
+  if (!id) volver('/usuarios', { error: 'Elegí el usuario' });
+  if (id === user.id) volver('/usuarios', { error: 'Tu propia contraseña cambiala en "Mi usuario"' });
+  if (!p1 || p1.length < 8) volver('/usuarios', { error: 'La contraseña debe tener al menos 8 caracteres' });
+  let sb;
+  try {
+    sb = createAdminClient();
+  } catch (e) {
+    volver('/usuarios', { error: (e as Error).message });
+  }
+  const { error } = await sb.auth.admin.updateUserById(id!, { password: p1! });
+  volver('/usuarios', { error: err(error), ok: 'Contraseña cambiada. Pasale la nueva al usuario: la puede cambiar en "Mi usuario".' });
+}
+
 export async function cambiarPassword(f: FormData) {
   const { supabase } = await sesion();
   const ruta = volverA(f, '/cuenta');
