@@ -33,6 +33,10 @@ const err = (e: { message: string } | null) => (e ? traducir(e.message) : undefi
 function traducir(m: string) {
   if (m.includes('row-level security')) return 'No tenés permiso para esta operación.';
   if (m.includes('duplicate key')) return 'Ya existe un registro con ese dato (SKU, CUIT o nombre repetido).';
+  if (m.includes('campanas_check1')) return 'Indicá el % de descuento de la campaña.';
+  if (m.includes('campanas_check2')) return 'Indicá cuántas unidades compra y cuántas lleva sin cargo.';
+  if (m.includes('campanas_check"')) return 'La fecha "Hasta" no puede ser anterior a "Desde".';
+  if (m.includes('violates check constraint')) return 'Hay un dato fuera de rango o incompleto. Revisá el formulario.';
   return m;
 }
 
@@ -175,6 +179,12 @@ export async function crearCampana(f: FormData) {
   if (algunos && !marcados.length) volver('/campanas', { error: 'Marcá al menos un distribuidor, o elegí "Todos los distribuidores"' });
   const distribuidores = algunos ? marcados : [];
   const tipo = txt(f, 'tipo');
+  const pct = nro(f, 'descuento_pct');
+  const compra = nro(f, 'compra_unidades');
+  const lleva = nro(f, 'bonifica_unidades');
+  if (tipo === 'porcentaje' && !(pct != null && pct > 0 && pct <= 100)) volver('/campanas', { error: 'Indicá el % de descuento (entre 0,5 y 100).' });
+  if (tipo === 'bonificacion' && !(compra && compra > 0 && lleva && lleva > 0)) volver('/campanas', { error: 'Para una bonificación indicá "Compra N" y "Lleva M sin cargo".' });
+  if (txt(f, 'desde') && txt(f, 'hasta') && txt(f, 'hasta')! < txt(f, 'desde')!) volver('/campanas', { error: 'La fecha "Hasta" no puede ser anterior a "Desde".' });
   const { data, error } = await supabase
     .from('campanas')
     .insert({
