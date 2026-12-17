@@ -1,12 +1,15 @@
 import { sesion } from '@/lib/auth';
+import { cartera } from '@/lib/cartera';
+import { FiltroCartera } from '@/components/cartera';
 import { et, fecha, numero, pesos } from '@/lib/format';
 import { Aviso, Badge, BotonLink, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { anularVenta } from '../acciones';
 
-export default async function Ventas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; desde?: string; hasta?: string }> }) {
+export default async function Ventas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; desde?: string; hasta?: string; v?: string }> }) {
   const sp = await searchParams;
-  const { supabase, interno } = await sesion();
+  const { supabase, interno, user } = await sesion();
+  const c = interno ? await cartera(supabase, sp.v, user.id) : null;
   let q = supabase
     .from('ventas')
     .select('*, clientes(razon_social), distribuidores(razon_social), venta_items(cantidad, modalidad, precio_venta, productos(nombre))')
@@ -14,6 +17,7 @@ export default async function Ventas({ searchParams }: { searchParams: Promise<{
     .order('created_at', { ascending: false })
     .limit(300);
   if (sp.d) q = q.eq('distribuidor_id', sp.d);
+  if (c?.ids) q = q.in('distribuidor_id', c.ids);
   if (sp.desde) q = q.gte('fecha', sp.desde);
   if (sp.hasta) q = q.lte('fecha', sp.hasta);
   const [{ data: ventas }, { data: ds }] = await Promise.all([q, interno ? supabase.from('distribuidores').select('id,razon_social').order('razon_social') : Promise.resolve({ data: [] })]);
@@ -36,10 +40,11 @@ export default async function Ventas({ searchParams }: { searchParams: Promise<{
       />
       <Aviso sp={sp} />
       <Filtros>
+        {c && <FiltroCartera c={c} />}
         {interno && (
           <select name="d" defaultValue={sp.d ?? ''} className="input">
             <option value="">Todos los distribuidores</option>
-            {ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
+            {ds?.filter((d) => !c?.ids || c.ids.includes(d.id)).map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
           </select>
         )}
         <input type="date" name="desde" defaultValue={sp.desde} className="input" />

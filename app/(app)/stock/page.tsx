@@ -1,14 +1,18 @@
 import { sesion } from '@/lib/auth';
+import { cartera } from '@/lib/cartera';
+import { FiltroCartera } from '@/components/cartera';
 import { cajas, et, fecha, numero, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { ajustarStock } from '../acciones';
 
-export default async function Stock({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; modalidad?: string }> }) {
+export default async function Stock({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; modalidad?: string; v?: string }> }) {
   const sp = await searchParams;
-  const { supabase, interno } = await sesion();
+  const { supabase, interno, user } = await sesion();
+  const c = interno ? await cartera(supabase, sp.v, user.id) : null;
   let q = supabase.from('v_stock_detalle').select('*').order('distribuidor').order('producto');
   if (sp.d) q = q.eq('distribuidor_id', sp.d);
+  if (c?.ids) q = q.in('distribuidor_id', c.ids);
   const [{ data }, { data: ds }, { data: productos }, { data: movs }] = await Promise.all([
     q,
     interno ? supabase.from('distribuidores').select('id,razon_social').eq('tipo', 'distribuidor').order('razon_social') : Promise.resolve({ data: [] }),
@@ -50,9 +54,10 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
       </div>
       {interno && (
         <Filtros>
+          {c && <FiltroCartera c={c} />}
           <select name="d" defaultValue={sp.d ?? ''} className="input">
             <option value="">Toda la red</option>
-            {ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
+            {ds?.filter((d) => !c?.ids || c.ids.includes(d.id)).map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
           </select>
           <select name="modalidad" defaultValue={sp.modalidad ?? ''} className="input">
             <option value="">Firme + consignación</option>

@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { sesion } from '@/lib/auth';
+import { cartera as carteraVendedor } from '@/lib/cartera';
+import { FiltroCartera } from '@/components/cartera';
 import { MEDIOS, et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
 import { ajusteCuenta, registrarComprobante, registrarPago, revisarPago } from '../acciones';
 
@@ -38,23 +40,26 @@ function FormPago({ distribuidores, d, interno }: { distribuidores: { id: string
   );
 }
 
-export default async function CuentaCorriente({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; facturas?: string }> }) {
+export default async function CuentaCorriente({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; facturas?: string; v?: string }> }) {
   const sp = await searchParams;
-  const { supabase, interno } = await sesion();
+  const { supabase, interno, user } = await sesion();
   const { data: ds } = await supabase.from('distribuidores').select('id,razon_social').order('razon_social');
   const d = interno ? sp.d : ds?.[0]?.id;
 
   // ----- Resumen de toda la red (interno sin filtro) -----
   if (interno && !d) {
+    const c = await carteraVendedor(supabase, sp.v, user.id);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const deCartera = <Q,>(q: Q): Q => (c.ids ? (q as any).in('distribuidor_id', c.ids) : q);
     const [{ data: saldos }, { data: pendientes }, { data: cartera }, { data: vencimientos }] = await Promise.all([
-      supabase.from('v_saldos').select('*').order('saldo', { ascending: false }),
-      supabase.from('pagos').select('*, distribuidores(razon_social)').eq('estado', 'informado').order('fecha'),
-      supabase.from('pagos').select('*, distribuidores(razon_social)').in('medio', ['echeq', 'cheque']).eq('estado', 'confirmado').gte('fecha_acreditacion', hoy()).order('fecha_acreditacion'),
-      supabase.from('v_facturas').select('*').gt('pendiente', 0).lte('vencimiento', masDias(15)).order('vencimiento').limit(100),
+      deCartera(supabase.from('v_saldos').select('*').order('saldo', { ascending: false })),
+      deCartera(supabase.from('pagos').select('*, distribuidores(razon_social)').eq('estado', 'informado').order('fecha')),
+      deCartera(supabase.from('pagos').select('*, distribuidores(razon_social)').in('medio', ['echeq', 'cheque']).eq('estado', 'confirmado').gte('fecha_acreditacion', hoy()).order('fecha_acreditacion')),
+      deCartera(supabase.from('v_facturas').select('*').gt('pendiente', 0).lte('vencimiento', masDias(15)).order('vencimiento').limit(100)),
     ]);
     const [{ data: pedAF }, { data: consAF }] = await Promise.all([
-      supabase.from('v_pedidos_a_facturar').select('importe').eq('estado', 'entregado'),
-      supabase.from('v_consignacion_a_facturar').select('importe').limit(5000),
+      deCartera(supabase.from('v_pedidos_a_facturar').select('importe').eq('estado', 'entregado')),
+      deCartera(supabase.from('v_consignacion_a_facturar').select('importe').limit(5000)),
     ]);
     const aFacturar = [...(pedAF ?? []), ...(consAF ?? [])].reduce((s, x) => s + Number(x.importe), 0);
     const tot = (k: string) => (saldos ?? []).reduce((s, r) => s + Number(r[k] ?? 0), 0);
@@ -63,6 +68,12 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
         <PageHeader titulo="Cuenta corriente" sub="Cuánto te debe cada distribuidor, qué está vencido y qué pagos faltan confirmar"
           acciones={<ExportarCSV nombre="saldos" filas={(saldos ?? []).map((s) => ({ Distribuidor: s.distribuidor, Saldo: s.saldo, Vencido: s.vencido, 'Limite credito': s.limite_credito, 'Ultimo pago': s.ultimo_pago ?? '' }))} />} />
         <Aviso sp={sp} />
+        {c.vendedores.length > 0 && (
+          <Filtros>
+            <FiltroCartera c={c} />
+            <button className="btn-sec">Filtrar</button>
+          </Filtros>
+        )}
         <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Total adeudado" valor={pesos(tot('saldo'))} detalle="Facturado y no cobrado" />
           <Stat label="Vencido" valor={pesos(tot('vencido'))} tono={tot('vencido') > 0 ? 'alerta' : 'ok'} />

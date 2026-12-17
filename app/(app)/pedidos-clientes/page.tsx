@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { sesion } from '@/lib/auth';
+import { cartera } from '@/lib/cartera';
+import { FiltroCartera } from '@/components/cartera';
 import { et, fecha, numero, pesos } from '@/lib/format';
 import { fechaHora, totalPedido, type PedidoCliente } from '@/lib/portal';
 import { Aviso, Badge, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
@@ -7,9 +9,10 @@ import { Aviso, Badge, Card, Filtros, PageHeader, Tabla, Vacio } from '@/compone
 type Fila = PedidoCliente & { clientes: { razon_social: string; localidad: string | null } | null; distribuidores: { razon_social: string } | null };
 const ESTADOS = ['enviado', 'derivado', 'confirmado', 'entregado', 'rechazado', 'cancelado'];
 
-export default async function PedidosClientes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string; d?: string }> }) {
+export default async function PedidosClientes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string; d?: string; v?: string }> }) {
   const sp = await searchParams;
-  const { supabase, interno } = await sesion();
+  const { supabase, interno, user } = await sesion();
+  const c = interno ? await cartera(supabase, sp.v, user.id) : null;
   // Por defecto, lo que espera una acción: la bodega revisa los enviados; el distribuidor confirma y entrega
   const pendientes = interno ? ['enviado'] : ['derivado', 'confirmado'];
   const estado = sp.estado ?? 'pendientes';
@@ -21,6 +24,7 @@ export default async function PedidosClientes({ searchParams }: { searchParams: 
   if (estado === 'pendientes') q = q.in('estado', pendientes);
   else if (estado) q = q.eq('estado', estado);
   if (interno && sp.d) q = q.eq('distribuidor_id', sp.d);
+  if (c?.ids) q = q.in('distribuidor_id', c.ids);
   const [{ data }, { data: ds }] = await Promise.all([
     q,
     interno ? supabase.from('distribuidores').select('id,razon_social').eq('tipo', 'distribuidor').order('razon_social') : Promise.resolve({ data: [] }),
@@ -44,10 +48,11 @@ export default async function PedidosClientes({ searchParams }: { searchParams: 
           <option value="">Todos</option>
           {ESTADOS.filter((e) => interno || e !== 'enviado').map((e) => <option key={e} value={e}>{et(e)}</option>)}
         </select>
+        {c && <FiltroCartera c={c} />}
         {interno && (
           <select name="d" defaultValue={sp.d ?? ''} className="input">
             <option value="">Todos los distribuidores</option>
-            {ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
+            {ds?.filter((d) => !c?.ids || c.ids.includes(d.id)).map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
           </select>
         )}
         <button className="btn-sec">Filtrar</button>

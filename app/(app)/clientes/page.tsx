@@ -1,15 +1,19 @@
 import Link from 'next/link';
 import { sesion } from '@/lib/auth';
+import { cartera } from '@/lib/cartera';
+import { FiltroCartera } from '@/components/cartera';
 import { CANALES, et, fecha, numero, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { guardarCliente, solicitarAccesoCliente } from '../acciones';
 
-export default async function Clientes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; canal?: string; q?: string }> }) {
+export default async function Clientes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; canal?: string; q?: string; v?: string }> }) {
   const sp = await searchParams;
-  const { supabase, interno, admin, esDistribuidor } = await sesion();
+  const { supabase, interno, admin, esDistribuidor, user } = await sesion();
+  const c = interno ? await cartera(supabase, sp.v, user.id) : null;
   let q = supabase.from('clientes').select('*, distribuidores(razon_social)').order('razon_social');
   if (sp.d) q = q.eq('distribuidor_id', sp.d);
+  if (c?.ids) q = q.in('distribuidor_id', c.ids);
   if (sp.canal) q = q.eq('canal', sp.canal);
   if (sp.q) q = q.ilike('razon_social', `%${sp.q}%`);
   const desde = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
@@ -53,10 +57,11 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
       />
       <Aviso sp={sp} />
       <Filtros>
+        {c && <FiltroCartera c={c} />}
         {interno && (
           <select name="d" defaultValue={sp.d ?? ''} className="input">
             <option value="">Todos los distribuidores</option>
-            {ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
+            {ds?.filter((d) => !c?.ids || c.ids.includes(d.id)).map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
           </select>
         )}
         <select name="canal" defaultValue={sp.canal ?? ''} className="input">

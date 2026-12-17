@@ -1,18 +1,22 @@
 import Link from 'next/link';
 import { sesionInterna } from '@/lib/auth';
+import { cartera } from '@/lib/cartera';
+import { FiltroCartera } from '@/components/cartera';
 import { pesos } from '@/lib/format';
-import { Aviso, Badge, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { FormDistribuidor } from './FormDistribuidor';
 
-export default async function Distribuidores({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+export default async function Distribuidores({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; v?: string }> }) {
   const sp = await searchParams;
-  const { supabase } = await sesionInterna();
-  const [{ data: ds }, { data: saldos }, { data: listas }, { data: vendedores }] = await Promise.all([
+  const { supabase, user } = await sesionInterna();
+  const [c, { data: todos }, { data: saldos }, { data: listas }, { data: vendedores }] = await Promise.all([
+    cartera(supabase, sp.v, user.id),
     supabase.from('distribuidores').select('*, listas_precio(nombre)').order('razon_social'),
     supabase.from('v_saldos').select('distribuidor_id,saldo,vencido'),
     supabase.from('listas_precio').select('id,nombre').eq('activa', true).order('nombre'),
     supabase.from('perfiles').select('id,nombre').in('rol', ['admin', 'vendedor']).order('nombre'),
   ]);
+  const ds = todos?.filter((d) => !c.ids || c.ids.includes(d.id));
   const saldo = (id: string) => saldos?.find((s) => s.distribuidor_id === id);
 
   return (
@@ -22,6 +26,12 @@ export default async function Distribuidores({ searchParams }: { searchParams: P
         sub={`${ds?.filter((d) => d.tipo !== 'revendedor_directo').length ?? 0} distribuidores oficiales · ${ds?.filter((d) => d.tipo === 'revendedor_directo').length ?? 0} revendedores directos`}
       />
       <Aviso sp={sp} />
+      {c.vendedores.length > 0 && (
+        <Filtros>
+          <FiltroCartera c={c} />
+          <button className="btn-sec">Filtrar</button>
+        </Filtros>
+      )}
       <Card>
         <Tabla>
           <thead>

@@ -1,13 +1,17 @@
 import Link from 'next/link';
 import { sesion } from '@/lib/auth';
+import { cartera } from '@/lib/cartera';
+import { FiltroCartera } from '@/components/cartera';
 import { et, fecha, pesos } from '@/lib/format';
 import { Aviso, Badge, BotonLink, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
 
-export default async function Pedidos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; estado?: string }> }) {
+export default async function Pedidos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; estado?: string; v?: string }> }) {
   const sp = await searchParams;
-  const { supabase, interno } = await sesion();
+  const { supabase, interno, user } = await sesion();
+  const c = interno ? await cartera(supabase, sp.v, user.id) : null;
   let q = supabase.from('v_pedidos').select('*').order('numero', { ascending: false }).limit(200);
   if (sp.d) q = q.eq('distribuidor_id', sp.d);
+  if (c?.ids) q = q.in('distribuidor_id', c.ids);
   if (sp.estado) q = q.eq('estado', sp.estado);
   const [{ data: pedidos }, { data: ds }] = await Promise.all([q, interno ? supabase.from('distribuidores').select('id,razon_social').order('razon_social') : Promise.resolve({ data: [] })]);
 
@@ -20,10 +24,11 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
       />
       <Aviso sp={sp} />
       <Filtros>
+        {c && <FiltroCartera c={c} />}
         {interno && (
           <select name="d" defaultValue={sp.d ?? ''} className="input">
             <option value="">Todos los distribuidores</option>
-            {ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
+            {ds?.filter((d) => !c?.ids || c.ids.includes(d.id)).map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
           </select>
         )}
         <select name="estado" defaultValue={sp.estado ?? ''} className="input">
