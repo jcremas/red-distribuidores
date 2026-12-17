@@ -86,7 +86,10 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                 <td className="num">{pesos(c.importe)}</td>
                 <td className={c.ultima ? '' : 'text-amber-700'}>{c.ultima ? fecha(c.ultima) : 'Sin compras'}</td>
                 <td>{portal(c.id)}</td>
-                <td>{c.origen === 'referido' && <Badge tono="vino">Referido</Badge>}</td>
+                <td className="whitespace-nowrap">
+                  {c.origen === 'referido' && <><Badge tono="vino">Referido</Badge> </>}
+                  <Link href={`/clientes/${c.id}`} className="btn-sec !py-1 text-xs">Editar</Link>
+                </td>
               </tr>
             ))}
           </tbody>

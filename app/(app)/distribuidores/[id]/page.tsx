@@ -41,6 +41,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
           <>
             <BotonLink href={`/pedidos/nuevo?d=${id}`}>Nuevo pedido</BotonLink>
             <BotonLink href={`/cuenta-corriente?d=${id}`} variante="secundario">Cuenta corriente</BotonLink>
+            <BotonLink href="#editar" variante="secundario">Editar datos</BotonLink>
           </>
         }
       />
@@ -188,7 +189,8 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
         </Card>
       </div>
 
-      <Card titulo="Datos del distribuidor" className="mt-6">
+      <div id="editar" className="scroll-mt-4" />
+      <Card titulo="Editar datos del distribuidor" className="mt-6">
         <div className="mb-4 text-sm text-neutral-600">
           Usuarios con acceso al portal:{' '}
           {usuarios.data?.length ? usuarios.data.map((u) => `${u.nombre} (${u.email})${u.activo ? '' : ' [inactivo]'}`).join(', ') : <>ninguno — <Link className="link" href="/usuarios">crear usuario</Link></>}
