@@ -57,7 +57,10 @@ export default async function Distribuidores({ searchParams }: { searchParams: P
                   <td className="num">{pesos(d.limite_credito)}</td>
                   <td className="num">{pesos(s?.saldo)}</td>
                   <td className={`num ${Number(s?.vencido) > 0 ? 'text-red-700' : ''}`}>{pesos(s?.vencido)}</td>
-                  <td>{!d.activo && <Badge tono="gris">Inactivo</Badge>}</td>
+                  <td className="whitespace-nowrap">
+                    {!d.activo && <><Badge tono="gris">Inactivo</Badge> </>}
+                    <Link href={`/distribuidores/${d.id}#editar`} className="btn-sec !py-1 text-xs">Editar</Link>
+                  </td>
                 </tr>
               );
             })}
