@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { Enviar } from '@/components/client';
@@ -31,6 +32,10 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <div className="[&>button]:w-full">
           <Enviar>Ingresar</Enviar>
         </div>
+        <p className="text-center text-sm text-neutral-500">
+          ¿Todavía no tenés acceso?{' '}
+          <Link href="/login/solicitar" className="font-medium text-vino hover:underline">Solicitalo</Link>
+        </p>
         <p className="pt-2 text-center text-[10px] text-neutral-400">{textoVersion()}</p>
       </form>
     </main>
