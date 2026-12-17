@@ -1147,3 +1147,17 @@ select c.distribuidor_id = :'dist37_nuevo' as cliente_reasignado,
        (select count(*) from ventas where cliente_id = :'cli37' and distribuidor_id = :'dist37_ant') as ventas_quedan_con_el_anterior
   from clientes c where c.id = :'cli37';
 rollback;
+
+\echo '== 38. Comprobante del pago: el distribuidor solo adjunta archivos de su carpeta'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = :'dist_user';
+insert into pagos (distribuidor_id, importe, comprobante_archivo) values (mi_distribuidor(), 1000, :'dist_user' || '/abc.jpg');
+select count(*) as pago_con_comprobante from pagos where comprobante_archivo = :'dist_user' || '/abc.jpg';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- adjuntar un archivo de otra carpeta (debe fallar)'
+insert into pagos (distribuidor_id, importe, comprobante_archivo) values (mi_distribuidor(), 1000, '00000000-0000-0000-0000-00000000000a/x.jpg');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+rollback;

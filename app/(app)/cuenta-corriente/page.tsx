@@ -5,6 +5,8 @@ import { FiltroCartera } from '@/components/cartera';
 import { MEDIOS, et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
+import { ComprobantePago } from '@/components/comprobante-pago';
+import { enlacesComprobantes } from '@/lib/comprobantes';
 import { ajusteCuenta, registrarComprobante, registrarPago, revisarPago } from '../acciones';
 
 const masDias = (n: number) => {
@@ -13,7 +15,7 @@ const masDias = (n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-function FormPago({ distribuidores, d, interno }: { distribuidores: { id: string; razon_social: string }[]; d?: string; interno: boolean }) {
+function FormPago({ distribuidores, d, interno, usuario }: { distribuidores: { id: string; razon_social: string }[]; d?: string; interno: boolean; usuario: string }) {
   return (
     <form action={registrarPago} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {interno ? (
@@ -35,6 +37,10 @@ function FormPago({ distribuidores, d, interno }: { distribuidores: { id: string
       <Campo label="Banco"><input name="banco" className="input w-full" /></Campo>
       <Campo label="Vencimiento" ayuda="Fecha de cobro del cheque / eCheq. Obligatoria en cheques."><input type="date" name="fecha_acreditacion" className="input w-full" /></Campo>
       <Campo label="Notas"><input name="notas" className="input w-full" /></Campo>
+      <div className="sm:col-span-2 lg:col-span-4">
+        <span className="mb-1 block text-xs font-medium text-neutral-600">Comprobante (foto o captura de la transferencia, opcional)</span>
+        <ComprobantePago usuario={usuario} />
+      </div>
       <div><Enviar>{interno ? 'Registrar pago' : 'Informar pago'}</Enviar></div>
     </form>
   );
@@ -61,6 +67,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
       deCartera(supabase.from('v_pedidos_a_facturar').select('importe').eq('estado', 'entregado')),
       deCartera(supabase.from('v_consignacion_a_facturar').select('importe').limit(5000)),
     ]);
+    const enlacePend = await enlacesComprobantes(supabase, (pendientes ?? []).map((p) => p.comprobante_archivo));
     const aFacturar = [...(pedAF ?? []), ...(consAF ?? [])].reduce((s, x) => s + Number(x.importe), 0);
     const tot = (k: string) => (saldos ?? []).reduce((s, r) => s + Number(r[k] ?? 0), 0);
     return (
@@ -107,6 +114,9 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
                     <span>
                       <b>{p.distribuidores?.razon_social}</b> · {fecha(p.fecha)} · {et(p.medio)} {p.numero} {p.banco && `· ${p.banco}`}
                       <div className="font-medium">{pesos(p.importe)}</div>
+                      {p.comprobante_archivo && enlacePend.get(p.comprobante_archivo) && (
+                        <a href={enlacePend.get(p.comprobante_archivo)} target="_blank" rel="noopener noreferrer" className="link text-xs">Ver comprobante</a>
+                      )}
                     </span>
                     <form action={revisarPago} className="flex gap-2">
                       <input type="hidden" name="id" value={p.id} />
@@ -150,7 +160,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
             </Tabla>
           ) : <Vacio>No hay facturas vencidas ni por vencer en los próximos 15 días.</Vacio>}
         </Card>
-        <Card titulo="Registrar pago recibido" className="mt-6"><FormPago distribuidores={ds ?? []} interno /></Card>
+        <Card titulo="Registrar pago recibido" className="mt-6"><FormPago distribuidores={ds ?? []} interno usuario={user.id} /></Card>
       </>
     );
   }
@@ -164,6 +174,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
     supabase.from('v_consignacion_a_facturar').select('importe,cantidad').eq('distribuidor_id', d!).limit(5000),
     supabase.from('v_pedidos_a_facturar').select('importe').eq('distribuidor_id', d!).eq('estado', 'entregado'),
   ]);
+  const enlacePagos = await enlacesComprobantes(supabase, (pagos ?? []).map((p) => p.comprobante_archivo));
   const [verTodas, pendientesFact] = [sp.facturas === 'todas', (facturas ?? []).filter((f) => f.estado !== 'pagada')];
   const facturasVisibles = verTodas ? facturas ?? [] : pendientesFact;
   let acum = 0;
@@ -244,7 +255,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
 
       <Card titulo="Pagos" className="mt-6">
         <Tabla>
-          <thead><tr><th>Fecha</th><th>Tipo</th><th>Número</th><th>Banco</th><th>Vencimiento</th><th className="num">Importe</th><th>Estado</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Tipo</th><th>Número</th><th>Banco</th><th>Vencimiento</th><th className="num">Importe</th><th>Estado</th><th>Comprobante</th></tr></thead>
           <tbody>
             {pagos?.map((p) => (
               <tr key={p.id}>
@@ -255,6 +266,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
                 <td>{fecha(p.fecha_acreditacion)}</td>
                 <td className="num">{pesos(p.importe)}</td>
                 <td><Badge estado={p.estado}>{et(p.estado)}</Badge></td>
+                <td>{p.comprobante_archivo && enlacePagos.get(p.comprobante_archivo) ? <a href={enlacePagos.get(p.comprobante_archivo)} target="_blank" rel="noopener noreferrer" className="link text-xs">Ver</a> : '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -264,7 +276,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card titulo={interno ? 'Registrar pago recibido' : 'Informar un pago'}>
-          <FormPago distribuidores={ds ?? []} d={d} interno={interno} />
+          <FormPago distribuidores={ds ?? []} d={d} interno={interno} usuario={user.id} />
           {!interno && <p className="mt-2 text-xs text-neutral-500">El pago se acredita en tu cuenta cuando lo confirmamos.</p>}
         </Card>
         {interno && (
