@@ -81,9 +81,9 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
                   <option value="bonificacion">Bonificación (compra N, lleva M sin cargo)</option>
                 </select>
               </Campo>
-              <Campo label="% de descuento (si es %)"><input name="descuento_pct" type="number" step="0.5" min={0} max={100} className="input w-full" /></Campo>
-              <Campo label="Compra N (si es bonificación)"><input name="compra_unidades" type="number" min={1} className="input w-full" placeholder="12" /></Campo>
-              <Campo label="Lleva M sin cargo"><input name="bonifica_unidades" type="number" min={1} className="input w-full" placeholder="1" /></Campo>
+              <Campo label="% de descuento *" ayuda="Obligatorio si el tipo es % descuento"><input name="descuento_pct" type="number" step="0.5" min={0} max={100} className="input w-full" /></Campo>
+              <Campo label="Compra N" ayuda="Obligatorio si es bonificación"><input name="compra_unidades" type="number" min={1} className="input w-full" placeholder="12" /></Campo>
+              <Campo label="Lleva M sin cargo" ayuda="Obligatorio si es bonificación"><input name="bonifica_unidades" type="number" min={1} className="input w-full" placeholder="1" /></Campo>
               <Campo label="Mínimo de unidades por producto"><input name="minimo_unidades" type="number" min={0} defaultValue={0} className="input w-full" /></Campo>
               <Campo label="Desde *"><input type="date" name="desde" required defaultValue={h} className="input w-full" /></Campo>
               <Campo label="Hasta *"><input type="date" name="hasta" required className="input w-full" /></Campo>
