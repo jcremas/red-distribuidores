@@ -38,7 +38,7 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
                   <td>{c.nombre}<div className="max-w-xs whitespace-normal text-xs text-neutral-400">{c.descripcion}</div></td>
                   <td>{c.audiencia === 'clientes_red' ? <Badge tono="vino">Clientes de la red</Badge> : <Badge tono="gris">Distribuidores</Badge>}</td>
                   <td>
-                    {c.tipo === 'porcentaje' ? `${c.descuento_pct}% off` : `${c.compra_unidades} + ${c.bonifica_unidades} sin cargo`}
+                    {c.tipo === 'porcentaje' ? `${c.descuento_pct}% off` : `${c.compra_unidades} + ${c.bonifica_unidades} sin cargo (pide ${c.compra_unidades + c.bonifica_unidades}, paga ${c.compra_unidades})`}
                     {c.minimo_unidades > 0 && <div className="text-xs text-neutral-400">mín. {c.minimo_unidades} u. por producto</div>}
                   </td>
                   <td>{fecha(c.desde)} → {fecha(c.hasta)}</td>
@@ -78,12 +78,12 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
               <Campo label="Tipo">
                 <select name="tipo" className="input w-full">
                   <option value="porcentaje">{et('porcentaje')}</option>
-                  <option value="bonificacion">Bonificación (compra N, lleva M sin cargo)</option>
+                  <option value="bonificacion">Bonificación N + M (ej. 11 + 1: pide 12, paga 11)</option>
                 </select>
               </Campo>
               <Campo label="% de descuento *" ayuda="Obligatorio si el tipo es % descuento"><input name="descuento_pct" type="number" step="0.5" min={0} max={100} className="input w-full" /></Campo>
-              <Campo label="Compra N" ayuda="Obligatorio si es bonificación"><input name="compra_unidades" type="number" min={1} className="input w-full" placeholder="12" /></Campo>
-              <Campo label="Lleva M sin cargo" ayuda="Obligatorio si es bonificación"><input name="bonifica_unidades" type="number" min={1} className="input w-full" placeholder="1" /></Campo>
+              <Campo label="N (unidades que paga)" ayuda="Obligatorio si es bonificación. En 11 + 1, N = 11"><input name="compra_unidades" type="number" min={1} className="input w-full" placeholder="11" /></Campo>
+              <Campo label="M (sin cargo)" ayuda="El pedido mínimo es N + M (en 11 + 1, 12 unidades)"><input name="bonifica_unidades" type="number" min={1} className="input w-full" placeholder="1" /></Campo>
               <Campo label="Mínimo de unidades por producto"><input name="minimo_unidades" type="number" min={0} defaultValue={0} className="input w-full" /></Campo>
               <Campo label="Desde *"><input type="date" name="desde" required defaultValue={h} className="input w-full" /></Campo>
               <Campo label="Hasta *"><input type="date" name="hasta" required className="input w-full" /></Campo>

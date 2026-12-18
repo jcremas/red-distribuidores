@@ -1161,3 +1161,25 @@ insert into pagos (distribuidor_id, importe, comprobante_archivo) values (mi_dis
 rollback to savepoint s;
 \set ON_ERROR_STOP 1
 rollback;
+
+\echo '== 39. Bonificación 11 + 1: el mínimo es 12 (incluye la sin cargo); 11 no bonifica, 12 paga 11, 25 paga 23'
+begin;
+update campanas set activa = false;
+insert into campanas (nombre, tipo, compra_unidades, bonifica_unidades, desde, hasta) values ('Prueba 11+1', 'bonificacion', 11, 1, current_date - 1, current_date + 1);
+select d.id as dist39, i.producto_id as prod39 from distribuidores d join lista_precio_items i on i.lista_id = d.lista_precio_id
+ where d.tipo = 'distribuidor' order by d.razon_social, i.producto_id limit 1 \gset
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select crear_pedido(:'dist39', 'firme', current_date, null,
+  jsonb_build_array(jsonb_build_object('producto_id', :'prod39', 'cantidad', 11))) as ped11 \gset
+select crear_pedido(:'dist39', 'firme', current_date, null,
+  jsonb_build_array(jsonb_build_object('producto_id', :'prod39', 'cantidad', 12))) as ped12 \gset
+select crear_pedido(:'dist39', 'firme', current_date, null,
+  jsonb_build_array(jsonb_build_object('producto_id', :'prod39', 'cantidad', 25))) as ped25 \gset
+select (select cantidad || ' pagas + ' || bonificadas || ' sin cargo' from pedido_items where pedido_id = :'ped11') as pide_11,
+       (select cantidad || ' pagas + ' || bonificadas || ' sin cargo' from pedido_items where pedido_id = :'ped12') as pide_12,
+       (select cantidad || ' pagas + ' || bonificadas || ' sin cargo' from pedido_items where pedido_id = :'ped25') as pide_25;
+-- un UPDATE que no toca la cantidad no pierde la bonificación
+update pedido_items set precio_lista = precio_lista where pedido_id = :'ped12';
+select cantidad || ' pagas + ' || bonificadas || ' sin cargo' as pide_12_tras_update from pedido_items where pedido_id = :'ped12';
+rollback;
