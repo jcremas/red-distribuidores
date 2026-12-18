@@ -171,7 +171,6 @@ export const et = (k: string | null | undefined) => (k ? etiquetas[k] ?? k : 'â€
 export const CANALES = ['vinoteca', 'restaurante', 'hotel', 'supermercado', 'almacen', 'mayorista', 'online', 'otro'];
 export const MEDIOS = ['transferencia', 'deposito', 'echeq', 'cheque', 'efectivo', 'otro'];
 
-export const CATEGORIAS_INSUMO = ['vino', 'botella', 'etiqueta', 'contraetiqueta', 'tapon', 'tapa', 'capsula', 'caja', 'otro'];
 export const UNIDADES = ['u', 'L', 'kg', 'm'];
 /** 1234.5 â†’ "1.234,5" (cantidades de insumos) */
 export const cant = (n: number | string | null | undefined) =>

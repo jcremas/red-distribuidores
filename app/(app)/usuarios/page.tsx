@@ -3,6 +3,7 @@ import { sesion } from '@/lib/auth';
 import { et } from '@/lib/format';
 import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar } from '@/components/client';
+import { FormCrearUsuario } from '@/components/crear-usuario';
 import { actualizarPerfil, cambiarClaveUsuario, crearUsuario, descartarSolicitudRegistro, rechazarSolicitudAcceso } from '../acciones';
 
 export default async function Usuarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; cliente?: string }> }) {
@@ -11,13 +12,13 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
   if (!admin) redirect('/');
   const [{ data: perfiles }, { data: ds }, { data: cls }, { data: solicitudes }, { data: registros }] = await Promise.all([
     supabase.from('perfiles').select('*').order('rol').order('nombre'),
-    supabase.from('distribuidores').select('id,razon_social').order('razon_social'),
-    supabase.from('clientes').select('id,razon_social,distribuidores(razon_social)').eq('activo', true).order('razon_social'),
+    supabase.from('distribuidores').select('id,razon_social,contacto,email').order('razon_social'),
+    supabase.from('clientes').select('id,razon_social,contacto,email,distribuidores(razon_social)').eq('activo', true).order('razon_social'),
     supabase.from('solicitudes_acceso').select('*, clientes(razon_social), distribuidores(razon_social)').eq('estado', 'pendiente').order('created_at'),
     supabase.from('solicitudes_registro').select('*').eq('estado', 'pendiente').order('created_at'),
   ]);
   const TIPO_REGISTRO: Record<string, string> = { distribuidor: 'Distribuidor (o quiere serlo)', cliente: 'Cliente de un distribuidor', otro: 'Otro' };
-  type Cli = { id: string; razon_social: string; distribuidores: { razon_social: string } | null };
+  type Cli = { id: string; razon_social: string; contacto: string | null; email: string | null; distribuidores: { razon_social: string } | null };
   const clientes = (cls ?? []) as unknown as Cli[];
   const opcionesClientes = clientes.map((c) => <option key={c.id} value={c.id}>{c.razon_social} ({c.distribuidores?.razon_social})</option>);
 
@@ -161,26 +162,12 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
         </form>
       </Card>
       <Card titulo="Crear usuario" className="mt-6">
-        <form action={crearUsuario} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Campo label="Nombre *"><input name="nombre" required className="input w-full" /></Campo>
-          <Campo label="Email *"><input name="email" type="email" required className="input w-full" /></Campo>
-          <Campo label="Contraseña inicial *" ayuda="Mínimo 8 caracteres; la puede cambiar después"><input name="password" required minLength={8} className="input w-full" /></Campo>
-          <Campo label="Rol">
-            <select name="rol" defaultValue={sp.cliente ? 'cliente' : 'distribuidor'} className="input w-full">
-              <option value="distribuidor">Distribuidor (portal)</option>
-              <option value="vendedor">Vendedor (equipo interno)</option>
-              <option value="admin">Administrador</option>
-              <option value="cliente">Cliente de la red (vinoteca, restaurante)</option>
-            </select>
-          </Campo>
-          <Campo label="Distribuidor (si el rol es distribuidor)">
-            <select name="distribuidor_id" className="input w-full"><option value="">—</option>{ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}</select>
-          </Campo>
-          <Campo label="Cliente (si el rol es cliente)" ayuda="Ve el catálogo con precios sugeridos, las promociones para clientes y sus compras">
-            <select name="cliente_id" defaultValue={sp.cliente ?? ''} className="input w-full"><option value="">—</option>{opcionesClientes}</select>
-          </Campo>
-          <div className="flex items-end"><Enviar>Crear usuario</Enviar></div>
-        </form>
+        <FormCrearUsuario
+          accion={crearUsuario}
+          clienteInicial={sp.cliente}
+          distribuidores={(ds ?? []).map((d) => ({ id: d.id, razon_social: d.razon_social, contacto: d.contacto, email: d.email, tieneUsuario: (perfiles ?? []).some((p) => p.distribuidor_id === d.id) }))}
+          clientes={clientes.map((c) => ({ id: c.id, razon_social: c.razon_social, contacto: c.contacto, email: c.email, extra: c.distribuidores?.razon_social, tieneUsuario: (perfiles ?? []).some((p) => p.cliente_id === c.id) }))}
+        />
       </Card>
     </>
   );

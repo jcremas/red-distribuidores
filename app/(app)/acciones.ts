@@ -815,7 +815,7 @@ export async function guardarInsumo(f: FormData) {
   const datos = {
     codigo: txt(f, 'codigo'),
     nombre: txt(f, 'nombre'),
-    categoria: txt(f, 'categoria') ?? 'otro',
+    categoria_id: txt(f, 'categoria_id'), // el trigger completa el enum categoria (0022)
     unidad: txt(f, 'unidad') ?? 'u',
     marca: txt(f, 'marca'),
     stock_minimo: nro(f, 'stock_minimo') ?? 0,
@@ -834,6 +834,18 @@ export async function guardarInsumo(f: FormData) {
     if (error) volver('/insumos', { error: err(error) });
   }
   volver('/insumos', { ok: id ? 'Insumo actualizado' : 'Insumo creado' });
+}
+
+// Categorías de insumos (0022): se agregan, renombran, ordenan y desactivan; no se borran
+export async function guardarCategoriaInsumo(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id');
+  const nombre = txt(f, 'nombre');
+  if (!nombre) volver('/insumos?tab=categorias', { error: 'Poné un nombre para la categoría' });
+  const datos = { nombre, orden: Math.round(nro(f, 'orden') ?? 100), ...(id ? { activa: bool(f, 'activa') } : {}) };
+  const { error } = id ? await supabase.from('categorias_insumo').update(datos).eq('id', id) : await supabase.from('categorias_insumo').insert(datos);
+  const e = error?.message.includes('categorias_insumo_nombre') ? 'Ya hay una categoría con ese nombre' : err(error);
+  volver('/insumos?tab=categorias', { error: e, ok: id ? 'Categoría actualizada' : 'Categoría agregada' });
 }
 
 export async function guardarReceta(f: FormData) {
