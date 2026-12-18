@@ -1219,3 +1219,19 @@ insert into categorias_insumo (nombre) values ('Hackeo');
 rollback to savepoint s;
 \set ON_ERROR_STOP 1
 rollback;
+
+\echo '== 41. Tareas del CRM en alertas: vencidas y de hoy, mías o sin responsable; el distribuidor no las ve'
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into crm_cuentas (nombre, tipo) values ('Vinoteca Prueba 41', 'cliente_directo') returning id as cta41 \gset
+insert into crm_actividades (cuenta_id, tipo, fecha, descripcion, pendiente, responsable_id) values
+  (:'cta41', 'llamada', current_date - 2, 'Llamar por la propuesta', true, '00000000-0000-0000-0000-00000000000a'),
+  (:'cta41', 'visita', current_date, 'Visitar con muestras', true, null),
+  (:'cta41', 'email', current_date + 3, 'Mandar lista (futura, no aparece)', true, '00000000-0000-0000-0000-00000000000a'),
+  (:'cta41', 'llamada', current_date - 1, 'De otro responsable (no aparece)', true, '00000000-0000-0000-0000-00000000000b'),
+  (:'cta41', 'llamada', current_date - 1, 'Ya hecha (no aparece)', false, '00000000-0000-0000-0000-00000000000a');
+select severidad, mensaje, enlace like '/crm/cuentas/%' as con_enlace from v_alertas where tipo = 'crm_tarea' order by severidad, mensaje;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select count(*) as distribuidor_ve_tareas_crm from v_alertas where tipo = 'crm_tarea';
+rollback;
