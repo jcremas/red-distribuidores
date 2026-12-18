@@ -3,11 +3,13 @@ import { sesionInterna } from '@/lib/auth';
 import { cant, et, fecha, hoy } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV, ItemsDeposito, type OpcionDeposito } from '@/components/client';
+import { categoriasInsumo, nombreCategoria } from '@/lib/categorias-insumo';
 import { guardarDeposito, moverDeposito, trasladarDeposito } from '../acciones';
 
 export default async function Depositos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; clase?: string }> }) {
   const sp = await searchParams;
   const { supabase } = await sesionInterna();
+  const cats = await categoriasInsumo(supabase);
   const [{ data: deps }, { data: productos }, { data: insumos }, { data: proveedores }] = await Promise.all([
     supabase.from('depositos').select('*, proveedores(razon_social)').order('tipo').order('nombre'),
     supabase.from('productos').select('id,sku,nombre').eq('activo', true).order('nombre'),
@@ -64,7 +66,7 @@ export default async function Depositos({ searchParams }: { searchParams: Promis
             {filtrado.map((x) => (
               <tr key={`${x.deposito_id}-${x.producto_id ?? x.insumo_id}`}>
                 {!d && <td><Link href={q({ d: x.deposito_id })} className="link">{x.deposito}</Link></td>}
-                <td>{x.clase === 'producto' ? <Badge tono="vino">Producto</Badge> : <Badge>{et(x.categoria)}</Badge>}</td>
+                <td>{x.clase === 'producto' ? <Badge tono="vino">Producto</Badge> : <Badge>{nombreCategoria(cats, x.categoria_id)}</Badge>}</td>
                 <td className="font-mono text-xs">{x.codigo}</td>
                 <td>{x.nombre}</td>
                 <td>{x.marca}</td>

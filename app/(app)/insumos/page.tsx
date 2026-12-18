@@ -1,20 +1,24 @@
 import Link from 'next/link';
 import { sesionInterna } from '@/lib/auth';
-import { CATEGORIAS_INSUMO, UNIDADES, cant, et, hoy, pesos } from '@/lib/format';
+import { UNIDADES, cant, hoy, pesos } from '@/lib/format';
+import { categoriasInsumo, nombreCategoria, type CategoriaInsumo } from '@/lib/categorias-insumo';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
-import { aplicarCostoReceta, guardarInsumo, guardarReceta, quitarReceta } from '../acciones';
+import { aplicarCostoReceta, guardarCategoriaInsumo, guardarInsumo, guardarReceta, quitarReceta } from '../acciones';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-function FormInsumo({ i, marcas }: { i?: any; marcas: string[] }) {
+function FormInsumo({ i, marcas, cats }: { i?: any; marcas: string[]; cats: CategoriaInsumo[] }) {
+  const otro = cats.find((c) => c.clave === 'otro')?.id;
   return (
     <form action={guardarInsumo} className="grid gap-2 sm:grid-cols-4 lg:grid-cols-8">
       {i && <input type="hidden" name="id" value={i.insumo_id} />}
       {i && <input type="hidden" name="costo_anterior" value={i.costo ?? ''} />}
       <Campo label="Código *"><input name="codigo" required defaultValue={i?.codigo} className="input w-full" /></Campo>
       <Campo label="Nombre *" className="sm:col-span-2"><input name="nombre" required defaultValue={i?.nombre} className="input w-full" placeholder="Etiqueta Traje Negro Malbec" /></Campo>
-      <Campo label="Categoría">
-        <select name="categoria" defaultValue={i?.categoria ?? 'otro'} className="input w-full">{CATEGORIAS_INSUMO.map((c) => <option key={c} value={c}>{et(c)}</option>)}</select>
+      <Campo label="Categoría" ayuda={i ? undefined : 'Nuevas en la pestaña Categorías'}>
+        <select name="categoria_id" defaultValue={i?.categoria_id ?? otro ?? ''} className="input w-full">
+          {cats.filter((c) => c.activa || c.id === i?.categoria_id).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+        </select>
       </Campo>
       <Campo label="Marca"><input name="marca" defaultValue={i?.marca ?? ''} className="input w-full" list="marcas-ins" placeholder="Genérico" /></Campo>
       <Campo label="Unidad">
@@ -36,15 +40,21 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const { supabase } = await sesionInterna();
   const recetasTab = sp.tab === 'recetas';
+  const catsTab = sp.tab === 'categorias';
+  const cats = await categoriasInsumo(supabase);
+  const ordenCat = (id: string | null) => cats.findIndex((c) => c.id === id);
   const [{ data: insumos }, { data: productos }, { data: recetas }, { data: costos }] = await Promise.all([
-    supabase.from('v_stock_insumos').select('*').order('categoria').order('nombre'),
+    supabase.from('v_stock_insumos').select('*').order('nombre'),
     supabase.from('productos').select('id,sku,nombre,marca').eq('activo', true).order('marca').order('nombre'),
-    supabase.from('v_costo_recetas').select('*').order('categoria').order('insumo'),
+    supabase.from('v_costo_recetas').select('*').order('insumo'),
     supabase.from('v_costos').select('producto_id,costo'),
   ]);
   const { data: marcasProd } = await supabase.from('productos').select('marca');
   const marcas = [...new Set([...(marcasProd ?? []).map((m) => m.marca), ...(insumos ?? []).map((i) => i.marca).filter(Boolean)])] as string[];
-  const lista = (insumos ?? []).filter((i) => !sp.cat || i.categoria === sp.cat);
+  (insumos ?? []).sort((a, b) => ordenCat(a.categoria_id) - ordenCat(b.categoria_id) || a.nombre.localeCompare(b.nombre, 'es'));
+  (recetas ?? []).sort((a, b) => ordenCat(a.categoria_id) - ordenCat(b.categoria_id) || a.insumo.localeCompare(b.insumo, 'es'));
+  const lista = (insumos ?? []).filter((i) => !sp.cat || i.categoria_id === sp.cat);
+  const usados = (id: string) => (insumos ?? []).filter((i) => i.categoria_id === id).length;
   const bajos = (insumos ?? []).filter((i) => i.activo && i.bajo_minimo);
   const costoReceta = (p: string) => (recetas ?? []).filter((r) => r.producto_id === p).reduce((s, r) => s + Number(r.subtotal ?? 0), 0);
   const sel = productos?.find((p) => p.id === sp.p);
@@ -57,25 +67,62 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
       <PageHeader
         titulo="Insumos y recetas"
         sub="Vino, botellas, etiquetas, tapones… con su costo, y lo que lleva cada producto"
-        acciones={!recetasTab && <ExportarCSV nombre="insumos" filas={lista.map((i) => ({ Codigo: i.codigo, Nombre: i.nombre, Categoria: et(i.categoria), Marca: i.marca ?? '', Unidad: i.unidad, Stock: i.stock, Minimo: i.stock_minimo, Costo: i.costo ?? '', Valor: i.valor ?? '' }))} />}
+        acciones={!recetasTab && !catsTab && <ExportarCSV nombre="insumos" filas={lista.map((i) => ({ Codigo: i.codigo, Nombre: i.nombre, Categoria: nombreCategoria(cats, i.categoria_id), Marca: i.marca ?? '', Unidad: i.unidad, Stock: i.stock, Minimo: i.stock_minimo, Costo: i.costo ?? '', Valor: i.valor ?? '' }))} />}
       />
       <Aviso sp={sp} />
       <div className="mb-6 flex gap-2">
-        <Link href="/insumos" className={!recetasTab ? 'btn' : 'btn-sec'}>Insumos</Link>
+        <Link href="/insumos" className={!recetasTab && !catsTab ? 'btn' : 'btn-sec'}>Insumos</Link>
         <Link href="/insumos?tab=recetas" className={recetasTab ? 'btn' : 'btn-sec'}>Recetas y costo por producto</Link>
+        <Link href="/insumos?tab=categorias" className={catsTab ? 'btn' : 'btn-sec'}>Categorías</Link>
       </div>
 
-      {!recetasTab ? (
+      {catsTab ? (
+        <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
+          <Card titulo="Categorías de insumos">
+            <p className="mb-3 text-sm text-neutral-600">
+              Cambiá el nombre o el orden en que aparecen. Una categoría que ya no usás se desactiva (no se borra): deja de ofrecerse al cargar insumos,
+              pero los que ya la tienen la conservan.
+            </p>
+            <Tabla>
+              <thead><tr><th>Nombre</th><th className="num">Orden</th><th>Activa</th><th className="num">Insumos</th><th></th></tr></thead>
+              <tbody>
+                {cats.map((c) => (
+                  <tr key={c.id}>
+                    <td colSpan={5}>
+                      <form action={guardarCategoriaInsumo} className="flex flex-wrap items-center gap-3">
+                        <input type="hidden" name="id" value={c.id} />
+                        <input name="nombre" required defaultValue={c.nombre} className="input min-w-48 flex-1 py-1" />
+                        <input name="orden" type="number" step={1} defaultValue={c.orden} className="input w-20 py-1 text-right" />
+                        <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="activa" defaultChecked={c.activa} /> Activa</label>
+                        <span className="w-16 text-right text-xs text-neutral-500">{usados(c.id)} insumos</span>
+                        <Enviar variante="secundario">Guardar</Enviar>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tabla>
+          </Card>
+          <Card titulo="Nueva categoría">
+            <form action={guardarCategoriaInsumo} className="space-y-3">
+              <Campo label="Nombre *"><input name="nombre" required className="input w-full" placeholder="Estuche" /></Campo>
+              <Campo label="Orden" ayuda="Número más chico aparece primero"><input name="orden" type="number" step={1} defaultValue={100} className="input w-28" /></Campo>
+              <Enviar>Agregar categoría</Enviar>
+            </form>
+          </Card>
+        </div>
+      ) : !recetasTab ? (
         <>
           {!!bajos.length && (
             <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               <b>Bajo el mínimo:</b> {bajos.map((i) => `${i.nombre} (${cant(i.stock)} ${i.unidad})`).join(' · ')}
             </div>
           )}
-          <Card titulo="Nuevo insumo" className="mb-6"><FormInsumo marcas={marcas} /></Card>
+          <Card titulo="Nuevo insumo" className="mb-6"><FormInsumo marcas={marcas} cats={cats} /></Card>
           <div className="mb-3 flex flex-wrap gap-3 text-xs">
             <Link href="/insumos" className={!sp.cat ? 'font-semibold' : 'link'}>Todas</Link>
-            {CATEGORIAS_INSUMO.map((c) => <Link key={c} href={`?cat=${c}`} className={sp.cat === c ? 'font-semibold' : 'link'}>{et(c)}</Link>)}
+            {cats.filter((c) => c.activa || usados(c.id)).map((c) => <Link key={c.id} href={`?cat=${c.id}`} className={sp.cat === c.id ? 'font-semibold' : 'link'}>{c.nombre}</Link>)}
+            <Link href="/insumos?tab=categorias" className="link text-neutral-500">Editar categorías</Link>
           </div>
           <Card>
             <Tabla>
@@ -83,12 +130,12 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
               <tbody>
                 {lista.map((i) =>
                   sp.editar === i.insumo_id ? (
-                    <tr key={i.insumo_id}><td colSpan={9}><FormInsumo i={i} marcas={marcas} /></td></tr>
+                    <tr key={i.insumo_id}><td colSpan={9}><FormInsumo i={i} marcas={marcas} cats={cats} /></td></tr>
                   ) : (
                     <tr key={i.insumo_id}>
                       <td className="font-mono text-xs">{i.codigo}</td>
                       <td>{i.nombre} {!i.activo && <Badge>Inactivo</Badge>}</td>
-                      <td>{et(i.categoria)}</td>
+                      <td>{nombreCategoria(cats, i.categoria_id)}</td>
                       <td>{i.marca ?? <span className="text-neutral-400">Genérico</span>}</td>
                       <td className={`num font-medium ${i.bajo_minimo ? 'text-red-700' : ''}`}>{cant(i.stock)} {i.unidad}</td>
                       <td className="num">{cant(i.stock_minimo)}</td>
@@ -136,7 +183,7 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                   <tbody>
                     {lineas.map((r) => (
                       <tr key={r.insumo_id}>
-                        <td>{r.insumo}<div className="text-xs text-neutral-400">{et(r.categoria)} · {r.codigo}</div></td>
+                        <td>{r.insumo}<div className="text-xs text-neutral-400">{nombreCategoria(cats, r.categoria_id)} · {r.codigo}</div></td>
                         <td className="num">{cant(r.cantidad)} {r.unidad}</td>
                         <td className="num">{r.costo_unitario == null ? <span className="text-amber-700">Sin costo</span> : pesos(r.costo_unitario)}</td>
                         <td className="num">{pesos(r.subtotal)}</td>

@@ -1183,3 +1183,39 @@ select (select cantidad || ' pagas + ' || bonificadas || ' sin cargo' from pedid
 update pedido_items set precio_lista = precio_lista where pedido_id = :'ped12';
 select cantidad || ' pagas + ' || bonificadas || ' sin cargo' as pide_12_tras_update from pedido_items where pedido_id = :'ped12';
 rollback;
+
+\echo '== 40. Categorías de insumos editables: la nueva guarda "otro" en el enum, el enum de la app anterior se traduce, el distribuidor no las ve'
+begin;
+select count(*) as insumos_sin_categoria from insumos where categoria_id is null;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into categorias_insumo (nombre) values ('  Estuche ') returning nombre as nueva \gset
+update categorias_insumo set nombre = 'Estuche de madera' where nombre = 'Estuche';
+insert into insumos (codigo, nombre, categoria_id) values ('PR40', 'Prueba 40', (select id from categorias_insumo where nombre = 'Estuche de madera'));
+select categoria as enum_con_categoria_nueva from insumos where codigo = 'PR40';
+update insumos set categoria = 'botella' where codigo = 'PR40';
+select c.nombre as tras_cambio_de_enum from insumos i join categorias_insumo c on c.id = i.categoria_id where i.codigo = 'PR40';
+insert into insumos (codigo, nombre, categoria) values ('PR40B', 'Prueba 40 B', 'caja');
+select c.nombre as alta_app_anterior from insumos i join categorias_insumo c on c.id = i.categoria_id where i.codigo = 'PR40B';
+select count(*) as vista_con_categoria_id from v_stock_insumos where categoria_id is not null and codigo like 'PR40%';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- nombre repetido (debe fallar)'
+insert into categorias_insumo (nombre) values ('botella');
+rollback to savepoint s;
+\echo '-- cambiar la clave (debe fallar)'
+update categorias_insumo set clave = 'caja' where clave = 'tapa';
+rollback to savepoint s;
+\echo '-- borrar una categoría (debe fallar: sin permiso)'
+delete from categorias_insumo where clave = 'tapa';
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select count(*) as distribuidor_ve_categorias from categorias_insumo;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el distribuidor crea una categoría (debe fallar)'
+insert into categorias_insumo (nombre) values ('Hackeo');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+rollback;

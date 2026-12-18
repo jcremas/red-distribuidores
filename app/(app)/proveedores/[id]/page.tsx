@@ -5,6 +5,7 @@ import { MEDIOS, cant, et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
 import { ajusteCuentaProveedor, registrarComprobanteProveedor, registrarPagoProveedor } from '../../acciones';
+import { categoriasInsumo, nombreCategoria } from '@/lib/categorias-insumo';
 import { FormProveedor } from '../FormProveedor';
 
 export default async function Proveedor({
@@ -17,6 +18,7 @@ export default async function Proveedor({
   const { id } = await params;
   const sp = await searchParams;
   const { supabase } = await sesionInterna();
+  const cats = await categoriasInsumo(supabase);
   const [{ data: p }, { data: s }, { data: movs }, { data: pagos }, { data: facturas }, { data: deps }] = await Promise.all([
     supabase.from('proveedores').select('*').eq('id', id).single(),
     supabase.from('v_saldos_proveedores').select('*').eq('proveedor_id', id).single(),
@@ -125,7 +127,7 @@ export default async function Proveedor({
           <tbody>
             {stock?.map((x) => (
               <tr key={`${x.deposito_id}-${x.producto_id ?? x.insumo_id}`}>
-                <td>{x.clase === 'producto' ? <Badge tono="vino">Producto</Badge> : <Badge>{et(x.categoria)}</Badge>}</td>
+                <td>{x.clase === 'producto' ? <Badge tono="vino">Producto</Badge> : <Badge>{nombreCategoria(cats, x.categoria_id)}</Badge>}</td>
                 <td className="font-mono text-xs">{x.codigo}</td>
                 <td>{x.nombre}</td>
                 <td>{x.marca}</td>
