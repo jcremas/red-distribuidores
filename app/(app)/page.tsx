@@ -5,7 +5,7 @@ import { Badge, BotonLink, Card, PageHeader, Stat, Tabla, Vacio } from '@/compon
 
 type Saldo = { distribuidor_id: string; distribuidor: string; zona: string | null; saldo: number; vencido: number; limite_credito: number; credito_disponible: number; pagos_por_confirmar: number; ultimo_pago: string | null };
 type StockRow = { distribuidor_id: string; total: number; consignacion: number; valor_total: number; valor_consignacion: number; vendidas_30d: number };
-type Alerta = { tipo: string; severidad: string; distribuidor_id: string | null; distribuidor: string | null; mensaje: string };
+type Alerta = { tipo: string; severidad: string; distribuidor_id: string | null; distribuidor: string | null; mensaje: string; enlace?: string | null };
 type Mensual = { distribuidor_id: string; mes: string; sell_in: number; sell_out: number; objetivo: number | null };
 
 const ORDEN: Record<string, number> = { alta: 0, media: 1, baja: 2 };
@@ -165,6 +165,8 @@ export default async function Panel() {
                     <Badge estado={a.severidad}>{a.severidad}</Badge>
                     {a.distribuidor_id ? (
                       <Link href={`/distribuidores/${a.distribuidor_id}`} className="font-medium hover:underline">{a.distribuidor}</Link>
+                    ) : a.tipo === 'crm_tarea' && a.enlace ? (
+                      <Link href={a.enlace} className="font-medium hover:underline">Tarea del CRM</Link>
                     ) : (
                       <span className="font-medium">General</span>
                     )}
