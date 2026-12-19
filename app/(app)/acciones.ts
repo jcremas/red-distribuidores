@@ -256,6 +256,20 @@ export async function aumentarListaCliente(f: FormData) {
   volver(`/listas-clientes/${lista}`, { error: err(error), ok: `Aumento del ${txt(f, 'pct')}% aplicado` });
 }
 
+export async function avisarCambiosLista(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const lista = txt(f, 'lista_id')!;
+  const { data, error } = await supabase.rpc('avisar_cambios_lista', { p_lista: lista, p_mensaje: txt(f, 'mensaje') });
+  volver(`/listas/${lista}`, { error: err(error), ok: `Aviso enviado (${data ?? 0} emails en cola)` });
+}
+
+export async function avisarCambiosListaCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const lista = txt(f, 'lista_id')!;
+  const { data, error } = await supabase.rpc('avisar_cambios_lista_cliente', { p_lista: lista, p_mensaje: txt(f, 'mensaje') });
+  volver(`/listas-clientes/${lista}`, { error: err(error), ok: `Aviso enviado (${data ?? 0} emails en cola)` });
+}
+
 export async function asignarListaCliente(f: FormData) {
   const { supabase } = await sesion();
   const lista = txt(f, 'lista_id')!;

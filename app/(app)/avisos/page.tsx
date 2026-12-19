@@ -36,6 +36,10 @@ const TIPOS: Record<string, string> = {
   pago_informado: 'Pago informado',
   pago_confirmado: 'Pago confirmado',
   pago_rechazado: 'Pago rechazado',
+  lista_precios_asignada: 'Lista asignada a distribuidor',
+  lista_precios_cambio: 'Cambios en lista de distribuidor',
+  lista_cliente_asignada: 'Lista asignada a cliente',
+  lista_cliente_cambio: 'Cambios en lista de cliente',
   prueba: 'Prueba',
 };
 const ESTADOS: Record<string, { label: string; tono: 'verde' | 'ambar' | 'rojo' | 'azul' }> = {

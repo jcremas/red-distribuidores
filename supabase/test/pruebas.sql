@@ -1330,3 +1330,105 @@ from cambios_costos_insumos where insumo_id = :'ins42';
 set local request.jwt.claim.sub = :'dist_user';
 select (select count(*) from historial_costos_productos) as dist_ve_costos, (select count(*) from cambios_costos_insumos) as dist_ve_costos_insumos;
 rollback;
+
+\echo '== 43. Avisos de listas: asignación automática y botón "Avisar cambios" (un email con todo, sin costo ni nombre de lista al cliente)'
+begin;
+update config_avisos set activo = true;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000043', 'cliente43@prueba.com');
+select id as cli, distribuidor_id as cli_dist from clientes where razon_social = 'Vinoteca Palermo' \gset
+update perfiles set rol = 'cliente', cliente_id = :'cli' where id = '00000000-0000-0000-0000-000000000043';
+select case when (select distribuidor_id from perfiles where id = '00000000-0000-0000-0000-00000000000b') = :'cli_dist'
+            then '00000000-0000-0000-0000-00000000000b' else '00000000-0000-0000-0000-00000000000c' end as dist_user,
+       case when (select distribuidor_id from perfiles where id = '00000000-0000-0000-0000-00000000000b') = :'cli_dist'
+            then '00000000-0000-0000-0000-00000000000c' else '00000000-0000-0000-0000-00000000000b' end as otro_user \gset
+select lpi.producto_id as p1, lpi.lista_id as lista_dist from lista_precio_items lpi join distribuidores d on d.lista_precio_id = lpi.lista_id
+ where d.id = :'cli_dist' order by lpi.producto_id limit 1 \gset
+select lpi.producto_id as p2 from lista_precio_items lpi join distribuidores d on d.lista_precio_id = lpi.lista_id
+ where d.id = :'cli_dist' and lpi.producto_id <> :'p1' order by lpi.producto_id limit 1 \gset
+delete from avisos;
+
+\echo '-- el distribuidor arma la lista "Chinos <b>" y se la asigna al cliente: aviso automático al cliente, sin el nombre de la lista'
+set local role authenticated;
+set local request.jwt.claim.sub = :'dist_user';
+insert into listas_cliente (distribuidor_id, nombre) values (:'cli_dist', 'Chinos <b>') returning id as lc \gset
+insert into lista_cliente_items (lista_id, producto_id, precio, precio_publico) values (:'lc', :'p1', 1000, 1500), (:'lc', :'p2', 2000, null);
+update clientes set lista_cliente_id = :'lc' where id = :'cli';
+reset role;
+select tipo, count(*) as cant, bool_and(perfil_id = '00000000-0000-0000-0000-000000000043') as al_cliente,
+       bool_and(html not like '%Chinos%') as sin_nombre_de_lista, bool_and(html like '%/cliente/catalogo%') as con_link
+from avisos group by tipo;
+
+\echo '-- cambios: se juntan por producto desde el último aviso (simulamos días con las fechas)'
+update historial_lista_cliente_items set fecha = now() - interval '3 days' where lista_id = :'lc';
+update listas_cliente set avisado_hasta = now() - interval '2 days' where id = :'lc';  -- el alta ya estaba avisada
+update lista_cliente_items set precio = 1100 where lista_id = :'lc' and producto_id = :'p1';
+update historial_lista_cliente_items set fecha = now() - interval '1 day' where lista_id = :'lc' and accion = 'cambio';
+update lista_cliente_items set precio = 1200 where lista_id = :'lc' and producto_id = :'p1';
+delete from lista_cliente_items where lista_id = :'lc' and producto_id = :'p2';
+set local role authenticated;
+set local request.jwt.claim.sub = :'dist_user';
+select accion, precio_anterior, precio_nuevo from cambios_sin_avisar_lista_cliente(:'lc') order by accion;
+
+\echo '-- el otro distribuidor no ve los cambios ni puede avisar'
+set local request.jwt.claim.sub = :'otro_user';
+select count(*) as otro_ve_cambios from cambios_sin_avisar_lista_cliente(:'lc');
+\set ON_ERROR_STOP 0
+savepoint s;
+select avisar_cambios_lista_cliente(:'lc');
+rollback to savepoint s;
+\echo '-- el cliente no puede avisar (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000043';
+select avisar_cambios_lista_cliente(:'lc');
+rollback to savepoint s;
+\echo '-- el distribuidor no puede avisar la lista de la bodega (debe fallar)'
+set local request.jwt.claim.sub = :'dist_user';
+select avisar_cambios_lista(:'lista_dist');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- el distribuidor avisa: un solo email al cliente con los dos productos, el mensaje escapado, sin costo'
+set local request.jwt.claim.sub = :'dist_user';
+select avisar_cambios_lista_cliente(:'lc', 'Rigen desde el <i>lunes</i>') as emails;
+reset role;
+select count(*) as cant, bool_and(perfil_id = '00000000-0000-0000-0000-000000000043') as al_cliente,
+       bool_and(html like '%Ya no está%' and html like '%+20.0%%') as con_cambios,
+       bool_and(html like '%&lt;i&gt;lunes%' and html not like '%<i>lunes%') as mensaje_escapado,
+       bool_and(html not like '%Chinos%') as sin_nombre_de_lista
+from avisos where tipo = 'lista_cliente_cambio';
+select avisado_hasta is not null as marcada from listas_cliente where id = :'lc';
+set local role authenticated;
+set local request.jwt.claim.sub = :'dist_user';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- avisar de nuevo sin cambios nuevos (debe fallar)'
+update listas_cliente set avisado_hasta = now() + interval '1 second' where id = :'lc';
+select avisar_cambios_lista_cliente(:'lc');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- lista de la bodega: la bodega avisa a los distribuidores que la tienen'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update listas_precio set avisado_hasta = now() - interval '1 day' where id = :'lista_dist';
+update historial_precios set fecha = now() - interval '2 days' where lista_id = :'lista_dist';
+update lista_precio_items set precio_distribuidor = precio_distribuidor * 1.1 where lista_id = :'lista_dist' and producto_id = :'p1';
+select count(*) as cambios_bodega from cambios_sin_avisar_lista(:'lista_dist');
+select avisar_cambios_lista(:'lista_dist', null) > 0 as encolo;
+reset role;
+select bool_and(p.rol = 'distribuidor' and p.distribuidor_id in (select id from distribuidores where lista_precio_id = :'lista_dist')) as solo_distribuidores_de_la_lista,
+       bool_and(a.html like '%/listas%') as con_link
+from avisos a join perfiles p on p.id = a.perfil_id where a.tipo = 'lista_precios_cambio';
+
+\echo '-- asignar otra lista a un distribuidor avisa a sus usuarios'
+update distribuidores set lista_precio_id = null where id = :'cli_dist';
+update distribuidores set lista_precio_id = :'lista_dist' where id = :'cli_dist';
+select count(*) as avisos_asignacion_dist, bool_and(p.distribuidor_id = :'cli_dist') as a_ese_distribuidor
+from avisos a join perfiles p on p.id = a.perfil_id where a.tipo = 'lista_precios_asignada';
+
+\echo '-- con los avisos desactivados el botón avisa el motivo (debe fallar)'
+update config_avisos set activo = false;
+\set ON_ERROR_STOP 0
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select avisar_cambios_lista(:'lista_dist');
+\set ON_ERROR_STOP 1
+rollback;
