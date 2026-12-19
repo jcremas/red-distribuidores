@@ -190,6 +190,11 @@ export async function crearListaCliente(f: FormData) {
   const base = txt(f, 'base');
   const pct = nro(f, 'pct') ?? 0;
   const ajustar = (n: number | null) => (n == null ? null : Math.round(Number(n) * (1 + pct / 100) * 100) / 100);
+  if (base?.startsWith('modelo:')) {
+    // Desde un modelo de la bodega: los precios los calcula la base
+    const { data: n, error: e2 } = await supabase.rpc('aplicar_modelo_lista', { p_lista: data!.id, p_modelo: base.slice(7) });
+    volver(`/listas-clientes/${data!.id}`, { error: err(e2), ok: `Lista creada desde el modelo con ${n ?? 0} productos` });
+  }
   let filas: { lista_id: string; producto_id: string; precio: number; precio_publico: number | null }[] = [];
   if (base === 'mayorista') {
     const { data: d } = await supabase.from('distribuidores').select('lista_precio_id').eq('id', data!.distribuidor_id).single();
@@ -273,10 +278,39 @@ export async function avisarCambiosListaCliente(f: FormData) {
 export async function asignarListaCliente(f: FormData) {
   const { supabase } = await sesion();
   const lista = txt(f, 'lista_id')!;
-  const cliente = txt(f, 'cliente_id');
-  if (!cliente) volver(`/listas-clientes/${lista}`, { error: 'Elegí un cliente' });
-  const { error } = await supabase.from('clientes').update({ lista_cliente_id: lista }).eq('id', cliente!);
-  volver(`/listas-clientes/${lista}`, { error: err(error), ok: 'Lista asignada al cliente' });
+  const clientes = f.getAll('cliente_id').map(String).filter(Boolean);
+  if (!clientes.length) volver(`/listas-clientes/${lista}`, { error: 'Tildá al menos un cliente' });
+  const { data, error } = await supabase.from('clientes').update({ lista_cliente_id: lista }).in('id', clientes).select('id');
+  const n = data?.length ?? 0;
+  volver(`/listas-clientes/${lista}`, { error: err(error), ok: n === 1 ? 'Lista asignada al cliente' : `Lista asignada a ${n} clientes` });
+}
+
+export async function aplicarModeloLista(f: FormData) {
+  const { supabase } = await sesion();
+  const lista = txt(f, 'lista_id')!;
+  const modelo = txt(f, 'modelo_id');
+  if (!modelo) volver(`/listas-clientes/${lista}`, { error: 'Elegí un modelo' });
+  const { data, error } = await supabase.rpc('aplicar_modelo_lista', { p_lista: lista, p_modelo: modelo });
+  volver(`/listas-clientes/${lista}`, { error: err(error), ok: data ? `Modelo aplicado: ${data} precios actualizados` : 'Los precios ya coincidían con el modelo' });
+}
+
+export async function guardarModeloLista(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id');
+  const datos = {
+    nombre: txt(f, 'nombre'),
+    descripcion: txt(f, 'descripcion'),
+    base: txt(f, 'base') === 'publico' ? 'publico' : 'mayorista',
+    pct: nro(f, 'pct') ?? 0,
+    redondeo: nro(f, 'redondeo') ?? 10,
+    ...(id ? { activo: bool(f, 'activo') } : {}),
+  };
+  if (!datos.nombre) volver('/listas-clientes', { error: 'Poné un nombre para el modelo' });
+  const { error } = id ? await supabase.from('modelos_lista_cliente').update(datos).eq('id', id) : await supabase.from('modelos_lista_cliente').insert(datos);
+  volver('/listas-clientes', {
+    error: error?.message.includes('modelos_lista_cliente_nombre') ? 'Ya hay un modelo con ese nombre' : err(error),
+    ok: id ? 'Modelo actualizado' : 'Modelo creado',
+  });
 }
 
 // ---------------------------------------------------------------------
