@@ -18,9 +18,9 @@ export default async function NuevoPedidoCliente({ searchParams }: { searchParam
       {P.length ? (
         <Card className="max-w-4xl">
           <form action={crearPedidoCliente} className="space-y-4">
-            <ItemsEditor productos={P.map((p) => ({ id: p.producto_id, nombre: p.nombre, sku: `${p.formato_ml} ml · caja x ${p.unidades_por_caja}`, precio: p.precio_sugerido_mayorista }))} />
+            <ItemsEditor productos={P.map((p) => ({ id: p.producto_id, nombre: p.nombre, sku: `${p.formato_ml} ml · caja x ${p.unidades_por_caja}`, precio: p.precio_lista ?? p.precio_sugerido_mayorista }))} />
             <p className="text-xs text-neutral-500">
-              Cantidades en unidades (botellas). El importe es estimado con el precio sugerido mayorista: el precio final te lo confirma tu distribuidor.
+              Cantidades en unidades (botellas). {P.some((p) => p.precio_lista != null) ? 'El importe es estimado con los precios de tu lista' : 'El importe es estimado con el precio sugerido mayorista'}: el precio final te lo confirma tu distribuidor.
             </p>
             <div className="grid gap-3 sm:grid-cols-3">
               <Campo label="Para cuándo lo necesitás"><input type="date" name="fecha_deseada" min={hoy()} className="input w-full" /></Campo>

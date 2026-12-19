@@ -1,21 +1,29 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionInterna } from '@/lib/auth';
-import { fecha, pesos } from '@/lib/format';
-import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
+import { fecha, hoy, pesos } from '@/lib/format';
+import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
 import { aumentarLista, guardarPrecios } from '../../acciones';
 
-export default async function Lista({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
+export default async function Lista({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; fecha?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const { supabase } = await sesionInterna();
-  const [{ data: l }, { data: productos }, { data: items }, { data: historial }, { data: costos }] = await Promise.all([
+  const [{ data: l }, { data: productos }, { data: items }, { data: historial }, { data: costos }, { data: aFecha }, { data: autores }] = await Promise.all([
     supabase.from('listas_precio').select('*').eq('id', id).single(),
     supabase.from('productos').select('id,sku,nombre,marca,unidades_por_caja').eq('activo', true).order('marca').order('nombre'),
     supabase.from('lista_precio_items').select('*').eq('lista_id', id),
-    supabase.from('historial_precios').select('*, productos(nombre)').eq('lista_id', id).order('fecha', { ascending: false }).limit(15),
+    supabase.from('historial_precios').select('*, productos(nombre)').eq('lista_id', id).order('fecha', { ascending: false }).limit(60),
     supabase.from('v_costos').select('producto_id,costo'),
+    sp.fecha ? supabase.rpc('precios_lista_a_fecha', { p_lista: id, p_fecha: sp.fecha }) : Promise.resolve({ data: null }),
+    supabase.from('perfiles').select('id,nombre'),
   ]);
+  type AF = { producto_id: string; precio_distribuidor: number | null; precio_sugerido_mayorista: number | null; precio_sugerido_publico: number | null };
+  const historica = (aFecha ?? null) as AF[] | null;
+  const autor = (u: string | null) => (autores ?? []).find((a) => a.id === u)?.nombre ?? '';
+  const variacion = (a: number | null, b: number | null) => (a && b ? `${((Number(b) / Number(a) - 1) * 100).toFixed(1)}%` : '—');
+  const par = (a: number | null, b: number | null) => (a == null && b == null ? '—' : a === b || a == null ? pesos(b) : `${pesos(a)} → ${pesos(b)}`);
   const costoDe = (p: string) => costos?.find((c) => c.producto_id === p)?.costo as number | null | undefined;
   if (!l) notFound();
   const precio = (p: string) => items?.find((i) => i.producto_id === p);
@@ -28,6 +36,41 @@ export default async function Lista({ params, searchParams }: { params: Promise<
         acciones={<><Imprimir /><ExportarCSV nombre={l.nombre} filas={(productos ?? []).map((p) => { const i = precio(p.id); return { SKU: p.sku, Producto: p.nombre, 'Precio distribuidor': i?.precio_distribuidor ?? '', 'Sugerido mayorista': i?.precio_sugerido_mayorista ?? '', 'Sugerido público': i?.precio_sugerido_publico ?? '' }; })} /></>}
       />
       <Aviso sp={sp} />
+      <Card titulo="Ver la lista en una fecha" className="mb-6 print:hidden">
+        <form className="flex flex-wrap items-end gap-3">
+          <Campo label="Fecha"><input type="date" name="fecha" defaultValue={sp.fecha ?? ''} max={hoy()} required className="input" /></Campo>
+          <Enviar variante="secundario">Ver</Enviar>
+          {sp.fecha && <Link href={`/listas/${id}`} className="link pb-2 text-sm">Volver a hoy</Link>}
+        </form>
+        {historica && (
+          <div className="mt-4">
+            <p className="mb-2 text-sm text-neutral-600">Así estaba la lista al cierre del <b>{fecha(sp.fecha!)}</b>, comparada con hoy.</p>
+            <Tabla>
+              <thead><tr><th>Producto</th><th className="num">Distribuidor el {fecha(sp.fecha!)}</th><th className="num">Hoy</th><th className="num">Var.</th><th className="num">Mayorista el {fecha(sp.fecha!)}</th><th className="num">Hoy</th><th className="num">Público el {fecha(sp.fecha!)}</th><th className="num">Hoy</th></tr></thead>
+              <tbody>
+                {(productos ?? []).filter((p) => historica.some((h) => h.producto_id === p.id) || precio(p.id)).map((p) => {
+                  const h = historica.find((x) => x.producto_id === p.id);
+                  const a = precio(p.id);
+                  return (
+                    <tr key={p.id}>
+                      <td>{p.nombre}</td>
+                      <td className="num">{h ? pesos(h.precio_distribuidor) : <span className="text-neutral-400">No estaba</span>}</td>
+                      <td className="num">{a ? pesos(a.precio_distribuidor) : <span className="text-neutral-400">Ya no está</span>}</td>
+                      <td className="num">{h && a ? variacion(h.precio_distribuidor, a.precio_distribuidor) : '—'}</td>
+                      <td className="num">{h ? pesos(h.precio_sugerido_mayorista) : '—'}</td>
+                      <td className="num">{a ? pesos(a.precio_sugerido_mayorista) : '—'}</td>
+                      <td className="num">{h ? pesos(h.precio_sugerido_publico) : '—'}</td>
+                      <td className="num">{a ? pesos(a.precio_sugerido_publico) : '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Tabla>
+            {!historica.length && <Vacio>La lista no tenía precios en esa fecha.</Vacio>}
+          </div>
+        )}
+      </Card>
+
       <Card titulo="Aumento general" className="mb-6 print:hidden">
         <form action={aumentarLista} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="lista_id" value={id} />
@@ -74,24 +117,28 @@ export default async function Lista({ params, searchParams }: { params: Promise<
         </Card>
       </form>
 
-      {!!historial?.length && (
-        <Card titulo="Historial de cambios" className="mt-6 print:hidden">
+      <Card titulo="Historial de cambios" className="mt-6 print:hidden">
+        {historial?.length ? (
           <Tabla>
-            <thead><tr><th>Fecha</th><th>Producto</th><th className="num">Antes</th><th className="num">Ahora</th><th className="num">Variación</th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Producto</th><th>Qué pasó</th><th className="num">Distribuidor</th><th className="num">Var.</th><th className="num">Sugerido mayorista</th><th className="num">Sugerido público</th><th>Quién</th></tr></thead>
             <tbody>
               {historial.map((h) => (
                 <tr key={h.id}>
                   <td>{fecha(h.fecha)}</td>
                   <td>{h.productos?.nombre}</td>
-                  <td className="num">{pesos(h.precio_anterior)}</td>
-                  <td className="num">{pesos(h.precio_nuevo)}</td>
-                  <td className="num">{h.precio_anterior ? `${(((h.precio_nuevo / h.precio_anterior) - 1) * 100).toFixed(1)}%` : '—'}</td>
+                  <td>{h.accion === 'alta' ? <Badge tono="verde">Alta</Badge> : h.accion === 'baja' ? <Badge tono="gris">Baja</Badge> : 'Cambio'}</td>
+                  <td className="num">{h.accion === 'baja' ? pesos(h.precio_anterior) : par(h.precio_anterior, h.precio_nuevo)}</td>
+                  <td className="num">{h.accion === 'cambio' ? variacion(h.precio_anterior, h.precio_nuevo) : '—'}</td>
+                  <td className="num">{h.accion === 'baja' ? pesos(h.mayorista_anterior) : par(h.mayorista_anterior, h.mayorista_nuevo)}</td>
+                  <td className="num">{h.accion === 'baja' ? pesos(h.publico_anterior) : par(h.publico_anterior, h.publico_nuevo)}</td>
+                  <td className="text-xs text-neutral-500">{autor(h.cambiado_por)}</td>
                 </tr>
               ))}
             </tbody>
           </Tabla>
-        </Card>
-      )}
+        ) : <Vacio>Sin cambios registrados.</Vacio>}
+        <p className="mt-2 text-xs text-neutral-500">Últimos 60 cambios. Los anteriores a la versión 1.25 solo guardaban el precio al distribuidor.</p>
+      </Card>
     </>
   );
 }

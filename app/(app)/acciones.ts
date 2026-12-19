@@ -168,6 +168,104 @@ export async function aumentarLista(f: FormData) {
 }
 
 // ---------------------------------------------------------------------
+// Listas de precios para clientes (0024): cada distribuidor tiene las suyas
+// (Vinotecas, Supermercados…); las editan la bodega y el distribuidor.
+// Cada cambio queda en el historial (trigger).
+// ---------------------------------------------------------------------
+export async function crearListaCliente(f: FormData) {
+  const { supabase, interno } = await sesion();
+  const nombre = txt(f, 'nombre');
+  if (!nombre) volver('/listas-clientes', { error: 'Poné un nombre para la lista' });
+  if (interno && !txt(f, 'distribuidor_id')) volver('/listas-clientes', { error: 'Elegí de qué distribuidor es la lista' });
+  const { data, error } = await supabase
+    .from('listas_cliente')
+    // el distribuidor lo completa la base si quien crea es un distribuidor
+    .insert({ nombre, notas: txt(f, 'notas'), distribuidor_id: txt(f, 'distribuidor_id') ?? undefined })
+    .select('id, distribuidor_id')
+    .single();
+  if (error) {
+    volver('/listas-clientes', { error: error.message.includes('listas_cliente_nombre') ? 'Ese distribuidor ya tiene una lista con ese nombre' : err(error) });
+  }
+  // Punto de partida: otra lista de clientes, o el sugerido mayorista de la lista del distribuidor
+  const base = txt(f, 'base');
+  const pct = nro(f, 'pct') ?? 0;
+  const ajustar = (n: number | null) => (n == null ? null : Math.round(Number(n) * (1 + pct / 100) * 100) / 100);
+  let filas: { lista_id: string; producto_id: string; precio: number; precio_publico: number | null }[] = [];
+  if (base === 'mayorista') {
+    const { data: d } = await supabase.from('distribuidores').select('lista_precio_id').eq('id', data!.distribuidor_id).single();
+    if (d?.lista_precio_id) {
+      const { data: its } = await supabase.from('lista_precio_items').select('producto_id, precio_sugerido_mayorista, precio_sugerido_publico').eq('lista_id', d.lista_precio_id);
+      filas = (its ?? [])
+        .filter((i) => i.precio_sugerido_mayorista != null)
+        .map((i) => ({ lista_id: data!.id, producto_id: i.producto_id, precio: ajustar(i.precio_sugerido_mayorista)!, precio_publico: i.precio_sugerido_publico }));
+    }
+  } else if (base) {
+    const { data: its } = await supabase.from('lista_cliente_items').select('producto_id, precio, precio_publico').eq('lista_id', base);
+    filas = (its ?? []).map((i) => ({ lista_id: data!.id, producto_id: i.producto_id, precio: ajustar(i.precio)!, precio_publico: i.precio_publico }));
+  }
+  if (filas.length) {
+    const { error: e2 } = await supabase.from('lista_cliente_items').insert(filas);
+    if (e2) volver(`/listas-clientes/${data!.id}`, { error: err(e2) });
+  }
+  volver(`/listas-clientes/${data!.id}`, { ok: filas.length ? `Lista creada con ${filas.length} productos` : 'Lista creada: cargá los precios' });
+}
+
+export async function guardarListaCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const lista = txt(f, 'lista_id')!;
+  const ruta = `/listas-clientes/${lista}`;
+  const productos = String(f.get('productos') || '').split(',').filter(Boolean);
+  const { data: actuales } = await supabase.from('lista_cliente_items').select('producto_id, precio, precio_publico').eq('lista_id', lista);
+  const tenia = new Map((actuales ?? []).map((i) => [i.producto_id, i]));
+  const upserts: { lista_id: string; producto_id: string; precio: number; precio_publico: number | null }[] = [];
+  const bajas: string[] = [];
+  for (const p of productos) {
+    const precio = nro(f, `c_${p}`);
+    const publico = nro(f, `p_${p}`);
+    const antes = tenia.get(p);
+    if (precio === null) {
+      if (antes) bajas.push(p); // precio vacío = el producto sale de la lista
+      continue;
+    }
+    // Solo lo que cambió, así el historial no se llena de renglones iguales
+    if (!antes || Number(antes.precio) !== precio || (antes.precio_publico == null ? null : Number(antes.precio_publico)) !== publico) {
+      upserts.push({ lista_id: lista, producto_id: p, precio, precio_publico: publico });
+    }
+  }
+  if (upserts.length) {
+    const { error } = await supabase.from('lista_cliente_items').upsert(upserts);
+    if (error) volver(ruta, { error: err(error) });
+  }
+  if (bajas.length) {
+    const { error } = await supabase.from('lista_cliente_items').delete().eq('lista_id', lista).in('producto_id', bajas);
+    if (error) volver(ruta, { error: err(error) });
+  }
+  const { error } = await supabase
+    .from('listas_cliente')
+    .update({ nombre: txt(f, 'nombre') ?? undefined, notas: txt(f, 'notas'), activa: bool(f, 'activa') })
+    .eq('id', lista);
+  if (error) volver(ruta, { error: error.message.includes('listas_cliente_nombre') ? 'Ya hay otra lista con ese nombre' : err(error) });
+  const n = upserts.length + bajas.length;
+  volver(ruta, { ok: n ? `Lista guardada: ${n} precio${n === 1 ? '' : 's'} cambiado${n === 1 ? '' : 's'}` : 'Lista guardada (sin cambios de precios)' });
+}
+
+export async function aumentarListaCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const lista = txt(f, 'lista_id')!;
+  const { error } = await supabase.rpc('aumentar_lista_cliente', { p_lista: lista, p_pct: nro(f, 'pct'), p_redondeo: nro(f, 'redondeo') ?? 10 });
+  volver(`/listas-clientes/${lista}`, { error: err(error), ok: `Aumento del ${txt(f, 'pct')}% aplicado` });
+}
+
+export async function asignarListaCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const lista = txt(f, 'lista_id')!;
+  const cliente = txt(f, 'cliente_id');
+  if (!cliente) volver(`/listas-clientes/${lista}`, { error: 'Elegí un cliente' });
+  const { error } = await supabase.from('clientes').update({ lista_cliente_id: lista }).eq('id', cliente!);
+  volver(`/listas-clientes/${lista}`, { error: err(error), ok: 'Lista asignada al cliente' });
+}
+
+// ---------------------------------------------------------------------
 // Campañas
 // ---------------------------------------------------------------------
 export async function crearCampana(f: FormData) {
@@ -445,6 +543,8 @@ export async function guardarCliente(f: FormData) {
     telefono: txt(f, 'telefono'),
     email: txt(f, 'email'),
     notas: txt(f, 'notas'),
+    // la lista de precios solo cambia si el formulario la trae ('' = sin lista)
+    ...(f.has('lista_cliente_id') ? { lista_cliente_id: txt(f, 'lista_cliente_id') } : {}),
   };
   // Al editar, el distribuidor solo viene si lo manda la bodega (reasignar: lo valida la base, ver 0019)
   const { distribuidor_id, ...cambios } = datos;
