@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { pesos, numero, fecha } from '@/lib/format';
 import { Badge, BotonLink, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
@@ -11,7 +12,8 @@ type Mensual = { distribuidor_id: string; mes: string; sell_in: number; sell_out
 const ORDEN: Record<string, number> = { alta: 0, media: 1, baja: 2 };
 
 export default async function Panel() {
-  const { supabase, interno, perfil, esDirecto } = await sesion();
+  const { supabase, interno, perfil, esDirecto, soloBodega } = await sesion();
+  if (soloBodega) redirect('/bodega');
   const mes = new Date().toISOString().slice(0, 7) + '-01';
 
   const [{ data: saldos }, { data: stock }, { data: alertas }, { data: mensual }, { data: campanas }] = await Promise.all([

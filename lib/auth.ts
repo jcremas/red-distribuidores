@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from './supabase/server';
 
-export type Rol = 'pendiente' | 'admin' | 'vendedor' | 'distribuidor' | 'cliente';
+export type Rol = 'pendiente' | 'admin' | 'vendedor' | 'distribuidor' | 'cliente' | 'enologo' | 'operario_bodega';
 export type TipoDistribuidor = 'distribuidor' | 'revendedor_directo';
 export type Perfil = {
   id: string;
@@ -54,13 +54,28 @@ export const sesion = cache(async () => {
     cliente = ((data ?? []) as PortalCliente[])[0] ?? null;
   }
   const esCliente = !!cliente;
-  return { supabase, user, perfil: p, interno, esDistribuidor, esDirecto, distribuidor, esCliente, cliente, admin: p.activo && p.rol === 'admin' };
+  // Bodega (0027): enólogo y operario solo usan el módulo de bodega; admin y vendedor también lo ven
+  const soloBodega = p.activo && (p.rol === 'enologo' || p.rol === 'operario_bodega');
+  const veBodega = interno || soloBodega;
+  const operaBodega = p.activo && (p.rol === 'admin' || p.rol === 'enologo' || p.rol === 'operario_bodega');
+  const enologo = p.activo && (p.rol === 'admin' || p.rol === 'enologo');
+  return {
+    supabase, user, perfil: p, interno, esDistribuidor, esDirecto, distribuidor, esCliente, cliente, admin: p.activo && p.rol === 'admin',
+    soloBodega, veBodega, operaBodega, enologo,
+  };
 });
 
 /** Para páginas solo del equipo interno. */
 export async function sesionInterna() {
   const s = await sesion();
   if (!s.interno) redirect('/');
+  return s;
+}
+
+/** Para las páginas de bodega (internos, enólogo y operario). */
+export async function sesionBodega() {
+  const s = await sesion();
+  if (!s.veBodega) redirect('/');
   return s;
 }
 

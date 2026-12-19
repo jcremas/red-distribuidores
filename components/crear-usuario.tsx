@@ -61,6 +61,8 @@ export function FormCrearUsuario({
           <option value="vendedor">Vendedor (equipo interno)</option>
           <option value="admin">Administrador</option>
           <option value="cliente">Cliente de la red (vinoteca, restaurante)</option>
+          <option value="enologo">Enólogo (bodega: carga y confirma)</option>
+          <option value="operario_bodega">Operario de bodega (registra movimientos)</option>
         </select>
       </Etiqueta>
       {rol === 'distribuidor' && (
@@ -83,7 +85,7 @@ export function FormCrearUsuario({
           </select>
         </Etiqueta>
       )}
-      {(rol === 'vendedor' || rol === 'admin') && <div className="hidden lg:block" />}
+      {(rol === 'vendedor' || rol === 'admin' || rol === 'enologo' || rol === 'operario_bodega') && <div className="hidden lg:block" />}
       <Etiqueta label="Nombre *">
         <input name="nombre" required value={nombre} onChange={(e) => setNombre(e.target.value)} className="input w-full" />
       </Etiqueta>

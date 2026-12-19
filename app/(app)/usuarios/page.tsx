@@ -52,7 +52,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                     <Campo label="Email"><input name="email" type="email" defaultValue={x.email} required className="input w-48 py-1" /></Campo>
                     <Campo label="Rol">
                       <select name="rol" defaultValue={x.tipo === 'cliente' ? 'cliente' : 'distribuidor'} className="input py-1">
-                        {['distribuidor', 'cliente', 'vendedor', 'admin'].map((r) => <option key={r} value={r}>{et(r)}</option>)}
+                        {['distribuidor', 'cliente', 'vendedor', 'admin', 'enologo', 'operario_bodega'].map((r) => <option key={r} value={r}>{et(r)}</option>)}
                       </select>
                     </Campo>
                     <Campo label="Distribuidor (rol distribuidor)">
@@ -127,7 +127,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                       <div className="mt-0.5 text-xs text-neutral-400">{p.email}</div>
                     </div>
                     <select name="rol" defaultValue={p.rol} className="input py-1">
-                      {['pendiente', 'admin', 'vendedor', 'distribuidor', 'cliente'].map((r) => <option key={r} value={r}>{r === 'pendiente' ? 'Pendiente (sin acceso)' : et(r)}</option>)}
+                      {['pendiente', 'admin', 'vendedor', 'distribuidor', 'cliente', 'enologo', 'operario_bodega'].map((r) => <option key={r} value={r}>{r === 'pendiente' ? 'Pendiente (sin acceso)' : et(r)}</option>)}
                     </select>
                     <select name="distribuidor_id" defaultValue={p.distribuidor_id ?? ''} className="input w-64 py-1">
                       <option value="">— (solo para rol distribuidor)</option>

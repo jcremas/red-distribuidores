@@ -35,6 +35,15 @@ const MENU_INTERNO: Grupo[] = [
     ],
   },
   {
+    titulo: 'Bodega',
+    items: [
+      { href: '/bodega', label: 'Mapa de la bodega' },
+      { href: '/bodega/lotes', label: 'Lotes de vino' },
+      { href: '/bodega/movimientos', label: 'Movimientos de vino' },
+      { href: '/bodega/vasijas', label: 'Vasijas' },
+    ],
+  },
+  {
     titulo: 'Compras y producción',
     items: [
       { href: '/proveedores', label: 'Proveedores' },
@@ -100,6 +109,21 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
   },
 ];
 
+// Enólogo y operario de bodega: solo el módulo de bodega
+const MENU_BODEGA: Grupo[] = [
+  {
+    titulo: 'Bodega',
+    items: [
+      { href: '/bodega', label: 'Mapa de la bodega' },
+      { href: '/bodega/movimientos/nuevo', label: 'Registrar movimiento' },
+      { href: '/bodega/movimientos', label: 'Movimientos de vino' },
+      { href: '/bodega/lotes', label: 'Lotes de vino' },
+      { href: '/bodega/vasijas', label: 'Vasijas' },
+      { href: '/bodega/establecimientos', label: 'Establecimientos' },
+    ],
+  },
+];
+
 // Revendedor directo (vinoteca, restaurante): compra para su propio comercio. No vende a clientes ni tiene stock en la red.
 const MENU_DIRECTO: Grupo[] = [
   { items: [{ href: '/', label: 'Inicio' }] },
@@ -123,11 +147,11 @@ const MENU_DIRECTO: Grupo[] = [
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { perfil, interno, esDistribuidor, esDirecto, esCliente, distribuidor, admin } = await sesion();
+  const { perfil, interno, esDistribuidor, esDirecto, esCliente, distribuidor, admin, soloBodega } = await sesion();
   // Los clientes de la red tienen su propio portal
   if (esCliente) redirect('/cliente');
 
-  if (!interno && !esDistribuidor) {
+  if (!interno && !esDistribuidor && !soloBodega) {
     return (
       <main className="flex min-h-screen items-center justify-center p-6">
         <div className="max-w-md rounded-xl border border-neutral-200 bg-white p-8 text-center">
@@ -147,6 +171,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (esDistribuidor) sub = distribuidor?.razon_social ?? (esDirecto ? 'Cliente' : 'Distribuidor');
   const grupos = interno
     ? MENU_INTERNO.map((g) => (g.titulo === 'Configuración' && admin ? { ...g, items: [...g.items, ...SOLO_ADMIN] } : g))
+    : soloBodega
+    ? MENU_BODEGA
     : esDirecto
       ? MENU_DIRECTO
       : MENU_DISTRIBUIDOR;
