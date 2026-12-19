@@ -22,6 +22,47 @@ export function cajas(unidades: number, porCaja = 6) {
 export const hoy = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10); // hora Argentina
 
 export const etiquetas: Record<string, string> = {
+  // Bodega (0027)
+  enologo: 'Enólogo',
+  operario_bodega: 'Operario de bodega',
+  saldo_inicial: 'Saldo inicial',
+  trasiego: 'Trasiego',
+  corte: 'Corte',
+  division: 'División',
+  tratamiento: 'Tratamiento',
+  merma: 'Merma',
+  salida: 'Salida',
+  pileta: 'Pileta',
+  tanque: 'Tanque',
+  barrica: 'Barrica',
+  huevo: 'Huevo',
+  bin: 'Bin',
+  cisterna: 'Cisterna',
+  operativa: 'Operativa',
+  en_limpieza: 'En limpieza',
+  en_reparacion: 'En reparación',
+  fuera_servicio: 'Fuera de servicio',
+  origen: 'Origen',
+  sublote: 'Sublote',
+  compra: 'Compra',
+  terceros: 'De terceros',
+  granel: 'Granel',
+  mosto: 'Mosto',
+  en_fermentacion: 'En fermentación',
+  vino_nuevo: 'Vino nuevo',
+  en_crianza: 'En crianza',
+  estabilizado: 'Estabilizado',
+  listo: 'Listo',
+  agotado: 'Agotado',
+  tinto: 'Tinto',
+  blanco: 'Blanco',
+  rosado: 'Rosado',
+  naranjo: 'Naranjo',
+  evaporacion: 'Evaporación',
+  borras: 'Borras',
+  derrame: 'Derrame',
+  analisis: 'Análisis',
+  filtrado: 'Filtrado',
   firme: 'Firme',
   consignacion: 'Consignación',
   solicitado: 'Solicitado',
@@ -182,3 +223,13 @@ export const FRECUENCIAS = ['unica', 'mensual', 'semanal', 'quincenal', 'bimestr
 export const TIPOS_ACTIVIDAD = ['llamada', 'reunion', 'visita', 'degustacion', 'muestra', 'email', 'whatsapp', 'propuesta', 'nota', 'otro'];
 export const TIPOS_APOYO = ['degustacion', 'material_pop', 'capacitacion', 'fichas_tecnicas', 'muestras', 'otro'];
 export const TIPOS_RECURSO = ['ficha_tecnica', 'foto', 'logo', 'presentacion', 'video', 'otro'];
+
+// Bodega (0027)
+export const TIPOS_VASIJA = ['pileta', 'tanque', 'barrica', 'huevo', 'bin', 'cisterna', 'otro'];
+export const ESTADOS_VASIJA = ['operativa', 'en_limpieza', 'en_reparacion', 'fuera_servicio'];
+export const ESTADOS_LOTE = ['mosto', 'en_fermentacion', 'vino_nuevo', 'en_crianza', 'estabilizado', 'listo', 'agotado'];
+export const COLORES_VINO = ['tinto', 'blanco', 'rosado', 'naranjo'];
+export const REGIMENES = ['propio', 'compra', 'terceros', 'granel'];
+export const TIPOS_MERMA = ['evaporacion', 'borras', 'derrame', 'analisis', 'filtrado', 'otro'];
+export const TIPOS_MOV_VINO = ['ingreso', 'trasiego', 'corte', 'division', 'tratamiento', 'merma', 'salida', 'ajuste', 'saldo_inicial'];
+export const litros = (n: number | string | null | undefined) => (n == null || n === '' ? '—' : `${num.format(Number(n))} L`);

@@ -1489,3 +1489,173 @@ select aplicar_modelo_lista(:'lc', :'mod');
 rollback to savepoint s;
 \set ON_ERROR_STOP 1
 rollback;
+
+\echo '== 45. Bodega: vasijas, lotes y movimientos de vino (saldo = suma de confirmados)'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000451', 'enologo45@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000452', 'operario45@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000451';
+update perfiles set rol = 'operario_bodega' where id = '00000000-0000-0000-0000-000000000452';
+insert into proveedores (razon_social) values ('Productor Uno 45') returning id as prod1 \gset
+insert into proveedores (razon_social) values ('Productor Dos 45') returning id as prod2 \gset
+
+set local role authenticated;
+\echo '-- el enólogo arma la bodega: establecimiento, sector y vasijas'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000451';
+insert into establecimientos (nombre) values (' Bodega Central ') returning id as est \gset
+insert into sectores (establecimiento_id, nombre) values (:'est', 'Nave 1') returning id as sec \gset
+insert into vasijas (codigo, sector_id, tipo, capacidad_l) values ('t1', :'sec', 'tanque', 10000) returning id as t1 \gset
+insert into vasijas (codigo, sector_id, tipo, capacidad_l) values ('T2', :'sec', 'tanque', 5000) returning id as t2 \gset
+insert into vasijas (codigo, sector_id, tipo, capacidad_l) values ('T3', :'sec', 'tanque', 8000) returning id as t3 \gset
+insert into vasijas (codigo, sector_id, tipo, capacidad_l) values ('T4', :'sec', 'pileta', 20000) returning id as t4 \gset
+select codigo from vasijas where id = :'t1';
+select (select count(*) from propietarios_bodega() where nombre like 'Productor%45') as ve_productores;
+
+\echo '-- ingreso confirmado de un Malbec propio (8000 L en T1) y un Cabernet (3000 L en T2)'
+select registrar_movimiento_vino(jsonb_build_object('tipo','ingreso','id_cliente','ing-45-1',
+  'nuevo_lote', jsonb_build_object('nombre','Malbec 2027','color','tinto','composicion', jsonb_build_array(jsonb_build_object('varietal','Malbec','anada',2027,'pct',100))),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'t1','litros',8000))), true)->>'lote_id' as malbec \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','ingreso',
+  'nuevo_lote', jsonb_build_object('nombre','Cabernet 2027','composicion', jsonb_build_array(jsonb_build_object('varietal','Cabernet Sauvignon','anada',2027,'pct',100))),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'t2','litros',3000))), true)->>'lote_id' as cab \gset
+select codigo like 'L__-____' as codigo_auto, litros, vasijas, composicion from v_lotes where id = :'malbec';
+\echo '-- reintento con el mismo id_cliente: no duplica'
+select (registrar_movimiento_vino(jsonb_build_object('tipo','ingreso','id_cliente','ing-45-1',
+  'nuevo_lote', jsonb_build_object('nombre','x'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'t1','litros',8000))), true)->>'repetido')::boolean as repetido;
+select litros from v_vasijas where id = :'t1';
+
+\echo '-- el operario registra un trasiego parcial (queda pendiente y reserva)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000452';
+select registrar_movimiento_vino(jsonb_build_object('tipo','trasiego','items', jsonb_build_array(
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t1','litros',-3000),
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t3','litros',3000))), true) as r \gset
+select :'r'::jsonb->>'estado' as estado_operario;
+select saldo, reservado, disponible from v_existencias where lote_id = :'malbec' and vasija_id = :'t1';
+
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- otro trasiego que pasa lo disponible (debe fallar)'
+select registrar_movimiento_vino(jsonb_build_object('tipo','trasiego','items', jsonb_build_array(
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t1','litros',-6000),
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t4','litros',6000))), false);
+rollback to savepoint s;
+\echo '-- el operario confirma (debe fallar)'
+select confirmar_movimiento_vino((:'r'::jsonb->>'id')::uuid);
+rollback to savepoint s;
+\echo '-- el operario crea una vasija (debe fallar)'
+insert into vasijas (codigo, sector_id, capacidad_l) values ('X1', :'sec', 100);
+rollback to savepoint s;
+\echo '-- el operario hace un ajuste (debe fallar)'
+select registrar_movimiento_vino(jsonb_build_object('tipo','ajuste','motivo','x','items', jsonb_build_array(
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t1','litros',10))), false);
+rollback to savepoint s;
+\echo '-- el operario escribe un movimiento directo (debe fallar)'
+insert into movimientos_vino (tipo) values ('ajuste');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- el enólogo confirma: T1 5000, T3 3000'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000451';
+select confirmar_movimiento_vino((:'r'::jsonb->>'id')::uuid);
+select codigo, litros, ocupacion_pct from v_vasijas where id in (:'t1', :'t3') order by codigo;
+
+\echo '-- corte 60/40: 3000 Malbec (T3) + 2000 Cabernet (T2) a T4'
+select registrar_movimiento_vino(jsonb_build_object('tipo','corte',
+  'nuevo_lote', jsonb_build_object('nombre','Blend 45'),
+  'items', jsonb_build_array(
+    jsonb_build_object('lote_id',:'malbec','vasija_id',:'t3','litros',-3000),
+    jsonb_build_object('lote_id',:'cab','vasija_id',:'t2','litros',-2000),
+    jsonb_build_object('lote','nuevo','vasija_id',:'t4','litros',5000))), true) as rc \gset
+select tipo, litros, composicion from v_lotes where id = (:'rc'::jsonb->>'lote_id')::uuid;
+select count(*) as padres from lote_padres where lote_id = (:'rc'::jsonb->>'lote_id')::uuid;
+select codigo, litros from v_vasijas where id in (:'t2', :'t3', :'t4') order by codigo;
+
+\echo '-- vino de un tercero (elaboración para Productor Uno) en T3, que quedó vacía'
+select registrar_movimiento_vino(jsonb_build_object('tipo','ingreso',
+  'nuevo_lote', jsonb_build_object('nombre','Bonarda P1','regimen','terceros','propietario_id',:'prod1'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'t3','litros',2000))), true)->>'lote_id' as terc \gset
+select propietario, regimen from v_lotes where id = :'terc';
+
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- pasar de la capacidad de T2 (debe fallar)'
+select registrar_movimiento_vino(jsonb_build_object('tipo','trasiego','items', jsonb_build_array(
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t1','litros',-5000),
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t2','litros',5000))), true);
+rollback to savepoint s;
+\echo '-- juntar dos lotes en una vasija sin permiso de mezcla (debe fallar)'
+select registrar_movimiento_vino(jsonb_build_object('tipo','trasiego','items', jsonb_build_array(
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t1','litros',-1000),
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t2','litros',1000))), true);
+rollback to savepoint s;
+\echo '-- juntar vino de dueños distintos aun con permiso de mezcla (debe fallar)'
+select registrar_movimiento_vino(jsonb_build_object('tipo','trasiego','permite_mezcla',true,'items', jsonb_build_array(
+  jsonb_build_object('lote_id',:'terc','vasija_id',:'t3','litros',-1000),
+  jsonb_build_object('lote_id',:'terc','vasija_id',:'t1','litros',1000))), true);
+rollback to savepoint s;
+\echo '-- cortar vinos de dueños distintos (debe fallar)'
+select registrar_movimiento_vino(jsonb_build_object('tipo','corte','nuevo_lote','{}'::jsonb,'items', jsonb_build_array(
+  jsonb_build_object('lote_id',:'terc','vasija_id',:'t3','litros',-1000),
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t1','litros',-1000),
+  jsonb_build_object('lote','nuevo','vasija_id',:'t2','litros',2000))), true);
+rollback to savepoint s;
+\echo '-- trasiego que no cierra (debe fallar)'
+select registrar_movimiento_vino(jsonb_build_object('tipo','trasiego','items', jsonb_build_array(
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t1','litros',-1000),
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t4','litros',900))), true);
+rollback to savepoint s;
+\echo '-- un tercero sin dueño (debe fallar)'
+select registrar_movimiento_vino(jsonb_build_object('tipo','ingreso','nuevo_lote', jsonb_build_object('regimen','terceros'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'t3','litros',10))), true);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- merma por evaporación de 50 L en T1 y su anulación (contramovimiento)'
+select (registrar_movimiento_vino(jsonb_build_object('tipo','merma','merma_tipo','evaporacion','items', jsonb_build_array(
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t1','litros',-50))), true)->>'id') as merma \gset
+select litros from v_vasijas where id = :'t1';
+select anular_movimiento_vino(:'merma', 'cargada de más') is not null as hubo_contramovimiento;
+select litros from v_vasijas where id = :'t1';
+select estado, anulado_por_mov is not null as compensado from movimientos_vino where id = :'merma';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- anularla otra vez (debe fallar)'
+select anular_movimiento_vino(:'merma', 'de nuevo');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- anular el primer trasiego con movimientos posteriores sobre el lote (debe fallar)'
+select anular_movimiento_vino((:'r'::jsonb->>'id')::uuid, 'error');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- un par anulado + contramovimiento no bloquea: merma del tercero anulada y después se anula su ingreso'
+select (registrar_movimiento_vino(jsonb_build_object('tipo','merma','merma_tipo','derrame','items', jsonb_build_array(
+  jsonb_build_object('lote_id',:'terc','vasija_id',:'t3','litros',-10))), true)->>'id') as merma2 \gset
+select anular_movimiento_vino(:'merma2', 'no fue') is not null as merma2_anulada;
+select anular_movimiento_vino(m.id, 'el ingreso era de otra bodega') is not null as ingreso_anulado
+  from movimientos_vino m join movimiento_vino_items i on i.movimiento_id = m.id
+ where i.lote_id = :'terc' and m.tipo = 'ingreso';
+select litros from v_vasijas where id = :'t3';
+
+\echo '-- un distribuidor no ve nada de bodega ni puede registrar'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from vasijas) + (select count(*) from lotes_vino) + (select count(*) from movimientos_vino)
+     + (select count(*) from v_existencias) + (select count(*) from propietarios_bodega()) as dist_ve;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el distribuidor registra un movimiento (debe fallar)'
+select registrar_movimiento_vino(jsonb_build_object('tipo','merma','merma_tipo','otro','items', jsonb_build_array(
+  jsonb_build_object('lote_id',:'malbec','vasija_id',:'t1','litros',-1))), false);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- un vendedor ve pero no registra'
+reset role;
+update perfiles set rol = 'vendedor' where id = '00000000-0000-0000-0000-000000000452';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000452';
+select count(*) > 0 as vendedor_ve from v_vasijas;
+select opera_bodega() as vendedor_opera;
+rollback;
