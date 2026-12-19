@@ -4,7 +4,8 @@ import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
-import { aumentarLista, guardarPrecios } from '../../acciones';
+import { AvisarCambios, type CambioLista } from '@/components/avisar-cambios';
+import { aumentarLista, avisarCambiosLista, guardarPrecios } from '../../acciones';
 
 export default async function Lista({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; fecha?: string }> }) {
   const { id } = await params;
@@ -26,6 +27,10 @@ export default async function Lista({ params, searchParams }: { params: Promise<
   const par = (a: number | null, b: number | null) => (a == null && b == null ? '—' : a === b || a == null ? pesos(b) : `${pesos(a)} → ${pesos(b)}`);
   const costoDe = (p: string) => costos?.find((c) => c.producto_id === p)?.costo as number | null | undefined;
   if (!l) notFound();
+  const [{ data: cambios }, { count: nDist }] = await Promise.all([
+    supabase.rpc('cambios_sin_avisar_lista', { p_lista: id }),
+    supabase.from('distribuidores').select('id', { count: 'exact', head: true }).eq('lista_precio_id', id).eq('activo', true),
+  ]);
   const precio = (p: string) => items?.find((i) => i.producto_id === p);
 
   return (
@@ -116,6 +121,9 @@ export default async function Lista({ params, searchParams }: { params: Promise<
           </Tabla>
         </Card>
       </form>
+
+      <AvisarCambios accion={avisarCambiosLista} listaId={id} cambios={(cambios ?? []) as CambioLista[]} avisadoHasta={l.avisado_hasta ?? null}
+        destinatarios={nDist === 1 ? 'los usuarios del distribuidor que tiene esta lista' : `los usuarios de los ${nDist ?? 0} distribuidores que tienen esta lista`} />
 
       <Card titulo="Historial de cambios" className="mt-6 print:hidden">
         {historial?.length ? (

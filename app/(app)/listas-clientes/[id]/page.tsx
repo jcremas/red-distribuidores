@@ -4,7 +4,8 @@ import { sesion } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
-import { asignarListaCliente, aumentarListaCliente, guardarListaCliente } from '../../acciones';
+import { AvisarCambios, type CambioLista } from '@/components/avisar-cambios';
+import { asignarListaCliente, aumentarListaCliente, avisarCambiosListaCliente, guardarListaCliente } from '../../acciones';
 
 const ACCION: Record<string, string> = { alta: 'Alta', cambio: 'Cambio', baja: 'Baja' };
 const variacion = (a: number | null, b: number | null) => (a && b ? `${((b / a - 1) * 100).toFixed(1)}%` : '—');
@@ -25,6 +26,7 @@ export default async function ListaCliente({ params, searchParams }: { params: P
     supabase.from('clientes').select('id,razon_social,lista_cliente_id,activo').eq('distribuidor_id', l.distribuidor_id).order('razon_social'),
     sp.fecha ? supabase.rpc('precios_lista_cliente_a_fecha', { p_lista: id, p_fecha: sp.fecha }) : Promise.resolve({ data: null }),
   ]);
+  const { data: cambios } = await supabase.rpc('cambios_sin_avisar_lista_cliente', { p_lista: id });
   const { data: autores } = interno ? await supabase.from('perfiles').select('id,nombre') : { data: [] };
   const autor = (u: string | null) => (autores ?? []).find((a) => a.id === u)?.nombre ?? '';
   const item = (p: string) => (items ?? []).find((i) => i.producto_id === p);
@@ -146,6 +148,9 @@ export default async function ListaCliente({ params, searchParams }: { params: P
           <span className="pb-2 text-xs text-neutral-500">El cambio de lista queda en el historial del cliente.</span>
         </form>
       </Card>
+
+      <AvisarCambios accion={avisarCambiosListaCliente} listaId={id} cambios={(cambios ?? []) as CambioLista[]} avisadoHasta={l.avisado_hasta ?? null}
+        destinatarios={`los usuarios de ${asignados.filter((c) => c.activo).length === 1 ? 'el cliente' : `los ${asignados.filter((c) => c.activo).length} clientes`} con esta lista (sin el nombre de la lista ni tu costo)`} />
 
       <Card titulo="Historial de cambios" className="mt-6 print:hidden">
         {historial?.length ? (
