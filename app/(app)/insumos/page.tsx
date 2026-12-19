@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { sesionInterna } from '@/lib/auth';
-import { UNIDADES, cant, hoy, pesos } from '@/lib/format';
+import { UNIDADES, cant, fecha, hoy, pesos } from '@/lib/format';
 import { categoriasInsumo, nombreCategoria, type CategoriaInsumo } from '@/lib/categorias-insumo';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
@@ -50,6 +50,9 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
     supabase.from('v_costos').select('producto_id,costo'),
   ]);
   const { data: marcasProd } = await supabase.from('productos').select('marca');
+  const { data: cambiosCosto } = sp.editar
+    ? await supabase.from('cambios_costos_insumos').select('*').eq('insumo_id', sp.editar).order('fecha', { ascending: false }).limit(20)
+    : { data: [] };
   const marcas = [...new Set([...(marcasProd ?? []).map((m) => m.marca), ...(insumos ?? []).map((i) => i.marca).filter(Boolean)])] as string[];
   (insumos ?? []).sort((a, b) => ordenCat(a.categoria_id) - ordenCat(b.categoria_id) || a.nombre.localeCompare(b.nombre, 'es'));
   (recetas ?? []).sort((a, b) => ordenCat(a.categoria_id) - ordenCat(b.categoria_id) || a.insumo.localeCompare(b.insumo, 'es'));
@@ -130,7 +133,30 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
               <tbody>
                 {lista.map((i) =>
                   sp.editar === i.insumo_id ? (
-                    <tr key={i.insumo_id}><td colSpan={9}><FormInsumo i={i} marcas={marcas} cats={cats} /></td></tr>
+                    <tr key={i.insumo_id}>
+                      <td colSpan={9}>
+                        <FormInsumo i={i} marcas={marcas} cats={cats} />
+                        <div className="mt-3 rounded bg-neutral-50 p-3 text-xs">
+                          <div className="mb-1 font-medium uppercase text-neutral-500">Historial de costos</div>
+                          {cambiosCosto?.length ? (
+                            <table className="w-full">
+                              <thead><tr className="text-left text-neutral-500"><th className="font-normal">Cargado el</th><th className="font-normal">Vigente desde</th><th className="text-right font-normal">Antes</th><th className="text-right font-normal">Ahora</th><th className="text-right font-normal">Var.</th></tr></thead>
+                              <tbody>
+                                {cambiosCosto.map((c) => (
+                                  <tr key={c.id}>
+                                    <td>{fecha(c.fecha)}</td>
+                                    <td>{fecha(c.vigente_desde)}{c.accion === 'baja' && ' (borrado)'}</td>
+                                    <td className="text-right tabular-nums">{c.costo_anterior == null ? '—' : pesos(c.costo_anterior)}</td>
+                                    <td className="text-right tabular-nums">{c.costo_nuevo == null ? '—' : pesos(c.costo_nuevo)}</td>
+                                    <td className="text-right tabular-nums">{c.costo_anterior && c.costo_nuevo ? `${((Number(c.costo_nuevo) / Number(c.costo_anterior) - 1) * 100).toFixed(1)}%` : '—'}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          ) : <span className="text-neutral-500">Sin cambios registrados desde la versión 1.25.</span>}
+                        </div>
+                      </td>
+                    </tr>
                   ) : (
                     <tr key={i.insumo_id}>
                       <td className="font-mono text-xs">{i.codigo}</td>

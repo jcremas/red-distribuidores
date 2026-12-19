@@ -61,6 +61,7 @@ const MENU_INTERNO: Grupo[] = [
       { href: '/clientes', label: 'Clientes' },
       { href: '/productos', label: 'Productos' },
       { href: '/listas', label: 'Listas de precios' },
+      { href: '/listas-clientes', label: 'Listas de clientes' },
       { href: '/insumos', label: 'Insumos y recetas' },
     ],
   },
@@ -89,6 +90,7 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
     titulo: 'Comercial',
     items: [
       { href: '/listas', label: 'Lista de precios' },
+      { href: '/listas-clientes', label: 'Listas para mis clientes' },
       { href: '/campanas', label: 'Campañas vigentes' },
       { href: '/apoyo', label: 'Apoyo comercial' },
       { href: '/material', label: 'Material descargable' },

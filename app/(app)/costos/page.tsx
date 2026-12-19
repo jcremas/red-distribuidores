@@ -15,7 +15,7 @@ export default async function Costos({ searchParams }: { searchParams: Promise<{
     supabase.from('v_costos').select('*').order('marca').order('nombre'),
     supabase.from('v_precios_mercado').select('producto_id, precio_distribuidor, precio_sugerido_publico'),
     sp.p ? supabase.from('costo_componentes').select('*').eq('producto_id', sp.p).order('orden') : Promise.resolve({ data: [] }),
-    sp.p ? supabase.from('historial_costos').select('*').eq('producto_id', sp.p).order('vigente_desde', { ascending: false }).limit(8) : Promise.resolve({ data: [] }),
+    sp.p ? supabase.from('historial_costos_productos').select('*').eq('producto_id', sp.p).order('fecha', { ascending: false }).limit(12) : Promise.resolve({ data: [] }),
     supabase.from('gastos_comerciales').select('*, distribuidores(razon_social)').order('fecha', { ascending: false }).limit(50),
     supabase.from('distribuidores').select('id,razon_social').order('razon_social'),
   ]);
@@ -70,8 +70,27 @@ export default async function Costos({ searchParams }: { searchParams: Promise<{
               <p className="mt-2 text-xs text-neutral-500">Si no tenés el detalle, cargá un solo renglón “Costo total”. Cada cambio queda fechado: las ventas anteriores conservan el costo de su momento.</p>
               {!!hist?.length && (
                 <div className="mt-4 border-t border-neutral-100 pt-3 text-sm">
-                  <div className="mb-1 text-xs font-medium uppercase text-neutral-500">Historial</div>
-                  {hist.map((h) => <div key={h.vigente_desde} className="flex justify-between"><span>{h.vigente_desde === '2000-01-01' ? 'Inicial' : `Desde ${fecha(h.vigente_desde)}`}</span><span className="tabular-nums">{pesos(h.costo)}</span></div>)}
+                  <div className="mb-1 text-xs font-medium uppercase text-neutral-500">Historial de cambios</div>
+                  {hist.map((h, i) => {
+                    const previo = hist[i + 1];
+                    const comps = (h.componentes ?? []) as { concepto: string; importe: number }[];
+                    return (
+                      <details key={h.id} className="border-b border-neutral-50 py-1">
+                        <summary className="flex cursor-pointer justify-between gap-3">
+                          <span>{fecha(h.fecha)}</span>
+                          <span className="tabular-nums">
+                            {pesos(h.costo)}
+                            {previo && Number(previo.costo) > 0 && <span className="ml-2 text-xs text-neutral-500">{((Number(h.costo) / Number(previo.costo) - 1) * 100).toFixed(1)}%</span>}
+                          </span>
+                        </summary>
+                        <ul className="mt-1 space-y-0.5 pl-3 text-xs text-neutral-600">
+                          {comps.map((c, j) => <li key={j} className="flex justify-between"><span>{c.concepto}</span><span className="tabular-nums">{pesos(c.importe)}</span></li>)}
+                          {!comps.length && <li>Sin componentes</li>}
+                        </ul>
+                      </details>
+                    );
+                  })}
+                  <p className="mt-1 text-xs text-neutral-400">Tocá un cambio para ver cómo estaba compuesto el costo.</p>
                 </div>
               )}
             </>

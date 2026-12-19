@@ -10,6 +10,7 @@ export type PrecioCliente = {
   unidades_por_caja: number;
   precio_sugerido_mayorista: number | null;
   precio_sugerido_publico: number | null;
+  precio_lista?: number | null; // precio de la lista asignada al cliente (0024); null si no tiene
 };
 
 export type PromoCliente = {

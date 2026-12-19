@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesion } from '@/lib/auth';
-import { CANALES, et } from '@/lib/format';
-import { Aviso, Campo, Card, PageHeader } from '@/components/ui';
+import { CANALES, et, fecha } from '@/lib/format';
+import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { guardarCliente } from '../../acciones';
 
@@ -13,7 +13,11 @@ export default async function EditarCliente({ params, searchParams }: { params: 
   // RLS: el distribuidor solo encuentra sus clientes; los internos, todos
   const { data: c } = await supabase.from('clientes').select('*, distribuidores(razon_social)').eq('id', id).maybeSingle();
   if (!c) notFound();
-  const { data: ds } = interno ? await supabase.from('distribuidores').select('id,razon_social,tipo').eq('activo', true).order('razon_social') : { data: [] };
+  const [{ data: ds }, { data: listas }, { data: historialListas }] = await Promise.all([
+    interno ? supabase.from('distribuidores').select('id,razon_social,tipo').eq('activo', true).order('razon_social') : Promise.resolve({ data: [] }),
+    supabase.from('listas_cliente').select('id,nombre,activa').eq('distribuidor_id', c.distribuidor_id).order('nombre'),
+    supabase.from('historial_listas_asignadas').select('*').eq('cliente_id', id).order('fecha', { ascending: false }),
+  ]);
 
   return (
     <>
@@ -32,6 +36,12 @@ export default async function EditarCliente({ params, searchParams }: { params: 
                 </select>
               </Campo>
             )}
+            <Campo label="Lista de precios" ayuda="Sus pedidos arrancan con estos precios">
+              <select name="lista_cliente_id" defaultValue={c.lista_cliente_id ?? ''} className="input w-full">
+                <option value="">Sin lista (sugerido mayorista de la bodega)</option>
+                {listas?.filter((l) => l.activa || l.id === c.lista_cliente_id).map((l) => <option key={l.id} value={l.id}>{l.nombre}{l.activa ? '' : ' (inactiva)'}</option>)}
+              </select>
+            </Campo>
             <Campo label="Razón social *"><input name="razon_social" required defaultValue={c.razon_social} className="input w-full" /></Campo>
             <Campo label="Nombre de fantasía"><input name="nombre_fantasia" defaultValue={c.nombre_fantasia ?? ''} className="input w-full" /></Campo>
             <Campo label="CUIT"><input name="cuit" defaultValue={c.cuit ?? ''} className="input w-full" /></Campo>
@@ -51,6 +61,26 @@ export default async function EditarCliente({ params, searchParams }: { params: 
           </label>
           <Enviar>Guardar cambios</Enviar>
         </form>
+        {c.lista_cliente_id && (
+          <p className="mt-3 text-sm"><Link href={`/listas-clientes/${c.lista_cliente_id}`} className="link">Ver los precios de su lista</Link></p>
+        )}
+      </Card>
+      <Card titulo="Historial de listas de precios" className="mt-6">
+        {historialListas?.length ? (
+          <Tabla>
+            <thead><tr><th>Fecha</th><th>Tenía</th><th>Pasó a</th></tr></thead>
+            <tbody>
+              {historialListas.map((h) => (
+                <tr key={h.id}>
+                  <td>{fecha(h.fecha)}</td>
+                  <td>{h.lista_anterior ? h.nombre_anterior ?? 'Lista' : <span className="text-neutral-400">Sin lista</span>}</td>
+                  <td>{h.lista_nueva ? h.nombre_nuevo ?? 'Lista' : <span className="text-neutral-400">Sin lista</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Tabla>
+        ) : <p className="text-sm text-neutral-500">Todavía no se le asignó ninguna lista.</p>}
+        <p className="mt-2 text-xs text-neutral-500">Si el cliente pasa a otro distribuidor, pierde la lista (era del anterior) y hay que asignarle una del nuevo.</p>
       </Card>
     </>
   );

@@ -32,6 +32,8 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
   const st = stock.data ?? [];
   const tot = (k: string) => st.reduce((s, r) => s + Number(r[k] ?? 0), 0);
 
+  const { data: historialListas } = await supabase.from('historial_listas_asignadas').select('*').eq('entidad', 'distribuidor').eq('distribuidor_id', id).order('fecha', { ascending: false }).limit(20);
+
   return (
     <>
       <PageHeader
@@ -188,6 +190,26 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
           </ul>
         </Card>
       </div>
+
+      <Card titulo="Historial de listas de precios" className="mt-6">
+        {historialListas?.length ? (
+          <Tabla>
+            <thead><tr><th>Fecha</th><th>Tenía</th><th>Pasó a</th></tr></thead>
+            <tbody>
+              {historialListas.map((h) => (
+                <tr key={h.id}>
+                  <td>{fecha(h.fecha)}</td>
+                  <td>{h.lista_anterior ? <Link href={`/listas/${h.lista_anterior}`} className="link">{h.nombre_anterior ?? 'Lista'}</Link> : <span className="text-neutral-400">—</span>}</td>
+                  <td>{h.lista_nueva ? <Link href={`/listas/${h.lista_nueva}`} className="link">{h.nombre_nuevo ?? 'Lista'}</Link> : <span className="text-neutral-400">Sin lista</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Tabla>
+        ) : <p className="text-sm text-neutral-500">Sin cambios de lista registrados.</p>}
+        <p className="mt-2 text-xs text-neutral-500">
+          Las listas para sus clientes (vinotecas, supermercados…) están en <Link href={`/listas-clientes?d=${id}`} className="link">Listas de clientes</Link>.
+        </p>
+      </Card>
 
       <div id="editar" className="scroll-mt-4" />
       <Card titulo="Editar datos del distribuidor" className="mt-6">

@@ -1235,3 +1235,98 @@ select severidad, mensaje, enlace like '/crm/cuentas/%' as con_enlace from v_ale
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select count(*) as distribuidor_ve_tareas_crm from v_alertas where tipo = 'crm_tarea';
 rollback;
+
+\echo '== 42. Listas de clientes por distribuidor, historiales de precios, de listas asignadas y de costos'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000042', 'cliente42@prueba.com');
+select id as cli, distribuidor_id as cli_dist from clientes where razon_social = 'Vinoteca Palermo' \gset
+update perfiles set rol = 'cliente', cliente_id = :'cli' where id = '00000000-0000-0000-0000-000000000042';
+select case when (select distribuidor_id from perfiles where id = '00000000-0000-0000-0000-00000000000b') = :'cli_dist'
+            then '00000000-0000-0000-0000-00000000000b' else '00000000-0000-0000-0000-00000000000c' end as dist_user,
+       case when (select distribuidor_id from perfiles where id = '00000000-0000-0000-0000-00000000000b') = :'cli_dist'
+            then '00000000-0000-0000-0000-00000000000c' else '00000000-0000-0000-0000-00000000000b' end as otro_user \gset
+select lpi.producto_id as p1, lpi.lista_id as lista_dist from lista_precio_items lpi join distribuidores d on d.lista_precio_id = lpi.lista_id
+ where d.id = :'cli_dist' order by lpi.producto_id limit 1 \gset
+select lpi.producto_id as p2 from lista_precio_items lpi join distribuidores d on d.lista_precio_id = lpi.lista_id
+ where d.id = :'cli_dist' and lpi.producto_id <> :'p1' order by lpi.producto_id limit 1 \gset
+
+\echo '-- el distribuidor arma su lista "Vinotecas" (se le fija su distribuidor aunque mande otro)'
+set local role authenticated;
+set local request.jwt.claim.sub = :'dist_user';
+insert into listas_cliente (distribuidor_id, nombre) values ((select id from distribuidores where id <> :'cli_dist' limit 1), ' Vinotecas ')
+  returning id as lc, distribuidor_id = :'cli_dist' as quedo_en_su_distribuidor, nombre \gset
+select :'quedo_en_su_distribuidor' as quedo_en_su_distribuidor, :'nombre' as nombre;
+insert into lista_cliente_items (lista_id, producto_id, precio) values (:'lc', :'p1', 1000), (:'lc', :'p2', 2000);
+update lista_cliente_items set precio = 1100 where lista_id = :'lc' and producto_id = :'p1';
+update lista_cliente_items set precio = 1100 where lista_id = :'lc' and producto_id = :'p1';  -- sin cambio: no registra
+delete from lista_cliente_items where lista_id = :'lc' and producto_id = :'p2';
+select string_agg(accion || coalesce(' ' || precio_anterior, '') || coalesce(' → ' || precio_nuevo, ''), ', ' order by fecha, accion) as historial_lista
+from historial_lista_cliente_items where lista_id = :'lc';
+update clientes set lista_cliente_id = :'lc' where id = :'cli';
+select entidad, nombre_anterior, nombre_nuevo from historial_listas_asignadas where cliente_id = :'cli';
+
+\echo '-- el otro distribuidor no ve la lista ni su historial'
+set local request.jwt.claim.sub = :'otro_user';
+select (select count(*) from listas_cliente where id = :'lc') as ve_lista, (select count(*) from historial_lista_cliente_items where lista_id = :'lc') as ve_historial,
+       (select count(*) from historial_listas_asignadas where cliente_id = :'cli') as ve_asignacion;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el otro distribuidor asigna esa lista a un cliente suyo (debe fallar)'
+update clientes set lista_cliente_id = :'lc' where distribuidor_id = mi_distribuidor();
+rollback to savepoint s;
+\echo '-- el distribuidor escribe en el historial (debe fallar)'
+insert into historial_lista_cliente_items (lista_id, producto_id, accion) values (:'lc', :'p1', 'alta');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- el cliente: su catálogo trae el precio de su lista y el pedido lo propone'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000042';
+select precio_lista as precio_lista_p1 from precios_cliente() where producto_id = :'p1';
+select count(*) filter (where precio_lista is null) as sin_precio_de_lista from precios_cliente();
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id', :'p1', 'cantidad', 1), jsonb_build_object('producto_id', :'p2', 'cantidad', 1)), null, null) as pc42 \gset
+reset role;
+select (select precio_referencia from pedido_cliente_items where pedido_id = :'pc42' and producto_id = :'p1') as propuesto_de_lista,
+       (select precio_referencia = (select precio_sugerido_mayorista from lista_precio_items where lista_id = :'lista_dist' and producto_id = :'p2')
+          from pedido_cliente_items where pedido_id = :'pc42' and producto_id = :'p2') as sin_lista_usa_mayorista;
+
+\echo '-- lista a una fecha (se corren las fechas del historial para simular días anteriores)'
+update historial_lista_cliente_items set fecha = now() - case accion when 'alta' then interval '10 days' when 'cambio' then interval '5 days' else interval '1 day' end where lista_id = :'lc';
+select (select count(*) from precios_lista_cliente_a_fecha(:'lc', current_date - 20)) as hace_20_dias,
+       (select string_agg(precio::text, ',' order by precio) from precios_lista_cliente_a_fecha(:'lc', current_date - 7)) as hace_7_dias,
+       (select string_agg(precio::text, ',' order by precio) from precios_lista_cliente_a_fecha(:'lc', current_date - 3)) as hace_3_dias,
+       (select string_agg(precio::text, ',' order by precio) from precios_lista_cliente_a_fecha(:'lc', current_date)) as hoy;
+
+\echo '-- lista de distribuidores: el historial guarda los tres precios y se reconstruye a una fecha'
+select precio_distribuidor as pd_antes from lista_precio_items where lista_id = :'lista_dist' and producto_id = :'p1' \gset
+update lista_precio_items set precio_distribuidor = precio_distribuidor + 100, precio_sugerido_mayorista = 7777 where lista_id = :'lista_dist' and producto_id = :'p1';
+select accion, precio_nuevo - precio_anterior as suba, mayorista_nuevo from historial_precios where lista_id = :'lista_dist' and producto_id = :'p1' order by fecha desc limit 1;
+select (select precio_sugerido_mayorista from precios_lista_a_fecha(:'lista_dist', current_date) where producto_id = :'p1') as hoy_mayorista,
+       (select precio_distribuidor from precios_lista_a_fecha(:'lista_dist', current_date - 1) where producto_id = :'p1')
+         is not distinct from (select case when accion = 'alta' then null else precio_anterior end from historial_precios where lista_id = :'lista_dist' and producto_id = :'p1' order by fecha, id limit 1) as ayer_precio_anterior;
+
+\echo '-- qué lista tuvo el distribuidor'
+update distribuidores set lista_precio_id = null where id = :'cli_dist';
+update distribuidores set lista_precio_id = :'lista_dist' where id = :'cli_dist';
+select count(*) as cambios_de_lista_del_distribuidor from historial_listas_asignadas where entidad = 'distribuidor' and distribuidor_id = :'cli_dist';
+
+\echo '-- si el cliente pasa a otro distribuidor pierde la lista (era del anterior)'
+update pedidos_cliente set estado = 'cancelado' where id = :'pc42';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update clientes set distribuidor_id = (select id from distribuidores where id <> :'cli_dist' and tipo = 'distribuidor' limit 1) where id = :'cli';
+select lista_cliente_id is null as sin_lista_tras_reasignar from clientes where id = :'cli';
+
+\echo '-- costos: cada cambio queda con su detalle'
+select id as prod42 from productos where activo order by sku limit 1 \gset
+insert into costo_componentes (producto_id, concepto, importe) values (:'prod42', 'Prueba 42 fasón', 10), (:'prod42', 'Prueba 42 flete', 5);
+select jsonb_array_length(componentes) >= 2 as detalle_guardado, componentes @> '[{"concepto":"Prueba 42 fasón"}]' as con_fason
+from historial_costos_productos where producto_id = :'prod42' order by fecha desc limit 1;
+insert into insumos (codigo, nombre) values ('PR42', 'Insumo 42') returning id as ins42 \gset
+insert into historial_costos_insumos (insumo_id, vigente_desde, costo) values (:'ins42', current_date, 10);
+update historial_costos_insumos set costo = 12 where insumo_id = :'ins42';
+select string_agg(accion || ' ' || coalesce(costo_anterior::text, '-') || ' → ' || coalesce(costo_nuevo::text, '-'), ', ' order by fecha, accion) as cambios_insumo,
+       bool_and(cambiado_por = '00000000-0000-0000-0000-00000000000a') as con_autor
+from cambios_costos_insumos where insumo_id = :'ins42';
+set local request.jwt.claim.sub = :'dist_user';
+select (select count(*) from historial_costos_productos) as dist_ve_costos, (select count(*) from cambios_costos_insumos) as dist_ve_costos_insumos;
+rollback;
