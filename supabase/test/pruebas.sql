@@ -1432,3 +1432,60 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select avisar_cambios_lista(:'lista_dist');
 \set ON_ERROR_STOP 1
 rollback;
+
+\echo '== 44. Modelos de listas: la bodega los define, el distribuidor arma su lista desde un modelo'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000044', 'cliente44@prueba.com');
+select id as cli, distribuidor_id as cli_dist from clientes where razon_social = 'Vinoteca Palermo' \gset
+update perfiles set rol = 'cliente', cliente_id = :'cli' where id = '00000000-0000-0000-0000-000000000044';
+select case when (select distribuidor_id from perfiles where id = '00000000-0000-0000-0000-00000000000b') = :'cli_dist'
+            then '00000000-0000-0000-0000-00000000000b' else '00000000-0000-0000-0000-00000000000c' end as dist_user,
+       case when (select distribuidor_id from perfiles where id = '00000000-0000-0000-0000-00000000000b') = :'cli_dist'
+            then '00000000-0000-0000-0000-00000000000c' else '00000000-0000-0000-0000-00000000000b' end as otro_user \gset
+select lpi.producto_id as p1, lpi.lista_id as lista_dist, lpi.precio_sugerido_mayorista as may1 from lista_precio_items lpi
+  join distribuidores d on d.lista_precio_id = lpi.lista_id
+ where d.id = :'cli_dist' and lpi.precio_sugerido_mayorista is not null order by lpi.producto_id limit 1 \gset
+
+\echo '-- la bodega crea el modelo "Vinotecas" (+5%, redondeo $10)'
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into modelos_lista_cliente (nombre, pct, redondeo) values ('  Vinotecas ', 5, 10) returning id as mod, nombre \gset
+insert into modelos_lista_cliente (nombre, base, pct, redondeo, activo) values ('Viejo', 'publico', -10, 1, false) returning id as mod_inactivo \gset
+
+\echo '-- el distribuidor ve solo los activos; el cliente no ve ninguno'
+set local request.jwt.claim.sub = :'dist_user';
+select count(*) as dist_ve_modelos from modelos_lista_cliente;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000044';
+select count(*) as cliente_ve_modelos from modelos_lista_cliente;
+
+\echo '-- el distribuidor arma su lista desde el modelo'
+set local request.jwt.claim.sub = :'dist_user';
+insert into listas_cliente (distribuidor_id, nombre) values (:'cli_dist', 'Mis vinotecas') returning id as lc \gset
+select aplicar_modelo_lista(:'lc', :'mod') = (select count(*) from lista_precio_items i join productos p on p.id = i.producto_id and p.activo
+                                                where i.lista_id = :'lista_dist' and i.precio_sugerido_mayorista is not null) as aplico_todos;
+select precio = round(:may1 * 1.05 / 10) * 10 as precio_con_modelo, precio % 10 = 0 as redondeado
+from lista_cliente_items where lista_id = :'lc' and producto_id = :'p1';
+select modelo_id = :'mod' as queda_el_modelo from listas_cliente where id = :'lc';
+select aplicar_modelo_lista(:'lc', :'mod') as reaplicar_sin_cambios;
+update lista_cliente_items set precio = 1 where lista_id = :'lc' and producto_id = :'p1';
+select aplicar_modelo_lista(:'lc', :'mod') as reaplicar_pisa_uno;
+select count(*) >= 2 as cambios_en_historial from historial_lista_cliente_items where lista_id = :'lc' and producto_id = :'p1';
+
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el distribuidor crea un modelo (debe fallar)'
+insert into modelos_lista_cliente (nombre) values ('Trucho');
+rollback to savepoint s;
+\echo '-- aplicar un modelo inactivo (debe fallar)'
+select aplicar_modelo_lista(:'lc', :'mod_inactivo');
+rollback to savepoint s;
+\echo '-- el otro distribuidor aplica un modelo a una lista ajena (debe fallar)'
+set local request.jwt.claim.sub = :'otro_user';
+select aplicar_modelo_lista(:'lc', :'mod');
+rollback to savepoint s;
+\echo '-- el cliente aplica un modelo (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000044';
+select aplicar_modelo_lista(:'lc', :'mod');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+rollback;

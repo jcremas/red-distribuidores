@@ -17,13 +17,16 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
   if (sp.canal) q = q.eq('canal', sp.canal);
   if (sp.q) q = q.ilike('razon_social', `%${sp.q}%`);
   const desde = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
-  const [{ data: clientes }, { data: ds }, { data: ventas }, { data: solicitudes }, { data: usuarios }] = await Promise.all([
+  const [{ data: clientes }, { data: ds }, { data: ventas }, { data: solicitudes }, { data: usuarios }, { data: listasCli }] = await Promise.all([
     q,
     supabase.from('distribuidores').select('id,razon_social').order('razon_social'),
     supabase.from('ventas').select('cliente_id, fecha, venta_items(cantidad, precio_venta)').eq('anulada', false).gte('fecha', desde).not('cliente_id', 'is', null),
     supabase.from('solicitudes_acceso').select('cliente_id, estado, motivo, email, created_at').order('created_at'),
     interno ? supabase.from('perfiles').select('cliente_id').eq('rol', 'cliente').eq('activo', true) : Promise.resolve({ data: [] }),
+    // RLS: el distribuidor ve solo sus listas; los internos, todas
+    supabase.from('listas_cliente').select('id,nombre,distribuidor_id,distribuidores(razon_social)').eq('activa', true).order('nombre'),
   ]);
+  const listasAlta = (listasCli ?? []).filter((l) => !sp.d || l.distribuidor_id === sp.d);
   // Acceso al portal de clientes: usuario activo (lo ven los internos) o la última solicitud del distribuidor
   type Sol = { cliente_id: string; estado: string; motivo: string | null; email: string };
   const ultimaSolicitud = new Map<string, Sol>();
@@ -138,6 +141,18 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
             <Campo label="Contacto"><input name="contacto" className="input w-full" /></Campo>
             <Campo label="Teléfono"><input name="telefono" className="input w-full" /></Campo>
             <Campo label="Email"><input name="email" type="email" className="input w-full" /></Campo>
+            {(esDistribuidor || interno) && (
+              <Campo label="Lista de precios" ayuda={interno ? 'Tiene que ser del distribuidor elegido' : 'Su pedido arranca con esos precios'}>
+                <select name="lista_cliente_id" defaultValue="" className="input w-full">
+                  <option value="">Sin lista (sugerido mayorista)</option>
+                  {listasAlta.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.nombre}{interno ? ` · ${(l.distribuidores as unknown as { razon_social: string } | null)?.razon_social ?? ''}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+            )}
           </div>
           <Enviar>Agregar cliente</Enviar>
         </form>

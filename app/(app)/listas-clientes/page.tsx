@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
-import { crearListaCliente } from '../acciones';
+import { crearListaCliente, guardarModeloLista } from '../acciones';
 
 export default async function ListasClientes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string }> }) {
   const sp = await searchParams;
@@ -12,12 +12,17 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
 
   let q = supabase.from('listas_cliente').select('*, distribuidores(razon_social)').order('nombre');
   if (sp.d) q = q.eq('distribuidor_id', sp.d);
-  const [{ data: listas }, { data: ds }, { data: items }, { data: clientes }] = await Promise.all([
+  const [{ data: listas }, { data: ds }, { data: items }, { data: clientes }, { data: modelos }] = await Promise.all([
     q,
     interno ? supabase.from('distribuidores').select('id,razon_social').eq('tipo', 'distribuidor').eq('activo', true).order('razon_social') : Promise.resolve({ data: [] }),
     supabase.from('lista_cliente_items').select('lista_id'),
     supabase.from('clientes').select('lista_cliente_id').not('lista_cliente_id', 'is', null),
+    supabase.from('modelos_lista_cliente').select('*').order('nombre'),
   ]);
+  const M = modelos ?? [];
+  const Ma = M.filter((m) => m.activo);
+  const reglaModelo = (m: { base: string; pct: number; redondeo: number }) =>
+    `${m.base === 'publico' ? 'Sugerido público' : 'Sugerido mayorista'} ${Number(m.pct) >= 0 ? '+' : ''}${Number(m.pct)}%, redondeo $${Number(m.redondeo)}`;
   const cant = (id: string) => (items ?? []).filter((i) => i.lista_id === id).length;
   const usan = (id: string) => (clientes ?? []).filter((c) => c.lista_cliente_id === id).length;
   const L = (listas ?? []).sort((a, b) => (a.distribuidores?.razon_social ?? '').localeCompare(b.distribuidores?.razon_social ?? '') || a.nombre.localeCompare(b.nombre));
@@ -69,7 +74,8 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
           )}
           <Campo label="Nombre *"><input name="nombre" required className="input w-56" placeholder="Vinotecas" /></Campo>
           <Campo label="Arrancar con">
-            <select name="base" defaultValue="mayorista" className="input w-64">
+            <select name="base" defaultValue={Ma[0] ? `modelo:${Ma[0].id}` : 'mayorista'} className="input w-72">
+              {Ma.map((m) => <option key={m.id} value={`modelo:${m.id}`}>Modelo {m.nombre} ({reglaModelo(m)})</option>)}
               <option value="mayorista">El sugerido mayorista de la bodega</option>
               <option value="">Vacía (cargo los precios a mano)</option>
               {L.filter((l) => !sp.d || l.distribuidor_id === sp.d).map((l) => (
@@ -77,10 +83,61 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
               ))}
             </select>
           </Campo>
-          <Campo label="Ajuste %" ayuda="Sobre la base; negativo para bajar"><input name="pct" type="number" step="0.1" defaultValue={0} className="input w-24" /></Campo>
+          <Campo label="Ajuste %" ayuda="Sobre la base (no aplica a modelos)"><input name="pct" type="number" step="0.1" defaultValue={0} className="input w-24" /></Campo>
           <Campo label="Notas"><input name="notas" className="input w-56" placeholder="Supermercados de barrio" /></Campo>
           <Enviar>Crear lista</Enviar>
         </form>
+      </Card>
+
+      <Card titulo="Modelos de la bodega" className="mt-6">
+        <div className="p-4">
+          <p className="mb-3 text-sm text-neutral-600">
+            {interno
+              ? 'Reglas para armar listas rápido y con el mismo criterio en toda la red (p. ej. Vinotecas = sugerido mayorista +5%). Cada distribuidor crea su lista desde un modelo y después la ajusta; si cambia la lista de la bodega, vuelve a aplicar el modelo desde la lista.'
+              : 'Criterios que propone la bodega. Elegí uno en "Arrancar con" al crear una lista; después podés ajustar los precios a mano o volver a aplicarlo desde la lista.'}
+          </p>
+          {interno ? (
+            <Tabla>
+              <thead><tr><th>Nombre · Base · Ajuste % · Redondeo $ · Descripción</th></tr></thead>
+              <tbody>
+                {M.map((m) => (
+                  <tr key={m.id}>
+                    <td className="p-0">
+                      <form action={guardarModeloLista} className="flex flex-wrap items-center gap-2 px-2 py-1">
+                        <input type="hidden" name="id" value={m.id} />
+                        <input name="nombre" defaultValue={m.nombre} required className="input w-40" />
+                        <select name="base" defaultValue={m.base} className="input w-44"><option value="mayorista">Sugerido mayorista</option><option value="publico">Sugerido público</option></select>
+                        <input name="pct" type="number" step="0.1" defaultValue={m.pct} className="input w-24" aria-label="Ajuste %" />
+                        <input name="redondeo" type="number" step="0.01" min="0.01" defaultValue={m.redondeo} className="input w-24" aria-label="Redondeo $" />
+                        <input name="descripcion" defaultValue={m.descripcion ?? ''} className="input w-56" placeholder="Para qué clientes" />
+                        <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="activo" defaultChecked={m.activo} /> Activo</label>
+                        <Enviar variante="secundario">Guardar</Enviar>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tabla>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {Ma.map((m) => <li key={m.id}><b>{m.nombre}</b>: {reglaModelo(m)}{m.descripcion && <span className="text-neutral-500"> · {m.descripcion}</span>}</li>)}
+              {!Ma.length && <li className="text-neutral-500">La bodega todavía no cargó modelos.</li>}
+            </ul>
+          )}
+          {interno && !M.length && <Vacio>Todavía no hay modelos.</Vacio>}
+          {interno && (
+            <form action={guardarModeloLista} className="mt-4 flex flex-wrap items-end gap-3 border-t border-neutral-100 pt-4">
+              <Campo label="Nuevo modelo *"><input name="nombre" required className="input w-40" placeholder="Vinotecas" /></Campo>
+              <Campo label="Base">
+                <select name="base" defaultValue="mayorista" className="input w-44"><option value="mayorista">Sugerido mayorista</option><option value="publico">Sugerido público</option></select>
+              </Campo>
+              <Campo label="Ajuste %" ayuda="Negativo para bajar"><input name="pct" type="number" step="0.1" defaultValue={0} className="input w-24" /></Campo>
+              <Campo label="Redondeo $"><input name="redondeo" type="number" step="0.01" min="0.01" defaultValue={10} className="input w-24" /></Campo>
+              <Campo label="Descripción"><input name="descripcion" className="input w-56" placeholder="Vinotecas de barrio" /></Campo>
+              <Enviar>Crear modelo</Enviar>
+            </form>
+          )}
+        </div>
       </Card>
     </>
   );

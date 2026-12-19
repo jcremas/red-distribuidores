@@ -5,7 +5,7 @@ import { fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
 import { AvisarCambios, type CambioLista } from '@/components/avisar-cambios';
-import { asignarListaCliente, aumentarListaCliente, avisarCambiosListaCliente, guardarListaCliente } from '../../acciones';
+import { aplicarModeloLista, asignarListaCliente, aumentarListaCliente, avisarCambiosListaCliente, guardarListaCliente } from '../../acciones';
 
 const ACCION: Record<string, string> = { alta: 'Alta', cambio: 'Cambio', baja: 'Baja' };
 const variacion = (a: number | null, b: number | null) => (a && b ? `${((b / a - 1) * 100).toFixed(1)}%` : '—');
@@ -26,7 +26,11 @@ export default async function ListaCliente({ params, searchParams }: { params: P
     supabase.from('clientes').select('id,razon_social,lista_cliente_id,activo').eq('distribuidor_id', l.distribuidor_id).order('razon_social'),
     sp.fecha ? supabase.rpc('precios_lista_cliente_a_fecha', { p_lista: id, p_fecha: sp.fecha }) : Promise.resolve({ data: null }),
   ]);
-  const { data: cambios } = await supabase.rpc('cambios_sin_avisar_lista_cliente', { p_lista: id });
+  const [{ data: cambios }, { data: modelos }] = await Promise.all([
+    supabase.rpc('cambios_sin_avisar_lista_cliente', { p_lista: id }),
+    supabase.from('modelos_lista_cliente').select('id,nombre,base,pct,redondeo,activo').eq('activo', true).order('nombre'),
+  ]);
+  const modeloActual = (modelos ?? []).find((m) => m.id === l.modelo_id);
   const { data: autores } = interno ? await supabase.from('perfiles').select('id,nombre') : { data: [] };
   const autor = (u: string | null) => (autores ?? []).find((a) => a.id === u)?.nombre ?? '';
   const item = (p: string) => (items ?? []).find((i) => i.producto_id === p);
@@ -84,6 +88,28 @@ export default async function ListaCliente({ params, searchParams }: { params: P
         )}
       </Card>
 
+      {!!modelos?.length && (
+        <Card titulo="Aplicar un modelo de la bodega" className="mb-6 print:hidden">
+          <form action={aplicarModeloLista} className="flex flex-wrap items-end gap-3">
+            <input type="hidden" name="lista_id" value={id} />
+            <Campo label="Modelo">
+              <select name="modelo_id" required defaultValue={l.modelo_id ?? ''} className="input w-80">
+                <option value="">— Elegí —</option>
+                {modelos.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.nombre} ({m.base === 'publico' ? 'sugerido público' : 'sugerido mayorista'} {Number(m.pct) >= 0 ? '+' : ''}{Number(m.pct)}%, redondeo ${Number(m.redondeo)})
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Enviar variante="secundario" confirmar="¿Recalcular los precios de esta lista con el modelo? Los cambios quedan en el historial.">Aplicar modelo</Enviar>
+            <span className="pb-2 text-xs text-neutral-500">
+              {modeloActual ? `Basada en el modelo ${modeloActual.nombre}. ` : ''}Recalcula desde la lista de la bodega del distribuidor; usalo cuando la bodega cambie sus precios.
+            </span>
+          </form>
+        </Card>
+      )}
+
       <Card titulo="Aumento general" className="mb-6 print:hidden">
         <form action={aumentarListaCliente} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="lista_id" value={id} />
@@ -136,17 +162,24 @@ export default async function ListaCliente({ params, searchParams }: { params: P
             {asignados.map((c) => <li key={c.id}><Link href={`/clientes/${c.id}`} className="link">{c.razon_social}</Link></li>)}
           </ul>
         ) : <p className="mb-4 text-sm text-neutral-500">Ningún cliente tiene esta lista todavía.</p>}
-        <form action={asignarListaCliente} className="flex flex-wrap items-end gap-3">
-          <input type="hidden" name="lista_id" value={id} />
-          <Campo label="Asignar a un cliente">
-            <select name="cliente_id" required defaultValue="" className="input w-72">
-              <option value="">— Elegí —</option>
-              {sinEsta.map((c) => <option key={c.id} value={c.id}>{c.razon_social}{c.lista_cliente_id ? ' (tiene otra lista)' : ''}</option>)}
-            </select>
-          </Campo>
-          <Enviar variante="secundario">Asignar</Enviar>
-          <span className="pb-2 text-xs text-neutral-500">El cambio de lista queda en el historial del cliente.</span>
-        </form>
+        {sinEsta.length ? (
+          <form action={asignarListaCliente}>
+            <input type="hidden" name="lista_id" value={id} />
+            <p className="mb-2 text-sm font-medium text-neutral-700">Asignar a otros clientes (tildá todos los que quieras)</p>
+            <div className="mb-3 grid gap-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              {sinEsta.map((c) => (
+                <label key={c.id} className="flex items-center gap-2">
+                  <input type="checkbox" name="cliente_id" value={c.id} />
+                  <span>{c.razon_social}{c.lista_cliente_id && <span className="text-xs text-neutral-400"> (tiene otra lista)</span>}</span>
+                </label>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Enviar variante="secundario">Asignar a los tildados</Enviar>
+              <span className="text-xs text-neutral-500">El cambio de lista queda en el historial de cada cliente y les llega el aviso por email.</span>
+            </div>
+          </form>
+        ) : <p className="text-sm text-neutral-500">Todos los clientes activos del distribuidor ya tienen esta lista.</p>}
       </Card>
 
       <AvisarCambios accion={avisarCambiosListaCliente} listaId={id} cambios={(cambios ?? []) as CambioLista[]} avisadoHasta={l.avisado_hasta ?? null}
