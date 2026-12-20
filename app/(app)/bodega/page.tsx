@@ -89,7 +89,8 @@ export default async function MapaBodega({ searchParams }: { searchParams: Promi
         {!V_.length ? (
           <Vacio>
             Todavía no hay vasijas. Empezá por <Link href="/bodega/establecimientos" className="link">Establecimientos</Link> (establecimiento y sectores) y después
-            cargá las <Link href="/bodega/vasijas" className="link">vasijas</Link>.
+            cargá las <Link href="/bodega/vasijas" className="link">vasijas</Link>, o traé todo de una vez desde planillas en{' '}
+            <Link href="/bodega/importar" className="link">Importar planillas</Link>.
           </Vacio>
         ) : (
           <div className="space-y-6">

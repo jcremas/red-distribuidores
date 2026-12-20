@@ -1659,3 +1659,69 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000452';
 select count(*) > 0 as vendedor_ve from v_vasijas;
 select opera_bodega() as vendedor_opera;
 rollback;
+
+\echo '== 46. Bodega: importación inicial de vasijas y saldos (todo o nada, con vista previa)'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000461', 'enologo46@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000461';
+insert into proveedores (razon_social) values ('Finca Tercero 46');
+\echo '-- composición en texto (función interna)'
+select parsear_composicion('Malbec 2025 85; Cabernet Sauvignon 2025 15%') as comp_dos;
+select parsear_composicion('Torrontés') as comp_uno;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000461';
+
+\echo '-- vista previa de vasijas: cuenta pero no guarda'
+select importar_vasijas('[
+  {"establecimiento":"Bodega 46","sector":"Nave A","codigo":"p-01","tipo":"Pileta","capacidad_l":"20.000"},
+  {"establecimiento":"Bodega 46","sector":"Nave A","codigo":"T-02","tipo":"tanque","capacidad_l":"10000","control_temperatura":"sí"},
+  {"establecimiento":"Bodega 46","sector":"Sala barricas","codigo":"B-001","tipo":"barricas","capacidad_l":"225","tonelero":"Taransaud","anio":"2023","usos":"1"}
+]'::jsonb, true) as previa;
+select count(*) as vasijas_tras_previa from vasijas where codigo in ('P-01','T-02','B-001');
+
+\echo '-- importación real; al repetirla actualiza en vez de duplicar'
+select importar_vasijas('[
+  {"establecimiento":"Bodega 46","sector":"Nave A","codigo":"p-01","tipo":"Pileta","capacidad_l":"20.000"},
+  {"establecimiento":"Bodega 46","sector":"Nave A","codigo":"T-02","tipo":"tanque","capacidad_l":"10000","control_temperatura":"sí"},
+  {"establecimiento":"Bodega 46","sector":"Sala barricas","codigo":"B-001","tipo":"barricas","capacidad_l":"225","tonelero":"Taransaud","anio":"2023","usos":"1"}
+]'::jsonb, false) as importadas;
+select importar_vasijas('[{"establecimiento":"Bodega 46","sector":"Nave A","codigo":"T-02","tipo":"tanque","capacidad_l":"12000"}]'::jsonb, false) as reimportada;
+select codigo, tipo, capacidad_l, control_temperatura from vasijas where codigo in ('P-01','T-02','B-001') order by codigo;
+
+\echo '-- saldos: un lote propio en dos vasijas (con su código), uno de terceros y uno en barrica'
+select importar_saldos_iniciales('[
+  {"vasija":"P-01","lote":"mb-25-01","nombre":"Malbec 2025","composicion":"Malbec 2025 100","litros":"15000","color":"tinto","estado":"en crianza"},
+  {"vasija":"B-001","lote":"MB-25-01","nombre":"Malbec 2025","litros":"200"},
+  {"vasija":"T-02","nombre":"Bonarda Tercero","composicion":"Bonarda 2025","litros":"8000","dueno":"finca tercero 46","color":"tinto"}
+]'::jsonb, '2026-12-01', false) as saldos;
+select codigo, regimen, propietario, litros, vasijas, composicion from v_lotes where codigo = 'MB-25-01' or nombre = 'Bonarda Tercero' order by codigo;
+select count(*) as movimientos_saldo_inicial from movimientos_vino where tipo = 'saldo_inicial' and estado = 'confirmado' and fecha_efecto = '2026-12-01';
+
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- importar dos veces el mismo lote (debe fallar)'
+select importar_saldos_iniciales('[{"vasija":"P-01","lote":"MB-25-01","litros":"10"}]'::jsonb, current_date, false);
+rollback to savepoint s;
+\echo '-- vasija inexistente, con número de fila (debe fallar)'
+select importar_saldos_iniciales('[{"vasija":"P-01","nombre":"X","litros":"1"},{"vasija":"NO-EXISTE","nombre":"Y","litros":"5"}]'::jsonb, current_date, true);
+rollback to savepoint s;
+\echo '-- pasar la capacidad (debe fallar y no guardar nada)'
+select importar_saldos_iniciales('[{"vasija":"B-001","nombre":"Cabernet Z","composicion":"Cabernet Sauvignon","litros":"500"}]'::jsonb, current_date, false);
+rollback to savepoint s;
+\echo '-- dueño que no está en proveedores (debe fallar)'
+select importar_saldos_iniciales('[{"vasija":"T-02","nombre":"W","litros":"5","dueno":"Nadie"}]'::jsonb, current_date, true);
+rollback to savepoint s;
+\echo '-- composición que no suma 100 (debe fallar)'
+select importar_saldos_iniciales('[{"vasija":"P-01","nombre":"Q","composicion":"Malbec 60; Merlot 30","litros":"5"}]'::jsonb, current_date, true);
+rollback to savepoint s;
+\echo '-- capacidad no numérica en vasijas (debe fallar)'
+select importar_vasijas('[{"establecimiento":"Bodega 46","sector":"Nave A","codigo":"T-09","capacidad_l":"mucho"}]'::jsonb, true);
+rollback to savepoint s;
+\echo '-- un operario importa (debe fallar)'
+reset role;
+update perfiles set rol = 'operario_bodega' where id = '00000000-0000-0000-0000-000000000461';
+set local role authenticated;
+select importar_vasijas('[{"establecimiento":"X","sector":"Y","codigo":"Z","capacidad_l":"1"}]'::jsonb, true);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+rollback;
