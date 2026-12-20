@@ -9,7 +9,7 @@ type Mes = { mes: string; entradas: number; salidas: number; mermas: number; aju
 type Resumen = {
   flujo: Flujo[]; meses: Mes[]; movimientos: number; pendientes: number; pendientes_viejos: number;
   fermentaciones_sin_control: { id: string; codigo: string; nombre: string | null; ultimo: string | null }[];
-  lotes_quietos: number; vasijas_no_operativas: number; vasijas_vacias_sucias: number; inventarios_abiertos: number;
+  lotes_quietos: number; ordenes_vencidas?: number; ordenes_abiertas?: number; barricas_sin_relleno?: number; vasijas_no_operativas: number; vasijas_vacias_sucias: number; inventarios_abiertos: number;
   ultimo_inventario: { id: string; numero: number; cerrado_en: string; litros_sistema: number; diferencia: number; vasijas: number; con_diferencia: number } | null;
 };
 
@@ -65,6 +65,9 @@ export default async function TableroBodega({ searchParams }: { searchParams: Pr
     ? [
         r.pendientes_viejos > 0 && { t: `${numero(r.pendientes_viejos)} movimientos pendientes hace más de 48 h`, href: '/bodega/movimientos?estado=pendiente', tono: 'rojo' as const },
         r.fermentaciones_sin_control.length > 0 && { t: `${numero(r.fermentaciones_sin_control.length)} lotes en fermentación sin control en las últimas 24 h`, href: '/bodega/fermentaciones', tono: 'rojo' as const },
+        (r.ordenes_vencidas ?? 0) > 0 && { t: `${numero(r.ordenes_vencidas ?? 0)} órdenes de trabajo vencidas`, href: '/bodega/ordenes', tono: 'rojo' as const },
+        (r.barricas_sin_relleno ?? 0) > 0 && { t: `${numero(r.barricas_sin_relleno ?? 0)} barricas con vino sin relleno hace más de 30 días`, href: '/bodega/barricas', tono: 'ambar' as const },
+        (r.ordenes_abiertas ?? 0) > 0 && !(r.ordenes_vencidas ?? 0) && { t: `${numero(r.ordenes_abiertas ?? 0)} órdenes de trabajo abiertas`, href: '/bodega/ordenes', tono: 'gris' as const },
         r.inventarios_abiertos > 0 && { t: `${numero(r.inventarios_abiertos)} inventario físico abierto`, href: '/bodega/inventario', tono: 'ambar' as const },
         r.vasijas_no_operativas > 0 && { t: `${numero(r.vasijas_no_operativas)} vasijas fuera de operación (limpieza, reparación…)`, href: '/bodega/vasijas', tono: 'ambar' as const },
         r.vasijas_vacias_sucias > 0 && { t: `${numero(r.vasijas_vacias_sucias)} vasijas vacías sin lavar`, href: '/bodega/vasijas', tono: 'ambar' as const },

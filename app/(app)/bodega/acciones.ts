@@ -501,3 +501,67 @@ export async function anularInventario(f: FormData) {
   const { error } = await supabase.rpc('anular_inventario_vino', { p_inv: txt(f, 'id'), p_motivo: txt(f, 'motivo') ?? '' });
   volver('/bodega/inventario', { error: err(error), ok: 'Inventario anulado' });
 }
+
+// ---------------------------------------------------------------------
+// Barricas y órdenes de trabajo (0032)
+// ---------------------------------------------------------------------
+export async function rellenarBarricas(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const ruta = volverA(f, '/bodega/barricas');
+  const todas = nro(f, 'litros_todas');
+  const barricas = f
+    .getAll('b')
+    .map(String)
+    .map((id) => ({ vasija_id: id, litros: nro(f, `litros_${id}`) ?? todas }))
+    .filter((b) => b.litros && b.litros > 0);
+  if (!barricas.length) volver(ruta, { error: 'Tildá las barricas e indicá los litros de cada una (o los mismos para todas).' });
+  const { data, error } = await supabase.rpc('rellenar_barricas', {
+    p: { origen_vasija_id: txt(f, 'origen'), fecha: txt(f, 'fecha'), notas: txt(f, 'notas'), id_cliente: txt(f, 'id_cliente'), barricas },
+    p_confirmar: true,
+  });
+  if (error) volver(ruta, { error: err(error) });
+  const r = data as { numero: number; litros: number; barricas: number; estado: string };
+  volver(ruta, {
+    ok: `Relleno Nº ${r.numero}: ${Number(r.litros).toLocaleString('es-AR')} L en ${r.barricas} barricas${r.estado === 'pendiente' ? ' (queda pendiente de confirmar)' : ''}`,
+  });
+}
+
+export async function actualizarGrupoBarricas(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const grupo = txt(f, 'grupo');
+  const ruta = volverA(f, '/bodega/barricas');
+  const cambios: Record<string, unknown> = {};
+  const estado = txt(f, 'estado');
+  if (estado) cambios.estado = estado;
+  const limpia = txt(f, 'limpia');
+  if (limpia) cambios.limpia = limpia === 'si';
+  const nuevo = txt(f, 'nuevo_grupo');
+  if (nuevo) cambios.grupo = nuevo;
+  if (!grupo || !Object.keys(cambios).length) volver(ruta, { error: 'No hay nada para cambiar' });
+  const { error, count } = await supabase.from('vasijas').update(cambios, { count: 'exact' }).eq('grupo', grupo).eq('activo', true);
+  volver(nuevo ? `/bodega/barricas?g=${encodeURIComponent(nuevo)}` : ruta, { error: err(error), ok: `${count ?? 0} vasijas actualizadas` });
+}
+
+export async function guardarOrden(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const id = txt(f, 'id');
+  const { data, error } = await supabase.rpc('guardar_orden_trabajo', {
+    p: {
+      id, titulo: txt(f, 'titulo'), tipo: txt(f, 'tipo'), descripcion: txt(f, 'descripcion'), lote_id: txt(f, 'lote_id'),
+      fecha_programada: txt(f, 'fecha_programada'), prioridad: txt(f, 'prioridad'), asignado_a: txt(f, 'asignado_a'),
+      vasijas: f.getAll('vasijas').map(String).filter(Boolean),
+    },
+  });
+  if (error) volver(id ? `/bodega/ordenes?editar=${id}` : '/bodega/ordenes', { error: err(error) });
+  volver('/bodega/ordenes', { ok: id ? 'Orden actualizada' : `Orden Nº ${(data as { numero: number }).numero} creada` });
+}
+
+export async function avanzarOrden(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const mov = nro(f, 'movimiento');
+  const { error } = await supabase.rpc('avanzar_orden_trabajo', {
+    p_id: txt(f, 'id'), p_estado: txt(f, 'estado'), p_nota: txt(f, 'nota'), p_movimiento_numero: mov,
+  });
+  const ok: Record<string, string> = { en_curso: 'Orden en curso', hecha: 'Orden hecha', cancelada: 'Orden cancelada', pendiente: 'Orden reabierta' };
+  volver(volverA(f, '/bodega/ordenes'), { error: err(error), ok: ok[txt(f, 'estado') ?? ''] ?? 'Listo' });
+}

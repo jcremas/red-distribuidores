@@ -2115,3 +2115,112 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select (select count(*) from inventarios_vino) + (select count(*) from v_inventario_vino_items)
      + (select count(*) from flujo_vino('2026-01-01', '2027-12-31')) as dist_ve;
 rollback;
+
+\echo '== 50. Bodega: rellenos de barricas y órdenes de trabajo'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000501', 'enologo50@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000502', 'operario50@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000503', 'otro50@prueba.com');
+update perfiles set rol = 'enologo', nombre = 'Enóloga 50' where id = '00000000-0000-0000-0000-000000000501';
+update perfiles set rol = 'operario_bodega', nombre = 'Operario 50' where id = '00000000-0000-0000-0000-000000000502';
+update perfiles set rol = 'operario_bodega', nombre = 'Otro 50' where id = '00000000-0000-0000-0000-000000000503';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000501';
+select importar_vasijas('[
+  {"establecimiento":"Bodega 50","sector":"Sala","codigo":"T50","tipo":"tanque","capacidad_l":"1000"},
+  {"establecimiento":"Bodega 50","sector":"Sala","codigo":"B50-1","tipo":"barrica","capacidad_l":"225","grupo":"Francesas 2025"},
+  {"establecimiento":"Bodega 50","sector":"Sala","codigo":"B50-2","tipo":"barrica","capacidad_l":"225","grupo":"Francesas 2025"},
+  {"establecimiento":"Bodega 50","sector":"Sala","codigo":"B50-3","tipo":"barrica","capacidad_l":"225","grupo":"Francesas 2025"},
+  {"establecimiento":"Bodega 50","sector":"Sala","codigo":"B50-4","tipo":"barrica","capacidad_l":"225","grupo":"Americanas"}
+]'::jsonb, false) is not null as vasijas_ok;
+select id as t from vasijas where codigo = 'T50' \gset
+select id as b1 from vasijas where codigo = 'B50-1' \gset
+select id as b2 from vasijas where codigo = 'B50-2' \gset
+select id as b3 from vasijas where codigo = 'B50-3' \gset
+select id as b4 from vasijas where codigo = 'B50-4' \gset
+select grupo, count(*) from vasijas where codigo like 'B50-%' group by grupo order by grupo;
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial',
+  'nuevo_lote', jsonb_build_object('nombre','Malbec crianza 50','composicion', jsonb_build_array(jsonb_build_object('varietal','Malbec','anada',2025,'pct',100))),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'t','litros',500),
+                             jsonb_build_object('lote','nuevo','vasija_id',:'b1','litros',225),
+                             jsonb_build_object('lote','nuevo','vasija_id',:'b2','litros',225),
+                             jsonb_build_object('lote','nuevo','vasija_id',:'b3','litros',225))), true)->>'lote_id' as lm \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial',
+  'nuevo_lote', jsonb_build_object('nombre','Cabernet 50','composicion', jsonb_build_array(jsonb_build_object('varietal','Cabernet Sauvignon','anada',2025,'pct',100))),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'b4','litros',225))), true)->>'lote_id' as lc \gset
+
+\echo '-- la enóloga rellena el grupo desde el tanque: una merma por evaporación en el tanque'
+select rellenar_barricas(jsonb_build_object('origen_vasija_id', :'t', 'id_cliente', 'rel-50-1', 'barricas', jsonb_build_array(
+  jsonb_build_object('vasija_id', :'b1', 'litros', 2), jsonb_build_object('vasija_id', :'b2', 'litros', 1.5),
+  jsonb_build_object('vasija_id', :'b3', 'litros', 2.5))), true) - 'id' as relleno;
+select codigo, litros from v_vasijas where id in (:'t', :'b1') order by codigo;
+select tipo, merma_tipo, motivo from movimientos_vino where detalle ? 'relleno_id';
+select numero, origen, litros, barricas, grupos, estado from v_rellenos;
+select codigo, ultimo_relleno is not null as con_relleno, litros_12m, evaporacion_pct from v_barricas where codigo like 'B50-%' order by codigo;
+\echo '-- el mismo envío otra vez (sin conexión) no duplica'
+select rellenar_barricas(jsonb_build_object('origen_vasija_id', :'t', 'id_cliente', 'rel-50-1', 'barricas', jsonb_build_array(
+  jsonb_build_object('vasija_id', :'b1', 'litros', 2))), true)->>'repetido' as repetido;
+select count(*) as rellenos from rellenos;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- relleno de una barrica con otro vino (debe fallar)'
+select rellenar_barricas(jsonb_build_object('origen_vasija_id', :'t', 'barricas', jsonb_build_array(jsonb_build_object('vasija_id', :'b4', 'litros', 2))), true);
+rollback to savepoint s;
+savepoint s;
+\echo '-- el origen entre las rellenadas (debe fallar)'
+select rellenar_barricas(jsonb_build_object('origen_vasija_id', :'t', 'barricas', jsonb_build_array(jsonb_build_object('vasija_id', :'t', 'litros', 2))), true);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- el operario rellena: queda pendiente'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000502';
+select rellenar_barricas(jsonb_build_object('origen_vasija_id', :'t', 'barricas', jsonb_build_array(jsonb_build_object('vasija_id', :'b1', 'litros', 1))), true)->>'estado' as estado_operario;
+
+\echo '-- órdenes de trabajo'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000501';
+select count(*) >= 3 as personal from personal_bodega();
+select guardar_orden_trabajo(jsonb_build_object('titulo','Rellenar Francesas 2025','tipo','relleno','prioridad','alta',
+  'fecha_programada', current_date - 1, 'asignado_a','00000000-0000-0000-0000-000000000502',
+  'vasijas', jsonb_build_array(:'b1', :'b2', :'b3'), 'lote_id', :'lm'))->>'id' as o1 \gset
+select guardar_orden_trabajo(jsonb_build_object('titulo','Lavar B50-4','tipo','limpieza'))->>'id' as o2 \gset
+select numero, titulo, estado, asignado_nombre, vasijas, vencida from v_ordenes_trabajo order by numero;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000502';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el operario no carga órdenes (debe fallar)'
+select guardar_orden_trabajo(jsonb_build_object('titulo','x'));
+rollback to savepoint s;
+savepoint s;
+\echo '-- el operario no cancela (debe fallar)'
+select avanzar_orden_trabajo(:'o1', 'cancelada', 'no');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+select avanzar_orden_trabajo(:'o1', 'en_curso');
+select (select numero from movimientos_vino where detalle ? 'relleno_id' order by numero limit 1) as nmov \gset
+select avanzar_orden_trabajo(:'o1', 'hecha', 'Rellenadas las tres', :nmov);
+select estado, nota_cierre, hecha_por_nombre, movimiento_numero = :nmov as con_mov from v_ordenes_trabajo where id = :'o1';
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000503';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- otro operario no toca una orden asignada a otro (debe fallar)'
+select avanzar_orden_trabajo(:'o1', 'en_curso');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- una sin asignar la toma quien la empieza'
+select avanzar_orden_trabajo(:'o2', 'en_curso');
+select asignado_nombre from v_ordenes_trabajo where id = :'o2';
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000501';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- cancelar sin motivo (debe fallar)'
+select avanzar_orden_trabajo(:'o2', 'cancelada');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+select avanzar_orden_trabajo(:'o2', 'cancelada', 'Se lavó con otra tarea');
+select (r->>'ordenes_abiertas')::int as abiertas, (r->>'ordenes_vencidas')::int as vencidas, (r->>'barricas_sin_relleno')::int as sin_relleno
+  from resumen_bodega(current_date - 30, current_date) r;
+
+\echo '-- un distribuidor no ve nada'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from rellenos) + (select count(*) from v_barricas) + (select count(*) from v_ordenes_trabajo)
+     + (select count(*) from personal_bodega()) as dist_ve;
+rollback;
