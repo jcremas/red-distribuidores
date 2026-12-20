@@ -613,16 +613,18 @@ function errAnalisis(e: { message: string } | null) {
 
 async function analisisCore(f: FormData): Promise<Res> {
   const { supabase, operaBodega } = await sesionBodega();
-  const lote = txt(f, 'lote_id');
-  const ruta = volverA(f, lote ? `/bodega/lotes/${lote}` : '/bodega/analisis');
+  const muestra = txt(f, 'muestra_id');
+  const lote = muestra ? null : txt(f, 'lote_id');
+  const ruta = volverA(f, muestra ? `/bodega/muestras/${muestra}` : lote ? `/bodega/lotes/${lote}` : '/bodega/analisis');
   if (!operaBodega) return { ruta, error: 'Tu usuario puede ver la bodega pero no cargar análisis' };
-  if (!lote) return { ruta, error: 'Elegí el lote' };
+  if (!lote && !muestra) return { ruta, error: 'Elegí el lote' };
   const valores: Record<string, string> = {};
   for (const [k, v] of f.entries()) if (k.startsWith('v_') && typeof v === 'string' && v.trim() !== '') valores[k.slice(2)] = v.trim();
   const { error } = await supabase.rpc('guardar_analisis_vino', {
     p: {
       lote_id: lote,
-      vasija_id: txt(f, 'vasija_id'),
+      muestra_id: muestra,
+      vasija_id: muestra ? null : txt(f, 'vasija_id'),
       fecha_muestra: txt(f, 'fecha_muestra'),
       fecha_resultado: txt(f, 'fecha_resultado'),
       laboratorio: txt(f, 'laboratorio'),
@@ -664,6 +666,7 @@ export async function guardarParametro(f: FormData) {
     orden: nro(f, 'orden') ?? 100,
     activo: id ? bool(f, 'activo') : true,
     fuente: txt(f, 'fuente'),
+    ...(f.has('tolerancia_contraste') ? { tolerancia_contraste: nro(f, 'tolerancia_contraste') } : {}),
   };
   if (Object.values(datos).some((v) => typeof v === 'number' && Number.isNaN(v))) volver(ruta, { error: 'Hay un número mal escrito' });
   const codigo = (txt(f, 'codigo') ?? datos.nombre)
@@ -706,15 +709,16 @@ const escala = (f: FormData, k: string) => {
 };
 async function cataCore(f: FormData): Promise<Res> {
   const { supabase, operaBodega } = await sesionBodega();
-  const lote = txt(f, 'lote_id');
-  const ruta = volverA(f, lote ? `/bodega/lotes/${lote}` : '/bodega/catas');
+  const muestra = txt(f, 'muestra_id');
+  const lote = muestra ? null : txt(f, 'lote_id');
+  const ruta = volverA(f, muestra ? `/bodega/muestras/${muestra}` : lote ? `/bodega/lotes/${lote}` : '/bodega/catas');
   if (!operaBodega) return { ruta, error: 'Tu usuario puede ver la bodega pero no cargar catas' };
-  if (!lote) return { ruta, error: 'Elegí el lote' };
+  if (!lote && !muestra) return { ruta, error: 'Elegí el lote' };
   const puntaje = nro(f, 'puntaje');
   if (puntaje != null && (Number.isNaN(puntaje) || puntaje < 0 || puntaje > 100)) return { ruta, error: 'El puntaje va de 0 a 100' };
   const { error } = await supabase.from('catas').insert({
-    lote_id: lote,
-    vasija_id: txt(f, 'vasija_id'),
+    ...(muestra ? { muestra_id: muestra } : { lote_id: lote }),
+    vasija_id: muestra ? null : txt(f, 'vasija_id'),
     fecha: txt(f, 'fecha') ?? undefined,
     motivo: txt(f, 'motivo') ?? 'seguimiento',
     catadores: txt(f, 'catadores'),
@@ -863,4 +867,126 @@ export async function reactivarRecomendacion(f: FormData) {
   if (!enologo) volver(ruta, { error: 'Las recomendaciones las maneja el enólogo' });
   const { error } = await supabase.from('recomendaciones_pospuestas').delete().eq('lote_id', txt(f, 'lote_id')!).eq('regla_id', txt(f, 'regla_id')!);
   volver(ruta, { error: err(error), ok: 'Recomendación reactivada' });
+}
+
+// ---------------------------------------------------------------------
+// Muestras de vino a granel (0037): recepción, precio (solo internos),
+// evaluación del enólogo, decisión de compra del admin y vino recibido.
+// ---------------------------------------------------------------------
+function errMuestra(e: { code?: string; message: string } | null) {
+  if (!e) return undefined;
+  if (e.code === 'P0B37') return e.message;
+  if (e.message.includes('muestra_proveedor')) return 'Elegí el proveedor o escribí su nombre.';
+  if (e.message.includes('litros_ofrecidos')) return 'Indicá los litros ofrecidos.';
+  if (e.message.includes('muestra_comprada')) return 'Indicá los litros comprados.';
+  return errAnalisis(e);
+}
+
+export async function guardarMuestra(f: FormData) {
+  const { supabase, operaBodega, interno, enologo, admin } = await sesionBodega();
+  const id = txt(f, 'id');
+  const ruta = id ? `/bodega/muestras/${id}` : '/bodega/muestras/nueva';
+  if (id ? !(enologo || admin) : !(operaBodega || interno)) volver(ruta, { error: 'Tu usuario no puede cargar muestras' });
+  const datos = {
+    proveedor_id: txt(f, 'proveedor_id'),
+    proveedor_nombre: txt(f, 'proveedor_id') ? null : txt(f, 'proveedor_nombre'),
+    color: txt(f, 'color'),
+    varietal: txt(f, 'varietal'),
+    anada: nro(f, 'anada'),
+    origen: txt(f, 'origen'),
+    descripcion: txt(f, 'descripcion'),
+    litros_ofrecidos: nro(f, 'litros_ofrecidos'),
+    fecha_recepcion: txt(f, 'fecha_recepcion') ?? undefined,
+    oferta_vence: txt(f, 'oferta_vence'),
+    ubicacion: txt(f, 'ubicacion'),
+    notas: txt(f, 'notas'),
+  };
+  if ([datos.anada, datos.litros_ofrecidos].some((v) => typeof v === 'number' && Number.isNaN(v))) volver(ruta, { error: 'Hay un número mal escrito' });
+  let muestraId = id;
+  if (id) {
+    const { error } = await supabase.from('muestras_vino').update(datos).eq('id', id);
+    if (error) volver(ruta, { error: errMuestra(error) });
+  } else {
+    const { data, error } = await supabase.from('muestras_vino').insert(datos).select('id').single();
+    if (error || !data) volver(ruta, { error: errMuestra(error) ?? 'No se pudo guardar la muestra' });
+    muestraId = data.id as string;
+  }
+  // El precio de la oferta va aparte: solo lo ven y cargan los internos.
+  const precio = nro(f, 'precio_litro');
+  if (interno && !id && precio != null) {
+    if (Number.isNaN(precio)) volver(`/bodega/muestras/${muestraId}`, { error: 'La muestra quedó cargada pero el precio está mal escrito' });
+    const { error } = await supabase.from('muestras_vino_precios').insert({
+      muestra_id: muestraId, precio_litro: precio, moneda: txt(f, 'moneda') ?? 'ARS', condiciones: txt(f, 'condiciones'),
+    });
+    if (error) volver(`/bodega/muestras/${muestraId}`, { error: `La muestra quedó cargada pero no el precio: ${err(error)}` });
+  }
+  volver(`/bodega/muestras/${muestraId}`, { ok: id ? 'Muestra guardada' : 'Muestra registrada' });
+}
+
+export async function guardarPrecioMuestra(f: FormData) {
+  const { supabase, interno } = await sesionBodega();
+  const id = txt(f, 'muestra_id')!;
+  const ruta = `/bodega/muestras/${id}`;
+  if (!interno) volver(ruta, { error: 'Los precios los cargan los administradores' });
+  const precio = nro(f, 'precio_litro');
+  if (precio == null || Number.isNaN(precio) || precio < 0) volver(ruta, { error: 'Indicá el precio por litro' });
+  const { error } = await supabase.from('muestras_vino_precios').upsert(
+    { muestra_id: id, precio_litro: precio, moneda: txt(f, 'moneda') ?? 'ARS', condiciones: txt(f, 'condiciones') },
+    { onConflict: 'muestra_id' },
+  );
+  volver(ruta, { error: errMuestra(error), ok: 'Precio guardado' });
+}
+
+export async function evaluarMuestra(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const id = txt(f, 'id')!;
+  const ruta = `/bodega/muestras/${id}`;
+  if (!enologo) volver(ruta, { error: 'La muestra la evalúa el enólogo' });
+  const estado = txt(f, 'estado');
+  if (!estado || !['aprobada', 'rechazada', 'recibida'].includes(estado)) volver(ruta, { error: 'Elegí aprobar o rechazar' });
+  const { error, count } = await supabase.from('muestras_vino').update(
+    { estado, calificacion: estado === 'recibida' ? null : txt(f, 'calificacion'), motivo_evaluacion: txt(f, 'motivo_evaluacion') },
+    { count: 'exact' },
+  ).eq('id', id);
+  volver(ruta, {
+    error: errMuestra(error) ?? (count ? undefined : 'No se pudo evaluar la muestra'),
+    ok: estado === 'aprobada' ? 'Muestra aprobada' : estado === 'rechazada' ? 'Muestra rechazada' : 'La muestra vuelve a evaluación',
+  });
+}
+
+export async function decidirCompraMuestra(f: FormData) {
+  const { supabase, admin } = await sesionBodega();
+  const id = txt(f, 'id')!;
+  const ruta = `/bodega/muestras/${id}`;
+  if (!admin) volver(ruta, { error: 'La decisión de compra la toma un administrador' });
+  const estado = txt(f, 'estado');
+  if (estado !== 'comprada' && estado !== 'descartada') volver(ruta, { error: 'Elegí comprar o descartar' });
+  const litrosComprados = estado === 'comprada' ? nro(f, 'litros_comprados') : null;
+  if (litrosComprados != null && Number.isNaN(litrosComprados)) volver(ruta, { error: 'Los litros están mal escritos' });
+  const { error, count } = await supabase.from('muestras_vino').update(
+    { estado, litros_comprados: litrosComprados, motivo_compra: txt(f, 'motivo_compra') },
+    { count: 'exact' },
+  ).eq('id', id);
+  volver(ruta, {
+    error: errMuestra(error) ?? (count ? undefined : 'No se pudo registrar la decisión'),
+    ok: estado === 'comprada' ? 'Compra registrada' : 'Muestra descartada',
+  });
+}
+
+export async function vincularLoteMuestra(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const id = txt(f, 'id')!;
+  const ruta = `/bodega/muestras/${id}`;
+  if (!enologo) volver(ruta, { error: 'El lote lo vincula el enólogo' });
+  const { error, count } = await supabase.from('muestras_vino').update({ lote_id: txt(f, 'lote_id') }, { count: 'exact' }).eq('id', id);
+  volver(ruta, { error: errMuestra(error) ?? (count ? undefined : 'No se pudo vincular el lote'), ok: txt(f, 'lote_id') ? 'Lote vinculado' : 'Lote desvinculado' });
+}
+
+export async function borrarMuestra(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const id = txt(f, 'id')!;
+  if (!enologo) volver(`/bodega/muestras/${id}`, { error: 'Las muestras las borra el enólogo' });
+  const { error, count } = await supabase.from('muestras_vino').delete({ count: 'exact' }).eq('id', id);
+  if (error || !count) volver(`/bodega/muestras/${id}`, { error: err(error) ?? 'Solo se borran muestras sin evaluar o rechazadas' });
+  volver('/bodega/muestras', { ok: 'Muestra borrada' });
 }

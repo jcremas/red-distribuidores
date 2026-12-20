@@ -2432,3 +2432,95 @@ rollback to savepoint s;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select (select count(*) from reglas_bodega) + (select count(*) from v_recomendaciones) + (select count(*) from recomendaciones_pospuestas) as dist_ve;
 rollback;
+
+\echo '== 55. Bodega: muestras de vino a granel'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000551', 'enologo55@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000552', 'operario55@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000551';
+update perfiles set rol = 'operario_bodega' where id = '00000000-0000-0000-0000-000000000552';
+insert into proveedores (razon_social) values ('Granelera 55 SA');
+select id as prov55 from proveedores where razon_social = 'Granelera 55 SA' \gset
+set local role authenticated;
+\echo '-- el operario recibe dos muestras (una de proveedor dado de alta y otra solo con nombre)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000552';
+insert into muestras_vino (proveedor_id, color, varietal, anada, litros_ofrecidos, fecha_recepcion, oferta_vence)
+  values (:'prov55', 'tinto', 'Malbec', 2025, 20000, '2026-12-01', current_date + 5);
+insert into muestras_vino (proveedor_nombre, color, varietal, litros_ofrecidos, fecha_recepcion) values ('Don Pedro', 'blanco', 'Torrontés', 8000, '2026-12-02');
+select codigo, estado from muestras_vino order by numero;
+select id as m1 from muestras_vino where varietal = 'Malbec' \gset
+select id as m2 from muestras_vino where varietal = 'Torrontés' \gset
+select id as p_av from parametros_analisis where codigo = 'acidez_volatil' \gset
+select id as p_alc from parametros_analisis where codigo = 'alcohol' \gset
+select id as p_ph from parametros_analisis where codigo = 'ph' \gset
+select guardar_analisis_vino(jsonb_build_object('muestra_id', :'m1', 'motivo', 'otro',
+  'valores', jsonb_build_object(:'p_av', '0.95', :'p_alc', '13.5', :'p_ph', '3.7'))) is not null as analisis_ok;
+insert into catas (muestra_id, motivo, puntaje, dictamen, defectos) values (:'m1', 'otro', 86, 'apto', '{}');
+\echo '-- el análisis de la muestra no aparece en las vistas de lotes'
+select (select count(*) from v_analisis_vino) + (select count(*) from v_catas) + (select count(*) from v_analisis_ultimos) as en_lotes;
+select proveedor, etapa, analisis, catas, puntaje, valores->>'alcohol' as alcohol, alertas->>'acidez_volatil' as av from v_muestras_vino where id = :'m1';
+select proveedor, etapa from v_muestras_vino where id = :'m2';
+\echo '-- el operario ve muestras pero no precios'
+select count(*) as precios_operario from muestras_vino_precios;
+\echo '-- admin carga el precio'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into muestras_vino_precios (muestra_id, precio_litro, moneda) values (:'m1', 850, 'ARS');
+\echo '-- el enólogo aprueba con calificación'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000551';
+select count(*) as precios_enologo from muestras_vino_precios;
+update muestras_vino set estado = 'aprobada', calificacion = 'B', motivo_evaluacion = 'AV algo alta, apto corte' where id = :'m1';
+update muestras_vino set estado = 'rechazada', motivo_evaluacion = 'Oxidado' where id = :'m2';
+select codigo, estado, calificacion, evaluada_por is not null as firmada from muestras_vino order by numero;
+\echo '-- admin compra 15000 L y el enólogo vincula el vino recibido'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update muestras_vino set estado = 'comprada', litros_comprados = 15000, motivo_compra = 'Precio bueno' where id = :'m1';
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000551';
+select importar_vasijas('[{"establecimiento":"Bodega 55","sector":"Nave","codigo":"V55-1","tipo":"pileta","capacidad_l":"20000"}]'::jsonb, false) is not null as vasija_ok;
+select id as v551 from vasijas where codigo = 'V55-1' \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto','2026-12-10',
+  'nuevo_lote', jsonb_build_object('nombre','Malbec granel 55','color','tinto'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v551','litros',15000))), true)->>'lote_id' as l55 \gset
+update muestras_vino set lote_id = :'l55' where id = :'m1';
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'l55', 'valores', jsonb_build_object(:'p_av', '0.98', :'p_alc', '12.9', :'p_ph', '3.72'))) is not null as analisis_lote;
+select codigo, valor_muestra, valor_lote, diferencia, fuera_tolerancia from v_muestras_contraste where muestra_id = :'m1' order by codigo;
+select (r->>'muestras_fuera_tolerancia')::int as fuera, (r->>'muestras_sin_evaluar')::int as sin_evaluar from resumen_bodega(current_date - 30, current_date) r;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- muestra sin proveedor (debe fallar)'
+insert into muestras_vino (color, litros_ofrecidos) values ('tinto', 100);
+rollback to savepoint s;
+\echo '-- análisis sin lote ni muestra (debe fallar)'
+select guardar_analisis_vino(jsonb_build_object('valores', jsonb_build_object(:'p_av', '0.5')));
+rollback to savepoint s;
+\echo '-- rechazar sin motivo (debe fallar)'
+insert into muestras_vino (proveedor_nombre, litros_ofrecidos) values ('X', 100) returning id as m3 \gset
+update muestras_vino set estado = 'rechazada' where id = :'m3';
+rollback to savepoint s;
+\echo '-- comprar una muestra rechazada (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update muestras_vino set estado = 'comprada', litros_comprados = 100 where id = :'m2';
+rollback to savepoint s;
+\echo '-- comprar más litros que los ofrecidos (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update muestras_vino set estado = 'aprobada', calificacion = 'A' where id = :'m2';
+update muestras_vino set estado = 'comprada', litros_comprados = 9000 where id = :'m2';
+rollback to savepoint s;
+\echo '-- el enólogo no decide la compra (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000551';
+update muestras_vino set estado = 'descartada', motivo_compra = 'no' where id = :'m2';
+rollback to savepoint s;
+\echo '-- el operario no aprueba (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000552';
+do $$ declare n int; begin
+  update muestras_vino set estado = 'aprobada', calificacion = 'A' where varietal = 'Torrontés';
+  get diagnostics n = row_count; if n = 0 then raise exception 'sin permiso'; end if; end $$;
+rollback to savepoint s;
+\echo '-- el enólogo no carga precios (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000551';
+insert into muestras_vino_precios (muestra_id, precio_litro) values (:'m2', 1);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- un distribuidor no ve nada'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from muestras_vino) + (select count(*) from v_muestras_vino) + (select count(*) from muestras_vino_precios) as dist_ve;
+rollback;
