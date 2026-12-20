@@ -4,6 +4,9 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sesionBodega } from '@/lib/auth';
 import { leerCondiciones } from '@/lib/reglas-bodega';
+import { consultarAsistente, iaConfigurada, VERSION_PROMPT } from '@/lib/ia/asistente';
+import { contextoLote } from '@/lib/ia/contexto-lote';
+import type { RespuestaIA } from '@/lib/ia/esquema';
 
 // ---------------------------------------------------------------------
 // Bodega (0027). Los saldos los calcula la base: acá solo se arma el pedido
@@ -989,4 +992,73 @@ export async function borrarMuestra(f: FormData) {
   const { error, count } = await supabase.from('muestras_vino').delete({ count: 'exact' }).eq('id', id);
   if (error || !count) volver(`/bodega/muestras/${id}`, { error: err(error) ?? 'Solo se borran muestras sin evaluar o rechazadas' });
   volver('/bodega/muestras', { ok: 'Muestra borrada' });
+}
+
+// ---------------------------------------------------------------------
+// Asistente con IA por lote (0038, capa 2)
+// ---------------------------------------------------------------------
+export async function consultarAsistenteLote(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const lote = txt(f, 'lote_id')!;
+  const ruta = `/bodega/lotes/${lote}/asistente`;
+  if (!enologo) volver(ruta, { error: 'Al asistente lo consulta el enólogo' });
+  if (!iaConfigurada()) volver(ruta, { error: 'Falta configurar la clave de la API de Claude (ANTHROPIC_API_KEY) en Vercel' });
+  const pregunta = txt(f, 'pregunta');
+  if (pregunta && pregunta.length > 2000) volver(ruta, { error: 'La pregunta es muy larga (hasta 2000 caracteres)' });
+  const contexto = await contextoLote(supabase, lote);
+  if (!contexto) volver(ruta, { error: 'No se encontró el lote' });
+  const { data: c, error } = await supabase.from('consultas_ia_bodega').insert({ lote_id: lote, pregunta, contexto }).select('id').single();
+  if (error || !c) volver(ruta, { error: error?.code === 'P0B38' ? error.message : err(error) ?? 'No se pudo registrar la consulta' });
+  const r = await consultarAsistente(contexto, pregunta);
+  const { error: e2 } = await supabase.from('consultas_ia_bodega').update({
+    estado: r.ok ? 'lista' : 'error',
+    respuesta: r.ok ? r.respuesta : null,
+    error: r.ok ? null : r.error,
+    modelo: r.modelo ?? null,
+    version_prompt: VERSION_PROMPT,
+    tokens_entrada: r.tokensEntrada ?? null,
+    tokens_salida: r.tokensSalida ?? null,
+  }).eq('id', c.id);
+  if (e2) volver(ruta, { error: err(e2) });
+  volver(ruta, r.ok ? { ok: 'El asistente respondió' } : { error: r.error });
+}
+
+export async function crearOrdenAsistente(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const lote = txt(f, 'lote_id')!;
+  const ruta = `/bodega/lotes/${lote}/asistente`;
+  if (!enologo) volver(ruta, { error: 'Las órdenes de trabajo las carga el enólogo' });
+  const { data: c } = await supabase.from('v_consultas_ia_bodega').select('numero,lote_id,lote_codigo,respuesta').eq('id', txt(f, 'consulta_id')!).maybeSingle();
+  const a = (c?.respuesta as RespuestaIA | null)?.acciones?.[Number(txt(f, 'accion'))];
+  if (!c || !a) volver(ruta, { error: 'No se encontró la acción sugerida' });
+  const desc = [
+    a.detalle,
+    a.ensayo_previo && `Ensayo previo: ${a.ensayo_previo}`,
+    a.verificar && `Verificar: ${a.verificar}`,
+    `Sugerido por el asistente (consulta Nº ${c.numero}); lo decidió el enólogo.`,
+  ].filter(Boolean).join('\n\n');
+  const { data, error } = await supabase.rpc('guardar_orden_trabajo', {
+    p: { titulo: `${a.titulo} · ${c.lote_codigo}`, tipo: a.tipo_orden, descripcion: desc, lote_id: c.lote_id, prioridad: a.prioridad },
+  });
+  volver(ruta, { error: err(error), ok: `Orden Nº ${(data as { numero?: number } | null)?.numero ?? ''} creada: asignala desde Órdenes de trabajo` });
+}
+
+export async function decidirConsultaIA(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const ruta = `/bodega/lotes/${txt(f, 'lote_id')}/asistente`;
+  if (!enologo) volver(ruta, { error: 'Lo marca el enólogo' });
+  const decision = txt(f, 'decision');
+  if (decision !== 'util' && decision !== 'no_util' && decision !== 'pendiente') volver(ruta, { error: 'Elegí si sirvió' });
+  const { error, count } = await supabase.from('consultas_ia_bodega').update({ decision, nota_decision: txt(f, 'nota_decision') }, { count: 'exact' }).eq('id', txt(f, 'id')!);
+  volver(ruta, { error: errMuestra(error) ?? (count ? undefined : 'No se pudo guardar'), ok: 'Guardado' });
+}
+
+export async function guardarConfigIA(f: FormData) {
+  const { supabase, admin } = await sesionBodega();
+  const ruta = volverA(f, '/bodega');
+  if (!admin) volver(ruta, { error: 'Solo un administrador cambia esto' });
+  const tope = nro(f, 'consultas_por_dia');
+  if (tope == null || Number.isNaN(tope) || tope < 0 || tope > 500) volver(ruta, { error: 'El tope va de 0 a 500 consultas por día' });
+  const { error } = await supabase.from('config_ia_bodega').update({ activo: bool(f, 'activo'), consultas_por_dia: Math.round(tope) }).eq('id', true);
+  volver(ruta, { error: err(error), ok: 'Configuración del asistente guardada' });
 }
