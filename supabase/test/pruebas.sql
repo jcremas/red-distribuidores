@@ -2524,3 +2524,49 @@ rollback to savepoint s;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select (select count(*) from muestras_vino) + (select count(*) from v_muestras_vino) + (select count(*) from muestras_vino_precios) as dist_ve;
 rollback;
+
+\echo '== 56. Bodega: asistente con IA (consultas y tope diario)'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000561', 'enologo56@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000562', 'operario56@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000563', 'enologo56b@prueba.com');
+update perfiles set rol = 'enologo' where id in ('00000000-0000-0000-0000-000000000561', '00000000-0000-0000-0000-000000000563');
+update perfiles set rol = 'operario_bodega' where id = '00000000-0000-0000-0000-000000000562';
+insert into lotes_vino (nombre, regimen, estado) values ('Lote 56', 'propio', 'en_crianza');
+select id as l56 from lotes_vino where nombre = 'Lote 56' \gset
+update config_ia_bodega set consultas_por_dia = 2;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000561';
+insert into consultas_ia_bodega (lote_id, pregunta, contexto) values (:'l56', ' ¿Qué hago con la volátil? ', '{"lote":"L"}') returning id as c1 \gset
+update consultas_ia_bodega set estado = 'lista', respuesta = '{"resumen":"ok"}', modelo = 'm', tokens_entrada = 10, tokens_salida = 5 where id = :'c1';
+select pregunta, estado, terminada_en is not null as terminada, decision from consultas_ia_bodega where id = :'c1';
+\echo '-- otro enólogo no pisa la respuesta, pero puede marcarla útil'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000563';
+update consultas_ia_bodega set respuesta = '{"resumen":"trucho"}', decision = 'util', nota_decision = 'Sirvió' where id = :'c1';
+select respuesta->>'resumen' as resumen, decision, decidida_por is not null as firmada from consultas_ia_bodega where id = :'c1';
+select lote_codigo is not null as con_lote, pedido_por_nombre is not null as con_nombre from v_consultas_ia_bodega where id = :'c1';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el operario no consulta (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000562';
+insert into consultas_ia_bodega (lote_id, contexto) values (:'l56', '{}');
+rollback to savepoint s;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000563';
+\set ON_ERROR_STOP 1
+insert into consultas_ia_bodega (lote_id, contexto) values (:'l56', '{}');
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- tercera consulta en 24 h con tope 2 (debe fallar)'
+insert into consultas_ia_bodega (lote_id, contexto) values (:'l56', '{}');
+rollback to savepoint s;
+\echo '-- el enólogo no cambia el tope (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000561';
+do $$ declare n int; begin
+  update config_ia_bodega set consultas_por_dia = 100;
+  get diagnostics n = row_count; if n = 0 then raise exception 'sin permiso'; end if; end $$;
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- un distribuidor no ve nada'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from consultas_ia_bodega) + (select count(*) from v_consultas_ia_bodega) + (select count(*) from config_ia_bodega) as dist_ve;
+rollback;

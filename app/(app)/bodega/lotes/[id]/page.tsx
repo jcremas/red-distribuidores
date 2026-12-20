@@ -206,14 +206,14 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
 
       {!!recs?.length && (
         <Card titulo="Recomendaciones" className="mb-6 scroll-mt-4" id="recomendaciones"
-          acciones={<BotonLink href="/bodega/recomendaciones/reglas" variante="secundario">Reglas</BotonLink>}>
+          acciones={<div className="flex gap-2"><BotonLink href={`/bodega/lotes/${l.id}/asistente`}>Asistente IA</BotonLink><BotonLink href="/bodega/recomendaciones/reglas" variante="secundario">Reglas</BotonLink></div>}>
           <p className="mb-1 text-xs text-neutral-500">Según los últimos análisis, la última cata y el estado del lote. Orientativas: decide el enólogo.</p>
           <ListaRecomendaciones recs={recs as Recomendacion[]} nombres={Object.fromEntries(parametros.map((p) => [p.codigo, p.nombre]))} enologo={enologo} volver={`/bodega/lotes/${l.id}`} />
         </Card>
       )}
 
       <Card titulo="Análisis de laboratorio" className="mb-6 scroll-mt-4" id="analisis"
-        acciones={operaBodega && <BotonLink href={`/bodega/analisis/nuevo?lote=${l.id}`} variante="secundario">Cargar análisis</BotonLink>}>
+        acciones={<div className="flex gap-2"><BotonLink href={`/bodega/lotes/${l.id}/asistente`} variante="secundario">Asistente IA</BotonLink>{operaBodega && <BotonLink href={`/bodega/analisis/nuevo?lote=${l.id}`} variante="secundario">Cargar análisis</BotonLink>}</div>}>
         {so2?.so2_molecular != null && (
           <div className={`mb-4 rounded-md border p-3 text-sm ${so2.sentido ? 'border-amber-300 bg-amber-50' : 'border-neutral-200 bg-neutral-50'}`}>
             <div className="font-medium">
