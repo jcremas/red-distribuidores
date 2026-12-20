@@ -597,6 +597,133 @@ export async function avanzarOrden(f: FormData) {
 }
 
 // ---------------------------------------------------------------------
+// Análisis de laboratorio y catas (0034)
+// ---------------------------------------------------------------------
+function errAnalisis(e: { message: string } | null) {
+  if (!e) return undefined;
+  if (e.message.includes('analisis_fechas')) return 'La fecha del resultado no puede ser anterior a la de la muestra.';
+  if (e.message.includes('cata_con_dato')) return 'Cargá al menos el puntaje, el dictamen, un defecto o una descripción.';
+  if (e.message.includes('parametros_analisis_codigo_key')) return 'Ya hay un parámetro con ese código.';
+  if (e.message.includes('parametro_rango')) return 'El mínimo posible tiene que ser menor que el máximo.';
+  if (e.message.includes('invalid input syntax for type numeric')) return 'Hay un valor que no es un número.';
+  return err(e);
+}
+
+async function analisisCore(f: FormData): Promise<Res> {
+  const { supabase, operaBodega } = await sesionBodega();
+  const lote = txt(f, 'lote_id');
+  const ruta = volverA(f, lote ? `/bodega/lotes/${lote}` : '/bodega/analisis');
+  if (!operaBodega) return { ruta, error: 'Tu usuario puede ver la bodega pero no cargar análisis' };
+  if (!lote) return { ruta, error: 'Elegí el lote' };
+  const valores: Record<string, string> = {};
+  for (const [k, v] of f.entries()) if (k.startsWith('v_') && typeof v === 'string' && v.trim() !== '') valores[k.slice(2)] = v.trim();
+  const { error } = await supabase.rpc('guardar_analisis_vino', {
+    p: {
+      lote_id: lote,
+      vasija_id: txt(f, 'vasija_id'),
+      fecha_muestra: txt(f, 'fecha_muestra'),
+      fecha_resultado: txt(f, 'fecha_resultado'),
+      laboratorio: txt(f, 'laboratorio'),
+      protocolo: txt(f, 'protocolo'),
+      motivo: txt(f, 'motivo'),
+      notas: txt(f, 'notas'),
+      id_cliente: txt(f, 'id_cliente'),
+      valores,
+    },
+  });
+  return { ruta, error: errAnalisis(error), ok: 'Análisis registrado' };
+}
+export async function registrarAnalisis(f: FormData) {
+  const r = await analisisCore(f);
+  volver(r.ruta, r);
+}
+
+export async function borrarAnalisis(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const ruta = volverA(f, '/bodega/analisis');
+  if (!enologo) volver(ruta, { error: 'Los análisis los borra el enólogo' });
+  const { error, count } = await supabase.from('analisis_vino').delete({ count: 'exact' }).eq('id', txt(f, 'id')!);
+  volver(ruta, { error: err(error) ?? (count ? undefined : 'No se pudo borrar el análisis'), ok: 'Análisis borrado' });
+}
+
+export async function guardarParametro(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const ruta = '/bodega/analisis/parametros';
+  if (!enologo) volver(ruta, { error: 'Los parámetros los define el enólogo' });
+  const id = txt(f, 'id');
+  const datos = {
+    nombre: txt(f, 'nombre') ?? '',
+    unidad: txt(f, 'unidad'),
+    decimales: nro(f, 'decimales') ?? 2,
+    minimo: nro(f, 'minimo'),
+    maximo: nro(f, 'maximo'),
+    alerta_min: nro(f, 'alerta_min'),
+    alerta_max: nro(f, 'alerta_max'),
+    orden: nro(f, 'orden') ?? 100,
+    activo: id ? bool(f, 'activo') : true,
+  };
+  if (Object.values(datos).some((v) => typeof v === 'number' && Number.isNaN(v))) volver(ruta, { error: 'Hay un número mal escrito' });
+  const codigo = (txt(f, 'codigo') ?? datos.nombre)
+    .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const { error } = id
+    ? await supabase.from('parametros_analisis').update(datos).eq('id', id)
+    : await supabase.from('parametros_analisis').insert({ ...datos, codigo });
+  volver(ruta, { error: errAnalisis(error), ok: id ? 'Parámetro guardado' : 'Parámetro creado' });
+}
+
+const escala = (f: FormData, k: string) => {
+  const n = nro(f, k);
+  return n != null && n >= 1 && n <= 5 ? Math.round(n) : null;
+};
+async function cataCore(f: FormData): Promise<Res> {
+  const { supabase, operaBodega } = await sesionBodega();
+  const lote = txt(f, 'lote_id');
+  const ruta = volverA(f, lote ? `/bodega/lotes/${lote}` : '/bodega/catas');
+  if (!operaBodega) return { ruta, error: 'Tu usuario puede ver la bodega pero no cargar catas' };
+  if (!lote) return { ruta, error: 'Elegí el lote' };
+  const puntaje = nro(f, 'puntaje');
+  if (puntaje != null && (Number.isNaN(puntaje) || puntaje < 0 || puntaje > 100)) return { ruta, error: 'El puntaje va de 0 a 100' };
+  const { error } = await supabase.from('catas').insert({
+    lote_id: lote,
+    vasija_id: txt(f, 'vasija_id'),
+    fecha: txt(f, 'fecha') ?? undefined,
+    motivo: txt(f, 'motivo') ?? 'seguimiento',
+    catadores: txt(f, 'catadores'),
+    vista_color: txt(f, 'vista_color'),
+    vista_intensidad: escala(f, 'vista_intensidad'),
+    limpidez: txt(f, 'limpidez'),
+    nariz_intensidad: escala(f, 'nariz_intensidad'),
+    nariz_descriptores: txt(f, 'nariz_descriptores'),
+    boca_acidez: escala(f, 'boca_acidez'),
+    boca_taninos: escala(f, 'boca_taninos'),
+    boca_cuerpo: escala(f, 'boca_cuerpo'),
+    boca_alcohol: escala(f, 'boca_alcohol'),
+    persistencia: escala(f, 'persistencia'),
+    equilibrio: escala(f, 'equilibrio'),
+    boca_descriptores: txt(f, 'boca_descriptores'),
+    defectos: f.getAll('defectos').map(String).filter(Boolean),
+    puntaje,
+    dictamen: txt(f, 'dictamen'),
+    notas: txt(f, 'notas'),
+    ...(txt(f, 'id_cliente') ? { id_cliente: txt(f, 'id_cliente') } : {}),
+  });
+  if (repetida(error)) return { ruta, ok: 'La cata ya estaba registrada' };
+  return { ruta, error: errAnalisis(error), ok: 'Cata registrada' };
+}
+export async function registrarCata(f: FormData) {
+  const r = await cataCore(f);
+  volver(r.ruta, r);
+}
+
+export async function borrarCata(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const ruta = volverA(f, '/bodega/catas');
+  if (!enologo) volver(ruta, { error: 'Las catas las borra el enólogo' });
+  const { error, count } = await supabase.from('catas').delete({ count: 'exact' }).eq('id', txt(f, 'id')!);
+  volver(ruta, { error: err(error) ?? (count ? undefined : 'No se pudo borrar la cata'), ok: 'Cata borrada' });
+}
+
+// ---------------------------------------------------------------------
 // Carga sin conexión (0033): la cola del teléfono reenvía acá lo que se cargó
 // sin señal. Devuelve el resultado en vez de redirigir.
 // ---------------------------------------------------------------------
@@ -606,6 +733,8 @@ const CARGAS: Record<string, (f: FormData) => Promise<Res>> = {
   control: controlCore,
   medicion: medicionCore,
   relleno: rellenoCore,
+  analisis: analisisCore,
+  cata: cataCore,
 };
 
 export async function sincronizarCargaBodega(tipo: string, campos: [string, string][]): Promise<{ ok?: string; error?: string }> {

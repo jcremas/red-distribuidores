@@ -13,9 +13,9 @@ export function PageHeader({ titulo, sub, acciones }: { titulo: string; sub?: Re
   );
 }
 
-export function Card({ titulo, children, acciones, className = '' }: { titulo?: ReactNode; children: ReactNode; acciones?: ReactNode; className?: string }) {
+export function Card({ titulo, children, acciones, className = '', id }: { titulo?: ReactNode; children: ReactNode; acciones?: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`rounded-xl border border-neutral-200 bg-white ${className}`}>
+    <section id={id} className={`rounded-xl border border-neutral-200 bg-white ${className}`}>
       {(titulo || acciones) && (
         <header className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
           <h2 className="text-sm font-semibold text-tinta">{titulo}</h2>
@@ -56,6 +56,7 @@ const tonoPorEstado: Record<string, string> = {
   pagado: 'verde', vencido: 'rojo', en_cartera: 'azul', depositado: 'ambar', acreditado: 'verde', endosado: 'gris',
   emitido: 'ambar', debitado: 'verde', enviado: 'ambar', derivado: 'vino', cancelado: 'gris', nueva: 'ambar', en_curso: 'azul', resuelta: 'verde', rechazada: 'rojo',
   recibida: 'ambar', encubada: 'verde', anulada: 'rojo', abierto: 'ambar', cerrado: 'verde', hecha: 'verde', cancelada: 'gris',
+  apto: 'verde', seguir: 'azul', corregir: 'ambar', descartar: 'rojo',
 };
 export function Badge({ children, tono, estado }: { children: ReactNode; tono?: keyof typeof tonos; estado?: string }) {
   const t = tono ?? (estado ? tonoPorEstado[estado] : undefined) ?? 'gris';

@@ -6,7 +6,10 @@ import { Aviso, Badge, BotonLink, Campo, Card, PageHeader, Stat, Tabla, Vacio } 
 import { Enviar } from '@/components/client';
 import { ComposicionEditor } from '@/components/bodega-client';
 import { LineaTiempo, colorVino } from '@/components/bodega';
-import { borrarControl, guardarComposicion, guardarLote } from '../../acciones';
+import { borrarAnalisis, borrarControl, guardarComposicion, guardarLote } from '../../acciones';
+import type { Parametro } from '../../analisis/form-analisis';
+import { sentidoAlerta, valorAnalisis } from '../../analisis/valor';
+import { TablaCatas, type Cata } from '../../catas/tabla-catas';
 import { FormControl } from '../../fermentaciones/form-control';
 
 export default async function Lote({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -21,9 +24,12 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
     supabase.from('lote_padres').select('lote_id,litros').eq('padre_id', id),
     supabase.from('movimiento_vino_items').select('movimiento_id,vasija_id,litros').eq('lote_id', id),
   ]);
-  const [{ data: controles }, { data: encubados }] = await Promise.all([
+  const [{ data: controles }, { data: encubados }, { data: analisis }, { data: pars }, { data: catas }] = await Promise.all([
     supabase.from('controles_fermentacion').select('id,fecha,vasija_id,densidad,temperatura,brix,labor,producto,dosis,notas').eq('lote_id', id).order('fecha', { ascending: false }).limit(1000),
     supabase.from('v_encubados').select('id,numero,fecha,kg,litros,rendimiento,vigente,movimiento_estado,recepciones_numeros').eq('lote_id', id).order('numero'),
+    supabase.from('v_analisis_vino').select('id,numero,vasija_codigo,fecha_muestra,laboratorio,protocolo,motivo,notas,valores,creado_por_nombre').eq('lote_id', id).order('fecha_muestra', { ascending: false }).order('numero', { ascending: false }).limit(200),
+    supabase.from('parametros_analisis').select('*').order('orden'),
+    supabase.from('v_catas').select('*').eq('lote_id', id).order('fecha', { ascending: false }).order('numero', { ascending: false }).limit(200),
   ]);
   if (!l) notFound();
   const otros = [...new Set([...(padres ?? []).map((p) => p.padre_id), ...(hijos ?? []).map((h) => h.lote_id), ...(l.lote_padre_id ? [l.lote_padre_id] : [])])];
@@ -40,6 +46,8 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
   const vasija = new Map((vas ?? []).map((v) => [v.id, v]));
   const enElaboracion = l.estado === 'mosto' || l.estado === 'en_fermentacion';
   const enMov = (m: string) => (items ?? []).filter((i) => i.movimiento_id === m);
+  const parametros = (pars ?? []) as Parametro[];
+  const colsAnalisis = parametros.filter((p) => (analisis ?? []).some((a) => (a.valores as Record<string, number>)[p.codigo] != null));
 
   return (
     <>
@@ -190,6 +198,57 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
           )}
         </Card>
       )}
+
+      <Card titulo="Análisis de laboratorio" className="mb-6 scroll-mt-4" id="analisis"
+        acciones={operaBodega && <BotonLink href={`/bodega/analisis/nuevo?lote=${l.id}`} variante="secundario">Cargar análisis</BotonLink>}>
+        {!!analisis?.length && <p className="mb-2 text-xs text-neutral-500">Fuera de los límites de alerta: ▲ alto, ▼ bajo.</p>}
+        {!analisis?.length ? <Vacio>Sin análisis cargados.</Vacio> : (
+          <Tabla>
+            <thead>
+              <tr>
+                <th>Muestra</th><th>Laboratorio</th>
+                {colsAnalisis.map((p) => <th key={p.id} className="whitespace-nowrap text-right" title={p.unidad ?? undefined}>{p.nombre}</th>)}
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {analisis.map((a) => {
+                const v = a.valores as Record<string, number>;
+                return (
+                  <tr key={a.id} className="align-top">
+                    <td className="whitespace-nowrap">{fecha(a.fecha_muestra)}<div className="text-xs text-neutral-500">{et(a.motivo)}{a.vasija_codigo && ` · ${a.vasija_codigo}`}</div></td>
+                    <td className="text-xs">{a.laboratorio ?? '—'}{a.protocolo && <div className="text-neutral-500">Prot. {a.protocolo}</div>}{a.notas && <div className="italic text-neutral-500">{a.notas}</div>}</td>
+                    {colsAnalisis.map((p) => {
+                      const x = v[p.codigo];
+                      const sa = x != null ? sentidoAlerta(Number(x), p) : null;
+                      return (
+                        <td key={p.id} className={`text-right tabular-nums ${sa ? 'font-semibold text-red-700' : ''}`}>
+                          {x != null ? valorAnalisis(x, p.decimales) : <span className="text-neutral-300">—</span>}
+                          {sa && <span className="ml-1 text-xs" aria-label={sa}>{sa === 'alto' ? '▲' : '▼'}</span>}
+                        </td>
+                      );
+                    })}
+                    <td>
+                      {enologo && (
+                        <form action={borrarAnalisis}>
+                          <input type="hidden" name="id" value={a.id} />
+                          <input type="hidden" name="volver" value={`/bodega/lotes/${l.id}`} />
+                          <Enviar variante="peligro" confirmar="¿Borrar este análisis con todos sus valores?">Borrar</Enviar>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Tabla>
+        )}
+      </Card>
+
+      <Card titulo="Catas" className="mb-6 scroll-mt-4" id="catas"
+        acciones={operaBodega && <BotonLink href={`/bodega/catas/nueva?lote=${l.id}`} variante="secundario">Cargar cata</BotonLink>}>
+        {!catas?.length ? <Vacio>Sin catas cargadas.</Vacio> : <TablaCatas catas={catas as Cata[]} conLote={false} enologo={enologo} volver={`/bodega/lotes/${l.id}`} />}
+      </Card>
 
       {(!!padres?.length || !!hijos?.length || l.lote_padre_id) && (
         <Card titulo="Genealogía" className="mb-6">
