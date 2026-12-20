@@ -371,3 +371,82 @@ export async function borrarControl(f: FormData) {
   const { error, count } = await supabase.from('controles_fermentacion').delete({ count: 'exact' }).eq('id', txt(f, 'id')!);
   volver(ruta, { error: err(error) ?? (count ? undefined : 'No se pudo borrar el control'), ok: 'Control borrado' });
 }
+
+// ---------------------------------------------------------------------
+// Liquidaciones de uva y cambio de dueño del vino (0030)
+// ---------------------------------------------------------------------
+export async function guardarPreciosAcuerdo(f: FormData) {
+  const { supabase, interno } = await sesionBodega();
+  const ruta = '/bodega/vendimia/acuerdos';
+  if (!interno) volver(ruta, { error: 'Los precios los carga el equipo interno' });
+  const { error } = await supabase.from('acuerdos_uva_precios').upsert({
+    acuerdo_id: txt(f, 'acuerdo_id'),
+    precio_kg: nro(f, 'precio_kg'),
+    precio_servicio: nro(f, 'precio_servicio'),
+    unidad_servicio: txt(f, 'unidad_servicio') === 'litro' ? 'litro' : 'kg',
+  });
+  volver(ruta, { error: err(error), ok: 'Precios guardados' });
+}
+
+export async function cambiarDuenoVino(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const lote = txt(f, 'lote_id')!;
+  const ruta = `/bodega/lotes/${lote}/dueno`;
+  if (!enologo) volver(ruta, { error: 'El cambio de dueño lo registra el enólogo' });
+  const vasijas = f.getAll('vasija').map(String);
+  const items = vasijas
+    .map((v) => ({ vasija_id: v, litros: nro(f, `litros_${v}`) ?? 0, destino_vasija_id: txt(f, `destino_${v}`) }))
+    .filter((i) => i.litros > 0);
+  if (!items.length) volver(ruta, { error: 'Indicá cuántos litros cambian de dueño' });
+  const dueno = txt(f, 'nuevo_dueno');
+  const { data, error } = await supabase.rpc('cambiar_dueno_vino', {
+    p: {
+      lote_id: lote,
+      nuevo_dueno: dueno === 'bodega' ? null : dueno,
+      nombre: txt(f, 'nombre'),
+      motivo: txt(f, 'motivo'),
+      notas: txt(f, 'notas'),
+      fecha: txt(f, 'fecha'),
+      id_cliente: txt(f, 'id_cliente'),
+      items,
+    },
+    p_confirmar: true,
+  });
+  if (error) volver(ruta, { error: err(error) });
+  const r = data as { lote_id: string; numero: number; litros: number };
+  volver(`/bodega/lotes/${r.lote_id}`, { ok: `Cambio de dueño registrado (movimiento Nº ${r.numero}). Este es el lote nuevo.` });
+}
+
+export async function liquidarUva(f: FormData) {
+  const { supabase, interno } = await sesionBodega();
+  const tipo = txt(f, 'tipo') === 'elaboracion' ? 'elaboracion' : 'compra';
+  const prov = txt(f, 'proveedor_id') ?? '';
+  const ruta = `/bodega/liquidaciones/nueva?prov=${encodeURIComponent(prov)}&tipo=${tipo}`;
+  if (!interno) volver(ruta, { error: 'Las liquidaciones las hace el equipo interno' });
+  const recepciones = f.getAll('recepcion').map(String);
+  if (!recepciones.length) volver(ruta, { error: 'Tildá al menos una pesada' });
+  const { data, error } = await supabase.rpc('liquidar_uva', {
+    p: {
+      tipo,
+      proveedor_id: prov,
+      recepciones,
+      fecha: txt(f, 'fecha'),
+      precio: nro(f, 'precio'),
+      unidad: txt(f, 'unidad'),
+      comprobante: txt(f, 'comprobante'),
+      vencimiento: txt(f, 'vencimiento'),
+      notas: txt(f, 'notas'),
+      vino_movimiento_id: txt(f, 'vino_movimiento_id'),
+      vino_precio_l: nro(f, 'vino_precio_l'),
+    },
+  });
+  if (error) volver(ruta, { error: err(error) });
+  const r = data as { numero: number };
+  volver('/bodega/liquidaciones', { ok: `Liquidación Nº ${r.numero} registrada en la cuenta del productor` });
+}
+
+export async function anularLiquidacionUva(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const { error } = await supabase.rpc('anular_liquidacion_uva', { p_id: txt(f, 'id'), p_motivo: txt(f, 'motivo') ?? '' });
+  volver('/bodega/liquidaciones', { error: err(error), ok: 'Liquidación anulada' });
+}

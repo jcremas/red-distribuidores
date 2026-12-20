@@ -1890,3 +1890,122 @@ insert into acuerdos_uva (proveedor_id, campania, tipo) values (:'p_otro', 2027,
 rollback to savepoint s;
 \set ON_ERROR_STOP 1
 rollback;
+
+\echo '== 48. Bodega: liquidaciones de uva, cambio de dueño y pago en vino'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000481', 'enologo48@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000482', 'admin48@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000481';
+update perfiles set rol = 'admin' where id = '00000000-0000-0000-0000-000000000482';
+insert into proveedores (razon_social, dias_pago) values ('Productor Compra 48', 30), ('Productor Elab 48', 0);
+select id as p_compra from proveedores where razon_social = 'Productor Compra 48' \gset
+select id as p_elab from proveedores where razon_social = 'Productor Elab 48' \gset
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000481';
+select importar_vasijas('[
+  {"establecimiento":"Bodega 48","sector":"Nave","codigo":"V48-1","capacidad_l":"20000"},
+  {"establecimiento":"Bodega 48","sector":"Nave","codigo":"V48-2","capacidad_l":"20000"},
+  {"establecimiento":"Bodega 48","sector":"Nave","codigo":"V48-3","capacidad_l":"20000"}
+]'::jsonb, false) is not null as vasijas_ok;
+select id as v1 from vasijas where codigo = 'V48-1' \gset
+select id as v2 from vasijas where codigo = 'V48-2' \gset
+select id as v3 from vasijas where codigo = 'V48-3' \gset
+
+\echo '-- el enólogo crea los acuerdos'
+insert into acuerdos_uva (proveedor_id, campania, tipo) values (:'p_compra', 2027, 'compra'), (:'p_elab', 2027, 'elaboracion');
+select id as a_compra from acuerdos_uva where proveedor_id = :'p_compra' \gset
+select id as a_elab from acuerdos_uva where proveedor_id = :'p_elab' \gset
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el enólogo pone un precio (debe fallar: los precios son de los internos)'
+insert into acuerdos_uva_precios (acuerdo_id, precio_kg) values (:'a_compra', 999);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- el admin pone los precios'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000482';
+insert into acuerdos_uva_precios (acuerdo_id, precio_kg) values (:'a_compra', 450);
+insert into acuerdos_uva_precios (acuerdo_id, precio_servicio, unidad_servicio) values (:'a_elab', 300, 'litro');
+
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000481';
+insert into recepciones_uva (fecha, regimen, proveedor_id, acuerdo_id, varietal, bruto_kg) values
+  ('2027-03-05', 'compra', :'p_compra', :'a_compra', 'Malbec', 4000),
+  ('2027-03-06', 'compra', :'p_compra', :'a_compra', 'Malbec', 6000),
+  ('2027-03-05', 'terceros', :'p_elab', :'a_elab', 'Syrah', 10000);
+select id as rc1 from recepciones_uva where proveedor_id = :'p_compra' and bruto_kg = 4000 \gset
+select id as rc2 from recepciones_uva where proveedor_id = :'p_compra' and bruto_kg = 6000 \gset
+select id as re1 from recepciones_uva where proveedor_id = :'p_elab' \gset
+select (encubar_uva(jsonb_build_object('recepciones', jsonb_build_array(:'re1'), 'nombre', 'Syrah tercero',
+  'items', jsonb_build_array(jsonb_build_object('vasija_id', :'v1', 'litros', 7000))), true)->>'lote_id') as lote_terc \gset
+
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el enólogo liquida (debe fallar: es plata)'
+select liquidar_uva(jsonb_build_object('tipo','compra','proveedor_id',:'p_compra','recepciones',jsonb_build_array(:'rc1')));
+rollback to savepoint s;
+\echo '-- parte del vino del productor a la bodega en la misma vasija (debe fallar: dos dueños)'
+select cambiar_dueno_vino(jsonb_build_object('lote_id', :'lote_terc', 'motivo', 'pago', 'items',
+  jsonb_build_array(jsonb_build_object('vasija_id', :'v1', 'litros', 2100))), true);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- cobro en vino: 2.100 L del productor pasan a la bodega, a otra vasija'
+select cambiar_dueno_vino(jsonb_build_object('lote_id', :'lote_terc', 'motivo', 'Pago del servicio en vino', 'items',
+  jsonb_build_array(jsonb_build_object('vasija_id', :'v1', 'litros', 2100, 'destino_vasija_id', :'v2'))), true) as cd \gset
+select l.regimen, l.propietario, l.litros, l.tipo, l.composicion from v_lotes l where l.id = (:'cd'::jsonb->>'lote_id')::uuid;
+select litros, propietario from v_vasijas where id in (:'v1', :'v2') order by codigo;
+
+\echo '-- todo lo que queda en V48-1 pasa a otro productor en la misma vasija (sí se puede)'
+reset role;
+insert into proveedores (razon_social) values ('Comprador 48');
+select id as p_comprador from proveedores where razon_social = 'Comprador 48' \gset
+set local role authenticated;
+select cambiar_dueno_vino(jsonb_build_object('lote_id', :'lote_terc', 'nuevo_dueno', :'p_comprador',
+  'motivo', 'Venta entre productores', 'items', jsonb_build_array(jsonb_build_object('vasija_id', :'v1', 'litros', 4900))), true)->>'estado' as todo_en_su_vasija;
+select propietario, litros from v_vasijas where id = :'v1';
+
+\echo '-- el admin liquida la compra (precio del acuerdo): factura en la cuenta del productor'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000482';
+select count(*) as a_liquidar from v_uva_a_liquidar where proveedor_id in (:'p_compra', :'p_elab');
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- pago en vino en una compra (debe fallar)'
+select liquidar_uva(jsonb_build_object('tipo','compra','proveedor_id',:'p_compra','recepciones',jsonb_build_array(:'rc1'),
+  'vino_movimiento_id', :'cd'::jsonb->>'id', 'vino_precio_l', 1000));
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+select liquidar_uva(jsonb_build_object('tipo','compra','proveedor_id',:'p_compra','fecha','2027-04-01',
+  'recepciones',jsonb_build_array(:'rc1', :'rc2'))) as lc \gset
+select tipo, cantidad, precio, importe, recepciones from v_liquidaciones_uva where id = (:'lc'::jsonb->>'id')::uuid;
+select tipo, importe, vencimiento, comprobante from cc_proveedores where proveedor_id = :'p_compra';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- liquidar otra vez la misma pesada (debe fallar)'
+select liquidar_uva(jsonb_build_object('tipo','compra','proveedor_id',:'p_compra','recepciones',jsonb_build_array(:'rc1')));
+rollback to savepoint s;
+\echo '-- pesada de otro productor (debe fallar)'
+select liquidar_uva(jsonb_build_object('tipo','elaboracion','proveedor_id',:'p_compra','recepciones',jsonb_build_array(:'re1')));
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- elaboración por litro (7.000 L x 300) pagada en parte con vino (2.100 L x 800)'
+select count(*) as vino_disponible from v_vino_recibido_sin_liquidar where proveedor_id = :'p_elab';
+select liquidar_uva(jsonb_build_object('tipo','elaboracion','proveedor_id',:'p_elab','recepciones',jsonb_build_array(:'re1'),
+  'vino_movimiento_id', :'cd'::jsonb->>'id', 'vino_precio_l', 800)) as le \gset
+select unidad, cantidad, importe, vino_litros, vino_importe, saldo from v_liquidaciones_uva where id = (:'le'::jsonb->>'id')::uuid;
+select tipo, importe from cc_proveedores where proveedor_id = :'p_elab' order by importe;
+select saldo from v_saldos_proveedores where proveedor_id = :'p_elab';
+select count(*) as vino_ya_usado from v_vino_recibido_sin_liquidar where proveedor_id = :'p_elab';
+
+\echo '-- anular la liquidación de elaboración: se borran sus movimientos y la pesada vuelve a estar a liquidar'
+select anular_liquidacion_uva((:'le'::jsonb->>'id')::uuid, 'precio equivocado');
+select count(*) as cc_elab from cc_proveedores where proveedor_id = :'p_elab';
+select count(*) as vuelve_a_liquidar from v_uva_a_liquidar where id = :'re1';
+
+\echo '-- un enólogo no ve liquidaciones'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000481';
+select (select count(*) from liquidaciones_uva) + (select count(*) from v_liquidaciones_uva)
+     + (select count(*) from acuerdos_uva_precios) as enologo_ve;
+\echo '-- un distribuidor no ve nada'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from liquidaciones_uva) + (select count(*) from v_uva_a_liquidar) + (select count(*) from v_vino_recibido_sin_liquidar) as dist_ve;
+rollback;

@@ -52,6 +52,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               <BotonLink href={`/bodega/movimientos/nuevo?tipo=trasiego${ex?.[0] ? `&vasija=${ex[0].vasija_id}` : ''}`}>Trasegar</BotonLink>
               <BotonLink href={`/bodega/movimientos/nuevo?tipo=tratamiento${ex?.[0] ? `&vasija=${ex[0].vasija_id}` : ''}`} variante="secundario">Tratamiento</BotonLink>
               <BotonLink href={`/bodega/movimientos/nuevo?tipo=merma${ex?.[0] ? `&vasija=${ex[0].vasija_id}` : ''}`} variante="secundario">Merma</BotonLink>
+              {enologo && <BotonLink href={`/bodega/lotes/${l.id}/dueno`} variante="secundario">Cambiar de dueño</BotonLink>}
             </>
           )
         }

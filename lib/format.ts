@@ -74,6 +74,7 @@ export const etiquetas: Record<string, string> = {
   agregado: 'Agregado de producto',
   descube: 'Descube',
   prensado: 'Prensado',
+  cambio_dueno: 'Cambio de dueño',
   evaporacion: 'Evaporación',
   borras: 'Borras',
   derrame: 'Derrame',

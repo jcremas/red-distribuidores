@@ -1,19 +1,21 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
-import { et, hoy, kg } from '@/lib/format';
+import { et, hoy, kg, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
-import { guardarAcuerdo } from '../../acciones';
+import { guardarAcuerdo, guardarPreciosAcuerdo } from '../../acciones';
 
 export default async function Acuerdos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; c?: string }> }) {
   const sp = await searchParams;
-  const { supabase, enologo } = await sesionBodega();
+  const { supabase, enologo, interno } = await sesionBodega();
   const actual = Number(hoy().slice(0, 4));
   const c = /^\d{4}$/.test(sp.c ?? '') ? Number(sp.c) : actual;
-  const [{ data: acuerdos }, { data: productores }] = await Promise.all([
+  const [{ data: acuerdos }, { data: productores }, { data: precios }] = await Promise.all([
     supabase.from('v_acuerdos_uva').select('*').eq('campania', c).order('productor'),
     supabase.rpc('propietarios_bodega'),
+    interno ? supabase.from('acuerdos_uva_precios').select('*') : Promise.resolve({ data: [] as never[] }),
   ]);
+  const precio = new Map((precios ?? []).map((x: { acuerdo_id: string; precio_kg: number | null; precio_servicio: number | null; unidad_servicio: string }) => [x.acuerdo_id, x]));
   const prods = (productores ?? []) as { id: string; nombre: string }[];
   const lista = acuerdos ?? [];
 
@@ -43,7 +45,7 @@ export default async function Acuerdos({ searchParams }: { searchParams: Promise
     <>
       <PageHeader
         titulo={`Acuerdos con productores · ${c}`}
-        sub={<><Link href="/bodega/vendimia" className="link">← Vendimia</Link> · qué uva esperamos de cada productor. Los precios y liquidaciones van en la próxima etapa.</>}
+        sub={<><Link href="/bodega/vendimia" className="link">← Vendimia</Link> · qué uva esperamos de cada productor. Los precios los ve y carga solo el equipo interno.</>}
       />
       <Aviso sp={sp} />
       {!prods.length && (
@@ -67,7 +69,7 @@ export default async function Acuerdos({ searchParams }: { searchParams: Promise
       <Card>
         {!lista.length ? <Vacio>No hay acuerdos en la campaña {c}.</Vacio> : (
           <Tabla>
-            <thead><tr><th>Productor</th><th>Tipo</th><th>Uva</th><th className="text-right">Estimado</th><th className="text-right">Recibido</th><th>Avance</th><th></th></tr></thead>
+            <thead><tr><th>Productor</th><th>Tipo</th><th>Uva</th><th className="text-right">Estimado</th><th className="text-right">Recibido</th><th>Avance</th>{interno && <th>Precio</th>}<th></th></tr></thead>
             <tbody>
               {lista.map((a) => {
                 const pct = a.kg_estimados ? Math.min(100, (Number(a.kg_recibidos) * 100) / Number(a.kg_estimados)) : null;
@@ -86,6 +88,31 @@ export default async function Acuerdos({ searchParams }: { searchParams: Promise
                         </span>
                       )}
                     </td>
+                    {interno && (() => {
+                      const pr = precio.get(a.id);
+                      return (
+                        <td className="text-xs">
+                          {a.tipo === 'compra'
+                            ? pr?.precio_kg ? `${pesos(pr.precio_kg)} / kg` : '—'
+                            : pr?.precio_servicio ? `${pesos(pr.precio_servicio)} / ${pr.unidad_servicio === 'litro' ? 'L' : 'kg'}` : '—'}
+                          <details>
+                            <summary className="cursor-pointer link">Precio</summary>
+                            <form action={guardarPreciosAcuerdo} className="mt-2 flex flex-wrap items-end gap-2">
+                              <input type="hidden" name="acuerdo_id" value={a.id} />
+                              {a.tipo === 'compra' ? (
+                                <input name="precio_kg" defaultValue={pr?.precio_kg ?? ''} inputMode="decimal" placeholder="$ por kg" className="input w-28 py-1" />
+                              ) : (
+                                <>
+                                  <input name="precio_servicio" defaultValue={pr?.precio_servicio ?? ''} inputMode="decimal" placeholder="$ servicio" className="input w-28 py-1" />
+                                  <select name="unidad_servicio" defaultValue={pr?.unidad_servicio ?? 'kg'} aria-label="Unidad" className="input py-1"><option value="kg">por kg</option><option value="litro">por litro</option></select>
+                                </>
+                              )}
+                              <Enviar variante="secundario">Guardar</Enviar>
+                            </form>
+                          </details>
+                        </td>
+                      );
+                    })()}
                     <td>
                       {enologo && (
                         <details>

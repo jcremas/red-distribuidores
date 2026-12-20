@@ -19,7 +19,7 @@ const kgN = (n: number) => kg(n);
 
 export default async function Vendimia({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; c?: string }> }) {
   const sp = await searchParams;
-  const { supabase, operaBodega } = await sesionBodega();
+  const { supabase, operaBodega, interno } = await sesionBodega();
   const actual = Number(hoy().slice(0, 4));
   const c = /^\d{4}$/.test(sp.c ?? '') ? Number(sp.c) : actual;
   const [{ data }, { data: pend }, { data: campanias }] = await Promise.all([
@@ -41,6 +41,7 @@ export default async function Vendimia({ searchParams }: { searchParams: Promise
             {operaBodega && <BotonLink href="/bodega/vendimia/recepciones">Cargar pesada</BotonLink>}
             <BotonLink href="/bodega/fermentaciones" variante="secundario">Fermentaciones</BotonLink>
             <BotonLink href="/bodega/vendimia/acuerdos" variante="secundario">Acuerdos</BotonLink>
+            {interno && <BotonLink href="/bodega/liquidaciones" variante="secundario">Liquidaciones</BotonLink>}
           </>
         }
       />
