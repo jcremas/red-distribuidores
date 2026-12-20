@@ -12,7 +12,7 @@ export default async function Movimientos({ searchParams }: { searchParams: Prom
   let q = supabase.from('v_movimientos_vino').select('*').order('numero', { ascending: false }).limit(300);
   if (sp.estado === 'anulado') q = q.or('estado.eq.anulado,anulado_por_mov.not.is.null');
   else if (sp.estado) q = q.eq('estado', sp.estado);
-  if (sp.tipo && TIPOS_MOV_VINO.concat('anulacion').includes(sp.tipo)) q = q.eq('tipo', sp.tipo);
+  if (sp.tipo && TIPOS_MOV_VINO.concat('cambio_dueno', 'anulacion').includes(sp.tipo)) q = q.eq('tipo', sp.tipo);
   if (sp.n && /^\d+$/.test(sp.n)) q = q.eq('numero', Number(sp.n));
   if (sp.desde) q = q.gte('fecha_efecto', sp.desde);
   if (sp.hasta) q = q.lte('fecha_efecto', sp.hasta);
@@ -79,7 +79,7 @@ export default async function Movimientos({ searchParams }: { searchParams: Prom
           </select>
         </Campo>
         <Campo label="Tipo">
-          <select name="tipo" defaultValue={sp.tipo ?? ''} className="input"><option value="">Todos</option>{TIPOS_MOV_VINO.concat('anulacion').map((t) => <option key={t} value={t}>{et(t)}</option>)}</select>
+          <select name="tipo" defaultValue={sp.tipo ?? ''} className="input"><option value="">Todos</option>{TIPOS_MOV_VINO.concat('cambio_dueno', 'anulacion').map((t) => <option key={t} value={t}>{et(t)}</option>)}</select>
         </Campo>
         <Campo label="Desde"><input type="date" name="desde" defaultValue={sp.desde} className="input" /></Campo>
         <Campo label="Hasta"><input type="date" name="hasta" defaultValue={sp.hasta} className="input" /></Campo>

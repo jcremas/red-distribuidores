@@ -40,6 +40,7 @@ const MENU_INTERNO: Grupo[] = [
       { href: '/bodega', label: 'Mapa de la bodega' },
       { href: '/bodega/vendimia', label: 'Vendimia' },
       { href: '/bodega/fermentaciones', label: 'Fermentaciones' },
+      { href: '/bodega/liquidaciones', label: 'Liquidaciones de uva' },
       { href: '/bodega/lotes', label: 'Lotes de vino' },
       { href: '/bodega/movimientos', label: 'Movimientos de vino' },
       { href: '/bodega/vasijas', label: 'Vasijas' },
