@@ -63,6 +63,13 @@ export default async function Parametros({ searchParams }: { searchParams: Promi
                 <label className="flex h-9 items-center gap-1 text-xs"><input type="checkbox" name="activo" defaultChecked={p.activo} /> Activo</label>
                 <Enviar variante="secundario">Guardar</Enviar>
                 <input name="fuente" defaultValue={p.fuente ?? ''} aria-label="Fuente del límite" placeholder={p.calculado ? 'Lo calcula el sistema (no se carga). Fuente del objetivo…' : 'Fuente del límite (norma, estudio, criterio de la bodega)'} className="input col-span-2 w-full text-xs md:col-span-full" />
+                {!p.calculado && (
+                  <label className="col-span-2 flex items-center gap-2 text-xs text-neutral-600 md:col-span-full">
+                    Tolerancia al comparar la muestra de granel con el vino recibido: ±
+                    <input name="tolerancia_contraste" defaultValue={n(p.tolerancia_contraste ?? null)} aria-label="Tolerancia muestra contra vino recibido" inputMode="decimal" className="input w-24 text-xs" />
+                    {p.unidad ?? ''}
+                  </label>
+                )}
               </form>
             ))}
           </div>

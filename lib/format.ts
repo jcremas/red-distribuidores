@@ -215,6 +215,9 @@ export const etiquetas: Record<string, string> = {
   distribuidores: 'Distribuidores',
   clientes_red: 'Clientes de la red',
   aprobada: 'Aprobada',
+  comprada: 'Comprada',
+  descartada: 'Descartada',
+  en_evaluacion: 'En evaluación',
   rechazada: 'Rechazada',
   pagado: 'Pagado',
   vencido: 'Vencido',
@@ -294,6 +297,7 @@ export const MOTIVOS_ANALISIS = ['rutina', 'corte', 'pre_embotellado', 'libre_ci
 export const MOTIVOS_CATA = ['seguimiento', 'corte', 'pre_embotellado', 'concurso', 'otro'];
 export const LIMPIDECES = ['brillante', 'limpido', 'velado', 'turbio'];
 export const DEFECTOS_CATA = ['corcho_tca', 'brett', 'volatil', 'reduccion', 'oxidacion', 'microbiano', 'otro'];
+export const ETAPAS_MUESTRA = ['recibida', 'en_evaluacion', 'aprobada', 'rechazada', 'comprada', 'descartada'];
 export const DICTAMENES = ['apto', 'seguir', 'corregir', 'descartar'];
 export const LABORES = ['remontaje', 'delestage', 'bazuqueo', 'pigeage', 'inoculacion', 'agregado', 'descube', 'prensado', 'otro'];
 export const kg = (n: number | string | null | undefined) => (n == null || n === '' ? '—' : `${num.format(Number(n))} kg`);

@@ -22,12 +22,14 @@ function Escala({ name, label }: { name: string; label: string }) {
 }
 
 /** Ficha de cata: vista, nariz, boca (escalas 1 a 5), defectos, puntaje y dictamen. */
-export function FormCata({ loteId, lotes, vasijas, volver }: { loteId?: string; lotes?: LoteOpcion[]; vasijas: { id: string; codigo: string }[]; volver: string }) {
+export function FormCata({ loteId, muestraId, lotes, vasijas, volver }: { loteId?: string; muestraId?: string; lotes?: LoteOpcion[]; vasijas: { id: string; codigo: string }[]; volver: string }) {
   return (
     <FormOffline action={registrarCata} tipo="cata" etiqueta="Cata del {fecha}: {puntaje} puntos" ahora={{ fecha: 'date' }} className="space-y-5">
       <input type="hidden" name="volver" value={volver} />
       <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
-        {loteId ? (
+        {muestraId ? (
+          <input type="hidden" name="muestra_id" value={muestraId} />
+        ) : loteId ? (
           <input type="hidden" name="lote_id" value={loteId} />
         ) : (
           <Campo label="Lote" className="lg:col-span-2">
@@ -37,15 +39,15 @@ export function FormCata({ loteId, lotes, vasijas, volver }: { loteId?: string; 
             </select>
           </Campo>
         )}
-        {vasijas.length > 0 && (
+        {!muestraId && vasijas.length > 0 && (
           <Campo label="Vasija">
             <select name="vasija_id" className="input w-full"><option value="">Del lote</option>{vasijas.map((v) => <option key={v.id} value={v.id}>{v.codigo}</option>)}</select>
           </Campo>
         )}
         <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
-        <Campo label="Motivo">
+        {muestraId ? <input type="hidden" name="motivo" value="otro" /> : <Campo label="Motivo">
           <select name="motivo" className="input w-full">{MOTIVOS_CATA.map((m) => <option key={m} value={m}>{et(m)}</option>)}</select>
-        </Campo>
+        </Campo>}
         <Campo label="Otros catadores" className="lg:col-span-2"><input name="catadores" className="input w-full" placeholder="Nombres, si hubo panel" /></Campo>
       </div>
 

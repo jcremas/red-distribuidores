@@ -7,7 +7,7 @@ import { registrarAnalisis } from '../acciones';
 export type Parametro = {
   id: string; codigo: string; nombre: string; unidad: string | null; decimales: number;
   minimo: number | null; maximo: number | null; alerta_min: number | null; alerta_max: number | null;
-  fuente?: string | null; calculado?: boolean;
+  fuente?: string | null; calculado?: boolean; tolerancia_contraste?: number | null;
 };
 export type LoteOpcion = { id: string; codigo: string; nombre: string | null };
 
@@ -18,16 +18,18 @@ const rango = (p: Parametro) =>
 
 /** Alta de un análisis: los datos de la muestra y un valor por parámetro (los vacíos no se guardan). */
 export function FormAnalisis({
-  loteId, lotes, vasijas, parametros, laboratorios, volver,
+  loteId, muestraId, lotes, vasijas, parametros, laboratorios, volver,
 }: {
-  loteId?: string; lotes?: LoteOpcion[]; vasijas: { id: string; codigo: string }[]; parametros: Parametro[];
+  loteId?: string; muestraId?: string; lotes?: LoteOpcion[]; vasijas: { id: string; codigo: string }[]; parametros: Parametro[];
   laboratorios: string[]; volver: string;
 }) {
   return (
     <FormOffline action={registrarAnalisis} tipo="analisis" etiqueta="Análisis del {fecha_muestra} ({laboratorio})" ahora={{ fecha_muestra: 'date' }} className="space-y-4">
       <input type="hidden" name="volver" value={volver} />
       <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
-        {loteId ? (
+        {muestraId ? (
+          <input type="hidden" name="muestra_id" value={muestraId} />
+        ) : loteId ? (
           <input type="hidden" name="lote_id" value={loteId} />
         ) : (
           <Campo label="Lote" className="lg:col-span-2">
@@ -37,16 +39,16 @@ export function FormAnalisis({
             </select>
           </Campo>
         )}
-        {vasijas.length > 0 && (
+        {!muestraId && vasijas.length > 0 && (
           <Campo label="Vasija">
             <select name="vasija_id" className="input w-full"><option value="">Del lote</option>{vasijas.map((v) => <option key={v.id} value={v.id}>{v.codigo}</option>)}</select>
           </Campo>
         )}
         <Campo label="Muestra"><input type="date" name="fecha_muestra" defaultValue={hoy()} className="input w-full" /></Campo>
         <Campo label="Resultado"><input type="date" name="fecha_resultado" className="input w-full" /></Campo>
-        <Campo label="Motivo">
+        {muestraId ? <input type="hidden" name="motivo" value="otro" /> : <Campo label="Motivo">
           <select name="motivo" className="input w-full">{MOTIVOS_ANALISIS.map((m) => <option key={m} value={m}>{et(m)}</option>)}</select>
-        </Campo>
+        </Campo>}
         <Campo label="Laboratorio" className="lg:col-span-2">
           <input name="laboratorio" list="laboratorios" className="input w-full" placeholder="Propio, INV, laboratorio externo…" />
           <datalist id="laboratorios">{laboratorios.map((l) => <option key={l} value={l} />)}</datalist>
