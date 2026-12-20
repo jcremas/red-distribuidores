@@ -1,0 +1,111 @@
+import Link from 'next/link';
+import { sesionBodega } from '@/lib/auth';
+import { et, hoy, kg } from '@/lib/format';
+import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Enviar } from '@/components/client';
+import { guardarAcuerdo } from '../../acciones';
+
+export default async function Acuerdos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; c?: string }> }) {
+  const sp = await searchParams;
+  const { supabase, enologo } = await sesionBodega();
+  const actual = Number(hoy().slice(0, 4));
+  const c = /^\d{4}$/.test(sp.c ?? '') ? Number(sp.c) : actual;
+  const [{ data: acuerdos }, { data: productores }] = await Promise.all([
+    supabase.from('v_acuerdos_uva').select('*').eq('campania', c).order('productor'),
+    supabase.rpc('propietarios_bodega'),
+  ]);
+  const prods = (productores ?? []) as { id: string; nombre: string }[];
+  const lista = acuerdos ?? [];
+
+  const campos = (a?: (typeof lista)[number]) => (
+    <>
+      <Campo label="Productor" className="lg:col-span-2">
+        <select name="proveedor_id" required defaultValue={a?.proveedor_id ?? ''} className="input w-full">
+          <option value="">— Elegí —</option>
+          {prods.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+        </select>
+      </Campo>
+      <Campo label="Tipo">
+        <select name="tipo" defaultValue={a?.tipo ?? 'compra'} className="input w-full">
+          <option value="compra">Compra de uva</option>
+          <option value="elaboracion">Elaboración a su nombre</option>
+        </select>
+      </Campo>
+      <Campo label="Campaña"><input name="campania" required inputMode="numeric" defaultValue={a?.campania ?? c} className="input w-full" /></Campo>
+      <Campo label="Varietal"><input name="varietal" defaultValue={a?.varietal ?? ''} className="input w-full" /></Campo>
+      <Campo label="Origen"><input name="origen" defaultValue={a?.origen ?? ''} className="input w-full" /></Campo>
+      <Campo label="Kg estimados"><input name="kg_estimados" inputMode="decimal" defaultValue={a?.kg_estimados ?? ''} className="input w-full" /></Campo>
+      <Campo label="Notas" className="lg:col-span-4"><input name="notas" defaultValue={a?.notas ?? ''} className="input w-full" placeholder="Condiciones, contacto, calidad esperada…" /></Campo>
+    </>
+  );
+
+  return (
+    <>
+      <PageHeader
+        titulo={`Acuerdos con productores · ${c}`}
+        sub={<><Link href="/bodega/vendimia" className="link">← Vendimia</Link> · qué uva esperamos de cada productor. Los precios y liquidaciones van en la próxima etapa.</>}
+      />
+      <Aviso sp={sp} />
+      {!prods.length && (
+        <Card className="mb-6"><p className="text-sm text-neutral-600">Los productores son proveedores de la app. Pedile al administrador que los cargue en Proveedores.</p></Card>
+      )}
+
+      {enologo && prods.length > 0 && (
+        <Card titulo="Nuevo acuerdo" className="mb-6">
+          <form action={guardarAcuerdo} className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
+            {campos()}
+            <div className="flex items-end"><Enviar>Crear acuerdo</Enviar></div>
+          </form>
+        </Card>
+      )}
+
+      <form className="mb-4 flex items-end gap-2" method="get">
+        <Campo label="Campaña"><input name="c" defaultValue={c} inputMode="numeric" className="input w-24" /></Campo>
+        <button className="btn-sec">Ver</button>
+      </form>
+
+      <Card>
+        {!lista.length ? <Vacio>No hay acuerdos en la campaña {c}.</Vacio> : (
+          <Tabla>
+            <thead><tr><th>Productor</th><th>Tipo</th><th>Uva</th><th className="text-right">Estimado</th><th className="text-right">Recibido</th><th>Avance</th><th></th></tr></thead>
+            <tbody>
+              {lista.map((a) => {
+                const pct = a.kg_estimados ? Math.min(100, (Number(a.kg_recibidos) * 100) / Number(a.kg_estimados)) : null;
+                return (
+                  <tr key={a.id} className={a.activo ? '' : 'text-neutral-400'}>
+                    <td className="font-medium">{a.productor}{!a.activo && <span className="ml-2"><Badge>Inactivo</Badge></span>}</td>
+                    <td><Badge tono={a.tipo === 'elaboracion' ? 'azul' : 'vino'}>{et(a.tipo)}</Badge></td>
+                    <td>{[a.varietal, a.origen].filter(Boolean).join(' · ') || '—'}{a.notas && <div className="text-xs text-neutral-500">{a.notas}</div>}</td>
+                    <td className="text-right tabular-nums">{a.kg_estimados ? kg(a.kg_estimados) : '—'}</td>
+                    <td className="text-right tabular-nums">{kg(a.kg_recibidos)} <span className="text-xs text-neutral-500">({a.recepciones})</span></td>
+                    <td>
+                      {pct != null && (
+                        <span className="inline-flex items-center gap-2">
+                          <span className="inline-block h-2 w-24 rounded-full bg-neutral-100"><span className="block h-2 rounded-full bg-vino" style={{ width: `${pct}%` }} /></span>
+                          <span className="text-xs tabular-nums text-neutral-600">{Math.round(pct)}%</span>
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      {enologo && (
+                        <details>
+                          <summary className="cursor-pointer text-xs link">Editar</summary>
+                          <form action={guardarAcuerdo} className="mt-2 grid w-[36rem] max-w-full gap-2 md:grid-cols-3">
+                            <input type="hidden" name="id" value={a.id} />
+                            {campos(a)}
+                            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="activo" defaultChecked={a.activo} /> Activo</label>
+                            <div><Enviar variante="secundario">Guardar</Enviar></div>
+                          </form>
+                        </details>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Tabla>
+        )}
+      </Card>
+    </>
+  );
+}

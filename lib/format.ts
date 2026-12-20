@@ -58,6 +58,22 @@ export const etiquetas: Record<string, string> = {
   blanco: 'Blanco',
   rosado: 'Rosado',
   naranjo: 'Naranjo',
+  // Vendimia (0029)
+  recibida: 'Recibida',
+  encubada: 'Encubada',
+  anulada: 'Anulada',
+  elaboracion: 'Elaboración a terceros',
+  buena: 'Buena',
+  regular: 'Regular',
+  mala: 'Mala',
+  remontaje: 'Remontaje',
+  delestage: 'Délestage',
+  bazuqueo: 'Bazuqueo',
+  pigeage: 'Pigeage',
+  inoculacion: 'Inoculación',
+  agregado: 'Agregado de producto',
+  descube: 'Descube',
+  prensado: 'Prensado',
   evaporacion: 'Evaporación',
   borras: 'Borras',
   derrame: 'Derrame',
@@ -232,4 +248,8 @@ export const COLORES_VINO = ['tinto', 'blanco', 'rosado', 'naranjo'];
 export const REGIMENES = ['propio', 'compra', 'terceros', 'granel'];
 export const TIPOS_MERMA = ['evaporacion', 'borras', 'derrame', 'analisis', 'filtrado', 'otro'];
 export const TIPOS_MOV_VINO = ['ingreso', 'trasiego', 'corte', 'division', 'tratamiento', 'merma', 'salida', 'ajuste', 'saldo_inicial'];
+export const REGIMENES_UVA = ['propio', 'compra', 'terceros'];
+export const SANIDADES = ['buena', 'regular', 'mala'];
+export const LABORES = ['remontaje', 'delestage', 'bazuqueo', 'pigeage', 'inoculacion', 'agregado', 'descube', 'prensado', 'otro'];
+export const kg = (n: number | string | null | undefined) => (n == null || n === '' ? '—' : `${num.format(Number(n))} kg`);
 export const litros = (n: number | string | null | undefined) => (n == null || n === '' ? '—' : `${num.format(Number(n))} L`);

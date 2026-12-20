@@ -230,3 +230,144 @@ export async function importarSaldos(f: FormData) {
   const resumen = `${r.filas} filas: ${r.lotes} lotes, ${Number(r.litros).toLocaleString('es-AR')} L`;
   volver(probar ? ruta : '/bodega', { ok: probar ? `Revisado, está todo bien (no se guardó nada). ${resumen}.` : `Importado. ${resumen}.` });
 }
+
+// ---------------------------------------------------------------------
+// Vendimia (0029): pesadas, encubado, acuerdos y controles de fermentación
+// ---------------------------------------------------------------------
+const errVendimia = (e: { message: string } | null) => {
+  if (!e) return undefined;
+  if (e.message.includes('recepcion_productor')) return 'La uva comprada o de terceros necesita el productor (y la propia no lleva).';
+  if (e.message.includes('recepcion_neto_positivo')) return 'La tara tiene que ser menor que el peso bruto.';
+  if (e.message.includes('control_con_dato')) return 'Cargá al menos un dato: densidad, temperatura, °Brix, una labor o una nota.';
+  return err(e);
+};
+
+/** Densidad: acepta 1,090 o 1090 (g/L) y la guarda como 1.090. */
+const densidad = (f: FormData, k: string) => {
+  const n = nro(f, k);
+  if (n === null || Number.isNaN(n)) return null;
+  return n > 10 ? n / 1000 : n;
+};
+
+export async function registrarRecepcion(f: FormData) {
+  const { supabase, operaBodega } = await sesionBodega();
+  const ruta = '/bodega/vendimia/recepciones';
+  if (!operaBodega) volver(ruta, { error: 'Tu usuario puede ver la bodega pero no cargar pesadas' });
+  const regimen = txt(f, 'regimen') ?? 'propio';
+  const datos = {
+    fecha: txt(f, 'fecha'),
+    hora: txt(f, 'hora'),
+    regimen,
+    proveedor_id: regimen === 'propio' ? null : txt(f, 'proveedor_id'),
+    acuerdo_id: regimen === 'propio' ? null : txt(f, 'acuerdo_id'),
+    varietal: txt(f, 'varietal'),
+    origen: txt(f, 'origen'),
+    comprobante: txt(f, 'comprobante'),
+    transporte: txt(f, 'transporte'),
+    bruto_kg: nro(f, 'bruto_kg'),
+    tara_kg: nro(f, 'tara_kg') ?? 0,
+    brix: nro(f, 'brix'),
+    acidez: nro(f, 'acidez'),
+    ph: nro(f, 'ph'),
+    sanidad: txt(f, 'sanidad'),
+    temperatura: nro(f, 'temperatura'),
+    observaciones: txt(f, 'observaciones'),
+  };
+  const { error } = await supabase.from('recepciones_uva').insert(datos);
+  volver(ruta, { error: errVendimia(error), ok: 'Pesada registrada' });
+}
+
+export async function guardarMuestraRecepcion(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const { error } = await supabase
+    .from('recepciones_uva')
+    .update({ brix: nro(f, 'brix'), acidez: nro(f, 'acidez'), ph: nro(f, 'ph'), sanidad: txt(f, 'sanidad'), temperatura: nro(f, 'temperatura'), observaciones: txt(f, 'observaciones') })
+    .eq('id', txt(f, 'id')!);
+  volver(volverA(f, '/bodega/vendimia/recepciones'), { error: errVendimia(error), ok: 'Muestra guardada' });
+}
+
+export async function anularRecepcion(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const { error } = await supabase.rpc('anular_recepcion_uva', { p_id: txt(f, 'id'), p_motivo: txt(f, 'motivo') ?? '' });
+  volver(volverA(f, '/bodega/vendimia/recepciones'), { error: errVendimia(error), ok: 'Pesada anulada' });
+}
+
+export async function encubarUva(f: FormData) {
+  const { supabase, operaBodega } = await sesionBodega();
+  const recepciones = f.getAll('recepcion').map(String).filter(Boolean);
+  const ruta = `/bodega/vendimia/encubar?${recepciones.map((r) => `r=${encodeURIComponent(r)}`).join('&')}`;
+  if (!operaBodega) volver(ruta, { error: 'Tu usuario puede ver la bodega pero no encubar' });
+  const items = json<{ vasija_id: string; litros: number }[]>(f, 'items', []).filter((i) => i.vasija_id && Number(i.litros) > 0);
+  if (!items.length) volver(ruta, { error: 'Indicá en qué vasijas entra el mosto y cuántos litros' });
+  const destino = txt(f, 'destino');
+  const p = {
+    recepciones,
+    fecha: txt(f, 'fecha'),
+    id_cliente: txt(f, 'id_cliente'),
+    notas: txt(f, 'notas'),
+    lote_id: destino === 'existente' ? txt(f, 'lote_id') : null,
+    nombre: txt(f, 'nombre'),
+    color: txt(f, 'color'),
+    estado: txt(f, 'estado'),
+    items,
+  };
+  const { data, error } = await supabase.rpc('encubar_uva', { p, p_confirmar: bool(f, 'confirmar') });
+  if (error) volver(ruta, { error: errVendimia(error) });
+  const r = data as { lote_id: string; lote_codigo?: string; estado: string; repetido?: boolean };
+  volver(`/bodega/lotes/${r.lote_id}`, {
+    ok: r.repetido
+      ? 'Ese encubado ya estaba registrado'
+      : r.estado === 'confirmado'
+        ? `Uva encubada en el lote ${r.lote_codigo ?? ''}`
+        : `Uva encubada en el lote ${r.lote_codigo ?? ''}: el ingreso queda pendiente de confirmación del enólogo`,
+  });
+}
+
+export async function guardarAcuerdo(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const ruta = '/bodega/vendimia/acuerdos';
+  if (!enologo) volver(ruta, { error: 'Los acuerdos con productores los carga el enólogo' });
+  const id = txt(f, 'id');
+  const datos = {
+    proveedor_id: txt(f, 'proveedor_id'),
+    campania: nro(f, 'campania'),
+    tipo: txt(f, 'tipo') === 'elaboracion' ? 'elaboracion' : 'compra',
+    varietal: txt(f, 'varietal'),
+    origen: txt(f, 'origen'),
+    kg_estimados: nro(f, 'kg_estimados'),
+    notas: txt(f, 'notas'),
+    activo: id ? bool(f, 'activo') : true,
+  };
+  const { error } = id ? await supabase.from('acuerdos_uva').update(datos).eq('id', id) : await supabase.from('acuerdos_uva').insert(datos);
+  volver(ruta, { error: errVendimia(error), ok: id ? 'Acuerdo guardado' : 'Acuerdo creado' });
+}
+
+export async function registrarControl(f: FormData) {
+  const { supabase, operaBodega } = await sesionBodega();
+  const lote = txt(f, 'lote_id')!;
+  const ruta = volverA(f, `/bodega/lotes/${lote}`);
+  if (!operaBodega) volver(ruta, { error: 'Tu usuario puede ver la bodega pero no cargar controles' });
+  const cuando = txt(f, 'fecha');
+  const { error } = await supabase.from('controles_fermentacion').insert({
+    lote_id: lote,
+    vasija_id: txt(f, 'vasija_id'),
+    // datetime-local llega sin zona: es hora Argentina
+    fecha: cuando ? `${cuando}:00-03:00` : undefined,
+    densidad: densidad(f, 'densidad'),
+    temperatura: nro(f, 'temperatura'),
+    brix: nro(f, 'brix'),
+    labor: txt(f, 'labor'),
+    producto: txt(f, 'producto'),
+    dosis: txt(f, 'dosis'),
+    notas: txt(f, 'notas'),
+  });
+  volver(ruta, { error: errVendimia(error), ok: 'Control registrado' });
+}
+
+export async function borrarControl(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const ruta = volverA(f, '/bodega/fermentaciones');
+  if (!enologo) volver(ruta, { error: 'Los controles los borra el enólogo' });
+  const { error, count } = await supabase.from('controles_fermentacion').delete({ count: 'exact' }).eq('id', txt(f, 'id')!);
+  volver(ruta, { error: err(error) ?? (count ? undefined : 'No se pudo borrar el control'), ok: 'Control borrado' });
+}

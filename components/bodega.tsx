@@ -151,3 +151,119 @@ export function Ocupacion({ pct }: { pct: number }) {
     </span>
   );
 }
+
+// ---------------------------------------------------------------------
+// Gráficos simples en SVG (una serie por gráfico, sin doble eje).
+// Tooltip nativo (<title>) en cada punto o barra.
+// ---------------------------------------------------------------------
+const fmtN = (n: number, dec = 1) => n.toLocaleString('es-AR', { maximumFractionDigits: dec });
+const ddmm = (t: number) => {
+  const d = new Date(t - 3 * 3600 * 1000);
+  return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+};
+
+/** Línea en el tiempo: densidad, temperatura… */
+export function LineaTiempo({
+  puntos,
+  unidad = '',
+  decimales = 1,
+  color = '#6b1f2a',
+  alto = 170,
+  titulo,
+}: {
+  puntos: { t: number; y: number; detalle?: string }[];
+  unidad?: string;
+  decimales?: number;
+  color?: string;
+  alto?: number;
+  titulo: string;
+}) {
+  if (puntos.length === 0) return <p className="py-6 text-center text-sm text-neutral-500">Sin mediciones todavía</p>;
+  const W = 600, H = alto, L = 62, R = 14, T = 12, B = 28;
+  const ps = [...puntos].sort((a, b) => a.t - b.t);
+  const t0 = ps[0].t, t1 = ps[ps.length - 1].t;
+  let y0 = Math.min(...ps.map((p) => p.y)), y1 = Math.max(...ps.map((p) => p.y));
+  const pad = (y1 - y0) * 0.1 || Math.max(Math.abs(y1) * 0.01, 1 / 10 ** decimales);
+  y0 -= pad; y1 += pad;
+  const x = (t: number) => (t1 === t0 ? L + (W - L - R) / 2 : L + ((t - t0) * (W - L - R)) / (t1 - t0));
+  const y = (v: number) => T + ((y1 - v) * (H - T - B)) / (y1 - y0);
+  const ticks = [y0 + pad, (y0 + y1) / 2, y1 - pad];
+  const d = ps.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.y).toFixed(1)}`).join(' ');
+  const ult = ps[ps.length - 1];
+  return (
+    <figure>
+      <figcaption className="mb-1 flex items-baseline justify-between text-xs text-neutral-500">
+        <span className="font-medium text-neutral-700">{titulo}</span>
+        <span>Último: <span className="font-semibold tabular-nums text-neutral-800">{fmtN(ult.y, decimales)}{unidad}</span></span>
+      </figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`${titulo}: ${ps.length} mediciones, la última ${fmtN(ult.y, decimales)}${unidad}`}>
+        {ticks.map((v, i) => (
+          <g key={i}>
+            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#e5e5e5" strokeWidth={1} />
+            <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize={14} fill="#737373">{fmtN(v, decimales)}</text>
+          </g>
+        ))}
+        <text x={L} y={H - 6} fontSize={14} fill="#737373">{ddmm(t0)}</text>
+        {t1 !== t0 && <text x={W - R} y={H - 6} textAnchor="end" fontSize={14} fill="#737373">{ddmm(t1)}</text>}
+        <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        {ps.map((p, i) => (
+          <g key={i}>
+            <circle cx={x(p.t)} cy={y(p.y)} r={4} fill={color} stroke="#fff" strokeWidth={2} />
+            <circle cx={x(p.t)} cy={y(p.y)} r={12} fill="transparent">
+              <title>{`${ddmm(p.t)} ${new Date(p.t - 3 * 3600 * 1000).toISOString().slice(11, 16)} · ${fmtN(p.y, decimales)}${unidad}${p.detalle ? ` · ${p.detalle}` : ''}`}</title>
+            </circle>
+          </g>
+        ))}
+      </svg>
+    </figure>
+  );
+}
+
+/** Mini línea sin ejes para listas (p. ej. densidad de cada fermentación). */
+export function Sparkline({ valores, color = '#6b1f2a', ancho = 120, alto = 32, titulo }: { valores: number[]; color?: string; ancho?: number; alto?: number; titulo: string }) {
+  if (valores.length < 2) return <span className="text-xs text-neutral-400">{valores.length ? '1 medición' : 'Sin datos'}</span>;
+  const min = Math.min(...valores), max = Math.max(...valores), r = max - min || 1;
+  const px = (i: number) => 3 + (i * (ancho - 6)) / (valores.length - 1);
+  const py = (v: number) => 3 + ((max - v) * (alto - 6)) / r;
+  const d = valores.map((v, i) => `${i ? 'L' : 'M'}${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(' ');
+  return (
+    <svg width={ancho} height={alto} viewBox={`0 0 ${ancho} ${alto}`} role="img" aria-label={titulo}>
+      <title>{titulo}</title>
+      <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={px(valores.length - 1)} cy={py(valores[valores.length - 1])} r={3} fill={color} />
+    </svg>
+  );
+}
+
+/** Columnas verticales (una serie), p. ej. kg recibidos por día. */
+export function Columnas({ datos, formato = (n: number) => fmtN(n), color = '#6b1f2a', alto = 180, titulo }: { datos: { etiqueta: string; valor: number; detalle?: string }[]; formato?: (n: number) => string; color?: string; alto?: number; titulo: string }) {
+  if (!datos.length) return <p className="py-6 text-center text-sm text-neutral-500">Sin datos</p>;
+  const W = 600, H = alto, L = 8, R = 8, T = 18, B = 22;
+  const max = Math.max(1, ...datos.map((d) => d.valor));
+  const paso = (W - L - R) / datos.length;
+  const ancho = Math.max(2, Math.min(48, paso - 2));
+  const cadaN = Math.ceil(datos.length / 12);
+  const iMax = datos.findIndex((d) => d.valor === max);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={titulo}>
+      <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="#d4d4d4" strokeWidth={1} />
+      {datos.map((d, i) => {
+        const h = ((H - T - B) * d.valor) / max;
+        const cx = L + paso * i + paso / 2;
+        return (
+          <g key={i}>
+            <path
+              d={`M${cx - ancho / 2},${H - B} V${H - B - h + Math.min(4, h)} q0,-${Math.min(4, h)} ${Math.min(4, ancho / 2)},-${Math.min(4, h)} H${cx + ancho / 2 - Math.min(4, ancho / 2)} q${Math.min(4, ancho / 2)},0 ${Math.min(4, ancho / 2)},${Math.min(4, h)} V${H - B} Z`}
+              fill={color}
+            />
+            <rect x={cx - paso / 2} y={T} width={paso} height={H - T - B} fill="transparent">
+              <title>{`${d.etiqueta}: ${formato(d.valor)}${d.detalle ? ` · ${d.detalle}` : ''}`}</title>
+            </rect>
+            {i % cadaN === 0 && <text x={cx} y={H - 6} textAnchor="middle" fontSize={11} fill="#737373">{d.etiqueta}</text>}
+            {i === iMax && <text x={cx} y={H - B - h - 5} textAnchor="middle" fontSize={11} fill="#404040">{formato(d.valor)}</text>}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

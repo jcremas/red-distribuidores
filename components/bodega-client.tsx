@@ -191,3 +191,101 @@ export function RenglonesVino({
     </div>
   );
 }
+
+// ---------------------------------------------------------------------
+// Vendimia: pesada (régimen → productor y acuerdo; neto en vivo)
+// ---------------------------------------------------------------------
+export type AcuerdoOpcion = { id: string; proveedor_id: string; etiqueta: string; tipo: 'compra' | 'elaboracion' };
+
+export function DatosPesada({ productores, acuerdos }: { productores: { id: string; nombre: string }[]; acuerdos: AcuerdoOpcion[] }) {
+  const [regimen, setRegimen] = useState('propio');
+  const [prov, setProv] = useState('');
+  const [bruto, setBruto] = useState('');
+  const [tara, setTara] = useState('');
+  const neto = Number(bruto.replace(',', '.') || 0) - Number(tara.replace(',', '.') || 0);
+  const tipoAcuerdo = regimen === 'compra' ? 'compra' : 'elaboracion';
+  const acs = acuerdos.filter((a) => a.proveedor_id === prov && a.tipo === tipoAcuerdo);
+  return (
+    <>
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-neutral-600">De quién es la uva</span>
+        <select name="regimen" value={regimen} onChange={(e) => setRegimen(e.target.value)} className="input w-full">
+          <option value="propio">Propia (nuestros viñedos)</option>
+          <option value="compra">Comprada (pasa a ser nuestra)</option>
+          <option value="terceros">De un productor: elaboramos a su nombre</option>
+        </select>
+      </label>
+      {regimen !== 'propio' && (
+        <>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-neutral-600">Productor</span>
+            <select name="proveedor_id" required value={prov} onChange={(e) => setProv(e.target.value)} className="input w-full">
+              <option value="">— Elegí —</option>
+              {productores.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-neutral-600">Acuerdo (opcional)</span>
+            <select name="acuerdo_id" className="input w-full" disabled={!acs.length}>
+              <option value="">{acs.length ? '— Sin acuerdo —' : 'No hay acuerdos de este productor'}</option>
+              {acs.map((a) => <option key={a.id} value={a.id}>{a.etiqueta}</option>)}
+            </select>
+          </label>
+        </>
+      )}
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-neutral-600">Peso bruto (kg)</span>
+        <input name="bruto_kg" required inputMode="decimal" value={bruto} onChange={(e) => setBruto(e.target.value)} className="input w-full" />
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-neutral-600">Tara (kg)</span>
+        <input name="tara_kg" inputMode="decimal" value={tara} onChange={(e) => setTara(e.target.value)} placeholder="0 si la báscula da el neto" className="input w-full" />
+      </label>
+      <div className="flex flex-col justify-end">
+        <span className="mb-1 block text-xs font-medium text-neutral-600">Neto</span>
+        <span className={`py-2 text-lg font-semibold tabular-nums ${neto <= 0 && bruto ? 'text-red-700' : ''}`}>{bruto ? `${fmt(neto)} kg` : '—'}</span>
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------
+// Encubado: a qué vasijas va el mosto, con el rendimiento en vivo
+// ---------------------------------------------------------------------
+export function VasijasEncubado({ vasijas, kg }: { vasijas: VasijaOpcion[]; kg: number }) {
+  const [filas, setFilas] = useState<Entra[]>([{ vasija_id: '', litros: '' }]);
+  const [idCliente] = useState(() => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now() + Math.random())));
+  const vasPorId = useMemo(() => new Map(vasijas.map((v) => [v.id, v])), [vasijas]);
+  const total = filas.reduce((s, x) => s + (x.vasija_id ? Number(x.litros || 0) : 0), 0);
+  const rend = kg > 0 ? (total * 100) / kg : 0;
+  const items = filas.filter((x) => x.vasija_id && Number(x.litros) > 0).map((x) => ({ vasija_id: x.vasija_id, litros: Number(x.litros) }));
+  return (
+    <div className="space-y-2">
+      <input type="hidden" name="items" value={JSON.stringify(items)} />
+      <input type="hidden" name="id_cliente" value={idCliente} />
+      {filas.map((x, i) => {
+        const v = vasPorId.get(x.vasija_id);
+        const pasa = v && Number(x.litros || 0) > v.libre + 0.005;
+        return (
+          <div key={i} className="flex flex-wrap items-center gap-2">
+            <select value={x.vasija_id} onChange={(e) => setFilas((xs) => xs.map((y, j) => (j === i ? { ...y, vasija_id: e.target.value } : y)))} className="input w-80 py-1">
+              <option value="">— Vasija —</option>
+              {vasijas.filter((v) => v.operativa).map((v) => <option key={v.id} value={v.id}>{v.etiqueta}</option>)}
+            </select>
+            <input type="number" step="0.01" min="0" value={x.litros} onChange={(e) => setFilas((xs) => xs.map((y, j) => (j === i ? { ...y, litros: e.target.value } : y)))} placeholder="Litros de mosto" className="input w-36 py-1" />
+            {v && <span className={`text-xs ${pasa ? 'text-red-700' : 'text-neutral-500'}`}>{pasa ? 'No entra: ' : 'Libre: '}{fmt(v.libre)} L</span>}
+            {filas.length > 1 && <button type="button" className="text-xs text-red-700" onClick={() => setFilas((xs) => xs.filter((_, j) => j !== i))}>Quitar</button>}
+          </div>
+        );
+      })}
+      <button type="button" className="text-xs link" onClick={() => setFilas((xs) => [...xs, { vasija_id: '', litros: '' }])}>+ Otra vasija</button>
+      <div className="flex flex-wrap gap-6 pt-2 text-sm">
+        <span>Total: <b className="tabular-nums">{fmt(total)} L</b></span>
+        <span>
+          Rendimiento: <b className={`tabular-nums ${rend > 85 ? 'text-red-700' : ''}`}>{total ? `${fmt(rend)} L cada 100 kg` : '—'}</b>
+          <span className="ml-1 text-xs text-neutral-500">(lo habitual en tintos es 65 a 75)</span>
+        </span>
+      </div>
+    </div>
+  );
+}
