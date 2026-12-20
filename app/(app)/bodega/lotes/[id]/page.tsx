@@ -8,7 +8,7 @@ import { ComposicionEditor } from '@/components/bodega-client';
 import { LineaTiempo, colorVino } from '@/components/bodega';
 import { borrarAnalisis, borrarControl, guardarComposicion, guardarLote } from '../../acciones';
 import type { Parametro } from '../../analisis/form-analisis';
-import { sentidoAlerta, valorAnalisis } from '../../analisis/valor';
+import { flecha, gramosMetabisulfito, valorAnalisis } from '../../analisis/valor';
 import { TablaCatas, type Cata } from '../../catas/tabla-catas';
 import { FormControl } from '../../fermentaciones/form-control';
 
@@ -24,12 +24,13 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
     supabase.from('lote_padres').select('lote_id,litros').eq('padre_id', id),
     supabase.from('movimiento_vino_items').select('movimiento_id,vasija_id,litros').eq('lote_id', id),
   ]);
-  const [{ data: controles }, { data: encubados }, { data: analisis }, { data: pars }, { data: catas }] = await Promise.all([
+  const [{ data: controles }, { data: encubados }, { data: analisis }, { data: pars }, { data: catas }, { data: so2 }] = await Promise.all([
     supabase.from('controles_fermentacion').select('id,fecha,vasija_id,densidad,temperatura,brix,labor,producto,dosis,notas').eq('lote_id', id).order('fecha', { ascending: false }).limit(1000),
     supabase.from('v_encubados').select('id,numero,fecha,kg,litros,rendimiento,vigente,movimiento_estado,recepciones_numeros').eq('lote_id', id).order('numero'),
-    supabase.from('v_analisis_vino').select('id,numero,vasija_codigo,fecha_muestra,laboratorio,protocolo,motivo,notas,valores,creado_por_nombre').eq('lote_id', id).order('fecha_muestra', { ascending: false }).order('numero', { ascending: false }).limit(200),
+    supabase.from('v_analisis_vino').select('id,numero,vasija_codigo,fecha_muestra,laboratorio,protocolo,motivo,notas,valores,alertas_detalle,so2_molecular,creado_por_nombre').eq('lote_id', id).order('fecha_muestra', { ascending: false }).order('numero', { ascending: false }).limit(200),
     supabase.from('parametros_analisis').select('*').order('orden'),
     supabase.from('v_catas').select('*').eq('lote_id', id).order('fecha', { ascending: false }).order('numero', { ascending: false }).limit(200),
+    supabase.from('v_so2_lotes').select('*').eq('lote_id', id).maybeSingle(),
   ]);
   if (!l) notFound();
   const otros = [...new Set([...(padres ?? []).map((p) => p.padre_id), ...(hijos ?? []).map((h) => h.lote_id), ...(l.lote_padre_id ? [l.lote_padre_id] : [])])];
@@ -47,7 +48,9 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
   const enElaboracion = l.estado === 'mosto' || l.estado === 'en_fermentacion';
   const enMov = (m: string) => (items ?? []).filter((i) => i.movimiento_id === m);
   const parametros = (pars ?? []) as Parametro[];
-  const colsAnalisis = parametros.filter((p) => (analisis ?? []).some((a) => (a.valores as Record<string, number>)[p.codigo] != null));
+  const valorDe = (a: { valores: unknown; so2_molecular: number | null }, p: Parametro) =>
+    p.codigo === 'so2_molecular' ? a.so2_molecular : (a.valores as Record<string, number>)[p.codigo];
+  const colsAnalisis = parametros.filter((p) => (analisis ?? []).some((a) => valorDe(a, p) != null));
 
   return (
     <>
@@ -201,7 +204,27 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
 
       <Card titulo="Análisis de laboratorio" className="mb-6 scroll-mt-4" id="analisis"
         acciones={operaBodega && <BotonLink href={`/bodega/analisis/nuevo?lote=${l.id}`} variante="secundario">Cargar análisis</BotonLink>}>
-        {!!analisis?.length && <p className="mb-2 text-xs text-neutral-500">Fuera de los límites de alerta: ▲ alto, ▼ bajo.</p>}
+        {so2?.so2_molecular != null && (
+          <div className={`mb-4 rounded-md border p-3 text-sm ${so2.sentido ? 'border-amber-300 bg-amber-50' : 'border-neutral-200 bg-neutral-50'}`}>
+            <div className="font-medium">
+              SO₂ molecular {valorAnalisis(so2.so2_molecular, 2)} mg/L
+              {so2.molecular_objetivo != null && <span className="font-normal text-neutral-600"> · objetivo {valorAnalisis(so2.molecular_objetivo, 1)} mg/L para {so2.color ?? 'el vino'}</span>}
+              {so2.sentido === 'bajo' && <span className="ml-2"><Badge tono="ambar">bajo</Badge></span>}
+            </div>
+            <div className="mt-1 text-xs text-neutral-600">
+              Con SO₂ libre {valorAnalisis(so2.so2_libre, 0)} mg/L ({fecha(so2.fecha_so2_libre)}) y pH {valorAnalisis(so2.ph, 2)} ({fecha(so2.fecha_ph)}).
+              {so2.libre_necesario != null && <> Para llegar al objetivo hace falta un SO₂ libre de {valorAnalisis(so2.libre_necesario, 0)} mg/L.</>}
+            </div>
+            {!!Number(so2.libre_faltante) && (
+              <div className="mt-1 text-xs text-neutral-800">
+                Faltan {valorAnalisis(so2.libre_faltante, 1)} mg/L de libre
+                {Number(l.litros) > 0 && <>: unos <b>{valorAnalisis(gramosMetabisulfito(Number(so2.libre_faltante), Number(l.litros)), 0)} g de metabisulfito de potasio</b> para los {litros(l.litros)} del lote</>}.
+                <span className="text-neutral-500"> Orientativo: parte se combina; agregar en etapas, medir de nuevo a las 24-48 h y respetar el máximo de SO₂ total.</span>
+              </div>
+            )}
+          </div>
+        )}
+        {!!analisis?.length && <p className="mb-2 text-xs text-neutral-500">Fuera de los límites de alerta (según el color del vino): ▲ alto, ▼ bajo.</p>}
         {!analisis?.length ? <Vacio>Sin análisis cargados.</Vacio> : (
           <Tabla>
             <thead>
@@ -213,18 +236,18 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
             </thead>
             <tbody>
               {analisis.map((a) => {
-                const v = a.valores as Record<string, number>;
+                const det = (a.alertas_detalle ?? {}) as Record<string, string>;
                 return (
                   <tr key={a.id} className="align-top">
                     <td className="whitespace-nowrap">{fecha(a.fecha_muestra)}<div className="text-xs text-neutral-500">{et(a.motivo)}{a.vasija_codigo && ` · ${a.vasija_codigo}`}</div></td>
                     <td className="text-xs">{a.laboratorio ?? '—'}{a.protocolo && <div className="text-neutral-500">Prot. {a.protocolo}</div>}{a.notas && <div className="italic text-neutral-500">{a.notas}</div>}</td>
                     {colsAnalisis.map((p) => {
-                      const x = v[p.codigo];
-                      const sa = x != null ? sentidoAlerta(Number(x), p) : null;
+                      const x = valorDe(a, p);
+                      const sa = det[p.codigo];
                       return (
                         <td key={p.id} className={`text-right tabular-nums ${sa ? 'font-semibold text-red-700' : ''}`}>
                           {x != null ? valorAnalisis(x, p.decimales) : <span className="text-neutral-300">—</span>}
-                          {sa && <span className="ml-1 text-xs" aria-label={sa}>{sa === 'alto' ? '▲' : '▼'}</span>}
+                          {sa && <span className="ml-1 text-xs" aria-label={sa}>{flecha(sa)}</span>}
                         </td>
                       );
                     })}

@@ -2332,3 +2332,41 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select (select count(*) from analisis_vino) + (select count(*) from v_analisis_ultimos) + (select count(*) from catas)
      + (select count(*) from parametros_analisis) as dist_ve;
 rollback;
+
+\echo '== 53. Bodega: límites por color (INV) y SO₂ molecular'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000531', 'enologo53@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000531';
+insert into lotes_vino (nombre, regimen, estado, color) values ('Tinto 53', 'propio', 'en_crianza', 'tinto'), ('Blanco 53', 'propio', 'en_crianza', 'blanco');
+select id as t53 from lotes_vino where nombre = 'Tinto 53' \gset
+select id as b53 from lotes_vino where nombre = 'Blanco 53' \gset
+select id as p_tot from parametros_analisis where codigo = 'so2_total' \gset
+select id as p_lib from parametros_analisis where codigo = 'so2_libre' \gset
+select id as p_ph from parametros_analisis where codigo = 'ph' \gset
+select id as p_av from parametros_analisis where codigo = 'acidez_volatil' \gset
+select id as p_mol from parametros_analisis where codigo = 'so2_molecular' \gset
+\echo '-- límites ajustados'
+select codigo, alerta_min, alerta_max from parametros_analisis where codigo in ('acidez_volatil','ph','so2_libre','so2_total','cobre') order by codigo;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000531';
+\echo '-- 140 de SO₂ total: alerta en el tinto (máx 120), no en el blanco (170)'
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'t53', 'valores', jsonb_build_object(:'p_tot', '140', :'p_lib', '30', :'p_ph', '3.6', :'p_av', '0.75'))) as an_t \gset
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'b53', 'valores', jsonb_build_object(:'p_tot', '140', :'p_lib', '30', :'p_ph', '3.6'))) as an_b \gset
+select lote_codigo is not null as ok, alertas, alertas_detalle, so2_molecular from v_analisis_vino where id in (:'an_t', :'an_b') order by lote_nombre desc;
+\echo '-- SO₂ molecular del lote y libre necesario (tinto objetivo 0,5; blanco 0,8)'
+select color, so2_molecular, molecular_objetivo, libre_necesario, libre_faltante, sentido from v_so2_lotes where lote_id in (:'t53', :'b53') order by color;
+select codigo, sentido from v_analisis_ultimos where lote_id = :'t53' and alerta order by codigo;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el SO₂ molecular no se carga a mano (debe fallar)'
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'t53', 'valores', jsonb_build_object(:'p_mol', '0.6')));
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- el enólogo cambia el límite del tinto: deja de alertar'
+update parametros_analisis_limites set alerta_max = 150 where parametro_id = :'p_tot' and color = 'tinto';
+select alertas_detalle ? 'so2_total' as sigue_alerta from v_analisis_vino where id = :'an_t';
+select (r->>'analisis_alertas')::int >= 2 as con_alertas from resumen_bodega(current_date - 30, current_date) r;
+\echo '-- un distribuidor no ve límites'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from parametros_analisis_limites) + (select count(*) from v_so2_lotes) + (select count(*) from v_limites_analisis) as dist_ve;
+rollback;
