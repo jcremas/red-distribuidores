@@ -199,3 +199,34 @@ export async function anularMovimientoVino(f: FormData) {
   const { error } = await supabase.rpc('anular_movimiento_vino', { p_mov: txt(f, 'id'), p_motivo: txt(f, 'motivo') ?? '' });
   volver(volverA(f, '/bodega/movimientos'), { error: err(error), ok: 'Movimiento anulado' });
 }
+
+// ---------------------------------------------------------------------
+// Importación inicial (fase 0). "Revisar" corre todo en la base y lo deshace.
+// ---------------------------------------------------------------------
+export async function importarVasijas(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const ruta = '/bodega/importar?p=vasijas';
+  if (!enologo) volver(ruta, { error: 'La importación la hace el enólogo' });
+  const filas = json<Record<string, string>[]>(f, 'filas', []);
+  if (!filas.length) volver(ruta, { error: 'No hay filas para importar: pegá la planilla o subí el CSV' });
+  const probar = txt(f, 'modo') !== 'importar';
+  const { data, error } = await supabase.rpc('importar_vasijas', { p_filas: filas, p_probar: probar });
+  if (error) volver(ruta, { error: err(error) });
+  const r = data as { filas: number; establecimientos_nuevos: number; sectores_nuevos: number; vasijas_nuevas: number; vasijas_actualizadas: number };
+  const resumen = `${r.filas} filas: ${r.vasijas_nuevas} vasijas nuevas, ${r.vasijas_actualizadas} actualizadas, ${r.establecimientos_nuevos} establecimientos y ${r.sectores_nuevos} sectores nuevos`;
+  volver(probar ? ruta : '/bodega', { ok: probar ? `Revisado, está todo bien (no se guardó nada). ${resumen}.` : `Importado. ${resumen}.` });
+}
+
+export async function importarSaldos(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const ruta = '/bodega/importar?p=saldos';
+  if (!enologo) volver(ruta, { error: 'La importación la hace el enólogo' });
+  const filas = json<Record<string, string>[]>(f, 'filas', []);
+  if (!filas.length) volver(ruta, { error: 'No hay filas para importar: pegá la planilla o subí el CSV' });
+  const probar = txt(f, 'modo') !== 'importar';
+  const { data, error } = await supabase.rpc('importar_saldos_iniciales', { p_filas: filas, p_fecha: txt(f, 'fecha'), p_probar: probar });
+  if (error) volver(ruta, { error: err(error) });
+  const r = data as { filas: number; lotes: number; litros: number };
+  const resumen = `${r.filas} filas: ${r.lotes} lotes, ${Number(r.litros).toLocaleString('es-AR')} L`;
+  volver(probar ? ruta : '/bodega', { ok: probar ? `Revisado, está todo bien (no se guardó nada). ${resumen}.` : `Importado. ${resumen}.` });
+}

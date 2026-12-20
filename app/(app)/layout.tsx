@@ -41,6 +41,7 @@ const MENU_INTERNO: Grupo[] = [
       { href: '/bodega/lotes', label: 'Lotes de vino' },
       { href: '/bodega/movimientos', label: 'Movimientos de vino' },
       { href: '/bodega/vasijas', label: 'Vasijas' },
+      { href: '/bodega/importar', label: 'Importar planillas' },
     ],
   },
   {
@@ -120,6 +121,7 @@ const MENU_BODEGA: Grupo[] = [
       { href: '/bodega/lotes', label: 'Lotes de vino' },
       { href: '/bodega/vasijas', label: 'Vasijas' },
       { href: '/bodega/establecimientos', label: 'Establecimientos' },
+      { href: '/bodega/importar', label: 'Importar planillas' },
     ],
   },
 ];
