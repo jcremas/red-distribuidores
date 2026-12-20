@@ -50,7 +50,7 @@ export default async function Vasija({ params, searchParams }: { params: Promise
       {enInv && inv && operaBodega && (
         <Card titulo={`Inventario #${inv.numero}: ${enInv.litros_medidos == null ? 'medí esta vasija' : `medida en ${litros(enInv.litros_medidos)}`}`} className="mb-6 border-vino/40">
           <FormMedir
-            inventarioId={enInv.inventario_id} vasijaId={v.id} medido={enInv.litros_medidos == null ? null : Number(enInv.litros_medidos)}
+            inventarioId={enInv.inventario_id} vasijaId={v.id} codigo={v.codigo} medido={enInv.litros_medidos == null ? null : Number(enInv.litros_medidos)}
             metodo={enInv.metodo} nota={enInv.nota} loteId={enInv.lote_id} vacia={vacia} lotes={lotesVivos ?? []}
             volver={`/bodega/vasijas/${v.id}`}
           />

@@ -1,3 +1,4 @@
+import { FormOffline } from '@/components/sin-conexion';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
@@ -72,7 +73,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
 
       <Card titulo={et(tipo)}>
         <p className="mb-4 text-sm text-neutral-600">{AYUDA[tipo]}</p>
-        <form action={registrarMovimientoVino} className="space-y-5" key={tipo}>
+        <FormOffline action={registrarMovimientoVino} tipo="movimiento" etiqueta={`${et(tipo)} ({fecha_efecto})`} className="space-y-5" key={tipo}>
           <input type="hidden" name="tipo" value={tipo} />
 
           {loteNuevo && (
@@ -153,7 +154,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
             )}
             <Enviar>Registrar</Enviar>
           </div>
-        </form>
+        </FormOffline>
       </Card>
     </>
   );

@@ -1,3 +1,4 @@
+import { ColaBodega, ContextoCola, RegistrarSW } from '@/components/sin-conexion';
 import { redirect } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
@@ -48,6 +49,7 @@ const MENU_INTERNO: Grupo[] = [
       { href: '/bodega/barricas', label: 'Barricas y rellenos' },
       { href: '/bodega/ordenes', label: 'Órdenes de trabajo' },
       { href: '/bodega/inventario', label: 'Inventario físico' },
+      { href: '/bodega/sin-conexion', label: 'Cargas sin conexión' },
       { href: '/bodega/importar', label: 'Importar planillas' },
     ],
   },
@@ -135,6 +137,7 @@ const MENU_BODEGA: Grupo[] = [
       { href: '/bodega/ordenes', label: 'Órdenes de trabajo' },
       { href: '/bodega/inventario', label: 'Inventario físico' },
       { href: '/bodega/establecimientos', label: 'Establecimientos' },
+      { href: '/bodega/sin-conexion', label: 'Cargas sin conexión' },
       { href: '/bodega/importar', label: 'Importar planillas' },
     ],
   },
@@ -163,7 +166,7 @@ const MENU_DIRECTO: Grupo[] = [
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { perfil, interno, esDistribuidor, esDirecto, esCliente, distribuidor, admin, soloBodega } = await sesion();
+  const { perfil, interno, esDistribuidor, esDirecto, esCliente, distribuidor, admin, soloBodega, veBodega } = await sesion();
   // Los clientes de la red tienen su propio portal
   if (esCliente) redirect('/cliente');
 
@@ -196,7 +199,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen">
       <Nav grupos={grupos} nombre={perfil.nombre} sub={sub} salir={salir} />
-      <main className="mx-auto min-w-0 max-w-screen-2xl p-4 sm:p-6 lg:p-8">{children}</main>
+      <main className="mx-auto min-w-0 max-w-screen-2xl p-4 sm:p-6 lg:p-8">
+        {veBodega ? <ContextoCola uid={perfil.id}>{children}</ContextoCola> : children}
+      </main>
+      {veBodega && (
+        <>
+          <ContextoCola uid={perfil.id}><ColaBodega uid={perfil.id} /></ContextoCola>
+          <RegistrarSW />
+        </>
+      )}
     </div>
   );
 }
