@@ -450,3 +450,54 @@ export async function anularLiquidacionUva(f: FormData) {
   const { error } = await supabase.rpc('anular_liquidacion_uva', { p_id: txt(f, 'id'), p_motivo: txt(f, 'motivo') ?? '' });
   volver('/bodega/liquidaciones', { error: err(error), ok: 'Liquidación anulada' });
 }
+
+// ---------------------------------------------------------------------
+// Inventario físico (0031)
+// ---------------------------------------------------------------------
+export async function abrirInventario(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const alcance = txt(f, 'alcance') ?? '';
+  const p = {
+    fecha: txt(f, 'fecha'),
+    notas: txt(f, 'notas'),
+    establecimiento_id: alcance.startsWith('e:') ? alcance.slice(2) : null,
+    sector_id: alcance.startsWith('s:') ? alcance.slice(2) : null,
+  };
+  const { data, error } = await supabase.rpc('abrir_inventario_vino', { p });
+  if (error) volver('/bodega/inventario', { error: err(error) });
+  const r = data as { id: string; numero: number; vasijas: number };
+  volver(`/bodega/inventario/${r.id}`, { ok: `Inventario #${r.numero} abierto con ${r.vasijas} vasijas` });
+}
+
+export async function medirVasija(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const inv = txt(f, 'inventario_id');
+  const { error } = await supabase.rpc('medir_vasija_inventario', {
+    p_inv: inv,
+    p_vasija: txt(f, 'vasija_id'),
+    p_litros: nro(f, 'litros'),
+    p_metodo: txt(f, 'metodo') ?? 'varilla',
+    p_nota: txt(f, 'nota'),
+    p_lote: txt(f, 'lote_id'),
+  });
+  volver(volverA(f, `/bodega/inventario/${inv}`), { error: err(error), ok: nro(f, 'litros') === null ? 'Medición borrada' : 'Medición guardada' });
+}
+
+export async function cerrarInventario(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const id = txt(f, 'id');
+  const { data, error } = await supabase.rpc('cerrar_inventario_vino', { p_inv: id });
+  if (error) volver(`/bodega/inventario/${id}`, { error: err(error) });
+  const r = data as { numero: number; vasijas: number; diferencia: number; movimiento: number | null };
+  volver(`/bodega/inventario/${id}`, {
+    ok: r.movimiento
+      ? `Inventario cerrado: diferencia neta ${Number(r.diferencia).toLocaleString('es-AR')} L, ajuste N° ${r.movimiento}`
+      : 'Inventario cerrado sin diferencias',
+  });
+}
+
+export async function anularInventario(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const { error } = await supabase.rpc('anular_inventario_vino', { p_inv: txt(f, 'id'), p_motivo: txt(f, 'motivo') ?? '' });
+  volver('/bodega/inventario', { error: err(error), ok: 'Inventario anulado' });
+}

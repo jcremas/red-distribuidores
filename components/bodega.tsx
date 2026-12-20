@@ -267,3 +267,86 @@ export function Columnas({ datos, formato = (n: number) => fmtN(n), color = '#6b
     </svg>
   );
 }
+
+// ---------------------------------------------------------------------
+// Diagrama de flujo (Sankey) en SVG: nodos en columnas, bandas proporcionales.
+// Cada nodo lleva su nombre y su valor escritos (el color no es la única pista).
+// ---------------------------------------------------------------------
+export type SankeyNodo = { id: string; etiqueta: string; col: number; color: string };
+export type SankeyLink = { de: string; a: string; valor: number };
+
+export function Sankey({ nodos, links, formato = litros, titulo, alto = 380 }: { nodos: SankeyNodo[]; links: SankeyLink[]; formato?: (n: number) => string; titulo: string; alto?: number }) {
+  const ls = links.filter((l) => l.valor > 0 && nodos.some((n) => n.id === l.de) && nodos.some((n) => n.id === l.a));
+  if (!ls.length) return <p className="py-6 text-center text-sm text-neutral-500">Sin movimientos en el período</p>;
+  const usados = nodos.filter((n) => ls.some((l) => l.de === n.id || l.a === n.id));
+  const W = 960, H = alto, ML = 210, MR = 210, T = 28, B = 8, NW = 14, GAP = 14;
+  const cols = Math.max(...usados.map((n) => n.col)) + 1;
+  const valor = (id: string) =>
+    Math.max(ls.filter((l) => l.de === id).reduce((s, l) => s + l.valor, 0), ls.filter((l) => l.a === id).reduce((s, l) => s + l.valor, 0));
+  const porCol = Array.from({ length: cols }, (_, c) => usados.filter((n) => n.col === c));
+  const k = Math.min(...porCol.filter((c) => c.length).map((c) => (H - T - B - GAP * (c.length - 1)) / c.reduce((s, n) => s + valor(n.id), 0)));
+  const x = (c: number) => ML + (cols === 1 ? 0 : ((W - ML - MR - NW) * c) / (cols - 1));
+  const pos = new Map<string, { x: number; y: number; h: number; n: SankeyNodo }>();
+  porCol.forEach((c) => {
+    const total = c.reduce((s, n) => s + Math.max(2, valor(n.id) * k), 0) + GAP * (c.length - 1);
+    let y = T + (H - T - B - total) / 2;
+    for (const n of c) {
+      const h = Math.max(2, valor(n.id) * k);
+      pos.set(n.id, { x: x(n.col), y, h, n });
+      y += h + GAP;
+    }
+  });
+  // apilar las bandas en cada nodo según la posición del otro extremo
+  const salida = new Map<string, number>(), entrada = new Map<string, number>();
+  const orden = [...ls].sort((a, b) => pos.get(a.a)!.y - pos.get(b.a)!.y || pos.get(a.de)!.y - pos.get(b.de)!.y);
+  const bandas = orden.map((l) => {
+    const o = pos.get(l.de)!, d = pos.get(l.a)!, h = l.valor * k;
+    const y0 = o.y + (salida.get(l.de) ?? 0);
+    salida.set(l.de, (salida.get(l.de) ?? 0) + h);
+    return { l, o, d, h, y0 };
+  });
+  bandas.sort((a, b) => a.o.y - b.o.y || a.y0 - b.y0);
+  const conDestino = bandas.map((b) => {
+    const y1 = b.d.y + (entrada.get(b.l.a) ?? 0);
+    entrada.set(b.l.a, (entrada.get(b.l.a) ?? 0) + b.h);
+    return { ...b, y1 };
+  });
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={titulo}>
+      {conDestino.map(({ l, o, d, h, y0, y1 }, i) => {
+        const x0 = o.x + NW, x1 = d.x, mx = (x0 + x1) / 2;
+        const color = o.n.col === 0 || d.n.col === cols - 1 ? (o.n.col === 0 ? o.n.color : d.n.color) : o.n.color;
+        return (
+          <path
+            key={i}
+            d={`M${x0},${y0} C${mx},${y0} ${mx},${y1} ${x1},${y1} L${x1},${y1 + h} C${mx},${y1 + h} ${mx},${y0 + h} ${x0},${y0 + h} Z`}
+            fill={color}
+            fillOpacity={0.42}
+            className="transition-[fill-opacity] hover:[fill-opacity:0.7]"
+          >
+            <title>{`${o.n.etiqueta} → ${d.n.etiqueta}: ${formato(l.valor)}`}</title>
+          </path>
+        );
+      })}
+      {[...pos.values()].map(({ x: nx, y, h, n }) => {
+        const v = valor(n.id);
+        const izq = n.col === 0, der = n.col === cols - 1;
+        const tx = izq ? nx - 8 : der ? nx + NW + 8 : nx + NW / 2;
+        const anchor = izq ? 'end' : der ? 'start' : 'middle';
+        const ty = izq || der ? y + h / 2 : y - 10;
+        return (
+          <g key={n.id}>
+            <rect x={nx} y={y} width={NW} height={h} rx={3} fill={n.color}>
+              <title>{`${n.etiqueta}: ${formato(v)}`}</title>
+            </rect>
+            <text x={tx} y={ty} textAnchor={anchor} dominantBaseline={izq || der ? 'middle' : 'auto'} fontSize={13} fill="#262626">
+              <tspan fontWeight={600}>{n.etiqueta}</tspan>
+              <tspan fill="#525252">{` ${formato(v)}`}</tspan>
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

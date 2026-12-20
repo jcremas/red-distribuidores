@@ -2009,3 +2009,109 @@ select (select count(*) from liquidaciones_uva) + (select count(*) from v_liquid
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select (select count(*) from liquidaciones_uva) + (select count(*) from v_uva_a_liquidar) + (select count(*) from v_vino_recibido_sin_liquidar) as dist_ve;
 rollback;
+
+\echo '== 49. Bodega: inventario físico, flujo del vino y tablero'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000491', 'enologo49@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000492', 'operario49@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000491';
+update perfiles set rol = 'operario_bodega' where id = '00000000-0000-0000-0000-000000000492';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000491';
+select importar_vasijas('[
+  {"establecimiento":"Bodega 49","sector":"Nave","codigo":"V49-1","tipo":"pileta","capacidad_l":"10000"},
+  {"establecimiento":"Bodega 49","sector":"Nave","codigo":"V49-2","tipo":"pileta","capacidad_l":"10000"},
+  {"establecimiento":"Bodega 49","sector":"Barricas","codigo":"V49-3","tipo":"tanque","capacidad_l":"5000"}
+]'::jsonb, false) is not null as vasijas_ok;
+select id as v1 from vasijas where codigo = 'V49-1' \gset
+select id as v2 from vasijas where codigo = 'V49-2' \gset
+select id as v3 from vasijas where codigo = 'V49-3' \gset
+select id as est from establecimientos where nombre = 'Bodega 49' \gset
+select id as sec_barr from sectores where nombre = 'Barricas' and establecimiento_id = :'est' \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto','2026-06-01',
+  'nuevo_lote', jsonb_build_object('nombre','Malbec 49','color','tinto','composicion', jsonb_build_array(jsonb_build_object('varietal','Malbec','anada',2026,'pct',100))),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v1','litros',8000))), true)->>'lote_id' as la \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto','2026-06-01',
+  'nuevo_lote', jsonb_build_object('nombre','Bonarda 49','color','tinto','composicion', jsonb_build_array(jsonb_build_object('varietal','Bonarda','anada',2026,'pct',100))),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v2','litros',4000))), true)->>'lote_id' as lb \gset
+
+\echo '-- el enólogo abre el inventario de la bodega 49'
+select abrir_inventario_vino(jsonb_build_object('establecimiento_id', :'est', 'fecha', '2026-12-01')) as inv \gset
+select :'inv'::jsonb->>'vasijas' as vasijas;
+select (:'inv'::jsonb->>'id') as inv_id \gset
+select codigo, litros_sistema from v_inventario_vino_items where inventario_id = :'inv_id' order by codigo;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- otro inventario con las mismas vasijas (debe fallar)'
+select abrir_inventario_vino(jsonb_build_object('sector_id', :'sec_barr'));
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- el operario mide'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000492';
+select medir_vasija_inventario(:'inv_id', :'v1', 7950, 'varilla', null, null);
+select medir_vasija_inventario(:'inv_id', :'v2', 4000, 'caudalimetro', null, null);
+select medir_vasija_inventario(:'inv_id', :'v3', 300, 'visual', 'restos en el tanque', null);
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- más de lo que entra (debe fallar)'
+select medir_vasija_inventario(:'inv_id', :'v3', 6000, 'varilla', null, null);
+rollback to savepoint s;
+savepoint s;
+\echo '-- el operario no cierra (debe fallar)'
+select cerrar_inventario_vino(:'inv_id');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+select medidas, vasijas from v_inventarios_vino where id = :'inv_id';
+
+\echo '-- el enólogo cierra: V49-3 tiene vino pero está vacía en el sistema (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000491';
+\set ON_ERROR_STOP 0
+savepoint s;
+select cerrar_inventario_vino(:'inv_id');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+select medir_vasija_inventario(:'inv_id', :'v3', 300, 'visual', 'restos en el tanque', :'lb');
+
+\echo '-- se movió vino en V49-2 después de medirla (debe fallar al cerrar)'
+reset role;
+update inventario_vino_items set medido_en = now() - interval '1 hour' where inventario_id = :'inv_id' and vasija_id = :'v2';
+set local role authenticated;
+select registrar_movimiento_vino(jsonb_build_object('tipo','merma','merma_tipo','evaporacion',
+  'items', jsonb_build_array(jsonb_build_object('lote_id',:'lb','vasija_id',:'v2','litros',-20))), true)->>'estado' as merma;
+select movida_despues from v_inventario_vino_items where inventario_id = :'inv_id' and vasija_id = :'v2';
+\set ON_ERROR_STOP 0
+savepoint s;
+select cerrar_inventario_vino(:'inv_id');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+select medir_vasija_inventario(:'inv_id', :'v2', 3980, 'caudalimetro', null, null);
+select cerrar_inventario_vino(:'inv_id') as cierre;
+select estado, diferencia, con_diferencia, ajuste_numero is not null as con_ajuste from v_inventarios_vino where id = :'inv_id';
+select codigo, saldo_cierre, litros_medidos, diferencia from v_inventario_vino_items where inventario_id = :'inv_id' order by codigo;
+select codigo, litros, lote_codigo is not null as con_lote from v_vasijas where id in (:'v1', :'v2', :'v3') order by codigo;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- un inventario cerrado no se anula (debe fallar)'
+select anular_inventario_vino(:'inv_id', 'x');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- flujo del vino: existencia + entradas = salidas + mermas + final'
+select origen, destino, litros from flujo_vino('2026-01-01', '2027-12-31') order by origen, destino;
+select origen, destino, litros from flujo_vino('2026-07-01', '2027-12-31') where origen = 'inicial';
+select (r->>'pendientes')::int as pendientes, (r->>'inventarios_abiertos')::int as abiertos,
+       (r->'ultimo_inventario'->>'diferencia')::numeric as ult_dif, jsonb_array_length(r->'meses') > 0 as con_meses
+  from resumen_bodega('2026-01-01', '2027-12-31') r;
+
+\echo '-- abrir y anular un inventario de un sector'
+select abrir_inventario_vino(jsonb_build_object('sector_id', :'sec_barr'))->>'vasijas' as vasijas_sector;
+select id as inv2 from inventarios_vino where sector_id = :'sec_barr' and estado = 'abierto' \gset
+select anular_inventario_vino(:'inv2', 'era de prueba');
+select estado from inventarios_vino where id = :'inv2';
+
+\echo '-- un distribuidor no ve nada'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from inventarios_vino) + (select count(*) from v_inventario_vino_items)
+     + (select count(*) from flujo_vino('2026-01-01', '2027-12-31')) as dist_ve;
+rollback;

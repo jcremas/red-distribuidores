@@ -75,6 +75,11 @@ export const etiquetas: Record<string, string> = {
   descube: 'Descube',
   prensado: 'Prensado',
   cambio_dueno: 'Cambio de dueño',
+  abierto: 'Abierto',
+  cerrado: 'Cerrado',
+  varilla: 'Varilla',
+  caudalimetro: 'Caudalímetro',
+  visual: 'Visual',
   evaporacion: 'Evaporación',
   borras: 'Borras',
   derrame: 'Derrame',
@@ -247,6 +252,7 @@ export const ESTADOS_VASIJA = ['operativa', 'en_limpieza', 'en_reparacion', 'fue
 export const ESTADOS_LOTE = ['mosto', 'en_fermentacion', 'vino_nuevo', 'en_crianza', 'estabilizado', 'listo', 'agotado'];
 export const COLORES_VINO = ['tinto', 'blanco', 'rosado', 'naranjo'];
 export const REGIMENES = ['propio', 'compra', 'terceros', 'granel'];
+export const METODOS_MEDICION = ['varilla', 'caudalimetro', 'visual', 'otro'];
 export const TIPOS_MERMA = ['evaporacion', 'borras', 'derrame', 'analisis', 'filtrado', 'otro'];
 export const TIPOS_MOV_VINO = ['ingreso', 'trasiego', 'corte', 'division', 'tratamiento', 'merma', 'salida', 'ajuste', 'saldo_inicial'];
 export const REGIMENES_UVA = ['propio', 'compra', 'terceros'];
