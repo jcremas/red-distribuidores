@@ -151,6 +151,26 @@ export const etiquetas: Record<string, string> = {
   mayorista: 'Mayorista',
   online: 'Online',
   otro: 'Otro',
+  rutina: 'Rutina',
+  pre_embotellado: 'Antes de embotellar',
+  libre_circulacion: 'Libre circulación',
+  reclamo: 'Reclamo',
+  seguimiento: 'Seguimiento',
+  concurso: 'Concurso',
+  brillante: 'Brillante',
+  limpido: 'Límpido',
+  velado: 'Velado',
+  turbio: 'Turbio',
+  corcho_tca: 'Corcho (TCA)',
+  brett: 'Brett',
+  volatil: 'Volátil',
+  reduccion: 'Reducción',
+  oxidacion: 'Oxidación',
+  microbiano: 'Microbiano',
+  apto: 'Apto',
+  seguir: 'Seguir',
+  corregir: 'Corregir',
+  descartar: 'Descartar',
   transferencia: 'Transferencia',
   deposito: 'Depósito',
   echeq: 'eCheq',
@@ -270,6 +290,11 @@ export const TIPOS_MERMA = ['evaporacion', 'borras', 'derrame', 'analisis', 'fil
 export const TIPOS_MOV_VINO = ['ingreso', 'trasiego', 'corte', 'division', 'tratamiento', 'merma', 'salida', 'ajuste', 'saldo_inicial'];
 export const REGIMENES_UVA = ['propio', 'compra', 'terceros'];
 export const SANIDADES = ['buena', 'regular', 'mala'];
+export const MOTIVOS_ANALISIS = ['rutina', 'corte', 'pre_embotellado', 'libre_circulacion', 'reclamo', 'otro'];
+export const MOTIVOS_CATA = ['seguimiento', 'corte', 'pre_embotellado', 'concurso', 'otro'];
+export const LIMPIDECES = ['brillante', 'limpido', 'velado', 'turbio'];
+export const DEFECTOS_CATA = ['corcho_tca', 'brett', 'volatil', 'reduccion', 'oxidacion', 'microbiano', 'otro'];
+export const DICTAMENES = ['apto', 'seguir', 'corregir', 'descartar'];
 export const LABORES = ['remontaje', 'delestage', 'bazuqueo', 'pigeage', 'inoculacion', 'agregado', 'descube', 'prensado', 'otro'];
 export const kg = (n: number | string | null | undefined) => (n == null || n === '' ? '—' : `${num.format(Number(n))} kg`);
 export const litros = (n: number | string | null | undefined) => (n == null || n === '' ? '—' : `${num.format(Number(n))} L`);

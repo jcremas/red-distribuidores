@@ -1,0 +1,38 @@
+import Link from 'next/link';
+import { sesionBodega } from '@/lib/auth';
+import { Aviso, Card, PageHeader } from '@/components/ui';
+import { FormAnalisis, type Parametro } from '../form-analisis';
+import { datosFormulario } from '../datos';
+
+export default async function NuevoAnalisis({ searchParams }: { searchParams: Promise<{ lote?: string; ok?: string; error?: string }> }) {
+  const sp = await searchParams;
+  const { supabase, operaBodega } = await sesionBodega();
+  const [{ data: pars }, d] = await Promise.all([
+    supabase.from('parametros_analisis').select('*').eq('activo', true).order('orden'),
+    datosFormulario(supabase, sp.lote),
+  ]);
+  const lote = sp.lote ? d.lotes.find((l) => l.id === sp.lote) : undefined;
+  return (
+    <>
+      <PageHeader
+        titulo={lote ? `Análisis de ${lote.codigo}` : 'Cargar análisis'}
+        sub={<><Link href={lote ? `/bodega/lotes/${lote.id}` : '/bodega/analisis'} className="link">← Volver</Link> · Completá solo los parámetros que midió el laboratorio.</>}
+      />
+      <Aviso sp={sp} />
+      <Card>
+        {!operaBodega ? (
+          <p className="text-sm text-neutral-500">Tu usuario puede ver la bodega pero no cargar análisis.</p>
+        ) : (
+          <FormAnalisis
+            loteId={lote?.id}
+            lotes={d.lotes}
+            vasijas={d.vasijas}
+            parametros={(pars ?? []) as Parametro[]}
+            laboratorios={d.laboratorios}
+            volver={lote ? `/bodega/lotes/${lote.id}` : '/bodega/analisis/nuevo'}
+          />
+        )}
+      </Card>
+    </>
+  );
+}

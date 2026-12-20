@@ -2252,3 +2252,83 @@ insert into controles_fermentacion (lote_id, temperatura) values (:'l51', 22);
 select count(*) as controles, count(id_cliente) as con_id from controles_fermentacion where lote_id = :'l51';
 select count(*) as pesadas from recepciones_uva where id_cliente = 'rec-51-1';
 rollback;
+
+\echo '== 52. Bodega: análisis de laboratorio y catas'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000521', 'enologo52@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000522', 'operario52@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000523', 'operario52b@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000521';
+update perfiles set rol = 'operario_bodega' where id in ('00000000-0000-0000-0000-000000000522', '00000000-0000-0000-0000-000000000523');
+insert into lotes_vino (nombre, regimen, estado) values ('Lote 52', 'propio', 'en_crianza');
+select id as l52 from lotes_vino where nombre = 'Lote 52' \gset
+select id as p_av from parametros_analisis where codigo = 'acidez_volatil' \gset
+select id as p_ph from parametros_analisis where codigo = 'ph' \gset
+select id as p_so2 from parametros_analisis where codigo = 'so2_libre' \gset
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000522';
+\echo '-- el operario carga un análisis (AV alta = alerta)'
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'l52', 'laboratorio', 'Lab Mendoza', 'id_cliente', 'an-52-1',
+  'fecha_muestra', current_date - 3, 'fecha_resultado', current_date,
+  'valores', jsonb_build_object(:'p_av', '1,05', :'p_ph', '3.6', :'p_so2', '28'))) as an1 \gset
+\echo '-- reenviado con el mismo id_cliente devuelve el mismo análisis'
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'l52', 'id_cliente', 'an-52-1',
+  'valores', jsonb_build_object(:'p_av', '1'))) = :'an1' as mismo;
+select count(*) as analisis, (select count(*) from analisis_vino_valores where analisis_id = :'an1') as valores from analisis_vino where lote_id = :'l52';
+select alertas, valores->>'acidez_volatil' as av, creado_por_nombre is not null as con_nombre from v_analisis_vino where id = :'an1';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- pH 9 está fuera del rango posible (debe fallar)'
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'l52', 'valores', jsonb_build_object(:'p_ph', '9')));
+rollback to savepoint s;
+savepoint s;
+\echo '-- sin valores (debe fallar)'
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'l52', 'valores', jsonb_build_object(:'p_ph', '')));
+rollback to savepoint s;
+savepoint s;
+\echo '-- el operario no cambia los límites de alerta (debe fallar: 0 filas => error)'
+do $$ declare n int; begin
+  update parametros_analisis set alerta_max = 2 where codigo = 'acidez_volatil';
+  get diagnostics n = row_count; if n = 0 then raise exception 'sin permiso'; end if; end $$;
+rollback to savepoint s;
+savepoint s;
+\echo '-- el operario no suma valores a un análisis ajeno (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000523';
+insert into analisis_vino_valores (analisis_id, parametro_id, valor) select :'an1', id, 10 from parametros_analisis where codigo = 'alcohol';
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- dos semanas después la AV bajó: el último valor ya no alerta'
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'l52', 'fecha_muestra', current_date,
+  'valores', jsonb_build_object(:'p_av', '0.6'))) is not null as ok;
+select codigo, valor, alerta from v_analisis_ultimos where lote_id = :'l52' order by codigo;
+
+\echo '-- catas: el operario carga la suya'
+insert into catas (lote_id, nariz_descriptores, defectos, puntaje, dictamen, id_cliente)
+  values (:'l52', 'Frutos rojos, especias', '{volatil}', 84, 'seguir', 'cata-52-1');
+select catador_nombre is not null as con_catador, defectos, puntaje from v_catas where lote_id = :'l52';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- defecto inventado (debe fallar)'
+insert into catas (lote_id, defectos, puntaje) values (:'l52', '{raro}', 80);
+rollback to savepoint s;
+savepoint s;
+\echo '-- cata vacía (debe fallar)'
+insert into catas (lote_id, boca_cuerpo) values (:'l52', 3);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- otro operario no edita la cata ajena (0 filas)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000523';
+with u as (update catas set puntaje = 99 where lote_id = :'l52' returning 1) select count(*) as editadas from u;
+\echo '-- el enólogo ajusta un límite y borra el análisis'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000521';
+update parametros_analisis set alerta_max = 1.1 where codigo = 'acidez_volatil';
+select alertas from v_analisis_vino where id = :'an1';
+delete from analisis_vino where id = :'an1';
+select count(*) as valores_que_quedan from analisis_vino_valores where analisis_id = :'an1';
+select (r->>'analisis_alertas')::int as alertas, (r->>'lotes_sin_analisis') is not null as con_dato
+  from resumen_bodega(current_date - 30, current_date) r;
+\echo '-- un distribuidor no ve nada'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from analisis_vino) + (select count(*) from v_analisis_ultimos) + (select count(*) from catas)
+     + (select count(*) from parametros_analisis) as dist_ve;
+rollback;
