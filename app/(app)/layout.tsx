@@ -51,6 +51,7 @@ const MENU_INTERNO: Grupo[] = [
       { href: '/bodega/barricas', label: 'Barricas y rellenos' },
       { href: '/bodega/ordenes', label: 'Órdenes de trabajo' },
       { href: '/bodega/inventario', label: 'Inventario físico' },
+      { href: '/bodega/establecimientos', label: 'Establecimientos' },
       { href: '/bodega/sin-conexion', label: 'Cargas sin conexión' },
       { href: '/bodega/importar', label: 'Importar planillas' },
     ],
