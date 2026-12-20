@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { et, ESTADOS_VASIJA, litros, TIPOS_VASIJA } from '@/lib/format';
-import { Aviso, Badge, Card, Filtros, PageHeader, Tabla, Vacio, Campo } from '@/components/ui';
+import { Aviso, Badge, BotonLink, Card, Filtros, PageHeader, Tabla, Vacio, Campo } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
 import { Ocupacion } from '@/components/bodega';
 import { FormVasija, type Sector } from './form-vasija';
@@ -28,7 +28,7 @@ export default async function Vasijas({ searchParams }: { searchParams: Promise<
       <PageHeader
         titulo="Vasijas"
         sub="Piletas, tanques, barricas y demás recipientes, con lo que tienen adentro"
-        acciones={<ExportarCSV nombre="vasijas" filas={filas.map((v) => ({ Codigo: v.codigo, Establecimiento: v.establecimiento, Sector: v.sector, Tipo: et(v.tipo), Capacidad_L: v.capacidad_l, Litros: v.litros, Ocupacion_pct: v.ocupacion_pct, Lote: v.lote_codigo ?? '', Estado: et(v.estado) }))} />}
+        acciones={<><BotonLink href="/bodega/vasijas/etiquetas" variante="secundario">Etiquetas QR</BotonLink><ExportarCSV nombre="vasijas" filas={filas.map((v) => ({ Codigo: v.codigo, Establecimiento: v.establecimiento, Sector: v.sector, Tipo: et(v.tipo), Capacidad_L: v.capacidad_l, Litros: v.litros, Ocupacion_pct: v.ocupacion_pct, Lote: v.lote_codigo ?? '', Estado: et(v.estado) }))} /></>}
       />
       <Aviso sp={sp} />
 

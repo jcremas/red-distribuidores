@@ -5,19 +5,27 @@ import { et, fecha, litros } from '@/lib/format';
 import { Aviso, Badge, BotonLink, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { VasijaDibujo, type VasijaMapa } from '@/components/bodega';
 import { FormVasija, type Sector } from '../form-vasija';
+import { FormMedir } from '../../inventario/form-medir';
 
 export default async function Vasija({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const { supabase, enologo, operaBodega } = await sesionBodega();
-  const [{ data: v }, { data: raw }, { data: ex }, { data: secs }, { data: items }] = await Promise.all([
+  const [{ data: v }, { data: raw }, { data: ex }, { data: secs }, { data: items }, { data: enInv }] = await Promise.all([
     supabase.from('v_vasijas').select('*').eq('id', id).maybeSingle(),
     supabase.from('vasijas').select('*').eq('id', id).maybeSingle(),
     supabase.from('v_existencias').select('lote_id,saldo,reservado,disponible').eq('vasija_id', id),
     supabase.from('sectores').select('id,nombre,establecimientos(nombre)').eq('activo', true).order('orden'),
     supabase.from('movimiento_vino_items').select('movimiento_id,lote_id,litros').eq('vasija_id', id),
+    supabase.from('inventario_vino_items').select('inventario_id,litros_medidos,metodo,nota,lote_id,inventarios_vino!inner(numero,estado)')
+      .eq('vasija_id', id).eq('inventarios_vino.estado', 'abierto').maybeSingle(),
   ]);
   if (!v || !raw) notFound();
+  const vacia = Number(v.litros) === 0;
+  const { data: lotesVivos } = enInv && vacia && operaBodega
+    ? await supabase.from('v_lotes').select('id,codigo,nombre').gt('litros', 0).order('codigo')
+    : { data: [] as { id: string; codigo: string; nombre: string | null }[] };
+  const inv = enInv ? (enInv.inventarios_vino as unknown as { numero: number }) : null;
   const sectores: Sector[] = (secs ?? []).map((s) => ({ id: s.id, nombre: s.nombre, establecimiento: (s.establecimientos as unknown as { nombre: string } | null)?.nombre ?? '' }));
   const movIds = [...new Set((items ?? []).map((i) => i.movimiento_id))];
   const loteIds = [...new Set([...(ex ?? []).map((e) => e.lote_id), ...(items ?? []).map((i) => i.lote_id)])];
@@ -38,6 +46,19 @@ export default async function Vasija({ params, searchParams }: { params: Promise
         acciones={operaBodega && <BotonLink href={`/bodega/movimientos/nuevo?tipo=trasiego&vasija=${v.id}`}>Mover vino desde acá</BotonLink>}
       />
       <Aviso sp={sp} />
+
+      {enInv && inv && operaBodega && (
+        <Card titulo={`Inventario #${inv.numero}: ${enInv.litros_medidos == null ? 'medí esta vasija' : `medida en ${litros(enInv.litros_medidos)}`}`} className="mb-6 border-vino/40">
+          <FormMedir
+            inventarioId={enInv.inventario_id} vasijaId={v.id} medido={enInv.litros_medidos == null ? null : Number(enInv.litros_medidos)}
+            metodo={enInv.metodo} nota={enInv.nota} loteId={enInv.lote_id} vacia={vacia} lotes={lotesVivos ?? []}
+            volver={`/bodega/vasijas/${v.id}`}
+          />
+          <p className="mt-2 text-xs text-neutral-500">
+            Según el sistema tiene {litros(v.litros)}. <Link href={`/bodega/inventario/${enInv.inventario_id}?f=pendientes`} className="link">Ver las que faltan medir</Link>
+          </p>
+        </Card>
+      )}
 
       <div className="mb-6 grid gap-6 lg:grid-cols-[auto_1fr]">
         <Card>
@@ -110,7 +131,7 @@ export default async function Vasija({ params, searchParams }: { params: Promise
 
       <Card titulo={enologo ? 'Datos de la vasija' : 'Datos de la vasija (los edita el enólogo)'}>
         <FormVasija v={raw} sectores={sectores} editable={enologo} />
-        <p className="mt-3 text-xs text-neutral-400">Código QR interno: {raw.qr}</p>
+        <p className="mt-3 text-xs text-neutral-400">Código QR interno: {raw.qr} · <Link href={`/bodega/vasijas/etiquetas?s=${raw.sector_id}`} className="link">Imprimir etiquetas</Link></p>
       </Card>
     </>
   );

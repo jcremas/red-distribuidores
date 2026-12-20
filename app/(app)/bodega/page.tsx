@@ -61,6 +61,7 @@ export default async function MapaBodega({ searchParams }: { searchParams: Promi
         acciones={
           <>
             {operaBodega && <BotonLink href="/bodega/movimientos/nuevo">Registrar movimiento</BotonLink>}
+            <BotonLink href="/bodega/tablero" variante="secundario">Tablero</BotonLink>
             <BotonLink href="/bodega/lotes" variante="secundario">Lotes</BotonLink>
           </>
         }
