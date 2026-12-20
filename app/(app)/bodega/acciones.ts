@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sesionBodega } from '@/lib/auth';
+import { leerCondiciones } from '@/lib/reglas-bodega';
 
 // ---------------------------------------------------------------------
 // Bodega (0027). Los saldos los calcula la base: acá solo se arma el pedido
@@ -773,4 +774,93 @@ export async function sincronizarCargaBodega(tipo: string, campos: [string, stri
   const r = await core(f);
   if (!r.error) revalidatePath('/bodega', 'layout');
   return r.error ? { error: r.error } : { ok: r.ok };
+}
+
+// ---------------------------------------------------------------------
+// Reglas y recomendaciones (0036)
+// ---------------------------------------------------------------------
+function errRegla(e: { message: string; code?: string } | null) {
+  if (!e) return undefined;
+  if (e.code === 'P0B36') return e.message;
+  if (e.message.includes('reglas_bodega_codigo_key')) return 'Ya hay una regla con ese nombre.';
+  return err(e);
+}
+
+export async function guardarRegla(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const id = txt(f, 'id');
+  const ruta = '/bodega/recomendaciones/reglas';
+  const vuelta = id ? `${ruta}?editar=${id}` : ruta;
+  if (!enologo) volver(ruta, { error: 'Las reglas las define el enólogo' });
+  const { condiciones, error } = leerCondiciones(txt(f, 'condiciones') ?? '');
+  if (error) volver(vuelta, { error });
+  const nombre = txt(f, 'nombre') ?? '';
+  const datos = {
+    nombre,
+    recomendacion: txt(f, 'recomendacion') ?? '',
+    condiciones,
+    color: txt(f, 'color'),
+    prioridad: txt(f, 'prioridad') ?? 'normal',
+    tipo_orden: txt(f, 'tipo_orden') ?? 'otro',
+    titulo_orden: txt(f, 'titulo_orden'),
+    fuente: txt(f, 'fuente'),
+    orden: nro(f, 'orden') ?? 100,
+    ...(id ? { activo: bool(f, 'activo') } : {}),
+  };
+  const codigo = nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'regla';
+  const { error: e } = id
+    ? await supabase.from('reglas_bodega').update(datos).eq('id', id)
+    : await supabase.from('reglas_bodega').insert({ ...datos, codigo });
+  if (e) volver(vuelta, { error: errRegla(e) });
+  volver(ruta, { ok: id ? 'Regla guardada' : 'Regla creada' });
+}
+
+export async function borrarRegla(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const ruta = '/bodega/recomendaciones/reglas';
+  if (!enologo) volver(ruta, { error: 'Las reglas las define el enólogo' });
+  const { error, count } = await supabase.from('reglas_bodega').delete({ count: 'exact' }).eq('id', txt(f, 'id')!);
+  volver(ruta, { error: err(error) ?? (count ? undefined : 'No se pudo borrar la regla'), ok: 'Regla borrada' });
+}
+
+export async function crearOrdenRecomendacion(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const lote = txt(f, 'lote_id');
+  const ruta = volverA(f, lote ? `/bodega/lotes/${lote}` : '/bodega/recomendaciones');
+  if (!enologo) volver(ruta, { error: 'Las órdenes de trabajo las carga el enólogo' });
+  const { data: r } = await supabase.from('v_recomendaciones').select('*').eq('lote_id', lote!).eq('regla_id', txt(f, 'regla_id')!).maybeSingle();
+  if (!r) volver(ruta, { error: 'La recomendación ya no aplica a este lote' });
+  if (r.orden_id) volver(ruta, { error: `Ya está la orden Nº ${r.orden_numero}` });
+  const evidencia = ((r.evidencia ?? []) as { codigo: string; valor: number }[]).map((e) => `${e.codigo} ${e.valor}`).join(', ');
+  const { data, error } = await supabase.rpc('guardar_orden_trabajo', {
+    p: {
+      titulo: `${r.titulo_orden ?? r.nombre} · ${r.lote_codigo}`,
+      tipo: r.tipo_orden,
+      descripcion: `${r.recomendacion}${evidencia ? `\n\nDatos: ${evidencia}.` : ''}`,
+      lote_id: r.lote_id,
+      prioridad: r.prioridad,
+      regla_id: r.regla_id,
+    },
+  });
+  volver(ruta, { error: err(error), ok: `Orden Nº ${(data as { numero?: number } | null)?.numero ?? ''} creada: asignala desde Órdenes de trabajo` });
+}
+
+export async function posponerRecomendacion(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const lote = txt(f, 'lote_id');
+  const ruta = volverA(f, '/bodega/recomendaciones');
+  if (!enologo) volver(ruta, { error: 'Las recomendaciones las pospone el enólogo' });
+  const dias = Math.min(365, Math.max(1, nro(f, 'dias') ?? 30));
+  const hasta = new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10);
+  const { error } = await supabase.from('recomendaciones_pospuestas')
+    .upsert({ lote_id: lote, regla_id: txt(f, 'regla_id'), hasta, nota: txt(f, 'nota') }, { onConflict: 'lote_id,regla_id' });
+  volver(ruta, { error: err(error), ok: `Pospuesta ${dias} días` });
+}
+
+export async function reactivarRecomendacion(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const ruta = volverA(f, '/bodega/recomendaciones');
+  if (!enologo) volver(ruta, { error: 'Las recomendaciones las maneja el enólogo' });
+  const { error } = await supabase.from('recomendaciones_pospuestas').delete().eq('lote_id', txt(f, 'lote_id')!).eq('regla_id', txt(f, 'regla_id')!);
+  volver(ruta, { error: err(error), ok: 'Recomendación reactivada' });
 }

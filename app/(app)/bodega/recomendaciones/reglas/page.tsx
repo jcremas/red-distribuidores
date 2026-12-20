@@ -1,0 +1,126 @@
+import Link from 'next/link';
+import { sesionBodega } from '@/lib/auth';
+import { COLORES_VINO, DEFECTOS_CATA, DICTAMENES, ESTADOS_LOTE, et, PRIORIDADES, TIPOS_ORDEN } from '@/lib/format';
+import { Aviso, Badge, Campo, Card, PageHeader } from '@/components/ui';
+import { Enviar } from '@/components/client';
+import { escribirCondiciones, type Condicion } from '@/lib/reglas-bodega';
+import { borrarRegla, guardarRegla } from '../../acciones';
+
+type Regla = {
+  id: string; codigo: string; nombre: string; recomendacion: string; condiciones: Condicion[]; color: string | null;
+  prioridad: string; tipo_orden: string; titulo_orden: string | null; fuente: string | null; orden: number; activo: boolean;
+};
+
+function Campos({ r }: { r?: Regla }) {
+  return (
+    <div className="grid gap-3 md:grid-cols-4">
+      <Campo label="Nombre" className="md:col-span-2"><input name="nombre" required defaultValue={r?.nombre} className="input w-full" /></Campo>
+      <Campo label="Prioridad">
+        <select name="prioridad" defaultValue={r?.prioridad ?? 'normal'} className="input w-full">{PRIORIDADES.map((p) => <option key={p} value={p}>{et(p)}</option>)}</select>
+      </Campo>
+      <Campo label="Solo para vinos">
+        <select name="color" defaultValue={r?.color ?? ''} className="input w-full">
+          <option value="">De cualquier color</option>
+          {COLORES_VINO.map((c) => <option key={c} value={c}>{et(c)}</option>)}
+        </select>
+      </Campo>
+      <Campo label="Condiciones (todas deben cumplirse; una por renglón)" className="md:col-span-2">
+        <textarea name="condiciones" required rows={4} defaultValue={r ? escribirCondiciones(r.condiciones) : ''} className="input w-full font-mono text-xs" placeholder={'acidez_volatil alto\nso2_molecular bajo'} />
+      </Campo>
+      <Campo label="Recomendación" className="md:col-span-2">
+        <textarea name="recomendacion" required rows={4} defaultValue={r?.recomendacion} className="input w-full text-sm" />
+      </Campo>
+      <Campo label="Tipo de orden de trabajo">
+        <select name="tipo_orden" defaultValue={r?.tipo_orden ?? 'otro'} className="input w-full">{TIPOS_ORDEN.map((t) => <option key={t} value={t}>{et(t)}</option>)}</select>
+      </Campo>
+      <Campo label="Título de la orden"><input name="titulo_orden" defaultValue={r?.titulo_orden ?? ''} className="input w-full" placeholder="Igual que el nombre" /></Campo>
+      <Campo label="Fuente o criterio" className="md:col-span-2"><input name="fuente" defaultValue={r?.fuente ?? ''} className="input w-full" /></Campo>
+      <Campo label="Orden"><input name="orden" defaultValue={r?.orden ?? 100} inputMode="numeric" className="input w-full" /></Campo>
+      {r && <label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" name="activo" defaultChecked={r.activo} /> Activa</label>}
+    </div>
+  );
+}
+
+export default async function Reglas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; editar?: string }> }) {
+  const sp = await searchParams;
+  const { supabase, enologo } = await sesionBodega();
+  const [{ data }, { data: pars }] = await Promise.all([
+    supabase.from('reglas_bodega').select('*').order('orden').order('nombre'),
+    supabase.from('parametros_analisis').select('codigo,nombre,unidad').eq('activo', true).order('orden'),
+  ]);
+  const R = (data ?? []) as Regla[];
+  return (
+    <>
+      <PageHeader
+        titulo="Reglas de recomendación"
+        sub={<><Link href="/bodega/recomendaciones" className="link">← Recomendaciones</Link> · Cada regla mira los últimos análisis, la última cata y el estado del lote; si se cumplen todas sus condiciones, recomienda una acción. Las reglas iniciales siguen criterios técnicos habituales (INV, OIV, AWRI, UC Davis): ajustalas a la bodega.</>}
+      />
+      <Aviso sp={sp} />
+      {enologo && (
+        <Card titulo="Cómo se escriben las condiciones" className="mb-6">
+          <div className="grid gap-4 text-xs text-neutral-600 md:grid-cols-2">
+            <ul className="space-y-1 font-mono">
+              <li>acidez_volatil alto <span className="font-sans text-neutral-400">— fuera del límite de alerta (alto o bajo)</span></li>
+              <li>azucar &gt; 2 <span className="font-sans text-neutral-400">— compara con un número (&gt; &gt;= &lt; &lt;=)</span></li>
+              <li>sin malico <span className="font-sans text-neutral-400">— no hay valor cargado</span></li>
+              <li>defecto brett <span className="font-sans text-neutral-400">— en la última cata</span></li>
+              <li>dictamen corregir <span className="font-sans text-neutral-400">— de la última cata</span></li>
+              <li>estado vino_nuevo, en_crianza</li>
+            </ul>
+            <div>
+              <p><b>Parámetros:</b> {(pars ?? []).map((p) => p.codigo).join(', ')}.</p>
+              <p className="mt-1"><b>Defectos:</b> {DEFECTOS_CATA.join(', ')}. <b>Dictámenes:</b> {DICTAMENES.join(', ')}.</p>
+              <p className="mt-1"><b>Estados:</b> {ESTADOS_LOTE.filter((e) => e !== 'agotado').join(', ')}.</p>
+            </div>
+          </div>
+        </Card>
+      )}
+      <Card className="mb-6">
+        <ul className="divide-y divide-neutral-100">
+          {R.map((r) => (
+            <li key={r.id} className={`py-3 ${r.activo ? '' : 'opacity-60'}`}>
+              {enologo && sp.editar === r.id ? (
+                <form action={guardarRegla} className="space-y-3">
+                  <input type="hidden" name="id" value={r.id} />
+                  <Campos r={r} />
+                  <div className="flex gap-2"><Enviar>Guardar</Enviar><Link href="/bodega/recomendaciones/reglas" className="btn-sec">Cancelar</Link></div>
+                </form>
+              ) : (
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{r.nombre}</span>
+                      <Badge tono={r.prioridad === 'alta' ? 'rojo' : r.prioridad === 'normal' ? 'ambar' : 'gris'}>{et(r.prioridad)}</Badge>
+                      {r.color && <Badge>{et(r.color)}</Badge>}
+                      {!r.activo && <Badge>Inactiva</Badge>}
+                    </div>
+                    <pre className="mt-1 whitespace-pre-wrap font-mono text-xs text-neutral-500">{escribirCondiciones(r.condiciones)}</pre>
+                    <p className="mt-1 text-sm text-neutral-700">{r.recomendacion}</p>
+                    {r.fuente && <p className="mt-1 text-xs italic text-neutral-500">{r.fuente}</p>}
+                  </div>
+                  {enologo && (
+                    <div className="flex gap-2">
+                      <Link href={`/bodega/recomendaciones/reglas?editar=${r.id}`} className="btn-sec">Editar</Link>
+                      <form action={borrarRegla}>
+                        <input type="hidden" name="id" value={r.id} />
+                        <Enviar variante="peligro" confirmar="¿Borrar esta regla? Las órdenes que creó quedan, sin el enlace. Para dejar de usarla también podés desactivarla.">Borrar</Enviar>
+                      </form>
+                    </div>
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Card>
+      {enologo && (
+        <Card titulo="Nueva regla">
+          <form action={guardarRegla} className="space-y-3">
+            <Campos />
+            <Enviar>Crear regla</Enviar>
+          </form>
+        </Card>
+      )}
+    </>
+  );
+}

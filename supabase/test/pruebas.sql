@@ -2370,3 +2370,65 @@ select (r->>'analisis_alertas')::int >= 2 as con_alertas from resumen_bodega(cur
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select (select count(*) from parametros_analisis_limites) + (select count(*) from v_so2_lotes) + (select count(*) from v_limites_analisis) as dist_ve;
 rollback;
+
+\echo '== 54. Bodega: reglas combinadas y recomendaciones'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000541', 'enologo54@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000542', 'operario54@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000541';
+update perfiles set rol = 'operario_bodega' where id = '00000000-0000-0000-0000-000000000542';
+select count(*) as reglas from reglas_bodega;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000541';
+select importar_vasijas('[
+  {"establecimiento":"Bodega 54","sector":"Nave","codigo":"V54-1","tipo":"pileta","capacidad_l":"5000"},
+  {"establecimiento":"Bodega 54","sector":"Nave","codigo":"V54-2","tipo":"pileta","capacidad_l":"5000"}
+]'::jsonb, false) is not null as vasijas_ok;
+select id as v541 from vasijas where codigo = 'V54-1' \gset
+select id as v542 from vasijas where codigo = 'V54-2' \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto','2026-06-01',
+  'nuevo_lote', jsonb_build_object('nombre','Tinto 54','color','tinto'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v541','litros',1000))), true)->>'lote_id' as t54 \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto','2026-06-01',
+  'nuevo_lote', jsonb_build_object('nombre','Nuevo 54','color','blanco'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v542','litros',500))), true)->>'lote_id' as n54 \gset
+update lotes_vino set estado = 'en_crianza' where id = :'t54';
+update lotes_vino set estado = 'vino_nuevo' where id = :'n54';
+select id as p_av from parametros_analisis where codigo = 'acidez_volatil' \gset
+select id as p_lib from parametros_analisis where codigo = 'so2_libre' \gset
+select id as p_ph from parametros_analisis where codigo = 'ph' \gset
+select id as p_mal from parametros_analisis where codigo = 'malico' \gset
+\echo '-- tinto en crianza: AV alta y molecular bajo; vino nuevo con málico'
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'t54', 'valores', jsonb_build_object(:'p_av', '0.75', :'p_lib', '15', :'p_ph', '3.85'))) is not null as ok;
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'n54', 'valores', jsonb_build_object(:'p_mal', '1.2', :'p_lib', '10', :'p_ph', '3.4'))) is not null as ok;
+insert into catas (lote_id, defectos, dictamen) values (:'t54', '{brett}', 'corregir');
+select lote_nombre, codigo, prioridad, jsonb_array_length(evidencia) as ev, vigente from v_recomendaciones where lote_id in (:'t54', :'n54') order by lote_nombre, orden;
+\echo '-- el vino nuevo no pide sulfitar (FML en curso)'
+select count(*) as pide_so2 from v_recomendaciones where lote_id = :'n54' and codigo = 'so2_mol_bajo';
+\echo '-- orden desde la recomendación: queda enlazada'
+select id as r_brett from reglas_bodega where codigo = 'brett_cata' \gset
+select guardar_orden_trabajo(jsonb_build_object('titulo', 'Análisis de Brett', 'tipo', 'analisis', 'lote_id', :'t54', 'regla_id', :'r_brett'))->>'numero' is not null as orden;
+select orden_numero is not null as con_orden from v_recomendaciones where lote_id = :'t54' and codigo = 'brett_cata';
+\echo '-- posponer saca la recomendación de las vigentes'
+insert into recomendaciones_pospuestas (lote_id, regla_id, hasta) select :'t54', id, current_date + 30 from reglas_bodega where codigo = 'cata_corregir';
+select vigente from v_recomendaciones where lote_id = :'t54' and codigo = 'cata_corregir';
+select (r->>'recomendaciones')::int > 0 as en_tablero from resumen_bodega(current_date - 30, current_date) r;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- regla con parámetro inventado (debe fallar)'
+insert into reglas_bodega (codigo, nombre, recomendacion, condiciones) values ('x', 'X', 'x', '[{"codigo":"no_existe","sentido":"alto"}]');
+rollback to savepoint s;
+\echo '-- regla sin condiciones (debe fallar)'
+insert into reglas_bodega (codigo, nombre, recomendacion, condiciones) values ('x', 'X', 'x', '[]');
+rollback to savepoint s;
+\echo '-- un operario no edita reglas (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000542';
+do $$ declare n int; begin
+  update reglas_bodega set prioridad = 'baja';
+  get diagnostics n = row_count; if n = 0 then raise exception 'sin permiso'; end if; end $$;
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- un distribuidor no ve nada'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from reglas_bodega) + (select count(*) from v_recomendaciones) + (select count(*) from recomendaciones_pospuestas) as dist_ve;
+rollback;

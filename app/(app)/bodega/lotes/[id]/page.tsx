@@ -11,6 +11,7 @@ import type { Parametro } from '../../analisis/form-analisis';
 import { flecha, gramosMetabisulfito, valorAnalisis } from '../../analisis/valor';
 import { TablaCatas, type Cata } from '../../catas/tabla-catas';
 import { FormControl } from '../../fermentaciones/form-control';
+import { ListaRecomendaciones, type Recomendacion } from '../../recomendaciones/lista';
 
 export default async function Lote({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
@@ -24,13 +25,14 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
     supabase.from('lote_padres').select('lote_id,litros').eq('padre_id', id),
     supabase.from('movimiento_vino_items').select('movimiento_id,vasija_id,litros').eq('lote_id', id),
   ]);
-  const [{ data: controles }, { data: encubados }, { data: analisis }, { data: pars }, { data: catas }, { data: so2 }] = await Promise.all([
+  const [{ data: controles }, { data: encubados }, { data: analisis }, { data: pars }, { data: catas }, { data: so2 }, { data: recs }] = await Promise.all([
     supabase.from('controles_fermentacion').select('id,fecha,vasija_id,densidad,temperatura,brix,labor,producto,dosis,notas').eq('lote_id', id).order('fecha', { ascending: false }).limit(1000),
     supabase.from('v_encubados').select('id,numero,fecha,kg,litros,rendimiento,vigente,movimiento_estado,recepciones_numeros').eq('lote_id', id).order('numero'),
     supabase.from('v_analisis_vino').select('id,numero,vasija_codigo,fecha_muestra,laboratorio,protocolo,motivo,notas,valores,alertas_detalle,so2_molecular,creado_por_nombre').eq('lote_id', id).order('fecha_muestra', { ascending: false }).order('numero', { ascending: false }).limit(200),
     supabase.from('parametros_analisis').select('*').order('orden'),
     supabase.from('v_catas').select('*').eq('lote_id', id).order('fecha', { ascending: false }).order('numero', { ascending: false }).limit(200),
     supabase.from('v_so2_lotes').select('*').eq('lote_id', id).maybeSingle(),
+    supabase.from('v_recomendaciones').select('*').eq('lote_id', id),
   ]);
   if (!l) notFound();
   const otros = [...new Set([...(padres ?? []).map((p) => p.padre_id), ...(hijos ?? []).map((h) => h.lote_id), ...(l.lote_padre_id ? [l.lote_padre_id] : [])])];
@@ -199,6 +201,14 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               </tbody>
             </Tabla>
           )}
+        </Card>
+      )}
+
+      {!!recs?.length && (
+        <Card titulo="Recomendaciones" className="mb-6 scroll-mt-4" id="recomendaciones"
+          acciones={<BotonLink href="/bodega/recomendaciones/reglas" variante="secundario">Reglas</BotonLink>}>
+          <p className="mb-1 text-xs text-neutral-500">Según los últimos análisis, la última cata y el estado del lote. Orientativas: decide el enólogo.</p>
+          <ListaRecomendaciones recs={recs as Recomendacion[]} nombres={Object.fromEntries(parametros.map((p) => [p.codigo, p.nombre]))} enologo={enologo} volver={`/bodega/lotes/${l.id}`} />
         </Card>
       )}
 
