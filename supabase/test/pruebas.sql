@@ -2224,3 +2224,31 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select (select count(*) from rellenos) + (select count(*) from v_barricas) + (select count(*) from v_ordenes_trabajo)
      + (select count(*) from personal_bodega()) as dist_ve;
 rollback;
+
+\echo '== 51. Bodega: cargas sin conexión (el reenvío no duplica)'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000511', 'operario51@prueba.com');
+update perfiles set rol = 'operario_bodega' where id = '00000000-0000-0000-0000-000000000511';
+insert into establecimientos (nombre) values ('Bodega 51');
+select id as e51 from establecimientos where nombre = 'Bodega 51' \gset
+insert into lotes_vino (nombre, regimen) values ('Lote 51', 'propio');
+select id as l51 from lotes_vino where nombre = 'Lote 51' \gset
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000511';
+insert into controles_fermentacion (lote_id, densidad, temperatura, id_cliente) values (:'l51', 1.05, 24, 'ctl-51-1');
+insert into recepciones_uva (fecha, regimen, varietal, bruto_kg, id_cliente) values ('2027-03-05', 'propio', 'Malbec', 3000, 'rec-51-1');
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el mismo control reenviado (debe fallar: ya está)'
+insert into controles_fermentacion (lote_id, densidad, temperatura, id_cliente) values (:'l51', 1.05, 24, 'ctl-51-1');
+rollback to savepoint s;
+savepoint s;
+\echo '-- la misma pesada reenviada (debe fallar: ya está)'
+insert into recepciones_uva (fecha, regimen, varietal, bruto_kg, id_cliente) values ('2027-03-05', 'propio', 'Malbec', 3000, 'rec-51-1');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+insert into controles_fermentacion (lote_id, temperatura) values (:'l51', 23);
+insert into controles_fermentacion (lote_id, temperatura) values (:'l51', 22);
+select count(*) as controles, count(id_cliente) as con_id from controles_fermentacion where lote_id = :'l51';
+select count(*) as pesadas from recepciones_uva where id_cliente = 'rec-51-1';
+rollback;

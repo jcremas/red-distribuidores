@@ -25,6 +25,10 @@ const json = <T,>(f: FormData, k: string, def: T): T => {
   }
 };
 
+type Res = { ruta: string; ok?: string; error?: string };
+// Un reenvío (carga sin conexión) de algo que ya entró: el id_cliente único lo frena.
+const repetida = (e: { code?: string; message: string } | null) => !!e && e.code === '23505' && e.message.includes('id_cliente');
+
 function volver(ruta: string, r: { ok?: string; error?: string }): never {
   const sep = ruta.includes('?') ? '&' : '?';
   revalidatePath('/bodega', 'layout');
@@ -146,13 +150,13 @@ export async function guardarComposicion(f: FormData) {
 // ---------------------------------------------------------------------
 type Item = { lote_id?: string; lote?: 'nuevo'; vasija_id: string; litros: number };
 
-export async function registrarMovimientoVino(f: FormData) {
+async function movimientoCore(f: FormData): Promise<Res> {
   const { supabase, operaBodega } = await sesionBodega();
   const tipo = txt(f, 'tipo') ?? '';
   const ruta = `/bodega/movimientos/nuevo?tipo=${encodeURIComponent(tipo)}`;
-  if (!operaBodega) volver(ruta, { error: 'Tu usuario puede ver la bodega pero no registrar movimientos' });
+  if (!operaBodega) return { ruta, error: 'Tu usuario puede ver la bodega pero no registrar movimientos' };
   const itemsMov = json<Item[]>(f, 'items', []);
-  if (!itemsMov.length) volver(ruta, { error: 'Cargá al menos un renglón con vasija y litros' });
+  if (!itemsMov.length) return { ruta, error: 'Cargá al menos un renglón con vasija y litros' };
 
   const p: Record<string, unknown> = {
     tipo,
@@ -178,14 +182,18 @@ export async function registrarMovimientoVino(f: FormData) {
     };
   }
   const { data, error } = await supabase.rpc('registrar_movimiento_vino', { p, p_confirmar: bool(f, 'confirmar') });
-  if (error) volver(ruta, { error: err(error) });
+  if (error) return { ruta, error: err(error) };
   const r = data as { id: string; numero: number; estado: string; lote_id: string | null; repetido?: boolean };
   const msg = r.repetido
     ? `El movimiento Nº ${r.numero} ya estaba registrado`
     : r.estado === 'confirmado'
       ? `Movimiento Nº ${r.numero} registrado y confirmado`
       : `Movimiento Nº ${r.numero} registrado: queda pendiente de confirmación del enólogo`;
-  volver(r.lote_id ? `/bodega/lotes/${r.lote_id}` : '/bodega/movimientos', { ok: msg });
+  return { ruta: r.lote_id ? `/bodega/lotes/${r.lote_id}` : '/bodega/movimientos', ok: msg };
+}
+export async function registrarMovimientoVino(f: FormData) {
+  const r = await movimientoCore(f);
+  volver(r.ruta, r);
 }
 
 export async function confirmarMovimientoVino(f: FormData) {
@@ -249,10 +257,10 @@ const densidad = (f: FormData, k: string) => {
   return n > 10 ? n / 1000 : n;
 };
 
-export async function registrarRecepcion(f: FormData) {
+async function recepcionCore(f: FormData): Promise<Res> {
   const { supabase, operaBodega } = await sesionBodega();
   const ruta = '/bodega/vendimia/recepciones';
-  if (!operaBodega) volver(ruta, { error: 'Tu usuario puede ver la bodega pero no cargar pesadas' });
+  if (!operaBodega) return { ruta, error: 'Tu usuario puede ver la bodega pero no cargar pesadas' };
   const regimen = txt(f, 'regimen') ?? 'propio';
   const datos = {
     fecha: txt(f, 'fecha'),
@@ -272,9 +280,15 @@ export async function registrarRecepcion(f: FormData) {
     sanidad: txt(f, 'sanidad'),
     temperatura: nro(f, 'temperatura'),
     observaciones: txt(f, 'observaciones'),
+    ...(txt(f, 'id_cliente') ? { id_cliente: txt(f, 'id_cliente') } : {}),
   };
   const { error } = await supabase.from('recepciones_uva').insert(datos);
-  volver(ruta, { error: errVendimia(error), ok: 'Pesada registrada' });
+  if (repetida(error)) return { ruta, ok: 'La pesada ya estaba registrada' };
+  return { ruta, error: errVendimia(error), ok: 'Pesada registrada' };
+}
+export async function registrarRecepcion(f: FormData) {
+  const r = await recepcionCore(f);
+  volver(r.ruta, r);
 }
 
 export async function guardarMuestraRecepcion(f: FormData) {
@@ -342,11 +356,11 @@ export async function guardarAcuerdo(f: FormData) {
   volver(ruta, { error: errVendimia(error), ok: id ? 'Acuerdo guardado' : 'Acuerdo creado' });
 }
 
-export async function registrarControl(f: FormData) {
+async function controlCore(f: FormData): Promise<Res> {
   const { supabase, operaBodega } = await sesionBodega();
   const lote = txt(f, 'lote_id')!;
   const ruta = volverA(f, `/bodega/lotes/${lote}`);
-  if (!operaBodega) volver(ruta, { error: 'Tu usuario puede ver la bodega pero no cargar controles' });
+  if (!operaBodega) return { ruta, error: 'Tu usuario puede ver la bodega pero no cargar controles' };
   const cuando = txt(f, 'fecha');
   const { error } = await supabase.from('controles_fermentacion').insert({
     lote_id: lote,
@@ -360,8 +374,14 @@ export async function registrarControl(f: FormData) {
     producto: txt(f, 'producto'),
     dosis: txt(f, 'dosis'),
     notas: txt(f, 'notas'),
+    ...(txt(f, 'id_cliente') ? { id_cliente: txt(f, 'id_cliente') } : {}),
   });
-  volver(ruta, { error: errVendimia(error), ok: 'Control registrado' });
+  if (repetida(error)) return { ruta, ok: 'El control ya estaba registrado' };
+  return { ruta, error: errVendimia(error), ok: 'Control registrado' };
+}
+export async function registrarControl(f: FormData) {
+  const r = await controlCore(f);
+  volver(r.ruta, r);
 }
 
 export async function borrarControl(f: FormData) {
@@ -469,7 +489,7 @@ export async function abrirInventario(f: FormData) {
   volver(`/bodega/inventario/${r.id}`, { ok: `Inventario #${r.numero} abierto con ${r.vasijas} vasijas` });
 }
 
-export async function medirVasija(f: FormData) {
+async function medicionCore(f: FormData): Promise<Res> {
   const { supabase } = await sesionBodega();
   const inv = txt(f, 'inventario_id');
   const { error } = await supabase.rpc('medir_vasija_inventario', {
@@ -480,7 +500,11 @@ export async function medirVasija(f: FormData) {
     p_nota: txt(f, 'nota'),
     p_lote: txt(f, 'lote_id'),
   });
-  volver(volverA(f, `/bodega/inventario/${inv}`), { error: err(error), ok: nro(f, 'litros') === null ? 'Medición borrada' : 'Medición guardada' });
+  return { ruta: volverA(f, `/bodega/inventario/${inv}`), error: err(error), ok: nro(f, 'litros') === null ? 'Medición borrada' : 'Medición guardada' };
+}
+export async function medirVasija(f: FormData) {
+  const r = await medicionCore(f);
+  volver(r.ruta, r);
 }
 
 export async function cerrarInventario(f: FormData) {
@@ -505,7 +529,7 @@ export async function anularInventario(f: FormData) {
 // ---------------------------------------------------------------------
 // Barricas y órdenes de trabajo (0032)
 // ---------------------------------------------------------------------
-export async function rellenarBarricas(f: FormData) {
+async function rellenoCore(f: FormData): Promise<Res> {
   const { supabase } = await sesionBodega();
   const ruta = volverA(f, '/bodega/barricas');
   const todas = nro(f, 'litros_todas');
@@ -514,16 +538,22 @@ export async function rellenarBarricas(f: FormData) {
     .map(String)
     .map((id) => ({ vasija_id: id, litros: nro(f, `litros_${id}`) ?? todas }))
     .filter((b) => b.litros && b.litros > 0);
-  if (!barricas.length) volver(ruta, { error: 'Tildá las barricas e indicá los litros de cada una (o los mismos para todas).' });
+  if (!barricas.length) return { ruta, error: 'Tildá las barricas e indicá los litros de cada una (o los mismos para todas).' };
   const { data, error } = await supabase.rpc('rellenar_barricas', {
     p: { origen_vasija_id: txt(f, 'origen'), fecha: txt(f, 'fecha'), notas: txt(f, 'notas'), id_cliente: txt(f, 'id_cliente'), barricas },
     p_confirmar: true,
   });
-  if (error) volver(ruta, { error: err(error) });
-  const r = data as { numero: number; litros: number; barricas: number; estado: string };
-  volver(ruta, {
+  if (error) return { ruta, error: err(error) };
+  const r = data as { numero: number; litros: number; barricas: number; estado: string; repetido?: boolean };
+  if (r.repetido) return { ruta, ok: `El relleno Nº ${r.numero} ya estaba registrado` };
+  return {
+    ruta,
     ok: `Relleno Nº ${r.numero}: ${Number(r.litros).toLocaleString('es-AR')} L en ${r.barricas} barricas${r.estado === 'pendiente' ? ' (queda pendiente de confirmar)' : ''}`,
-  });
+  };
+}
+export async function rellenarBarricas(f: FormData) {
+  const r = await rellenoCore(f);
+  volver(r.ruta, r);
 }
 
 export async function actualizarGrupoBarricas(f: FormData) {
@@ -564,4 +594,26 @@ export async function avanzarOrden(f: FormData) {
   });
   const ok: Record<string, string> = { en_curso: 'Orden en curso', hecha: 'Orden hecha', cancelada: 'Orden cancelada', pendiente: 'Orden reabierta' };
   volver(volverA(f, '/bodega/ordenes'), { error: err(error), ok: ok[txt(f, 'estado') ?? ''] ?? 'Listo' });
+}
+
+// ---------------------------------------------------------------------
+// Carga sin conexión (0033): la cola del teléfono reenvía acá lo que se cargó
+// sin señal. Devuelve el resultado en vez de redirigir.
+// ---------------------------------------------------------------------
+const CARGAS: Record<string, (f: FormData) => Promise<Res>> = {
+  movimiento: movimientoCore,
+  recepcion: recepcionCore,
+  control: controlCore,
+  medicion: medicionCore,
+  relleno: rellenoCore,
+};
+
+export async function sincronizarCargaBodega(tipo: string, campos: [string, string][]): Promise<{ ok?: string; error?: string }> {
+  const core = CARGAS[tipo];
+  if (!core) return { error: 'Tipo de carga desconocido' };
+  const f = new FormData();
+  for (const [k, v] of campos) if (typeof k === 'string' && typeof v === 'string') f.append(k, v);
+  const r = await core(f);
+  if (!r.error) revalidatePath('/bodega', 'layout');
+  return r.error ? { error: r.error } : { ok: r.ok };
 }

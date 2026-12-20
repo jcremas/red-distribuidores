@@ -1,3 +1,4 @@
+import { FormOffline } from '@/components/sin-conexion';
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, kg, REGIMENES_UVA, SANIDADES } from '@/lib/format';
@@ -46,7 +47,7 @@ export default async function Recepciones({ searchParams }: { searchParams: Prom
 
       {operaBodega && (
         <Card titulo="Nueva pesada" className="mb-6">
-          <form action={registrarRecepcion} className="space-y-4">
+          <FormOffline action={registrarRecepcion} tipo="recepcion" etiqueta="Pesada {varietal}: {bruto_kg} kg brutos" ahora={{ hora: 'time' }} className="space-y-4">
             <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
               <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} required className="input w-full" /></Campo>
               <Campo label="Hora"><input type="time" name="hora" className="input w-full" /></Campo>
@@ -74,7 +75,7 @@ export default async function Recepciones({ searchParams }: { searchParams: Prom
               {['Malbec', 'Cabernet Sauvignon', 'Cabernet Franc', 'Bonarda', 'Syrah', 'Merlot', 'Petit Verdot', 'Pinot Noir', 'Tempranillo', 'Chardonnay', 'Sauvignon Blanc', 'Torrontés', 'Semillón', 'Viognier'].map((v) => <option key={v} value={v} />)}
             </datalist>
             <Enviar>Registrar pesada</Enviar>
-          </form>
+          </FormOffline>
         </Card>
       )}
 

@@ -1,19 +1,20 @@
 import { et, METODOS_MEDICION } from '@/lib/format';
 import { Enviar } from '@/components/client';
 import { medirVasija } from '../acciones';
+import { FormOffline } from '@/components/sin-conexion';
 
 export type LoteOpcion = { id: string; codigo: string; nombre: string | null };
 
 // Carga lo medido en una vasija dentro de un inventario abierto.
 // Si el sistema la tiene vacía, pide de qué lote es lo que se encontró.
 export function FormMedir({
-  inventarioId, vasijaId, medido, metodo, nota, loteId, vacia, lotes, volver, compacto = false,
+  inventarioId, vasijaId, codigo, medido, metodo, nota, loteId, vacia, lotes, volver, compacto = false,
 }: {
-  inventarioId: string; vasijaId: string; medido: number | null; metodo: string | null; nota: string | null;
+  inventarioId: string; vasijaId: string; codigo: string; medido: number | null; metodo: string | null; nota: string | null;
   loteId: string | null; vacia: boolean; lotes: LoteOpcion[]; volver: string; compacto?: boolean;
 }) {
   return (
-    <form action={medirVasija} className={`flex flex-wrap items-end gap-2 ${compacto ? '' : 'text-sm'}`}>
+    <FormOffline action={medirVasija} tipo="medicion" etiqueta={`Medición de ${codigo}: {litros} L`} className={`flex flex-wrap items-end gap-2 ${compacto ? '' : 'text-sm'}`}>
       <input type="hidden" name="inventario_id" value={inventarioId} />
       <input type="hidden" name="vasija_id" value={vasijaId} />
       <input type="hidden" name="volver" value={volver} />
@@ -41,6 +42,6 @@ export function FormMedir({
         <input name="nota" defaultValue={nota ?? ''} placeholder="Nota" className="input w-36" aria-label="Nota" />
       </label>
       <Enviar variante={medido === null ? 'primario' : 'secundario'}>{medido === null ? 'Guardar' : 'Corregir'}</Enviar>
-    </form>
+    </FormOffline>
   );
 }

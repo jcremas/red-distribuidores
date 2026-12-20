@@ -2,11 +2,12 @@ import { et, LABORES } from '@/lib/format';
 import { Campo } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { registrarControl } from '../acciones';
+import { FormOffline } from '@/components/sin-conexion';
 
 /** Carga de un control de fermentación: medición (densidad, temperatura, °Brix) y/o labor. */
 export function FormControl({ loteId, vasijas, volver }: { loteId: string; vasijas: { id: string; codigo: string }[]; volver: string }) {
   return (
-    <form action={registrarControl} className="grid gap-3 md:grid-cols-4 lg:grid-cols-8">
+    <FormOffline action={registrarControl} tipo="control" etiqueta="Control de fermentación ({fecha}): densidad {densidad}, {temperatura} °C" ahora={{ fecha: 'datetime' }} className="grid gap-3 md:grid-cols-4 lg:grid-cols-8">
       <input type="hidden" name="lote_id" value={loteId} />
       <input type="hidden" name="volver" value={volver} />
       <Campo label="Cuándo" className="lg:col-span-2" ayuda="Vacío = ahora"><input type="datetime-local" name="fecha" className="input w-full" /></Campo>
@@ -26,6 +27,6 @@ export function FormControl({ loteId, vasijas, volver }: { loteId: string; vasij
       <Campo label="Dosis"><input name="dosis" className="input w-full" placeholder="20 g/hL" /></Campo>
       <Campo label="Notas" className="md:col-span-3 lg:col-span-6"><input name="notas" className="input w-full" /></Campo>
       <div className="flex items-end"><Enviar>Guardar control</Enviar></div>
-    </form>
+    </FormOffline>
   );
 }

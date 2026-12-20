@@ -112,7 +112,7 @@ export default async function Inventario({ params, searchParams }: { params: Pro
                     <td>
                       {abierto && operaBodega ? (
                         <FormMedir
-                          inventarioId={id} vasijaId={i.vasija_id} medido={i.litros_medidos == null ? null : Number(i.litros_medidos)}
+                          inventarioId={id} vasijaId={i.vasija_id} codigo={i.codigo} medido={i.litros_medidos == null ? null : Number(i.litros_medidos)}
                           metodo={i.metodo} nota={i.nota} loteId={i.lote_id} vacia={Number(i.saldo_actual) === 0}
                           lotes={lotes ?? []} volver={ruta} compacto
                         />

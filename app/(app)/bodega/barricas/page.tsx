@@ -5,6 +5,7 @@ import { ESTADOS_VASIJA, et, fecha, hoy, litros, numero } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { actualizarGrupoBarricas, rellenarBarricas } from '../acciones';
+import { FormOffline } from '@/components/sin-conexion';
 
 type Sp = { ok?: string; error?: string; g?: string };
 const SIN = '__sin';
@@ -88,7 +89,7 @@ export default async function Barricas({ searchParams }: { searchParams: Promise
 
       {sel && (
         <Card titulo={`${sel === SIN ? 'Barricas sin grupo' : sel}: registrar relleno`} className="mb-6">
-          <form action={rellenarBarricas} className="space-y-4">
+          <FormOffline action={rellenarBarricas} tipo="relleno" etiqueta={`Relleno de ${sel === SIN ? 'barricas' : sel}`} ahora={{ fecha: 'date' }} className="space-y-4">
             <input type="hidden" name="volver" value={ruta} />
             <input type="hidden" name="id_cliente" value={randomUUID()} />
             {operaBodega && (
@@ -135,7 +136,7 @@ export default async function Barricas({ searchParams }: { searchParams: Promise
                 </span>
               </div>
             )}
-          </form>
+          </FormOffline>
         </Card>
       )}
 
