@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
-import { COLORES_VINO, ESTADOS_LOTE, et, fecha, litros } from '@/lib/format';
+import { COLORES_VINO, ESTADOS_LOTE, et, fecha, kg, litros } from '@/lib/format';
 import { Aviso, Badge, BotonLink, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { ComposicionEditor } from '@/components/bodega-client';
-import { colorVino } from '@/components/bodega';
-import { guardarComposicion, guardarLote } from '../../acciones';
+import { LineaTiempo, colorVino } from '@/components/bodega';
+import { borrarControl, guardarComposicion, guardarLote } from '../../acciones';
+import { FormControl } from '../../fermentaciones/form-control';
 
 export default async function Lote({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
@@ -20,9 +21,13 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
     supabase.from('lote_padres').select('lote_id,litros').eq('padre_id', id),
     supabase.from('movimiento_vino_items').select('movimiento_id,vasija_id,litros').eq('lote_id', id),
   ]);
+  const [{ data: controles }, { data: encubados }] = await Promise.all([
+    supabase.from('controles_fermentacion').select('id,fecha,vasija_id,densidad,temperatura,brix,labor,producto,dosis,notas').eq('lote_id', id).order('fecha', { ascending: false }).limit(1000),
+    supabase.from('v_encubados').select('id,numero,fecha,kg,litros,rendimiento,vigente,movimiento_estado,recepciones_numeros').eq('lote_id', id).order('numero'),
+  ]);
   if (!l) notFound();
   const otros = [...new Set([...(padres ?? []).map((p) => p.padre_id), ...(hijos ?? []).map((h) => h.lote_id), ...(l.lote_padre_id ? [l.lote_padre_id] : [])])];
-  const vasIds = [...new Set([...(ex ?? []).map((e) => e.vasija_id), ...(items ?? []).map((i) => i.vasija_id)])];
+  const vasIds = [...new Set([...(ex ?? []).map((e) => e.vasija_id), ...(items ?? []).map((i) => i.vasija_id), ...(controles ?? []).flatMap((c) => (c.vasija_id ? [c.vasija_id] : []))])];
   const movIds = [...new Set((items ?? []).map((i) => i.movimiento_id))];
   const [{ data: relacionados }, { data: vas }, { data: movs }] = await Promise.all([
     otros.length ? supabase.from('v_lotes').select('id,codigo,nombre,composicion,litros,color').in('id', otros) : Promise.resolve({ data: [] as never[] }),
@@ -33,6 +38,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
   ]);
   const rel = new Map((relacionados ?? []).map((x) => [x.id, x]));
   const vasija = new Map((vas ?? []).map((v) => [v.id, v]));
+  const enElaboracion = l.estado === 'mosto' || l.estado === 'en_fermentacion';
   const enMov = (m: string) => (items ?? []).filter((i) => i.movimiento_id === m);
 
   return (
@@ -109,6 +115,80 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
           )}
         </Card>
       </div>
+
+      {(enElaboracion || !!controles?.length || !!encubados?.length) && (
+        <Card titulo="Elaboración" className="mb-6">
+          {!!encubados?.length && (
+            <div className="mb-5">
+              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">Uva de origen</div>
+              <Tabla>
+                <thead><tr><th>Encubado</th><th>Fecha</th><th>Pesadas</th><th className="text-right">Uva</th><th className="text-right">Mosto</th><th className="text-right">Rendimiento</th><th>Estado</th></tr></thead>
+                <tbody>
+                  {encubados.map((e) => (
+                    <tr key={e.id} className={e.vigente ? '' : 'text-neutral-400 line-through'}>
+                      <td>Nº {e.numero}</td>
+                      <td>{fecha(e.fecha)}</td>
+                      <td className="text-xs">{e.recepciones_numeros}</td>
+                      <td className="text-right tabular-nums">{kg(e.kg)}</td>
+                      <td className="text-right tabular-nums">{litros(e.litros)}</td>
+                      <td className="text-right tabular-nums">{Number(e.rendimiento).toLocaleString('es-AR')} L/100 kg</td>
+                      <td><Badge estado={e.vigente ? e.movimiento_estado : 'anulado'}>{e.vigente ? et(e.movimiento_estado) : 'Anulado'}</Badge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Tabla>
+            </div>
+          )}
+          <div className="mb-5 grid gap-6 md:grid-cols-2">
+            <LineaTiempo
+              titulo="Densidad"
+              decimales={3}
+              puntos={(controles ?? []).filter((c) => c.densidad != null).map((c) => ({ t: new Date(c.fecha).getTime(), y: Number(c.densidad), detalle: c.vasija_id ? vasija.get(c.vasija_id)?.codigo : undefined }))}
+            />
+            <LineaTiempo
+              titulo="Temperatura"
+              unidad=" °C"
+              color="#8a5a1f"
+              puntos={(controles ?? []).filter((c) => c.temperatura != null).map((c) => ({ t: new Date(c.fecha).getTime(), y: Number(c.temperatura), detalle: c.vasija_id ? vasija.get(c.vasija_id)?.codigo : undefined }))}
+            />
+          </div>
+          {operaBodega && (
+            <details className="mb-4" open={enElaboracion && !controles?.length}>
+              <summary className="cursor-pointer text-sm link">Cargar control o labor</summary>
+              <div className="mt-3">
+                <FormControl loteId={l.id} vasijas={(ex ?? []).filter((e) => Number(e.saldo) > 0).map((e) => ({ id: e.vasija_id, codigo: vasija.get(e.vasija_id)?.codigo ?? '?' }))} volver={`/bodega/lotes/${l.id}`} />
+              </div>
+            </details>
+          )}
+          {!!controles?.length && (
+            <Tabla>
+              <thead><tr><th>Cuándo</th><th>Vasija</th><th className="text-right">Densidad</th><th className="text-right">°C</th><th className="text-right">°Brix</th><th>Labor</th><th>Notas</th><th></th></tr></thead>
+              <tbody>
+                {controles.map((c) => (
+                  <tr key={c.id}>
+                    <td className="whitespace-nowrap">{fecha(c.fecha)} {new Date(new Date(c.fecha).getTime() - 3 * 3600 * 1000).toISOString().slice(11, 16)}</td>
+                    <td>{c.vasija_id ? vasija.get(c.vasija_id)?.codigo : '—'}</td>
+                    <td className="text-right tabular-nums">{c.densidad != null ? Number(c.densidad).toLocaleString('es-AR', { minimumFractionDigits: 3 }) : ''}</td>
+                    <td className="text-right tabular-nums">{c.temperatura ?? ''}</td>
+                    <td className="text-right tabular-nums">{c.brix ?? ''}</td>
+                    <td>{c.labor ? et(c.labor) : ''}{c.producto && <span className="text-xs text-neutral-500"> · {c.producto} {c.dosis}</span>}</td>
+                    <td className="text-xs text-neutral-600">{c.notas}</td>
+                    <td>
+                      {enologo && (
+                        <form action={borrarControl}>
+                          <input type="hidden" name="id" value={c.id} />
+                          <input type="hidden" name="volver" value={`/bodega/lotes/${l.id}`} />
+                          <Enviar variante="peligro" confirmar="¿Borrar este control?">Borrar</Enviar>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tabla>
+          )}
+        </Card>
+      )}
 
       {(!!padres?.length || !!hijos?.length || l.lote_padre_id) && (
         <Card titulo="Genealogía" className="mb-6">

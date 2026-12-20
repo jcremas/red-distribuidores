@@ -38,6 +38,8 @@ const MENU_INTERNO: Grupo[] = [
     titulo: 'Bodega',
     items: [
       { href: '/bodega', label: 'Mapa de la bodega' },
+      { href: '/bodega/vendimia', label: 'Vendimia' },
+      { href: '/bodega/fermentaciones', label: 'Fermentaciones' },
       { href: '/bodega/lotes', label: 'Lotes de vino' },
       { href: '/bodega/movimientos', label: 'Movimientos de vino' },
       { href: '/bodega/vasijas', label: 'Vasijas' },
@@ -117,6 +119,9 @@ const MENU_BODEGA: Grupo[] = [
     items: [
       { href: '/bodega', label: 'Mapa de la bodega' },
       { href: '/bodega/movimientos/nuevo', label: 'Registrar movimiento' },
+      { href: '/bodega/vendimia', label: 'Vendimia' },
+      { href: '/bodega/vendimia/recepciones', label: 'Pesadas de uva' },
+      { href: '/bodega/fermentaciones', label: 'Fermentaciones' },
       { href: '/bodega/movimientos', label: 'Movimientos de vino' },
       { href: '/bodega/lotes', label: 'Lotes de vino' },
       { href: '/bodega/vasijas', label: 'Vasijas' },

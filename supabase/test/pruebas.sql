@@ -1725,3 +1725,168 @@ select importar_vasijas('[{"establecimiento":"X","sector":"Y","codigo":"Z","capa
 rollback to savepoint s;
 \set ON_ERROR_STOP 1
 rollback;
+
+\echo '== 47. Bodega: vendimia (pesadas, encubado propio y de terceros, fermentación, tablero)'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000471', 'enologo47@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000472', 'operario47@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000471';
+update perfiles set rol = 'operario_bodega' where id = '00000000-0000-0000-0000-000000000472';
+insert into proveedores (razon_social) values ('Viñedo Elaboración 47'), ('Viñedo Compra 47'), ('Otro Productor 47');
+select id as p_elab from proveedores where razon_social = 'Viñedo Elaboración 47' \gset
+select id as p_compra from proveedores where razon_social = 'Viñedo Compra 47' \gset
+select id as p_otro from proveedores where razon_social = 'Otro Productor 47' \gset
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000471';
+select importar_vasijas('[
+  {"establecimiento":"Bodega 47","sector":"Nave","codigo":"V47-1","tipo":"pileta","capacidad_l":"20000"},
+  {"establecimiento":"Bodega 47","sector":"Nave","codigo":"V47-2","tipo":"pileta","capacidad_l":"20000"},
+  {"establecimiento":"Bodega 47","sector":"Nave","codigo":"V47-3","tipo":"tanque","capacidad_l":"5000"}
+]'::jsonb, false) is not null as vasijas_ok;
+select id as v1 from vasijas where codigo = 'V47-1' \gset
+select id as v2 from vasijas where codigo = 'V47-2' \gset
+select id as v3 from vasijas where codigo = 'V47-3' \gset
+
+\echo '-- acuerdos: compra y elaboración'
+insert into acuerdos_uva (proveedor_id, campania, tipo, varietal, kg_estimados) values
+  (:'p_compra', 2027, 'compra', 'Malbec', 20000), (:'p_elab', 2027, 'elaboracion', 'Bonarda', 10000);
+select id as a_compra from acuerdos_uva where proveedor_id = :'p_compra' \gset
+select id as a_elab from acuerdos_uva where proveedor_id = :'p_elab' \gset
+
+\echo '-- el operario carga las pesadas (propia, comprada y de terceros)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000472';
+insert into recepciones_uva (fecha, regimen, varietal, origen, bruto_kg, tara_kg, brix, sanidad)
+  values ('2027-03-01', 'propio', 'Malbec', 'Gualtallary', 12000, 2000, 24.5, 'buena');
+insert into recepciones_uva (fecha, regimen, proveedor_id, acuerdo_id, varietal, bruto_kg, tara_kg, brix)
+  values ('2027-03-01', 'compra', :'p_compra', :'a_compra', 'Malbec', 7000, 2000, 23.5);
+insert into recepciones_uva (fecha, regimen, proveedor_id, acuerdo_id, varietal, bruto_kg, tara_kg, brix)
+  values ('2027-03-02', 'terceros', :'p_elab', :'a_elab', 'Bonarda', 8000, 2000, 22);
+insert into recepciones_uva (fecha, regimen, varietal, bruto_kg) values ('2027-03-02', 'propio', 'Cabernet Franc', 1000);
+select numero, campania, regimen, productor, neto_kg, estado, creado_por_nombre is not null as autor
+  from v_recepciones where campania = 2027 order by numero;
+select id as r_propia from recepciones_uva where campania = 2027 and varietal = 'Malbec' and regimen = 'propio' \gset
+select id as r_compra from recepciones_uva where campania = 2027 and regimen = 'compra' \gset
+select id as r_terc from recepciones_uva where campania = 2027 and regimen = 'terceros' \gset
+select id as r_cf from recepciones_uva where campania = 2027 and varietal = 'Cabernet Franc' \gset
+\echo '-- la muestra se corrige; los kg no'
+update recepciones_uva set brix = 25 where id = :'r_propia';
+select brix, bruto_kg from recepciones_uva where id = :'r_propia';
+
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- cambiar los kg de una pesada (debe fallar)'
+update recepciones_uva set bruto_kg = 1 where id = :'r_propia';
+rollback to savepoint s;
+\echo '-- terceros sin productor (debe fallar)'
+insert into recepciones_uva (regimen, varietal, bruto_kg) values ('terceros', 'Malbec', 100);
+rollback to savepoint s;
+\echo '-- acuerdo de compra en una recepción de terceros (debe fallar)'
+insert into recepciones_uva (fecha, regimen, proveedor_id, acuerdo_id, varietal, bruto_kg)
+  values ('2027-03-01', 'terceros', :'p_compra', :'a_compra', 'Malbec', 100);
+rollback to savepoint s;
+\echo '-- tara mayor que el bruto (debe fallar)'
+insert into recepciones_uva (regimen, varietal, bruto_kg, tara_kg) values ('propio', 'Malbec', 100, 200);
+rollback to savepoint s;
+\echo '-- juntar uva de terceros con la propia (debe fallar)'
+select encubar_uva(jsonb_build_object('recepciones', jsonb_build_array(:'r_terc', :'r_propia'),
+  'items', jsonb_build_array(jsonb_build_object('vasija_id', :'v1', 'litros', 5000))), false);
+rollback to savepoint s;
+\echo '-- rendimiento imposible (debe fallar)'
+select encubar_uva(jsonb_build_object('recepciones', jsonb_build_array(:'r_cf'),
+  'items', jsonb_build_array(jsonb_build_object('vasija_id', :'v3', 'litros', 950))), false);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- el operario encuba la propia + la comprada en V47-1 (queda pendiente, lote en régimen compra)'
+select encubar_uva(jsonb_build_object('recepciones', jsonb_build_array(:'r_propia', :'r_compra'), 'fecha', '2027-03-01',
+  'nombre', 'Malbec 2027', 'color', 'tinto', 'id_cliente', 'enc-47-1',
+  'items', jsonb_build_array(jsonb_build_object('vasija_id', :'v1', 'litros', 10500))), true) as enc1 \gset
+select :'enc1'::jsonb->>'estado' as estado_enc1;
+select (:'enc1'::jsonb->>'lote_id') as lote1 \gset
+select encubar_uva(jsonb_build_object('recepciones', jsonb_build_array(:'r_propia', :'r_compra'), 'id_cliente', 'enc-47-1',
+  'items', jsonb_build_array(jsonb_build_object('vasija_id', :'v1', 'litros', 10500))), true)->>'repetido' as reintento;
+select count(*) as encubados_lote1 from encubados where lote_id = :'lote1';
+select codigo is not null as tiene_codigo, regimen, estado, propietario, composicion from v_lotes where id = :'lote1';
+select estado, lote_codigo is not null as con_lote from v_recepciones where id in (:'r_propia', :'r_compra');
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- encubar otra vez la misma recepción (debe fallar)'
+select encubar_uva(jsonb_build_object('recepciones', jsonb_build_array(:'r_compra'),
+  'items', jsonb_build_array(jsonb_build_object('vasija_id', :'v2', 'litros', 3000))), false);
+rollback to savepoint s;
+\echo '-- anular una recepción encubada (debe fallar)'
+select anular_recepcion_uva(:'r_compra', 'error');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- el enólogo confirma; el saldo aparece en la vasija'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000471';
+select confirmar_movimiento_vino((:'enc1'::jsonb->>'movimiento_id')::uuid);
+select litros, lote_estado from v_vasijas where id = :'v1';
+
+\echo '-- se suma el Cabernet Franc al mismo lote (composición por kg)'
+select encubar_uva(jsonb_build_object('recepciones', jsonb_build_array(:'r_cf'), 'lote_id', :'lote1',
+  'items', jsonb_build_array(jsonb_build_object('vasija_id', :'v1', 'litros', 700))), true)->>'estado' as enc_cf;
+select varietal, anada, pct from lote_composicion where lote_id = :'lote1' order by pct desc;
+select litros from v_vasijas where id = :'v1';
+
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- sumar uva de terceros a un lote propio (debe fallar)'
+select encubar_uva(jsonb_build_object('recepciones', jsonb_build_array(:'r_terc'), 'lote_id', :'lote1',
+  'items', jsonb_build_array(jsonb_build_object('vasija_id', :'v1', 'litros', 3000))), true);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- elaboración para el productor: el lote queda a su nombre en V47-2'
+select encubar_uva(jsonb_build_object('recepciones', jsonb_build_array(:'r_terc'), 'estado', 'en_fermentacion',
+  'items', jsonb_build_array(jsonb_build_object('vasija_id', :'v2', 'litros', 4300))), true) as enc3 \gset
+select regimen, propietario, litros, composicion from v_lotes where id = (:'enc3'::jsonb->>'lote_id')::uuid;
+
+\echo '-- controles de fermentación (el operario carga)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000472';
+insert into controles_fermentacion (lote_id, vasija_id, fecha, densidad, temperatura) values
+  (:'lote1', :'v1', '2027-03-02 08:00', 1.095, 18), (:'lote1', :'v1', '2027-03-03 08:00', 1.060, 26);
+insert into controles_fermentacion (lote_id, labor, producto, dosis) values (:'lote1', 'inoculacion', 'Levadura X', '20 g/hL');
+select codigo is not null, densidad, temperatura, controles, kg, inicio from v_fermentaciones where lote_id = :'lote1';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- control sin ningún dato (debe fallar)'
+insert into controles_fermentacion (lote_id) values (:'lote1');
+rollback to savepoint s;
+\echo '-- el operario borra un control (no borra nada: solo el enólogo)'
+\set ON_ERROR_STOP 1
+delete from controles_fermentacion where lote_id = :'lote1';
+select count(*) as controles_siguen from controles_fermentacion where lote_id = :'lote1';
+
+\echo '-- tablero de la campaña'
+select r->>'kg' as kg, r->>'kg_sin_encubar' as sin_encubar, r->>'litros' as litros, r->>'rendimiento' as rend,
+       r->>'brix_promedio' as brix, jsonb_array_length(r->'por_dia') as dias, r->'por_regimen' as regimen
+  from (select resumen_vendimia(2027) as r) x;
+select productor, kg_recibidos, recepciones from v_acuerdos_uva where campania = 2027 order by productor;
+
+\echo '-- anular el encubado de terceros: la recepción vuelve a quedar recibida'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000471';
+select anular_movimiento_vino((:'enc3'::jsonb->>'movimiento_id')::uuid, 'era para otra pileta') is not null as anulado;
+select estado from v_recepciones where id = :'r_terc';
+select resumen_vendimia(2027)->>'kg_sin_encubar' as sin_encubar;
+\echo '-- y se puede anular la pesada'
+select anular_recepcion_uva(:'r_terc', 'pesada repetida');
+select estado from v_recepciones where id = :'r_terc';
+
+\echo '-- un distribuidor no ve nada de vendimia'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from recepciones_uva) + (select count(*) from acuerdos_uva) + (select count(*) from encubados)
+     + (select count(*) from controles_fermentacion) + (select count(*) from v_recepciones) as dist_ve,
+       resumen_vendimia(2027)->>'kg' as dist_kg;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- el distribuidor carga una pesada (debe fallar)'
+insert into recepciones_uva (regimen, varietal, bruto_kg) values ('propio', 'Malbec', 100);
+rollback to savepoint s;
+\echo '-- el operario crea un acuerdo (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000472';
+insert into acuerdos_uva (proveedor_id, campania, tipo) values (:'p_otro', 2027, 'compra');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+rollback;
