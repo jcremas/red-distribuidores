@@ -8,7 +8,7 @@ export default async function NuevoAnalisis({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const { supabase, operaBodega } = await sesionBodega();
   const [{ data: pars }, d] = await Promise.all([
-    supabase.from('parametros_analisis').select('*').eq('activo', true).order('orden'),
+    supabase.from('parametros_analisis').select('*').eq('activo', true).eq('calculado', false).order('orden'),
     datosFormulario(supabase, sp.lote),
   ]);
   const lote = sp.lote ? d.lotes.find((l) => l.id === sp.lote) : undefined;

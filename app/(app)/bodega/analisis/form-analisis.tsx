@@ -7,6 +7,7 @@ import { registrarAnalisis } from '../acciones';
 export type Parametro = {
   id: string; codigo: string; nombre: string; unidad: string | null; decimales: number;
   minimo: number | null; maximo: number | null; alerta_min: number | null; alerta_max: number | null;
+  fuente?: string | null; calculado?: boolean;
 };
 export type LoteOpcion = { id: string; codigo: string; nombre: string | null };
 

@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar } from '@/components/client';
-import { guardarParametro } from '../../acciones';
+import { borrarLimiteColor, guardarLimiteColor, guardarParametro } from '../../acciones';
+import { COLORES_VINO, et } from '@/lib/format';
 import type { Parametro } from '../form-analisis';
 
 const n = (v: number | null) => (v == null ? '' : String(v));
@@ -10,23 +11,36 @@ const n = (v: number | null) => (v == null ? '' : String(v));
 export default async function Parametros({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
   const { supabase, enologo } = await sesionBodega();
-  const { data } = await supabase.from('parametros_analisis').select('*').order('orden');
+  const [{ data }, { data: lims }] = await Promise.all([
+    supabase.from('parametros_analisis').select('*').order('orden'),
+    supabase.from('parametros_analisis_limites').select('parametro_id,color,alerta_min,alerta_max,fuente'),
+  ]);
   const P = (data ?? []) as (Parametro & { orden: number; activo: boolean })[];
+  const nombre = new Map(P.map((p) => [p.id, p]));
+  const L = (lims ?? []).sort((a, b) => (nombre.get(a.parametro_id)?.orden ?? 0) - (nombre.get(b.parametro_id)?.orden ?? 0) || COLORES_VINO.indexOf(a.color) - COLORES_VINO.indexOf(b.color));
+  const alerta = (a: { alerta_min: number | null; alerta_max: number | null }) =>
+    a.alerta_min == null && a.alerta_max == null ? '—' : `${a.alerta_min ?? ''} – ${a.alerta_max ?? ''}`;
   const fila = 'grid items-end gap-2 grid-cols-2 md:grid-cols-[2fr_1fr_4rem_5rem_5rem_5rem_5rem_4rem_auto_auto]';
   return (
     <>
       <PageHeader
         titulo="Parámetros de análisis"
-        sub={<><Link href="/bodega/analisis" className="link">← Análisis</Link> · El rango posible frena errores de carga (un pH de 36 en vez de 3,6). Los límites de alerta marcan el valor en el tablero; son una propuesta inicial: ajustalos a los criterios de la bodega.</>}
+        sub={<><Link href="/bodega/analisis" className="link">← Análisis</Link> · El rango posible frena errores de carga (un pH de 36 en vez de 3,6). Los límites de alerta marcan el valor en el tablero. Vienen cargados con los máximos del INV y la bibliografía técnica (ver la fuente de cada uno); el enólogo los confirma o ajusta a los criterios de la bodega. Los límites por color pisan al general.</>}
       />
       <Aviso sp={sp} />
       <Card className="mb-6">
         {!enologo ? (
           <Tabla>
-            <thead><tr><th>Parámetro</th><th>Unidad</th><th className="text-right">Rango posible</th><th className="text-right">Alerta</th></tr></thead>
+            <thead><tr><th>Parámetro</th><th>Unidad</th><th className="text-right">Rango posible</th><th className="text-right">Alerta</th><th>Fuente</th></tr></thead>
             <tbody>
               {P.filter((p) => p.activo).map((p) => (
-                <tr key={p.id}><td>{p.nombre}</td><td>{p.unidad ?? '—'}</td><td className="text-right">{n(p.minimo)}–{n(p.maximo)}</td><td className="text-right">{p.alerta_min ?? ''}{p.alerta_min != null || p.alerta_max != null ? ' – ' : '—'}{p.alerta_max ?? ''}</td></tr>
+                <tr key={p.id} className="align-top">
+                  <td>{p.nombre}{p.calculado && <div className="text-xs text-neutral-500">Lo calcula el sistema</div>}</td>
+                  <td>{p.unidad ?? '—'}</td>
+                  <td className="text-right">{p.calculado ? '—' : `${n(p.minimo)}–${n(p.maximo)}`}</td>
+                  <td className="text-right whitespace-nowrap">{alerta(p)}</td>
+                  <td className="text-xs text-neutral-500">{p.fuente ?? ''}</td>
+                </tr>
               ))}
             </tbody>
           </Tabla>
@@ -48,11 +62,63 @@ export default async function Parametros({ searchParams }: { searchParams: Promi
                 <input name="orden" defaultValue={p.orden} aria-label="Orden" inputMode="numeric" className="input w-full" />
                 <label className="flex h-9 items-center gap-1 text-xs"><input type="checkbox" name="activo" defaultChecked={p.activo} /> Activo</label>
                 <Enviar variante="secundario">Guardar</Enviar>
+                <input name="fuente" defaultValue={p.fuente ?? ''} aria-label="Fuente del límite" placeholder={p.calculado ? 'Lo calcula el sistema (no se carga). Fuente del objetivo…' : 'Fuente del límite (norma, estudio, criterio de la bodega)'} className="input col-span-2 w-full text-xs md:col-span-full" />
               </form>
             ))}
           </div>
         )}
       </Card>
+      <Card titulo="Límites por color de vino" className="mb-6">
+        <p className="mb-3 text-xs text-neutral-500">Para un vino de ese color reemplazan el límite general del parámetro (por ejemplo, el INV permite más SO₂ total en blancos que en tintos).</p>
+        {!L.length ? <p className="text-sm text-neutral-500">No hay límites por color.</p> : (
+          <div className="space-y-2">
+            {L.map((x) => {
+              const par = nombre.get(x.parametro_id);
+              return enologo ? (
+                <div key={`${x.parametro_id}:${x.color}`} className="grid items-end gap-2 border-b border-neutral-100 pb-2 grid-cols-2 md:grid-cols-[2fr_1fr_5rem_5rem_3fr_auto_auto]">
+                  <form id={`lim-${x.parametro_id}-${x.color}`} action={guardarLimiteColor} className="contents">
+                    <input type="hidden" name="parametro_id" value={x.parametro_id} />
+                    <input type="hidden" name="color" value={x.color} />
+                    <span className="text-sm">{par?.nombre}</span>
+                    <span className="text-sm">{et(x.color)}</span>
+                    <input name="alerta_min" defaultValue={n(x.alerta_min)} aria-label="Alerta si está por debajo de" inputMode="decimal" className="input w-full" />
+                    <input name="alerta_max" defaultValue={n(x.alerta_max)} aria-label="Alerta si está por encima de" inputMode="decimal" className="input w-full" />
+                    <input name="fuente" defaultValue={x.fuente ?? ''} aria-label="Fuente" className="input col-span-2 w-full text-xs md:col-span-1" />
+                    <Enviar variante="secundario">Guardar</Enviar>
+                  </form>
+                  <form action={borrarLimiteColor}>
+                    <input type="hidden" name="parametro_id" value={x.parametro_id} />
+                    <input type="hidden" name="color" value={x.color} />
+                    <Enviar variante="peligro" confirmar="¿Quitar este límite? El vino de ese color vuelve al límite general.">Quitar</Enviar>
+                  </form>
+                </div>
+              ) : (
+                <div key={`${x.parametro_id}:${x.color}`} className="flex flex-wrap gap-x-4 border-b border-neutral-100 pb-2 text-sm">
+                  <span className="w-48">{par?.nombre}</span><span className="w-20">{et(x.color)}</span><span className="w-24">{alerta(x)}</span><span className="text-xs text-neutral-500">{x.fuente}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {enologo && (
+          <form action={guardarLimiteColor} className="mt-4 grid gap-3 md:grid-cols-6">
+            <Campo label="Parámetro" className="md:col-span-2">
+              <select name="parametro_id" required className="input w-full">
+                <option value="">Elegí…</option>
+                {P.filter((p) => p.activo).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+              </select>
+            </Campo>
+            <Campo label="Color">
+              <select name="color" required className="input w-full">{COLORES_VINO.map((c) => <option key={c} value={c}>{et(c)}</option>)}</select>
+            </Campo>
+            <Campo label="Alerta bajo"><input name="alerta_min" inputMode="decimal" className="input w-full" /></Campo>
+            <Campo label="Alerta alto"><input name="alerta_max" inputMode="decimal" className="input w-full" /></Campo>
+            <div className="flex items-end"><Enviar>Agregar</Enviar></div>
+            <Campo label="Fuente" className="md:col-span-6"><input name="fuente" className="input w-full" placeholder="Norma, estudio o criterio de la bodega" /></Campo>
+          </form>
+        )}
+      </Card>
+
       {enologo && (
         <Card titulo="Agregar un parámetro">
           <form action={guardarParametro} className="grid gap-3 md:grid-cols-4 lg:grid-cols-8">
@@ -64,6 +130,7 @@ export default async function Parametros({ searchParams }: { searchParams: Promi
             <Campo label="Alerta bajo"><input name="alerta_min" inputMode="decimal" className="input w-full" /></Campo>
             <Campo label="Alerta alto"><input name="alerta_max" inputMode="decimal" className="input w-full" /></Campo>
             <div className="flex items-end"><Enviar>Agregar</Enviar></div>
+            <Campo label="Fuente del límite" className="md:col-span-4 lg:col-span-8"><input name="fuente" className="input w-full" /></Campo>
           </form>
         </Card>
       )}

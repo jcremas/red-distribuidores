@@ -605,6 +605,7 @@ function errAnalisis(e: { message: string } | null) {
   if (e.message.includes('cata_con_dato')) return 'Cargá al menos el puntaje, el dictamen, un defecto o una descripción.';
   if (e.message.includes('parametros_analisis_codigo_key')) return 'Ya hay un parámetro con ese código.';
   if (e.message.includes('parametro_rango')) return 'El mínimo posible tiene que ser menor que el máximo.';
+  if (e.message.includes('lo calcula el sistema')) return e.message;
   if (e.message.includes('invalid input syntax for type numeric')) return 'Hay un valor que no es un número.';
   return err(e);
 }
@@ -661,6 +662,7 @@ export async function guardarParametro(f: FormData) {
     alerta_max: nro(f, 'alerta_max'),
     orden: nro(f, 'orden') ?? 100,
     activo: id ? bool(f, 'activo') : true,
+    fuente: txt(f, 'fuente'),
   };
   if (Object.values(datos).some((v) => typeof v === 'number' && Number.isNaN(v))) volver(ruta, { error: 'Hay un número mal escrito' });
   const codigo = (txt(f, 'codigo') ?? datos.nombre)
@@ -669,6 +671,32 @@ export async function guardarParametro(f: FormData) {
     ? await supabase.from('parametros_analisis').update(datos).eq('id', id)
     : await supabase.from('parametros_analisis').insert({ ...datos, codigo });
   volver(ruta, { error: errAnalisis(error), ok: id ? 'Parámetro guardado' : 'Parámetro creado' });
+}
+
+export async function guardarLimiteColor(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const ruta = '/bodega/analisis/parametros';
+  if (!enologo) volver(ruta, { error: 'Los límites los define el enólogo' });
+  const fila = {
+    parametro_id: txt(f, 'parametro_id'),
+    color: txt(f, 'color'),
+    alerta_min: nro(f, 'alerta_min'),
+    alerta_max: nro(f, 'alerta_max'),
+    fuente: txt(f, 'fuente'),
+  };
+  if (!fila.parametro_id || !fila.color) volver(ruta, { error: 'Elegí el parámetro y el color' });
+  if ([fila.alerta_min, fila.alerta_max].some((v) => typeof v === 'number' && Number.isNaN(v))) volver(ruta, { error: 'Hay un número mal escrito' });
+  const { error } = await supabase.from('parametros_analisis_limites').upsert(fila, { onConflict: 'parametro_id,color' });
+  volver(ruta, { error: errAnalisis(error), ok: 'Límite guardado' });
+}
+
+export async function borrarLimiteColor(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const ruta = '/bodega/analisis/parametros';
+  if (!enologo) volver(ruta, { error: 'Los límites los define el enólogo' });
+  const { error, count } = await supabase.from('parametros_analisis_limites').delete({ count: 'exact' })
+    .eq('parametro_id', txt(f, 'parametro_id')!).eq('color', txt(f, 'color')!);
+  volver(ruta, { error: err(error) ?? (count ? undefined : 'No se pudo quitar el límite'), ok: 'Límite quitado' });
 }
 
 const escala = (f: FormData, k: string) => {
