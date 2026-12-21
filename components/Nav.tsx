@@ -67,8 +67,8 @@ export function Nav({ grupos: gruposFijos, espacios, nombre, sub, salir, inicio:
           <Link href={inicio} className="mr-3 flex shrink-0 items-center gap-2">
             <Image src="/logo-descomunal.png" alt="Descomunal" width={32} height={32} priority />
             <span className="hidden leading-tight sm:block">
-              <span className="block text-[9px] font-semibold uppercase tracking-[0.25em] text-[#c9a46a]">Descomunal</span>
-              <span className="block text-sm font-semibold">{espacio?.titulo ?? 'Red de Distribuidores'}</span>
+              <span className="block text-[9px] font-semibold uppercase tracking-[0.25em] text-[#c9a46a]">Sistema Vitivinícola Integral</span>
+              <span className="block text-sm font-semibold">{espacio?.titulo ?? 'Descomunal'}</span>
             </span>
           </Link>
           {espacios && espacios.length > 1 && (

@@ -1,4 +1,4 @@
-# Red de Distribuidores — Descomunal
+# Sistema Vitivinícola Integral — Descomunal
 
 Aplicación web para gestionar la red de distribuidores oficiales: listas de precios, pedidos en firme y en consignación, stock de cada distribuidor, cuenta corriente (cuánto te debe cada uno y qué está vencido), ventas a sus clientes (sell-out), clientes, referidos, campañas, precios de la competencia, conteos físicos y devoluciones. Incluye **estadísticas**: rentabilidad y ROI por producto y por distribuidor (con costos por componente y gastos comerciales), sell-out, movimiento y rotación de stock (productos inmovilizados o lentos) y comparación de precios.
 

@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Descomunal · Red y Bodega',
+    name: 'Descomunal · Sistema Vitivinícola Integral',
     short_name: 'Descomunal',
     start_url: '/',
     display: 'standalone',
