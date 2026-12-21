@@ -24,6 +24,7 @@ const NODOS: Record<string, { etiqueta: string; col: number; color: string }> = 
   inventario_mas: { etiqueta: 'Inventario (sobrante)', col: 0, color: '#5f6b7a' },
   bodega: { etiqueta: 'Bodega', col: 1, color: '#2b2b33' },
   salida: { etiqueta: 'Salidas', col: 2, color: '#2e7d4f' },
+  embotellado: { etiqueta: 'Embotellado', col: 2, color: '#1f5f6b' },
   ajuste_menos: { etiqueta: 'Ajustes (−)', col: 2, color: '#7d7d88' },
   inventario_menos: { etiqueta: 'Inventario (faltante)', col: 2, color: '#5f6b7a' },
   final: { etiqueta: 'Existencia al final', col: 2, color: '#8a7a5c' },
