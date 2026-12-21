@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Red de Distribuidores — Descomunal',
-  description: 'Gestión de distribuidores oficiales',
+  title: 'Sistema Vitivinícola Integral — Descomunal',
+  description: 'Bodega, calidad y red de distribuidores de Descomunal Wines',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

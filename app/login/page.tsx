@@ -24,7 +24,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <div className="flex flex-col items-center text-center">
           <Image src="/logo-descomunal.png" alt="Descomunal" width={72} height={72} priority />
           <div className="mt-3 text-xs font-semibold uppercase tracking-[0.2em] text-vino">Descomunal</div>
-          <h1 className="mt-1 text-xl font-semibold text-tinta">Red de Distribuidores</h1>
+          <h1 className="mt-1 text-xl font-semibold text-tinta">Sistema Vitivinícola Integral</h1>
         </div>
         {sp.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{sp.error}</p>}
         <input name="email" type="email" required placeholder="Email" className="input w-full" autoComplete="email" />
