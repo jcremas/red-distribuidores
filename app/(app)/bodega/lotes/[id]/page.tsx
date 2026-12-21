@@ -16,7 +16,7 @@ import { ListaRecomendaciones, type Recomendacion } from '../../recomendaciones/
 export default async function Lote({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { supabase, enologo, operaBodega } = await sesionBodega();
+  const { supabase, enologo, operaBodega, interno } = await sesionBodega();
   const [{ data: l }, { data: comp }, { data: ex }, { data: padres }, { data: hijos }, { data: items }] = await Promise.all([
     supabase.from('v_lotes').select('*').eq('id', id).maybeSingle(),
     supabase.from('lote_composicion').select('varietal,anada,origen,pct').eq('lote_id', id).order('pct', { ascending: false }),
@@ -34,6 +34,8 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
     supabase.from('v_so2_lotes').select('*').eq('lote_id', id).maybeSingle(),
     supabase.from('v_recomendaciones').select('*').eq('lote_id', id),
   ]);
+  const { data: embs } = await supabase.from('v_embotellados').select('id,codigo,estado,fecha,fecha_plan,producto_nombre,botellas,botellas_plan,litros_usados,deposito_nombre')
+    .eq('lote_id', id).neq('estado', 'anulado').order('created_at', { ascending: false });
   if (!l) notFound();
   const otros = [...new Set([...(padres ?? []).map((p) => p.padre_id), ...(hijos ?? []).map((h) => h.lote_id), ...(l.lote_padre_id ? [l.lote_padre_id] : [])])];
   const vasIds = [...new Set([...(ex ?? []).map((e) => e.vasija_id), ...(items ?? []).map((i) => i.vasija_id), ...(controles ?? []).flatMap((c) => (c.vasija_id ? [c.vasija_id] : []))])];
@@ -66,6 +68,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               <BotonLink href={`/bodega/movimientos/nuevo?tipo=tratamiento${ex?.[0] ? `&vasija=${ex[0].vasija_id}` : ''}`} variante="secundario">Tratamiento</BotonLink>
               <BotonLink href={`/bodega/movimientos/nuevo?tipo=merma${ex?.[0] ? `&vasija=${ex[0].vasija_id}` : ''}`} variante="secundario">Merma</BotonLink>
               {enologo && <BotonLink href={`/bodega/lotes/${l.id}/dueno`} variante="secundario">Cambiar de dueño</BotonLink>}
+              {interno && l.regimen !== 'terceros' && <BotonLink href={`/bodega/embotellados/nuevo?lote=${l.id}`} variante="secundario">Embotellar</BotonLink>}
             </>
           )
         }
@@ -308,6 +311,27 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               {!hijos?.length && <span className="text-xs text-neutral-400">Todavía no se usó en otro lote</span>}
             </div>
           </div>
+        </Card>
+      )}
+
+      {!!embs?.length && (
+        <Card titulo="Embotellados" className="mb-6">
+          <Tabla>
+            <thead><tr><th>Lote de botella</th><th>Fecha</th><th>Producto</th><th className="text-right">Botellas</th><th className="text-right">Litros</th><th>Depósito</th><th>Estado</th></tr></thead>
+            <tbody>
+              {embs.map((b) => (
+                <tr key={b.id}>
+                  <td><Link href={`/bodega/embotellados/${b.id}`} className="link font-medium">{b.codigo}</Link></td>
+                  <td>{fecha(b.fecha ?? b.fecha_plan)}</td>
+                  <td>{b.producto_nombre}</td>
+                  <td className="text-right tabular-nums">{(b.botellas ?? b.botellas_plan).toLocaleString('es-AR')}</td>
+                  <td className="text-right tabular-nums">{litros(b.litros_usados)}</td>
+                  <td>{b.deposito_nombre}</td>
+                  <td><Badge estado={b.estado}>{et(b.estado)}</Badge></td>
+                </tr>
+              ))}
+            </tbody>
+          </Tabla>
         </Card>
       )}
 

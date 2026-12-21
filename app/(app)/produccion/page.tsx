@@ -19,6 +19,13 @@ export default async function Produccion({
     supabase.from('insumos').select('id,nombre,unidad').eq('activo', true).order('nombre'),
   ]);
 
+  // Producciones que vienen de un embotellado de la bodega: se anulan desde allá
+  const prodIds = (prods ?? []).map((p) => p.id);
+  const { data: embs } = prodIds.length
+    ? await supabase.from('embotellados').select('id,codigo,produccion_id').in('produccion_id', prodIds).eq('estado', 'embotellado')
+    : { data: [] as { id: string; codigo: string; produccion_id: string }[] };
+  const embDe = new Map((embs ?? []).map((x) => [x.produccion_id, x]));
+
   const cantidad = Number(sp.cantidad ?? 0);
   const paso2 = !!(sp.deposito && sp.producto && cantidad > 0);
   const [{ data: receta }, { data: stock }] = paso2
@@ -124,7 +131,9 @@ export default async function Produccion({
                 <td className="num">{pesos(p.costo_unitario)}</td>
                 <td className="max-w-xs truncate text-xs text-neutral-500">{p.notas}</td>
                 <td>
-                  {p.anulada ? <Badge tono="rojo">Anulada</Badge> : (
+                  {p.anulada ? <Badge tono="rojo">Anulada</Badge> : embDe.get(p.id) ? (
+                    <Link href={`/bodega/embotellados/${embDe.get(p.id)!.id}`} className="link whitespace-nowrap text-xs">Embotellado {embDe.get(p.id)!.codigo}</Link>
+                  ) : (
                     <form action={anularProduccion}>
                       <input type="hidden" name="id" value={p.id} />
                       <Enviar variante="peligro" confirmar="¿Anular la producción? Se devuelven los insumos y se descuenta el producto terminado del depósito.">Anular</Enviar>

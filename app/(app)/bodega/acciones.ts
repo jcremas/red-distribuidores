@@ -1062,3 +1062,67 @@ export async function guardarConfigIA(f: FormData) {
   const { error } = await supabase.from('config_ia_bodega').update({ activo: bool(f, 'activo'), consultas_por_dia: Math.round(tope) }).eq('id', true);
   volver(ruta, { error: err(error), ok: 'Configuración del asistente guardada' });
 }
+
+// ---------------------------------------------------------------------
+// Embotellado (0040): planifican los internos, registra el enólogo, un registrado lo anula el admin
+// ---------------------------------------------------------------------
+function errEmbotellado(e: { code?: string; message: string } | null) {
+  if (!e) return undefined;
+  if (e.code === 'P0B40') return e.message;
+  if (e.message.includes('Stock insuficiente')) return `${e.message}. Cargá el ingreso de insumos en el depósito o corregí la receta del producto.`;
+  return err(e);
+}
+const vasijasForm = (f: FormData) => {
+  const ids = f.getAll('vasija_id').map(String);
+  // "1.060,5" o "1060,5" (es-AR) o "1060.5"
+  const lts = f.getAll('litros').map((x) => { const t = String(x).trim(); return t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t; });
+  return ids.map((vasija_id, i) => ({ vasija_id, litros: lts[i] ?? '' })).filter((v) => v.litros !== '' && Number(v.litros) !== 0);
+};
+
+export async function planificarEmbotellado(f: FormData) {
+  const { supabase, interno } = await sesionBodega();
+  const lote = txt(f, 'lote_id');
+  const ruta = `/bodega/embotellados/nuevo?lote=${lote ?? ''}`;
+  if (!interno) volver(ruta, { error: 'El embotellado lo planifica un administrador' });
+  const { data, error } = await supabase.rpc('planificar_embotellado', {
+    p: {
+      lote_id: lote,
+      producto_id: txt(f, 'producto_id'),
+      deposito_id: txt(f, 'deposito_id'),
+      botellas_plan: txt(f, 'botellas_plan')?.replace(/\./g, ''),
+      fecha_plan: txt(f, 'fecha_plan'),
+      lote_etiqueta: txt(f, 'lote_etiqueta'),
+      notas: txt(f, 'notas'),
+      vasijas: vasijasForm(f),
+    },
+  });
+  if (error || !data) volver(ruta, { error: errEmbotellado(error) ?? 'No se pudo planificar' });
+  volver(`/bodega/embotellados/${data}`, { ok: 'Embotellado planificado. Revisá los controles antes de embotellar.' });
+}
+
+export async function registrarEmbotellado(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  const id = txt(f, 'id')!;
+  const ruta = `/bodega/embotellados/${id}`;
+  if (!enologo) volver(ruta, { error: 'El embotellado lo registra el enólogo' });
+  const { data, error } = await supabase.rpc('registrar_embotellado', {
+    p_id: id,
+    p: {
+      fecha: txt(f, 'fecha'),
+      botellas: txt(f, 'botellas')?.replace(/\./g, ''),
+      vasijas: vasijasForm(f),
+      notas: txt(f, 'notas'),
+      aceptar_alertas: bool(f, 'aceptar_alertas'),
+    },
+  });
+  if (error) volver(ruta, { error: errEmbotellado(error) });
+  const r = data as { movimiento_numero: number; produccion_numero: number; merma_l: number };
+  volver(ruta, { ok: `Embotellado registrado: salida de vino #${r.movimiento_numero}, producción #${r.produccion_numero}, merma ${Number(r.merma_l).toLocaleString('es-AR')} L` });
+}
+
+export async function anularEmbotellado(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase.rpc('anular_embotellado', { p_id: id, p_motivo: txt(f, 'motivo') ?? '' });
+  volver(`/bodega/embotellados/${id}`, { error: errEmbotellado(error), ok: 'Embotellado anulado' });
+}

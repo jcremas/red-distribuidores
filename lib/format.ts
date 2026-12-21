@@ -86,6 +86,7 @@ export const etiquetas: Record<string, string> = {
   limpieza: 'Limpieza',
   control: 'Control',
   embotellado: 'Embotellado',
+  planificado: 'Planificado',
   mantenimiento: 'Mantenimiento',
   cerrado: 'Cerrado',
   varilla: 'Varilla',

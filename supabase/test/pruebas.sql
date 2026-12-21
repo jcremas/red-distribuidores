@@ -2570,3 +2570,128 @@ rollback to savepoint s;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select (select count(*) from consultas_ia_bodega) + (select count(*) from v_consultas_ia_bodega) + (select count(*) from config_ia_bodega) as dist_ve;
 rollback;
+
+\echo '== 57. Bodega: embotellado (lote de vino → botellas en el depósito)'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000571', 'enologo57@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000572', 'operario57@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000571';
+update perfiles set rol = 'operario_bodega' where id = '00000000-0000-0000-0000-000000000572';
+insert into depositos (nombre, tipo) values ('Depósito 57', 'propio');
+select id as dep57 from depositos where nombre = 'Depósito 57' \gset
+select id as prod57 from productos where sku = 'TN-CF' \gset
+insert into insumos (codigo, nombre, categoria, unidad) values ('BT57', 'Botella 57', 'botella', 'u'), ('TP57', 'Tapón 57', 'tapon', 'u'),
+  ('VN57', 'Vino granel 57', 'vino', 'L');
+insert into recetas (producto_id, insumo_id, cantidad) select :'prod57', id, case codigo when 'VN57' then 0.75 else 1 end
+  from insumos where codigo in ('BT57', 'TP57', 'VN57');
+insert into proveedores (razon_social) values ('Productor 57');
+select id as prov57 from proveedores where razon_social = 'Productor 57' \gset
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select mover_deposito(:'dep57', 'ingreso', current_date, jsonb_build_array(
+  jsonb_build_object('insumo_id', (select id from insumos where codigo = 'BT57'), 'cantidad', 2000),
+  jsonb_build_object('insumo_id', (select id from insumos where codigo = 'TP57'), 'cantidad', 2000)));
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000571';
+select importar_vasijas('[{"establecimiento":"Bodega 57","sector":"Nave","codigo":"V57-1","tipo":"tanque","capacidad_l":"2000"},
+                          {"establecimiento":"Bodega 57","sector":"Nave","codigo":"V57-2","tipo":"tanque","capacidad_l":"2000"},
+                          {"establecimiento":"Bodega 57","sector":"Nave","codigo":"V57-3","tipo":"tanque","capacidad_l":"2000"}]'::jsonb, false) is not null as vasijas_ok;
+select id as v571 from vasijas where codigo = 'V57-1' \gset
+select id as v572 from vasijas where codigo = 'V57-2' \gset
+select id as v573 from vasijas where codigo = 'V57-3' \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto', current_date - 60,
+  'nuevo_lote', jsonb_build_object('nombre','CF 57','color','tinto','estado','listo',
+     'composicion', jsonb_build_array(jsonb_build_object('varietal','Cabernet Franc','anada',2024,'pct',100))),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v571','litros',1000),
+                             jsonb_build_object('lote','nuevo','vasija_id',:'v572','litros',500))), true)->>'lote_id' as l57 \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto', current_date - 60,
+  'nuevo_lote', jsonb_build_object('nombre','Terceros 57','color','tinto','regimen','terceros','propietario_id', :'prov57'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v573','litros',800))), true)->>'lote_id' as l57t \gset
+\echo '-- admin planifica 1800 botellas desde las dos vasijas'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select planificar_embotellado(jsonb_build_object('lote_id', :'l57', 'producto_id', :'prod57', 'deposito_id', :'dep57',
+  'botellas_plan', 1800, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v571', 'litros', 1000),
+                                                      jsonb_build_object('vasija_id', :'v572', 'litros', 400)))) as e57 \gset
+select codigo like 'E__-____' as codigo_ok, estado, producto_nombre, formato_ml, litros_vasijas, litros_envasados from v_embotellados where id = :'e57';
+\echo '-- controles: sin análisis pre-embotellado, sin cata'
+select nivel, control from controles_embotellado(:'e57') order by control;
+select insumo, total, stock from insumos_embotellado(:'e57') order by insumo;
+\echo '-- el enólogo carga el análisis y la cata y vuelven los controles'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000571';
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'l57', 'motivo', 'pre_embotellado', 'fecha_muestra', current_date - 2,
+  'valores', jsonb_build_object((select id from parametros_analisis where codigo = 'alcohol'), '13.8'))) is not null as analisis_ok;
+insert into catas (lote_id, motivo, puntaje, dictamen, defectos) values (:'l57', 'pre_embotellado', 90, 'apto', '{}');
+select nivel, control from controles_embotellado(:'e57', 1400) order by control;
+\echo '-- registra 1400 botellas con 1060 L (merma 10 L)'
+select registrar_embotellado(:'e57', jsonb_build_object('fecha', current_date, 'botellas', 1400,
+  'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v571', 'litros', 1000),
+                               jsonb_build_object('vasija_id', :'v572', 'litros', 60))))->>'merma_l' as merma;
+select estado, botellas, litros_usados, merma_l, movimiento_numero is not null as con_mov, produccion_id is not null as con_prod from v_embotellados where id = :'e57';
+select vasija_id = :'v571' as v1, saldo from v_existencias where lote_id = :'l57' order by saldo;
+select estado from lotes_vino where id = :'l57';
+select (select origen || '>' || destino || ':' || litros from flujo_vino(current_date - 1, current_date) where destino = 'embotellado') as flujo;
+\echo '-- en el depósito: entran 1400 botellas, salen botellas y tapones, el vino de la receta no se toca'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select (select sum(cantidad) from movimientos_deposito where deposito_id = :'dep57' and producto_id = :'prod57') as botellas_producto,
+       (select sum(cantidad) from movimientos_deposito where deposito_id = :'dep57' and insumo_id = (select id from insumos where codigo = 'BT57')) as botellas_vacias,
+       (select coalesce(sum(cantidad), 0) from movimientos_deposito where deposito_id = :'dep57' and insumo_id = (select id from insumos where codigo = 'VN57')) as vino_insumo;
+select cantidad, notas like 'Embotellado E%' as nota from producciones where id = (select produccion_id from embotellados where id = :'e57');
+\echo '-- trazabilidad del lote embotellado'
+select count(*) as lotes_en_arbol from trazabilidad_lote(:'l57');
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- registrar de nuevo (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000571';
+select registrar_embotellado(:'e57', jsonb_build_object('botellas', 1, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v572', 'litros', 1))));
+rollback to savepoint s;
+\echo '-- planificar vino de terceros (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select planificar_embotellado(jsonb_build_object('lote_id', :'l57t', 'producto_id', :'prod57', 'deposito_id', :'dep57',
+  'botellas_plan', 10, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v573', 'litros', 10))));
+rollback to savepoint s;
+\echo '-- el enólogo no planifica (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000571';
+select planificar_embotellado(jsonb_build_object('lote_id', :'l57', 'producto_id', :'prod57', 'deposito_id', :'dep57',
+  'botellas_plan', 10, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v572', 'litros', 10))));
+rollback to savepoint s;
+\echo '-- más botellas que vino (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select planificar_embotellado(jsonb_build_object('lote_id', :'l57', 'producto_id', :'prod57', 'deposito_id', :'dep57',
+  'botellas_plan', 100, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v572', 'litros', 70)))) as e57b \gset
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000571';
+select registrar_embotellado(:'e57b', jsonb_build_object('botellas', 100, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v572', 'litros', 70))));
+rollback to savepoint s;
+\echo '-- con alertas sin aceptar (debe fallar): sin análisis pre-embotellado reciente'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select planificar_embotellado(jsonb_build_object('lote_id', :'l57', 'producto_id', :'prod57', 'deposito_id', :'dep57',
+  'botellas_plan', 50, 'fecha_plan', current_date, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v572', 'litros', 40)))) as e57c \gset
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000571';
+update analisis_vino set fecha_muestra = current_date - 60 where lote_id = :'l57';
+select registrar_embotellado(:'e57c', jsonb_build_object('botellas', 50, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v572', 'litros', 38))));
+rollback to savepoint s;
+\echo '-- el operario no registra (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select planificar_embotellado(jsonb_build_object('lote_id', :'l57', 'producto_id', :'prod57', 'deposito_id', :'dep57',
+  'botellas_plan', 50, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v572', 'litros', 40)))) as e57d \gset
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000572';
+select registrar_embotellado(:'e57d', jsonb_build_object('botellas', 50, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v572', 'litros', 38))));
+rollback to savepoint s;
+\echo '-- su producción no se anula desde Producción (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select anular_produccion((select produccion_id from embotellados where id = :'e57'));
+rollback to savepoint s;
+\echo '-- el enólogo no anula uno registrado (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000571';
+select anular_embotellado(:'e57', 'error');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- el admin lo anula: vuelve el vino, salen las botellas, vuelven los insumos'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select anular_embotellado(:'e57', 'Se cargó mal');
+select estado, motivo_anulacion from embotellados where id = :'e57';
+select sum(saldo) as litros_lote from v_existencias where lote_id = :'l57';
+select (select sum(cantidad) from movimientos_deposito where deposito_id = :'dep57' and producto_id = :'prod57') as botellas_producto,
+       (select sum(cantidad) from movimientos_deposito where deposito_id = :'dep57' and insumo_id = (select id from insumos where codigo = 'BT57')) as botellas_vacias;
+\echo '-- un distribuidor no ve nada'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from embotellados) + (select count(*) from v_embotellados) + (select count(*) from embotellado_vasijas) as dist_ve;
+rollback;
