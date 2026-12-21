@@ -8,14 +8,22 @@ import { esPrueba, etiquetaEntorno, textoVersion, version } from '@/lib/version'
 
 export type Item = { href: string; label: string };
 export type Grupo = { titulo?: string; items: Item[] };
+/** Un espacio de trabajo (Red de distribuidores, Bodega): su menú, su título y su color. Activo según el prefijo de la ruta. */
+export type Espacio = { id: string; titulo: string; corto: string; inicio: string; prefijo?: string; grupos: Grupo[] };
 
 /**
  * Menú superior: accesos directos + secciones desplegables, y debajo una fila
  * con las opciones de la sección actual (así los submenús siempre están a la vista).
  * En pantallas chicas, un botón "Menú" muestra todo con los títulos de cada sección.
  */
-export function Nav({ grupos, nombre, sub, salir, inicio = '/', cuenta = '/cuenta' }: { grupos: Grupo[]; nombre: string; sub: string; salir: () => Promise<void>; inicio?: string; cuenta?: string }) {
+export function Nav({ grupos: gruposFijos, espacios, nombre, sub, salir, inicio: inicioFijo = '/', cuenta = '/cuenta' }: { grupos?: Grupo[]; espacios?: Espacio[]; nombre: string; sub: string; salir: () => Promise<void>; inicio?: string; cuenta?: string }) {
   const path = usePathname();
+  const espacio = espacios
+    ? espacios.find((e) => e.prefijo && (path === e.prefijo || path.startsWith(e.prefijo + '/'))) ?? espacios.find((e) => !e.prefijo) ?? espacios[0]
+    : undefined;
+  const grupos = espacio?.grupos ?? gruposFijos ?? [];
+  const inicio = espacio?.inicio ?? inicioFijo;
+  const enBodega = espacio?.id === 'bodega';
   const [abierto, setAbierto] = useState<string | null>(null); // desplegable abierto (desktop)
   const [movil, setMovil] = useState(false);
   const barra = useRef<HTMLDivElement>(null);
@@ -54,15 +62,29 @@ export function Nav({ grupos, nombre, sub, salir, inicio = '/', cuenta = '/cuent
 
   return (
     <header className="sticky top-0 z-40 print:hidden">
-      <div ref={barra} className="bg-tinta text-white shadow-sm">
+      <div ref={barra} className={`${enBodega ? 'bg-[#3a1219]' : 'bg-tinta'} text-white shadow-sm`}>
         <div className="mx-auto flex max-w-screen-2xl items-center gap-2 px-4 py-2">
           <Link href={inicio} className="mr-3 flex shrink-0 items-center gap-2">
             <Image src="/logo-descomunal.png" alt="Descomunal" width={32} height={32} priority />
             <span className="hidden leading-tight sm:block">
               <span className="block text-[9px] font-semibold uppercase tracking-[0.25em] text-[#c9a46a]">Descomunal</span>
-              <span className="block text-sm font-semibold">Red de Distribuidores</span>
+              <span className="block text-sm font-semibold">{espacio?.titulo ?? 'Red de Distribuidores'}</span>
             </span>
           </Link>
+          {espacios && espacios.length > 1 && (
+            <div className="flex shrink-0 rounded-lg bg-white/10 p-0.5 text-xs" role="navigation" aria-label="Espacio de trabajo">
+              {espacios.map((e) => (
+                <Link
+                  key={e.id}
+                  href={e.inicio}
+                  aria-current={e.id === espacio?.id ? 'true' : undefined}
+                  className={`rounded-md px-2.5 py-1 font-medium transition ${e.id === espacio?.id ? 'bg-white text-tinta' : 'text-neutral-300 hover:text-white'}`}
+                >
+                  {e.corto}
+                </Link>
+              ))}
+            </div>
+          )}
           {esPrueba && (
             <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold uppercase text-tinta">
               {etiquetaEntorno}
@@ -122,7 +144,7 @@ export function Nav({ grupos, nombre, sub, salir, inicio = '/', cuenta = '/cuent
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white">
                 {nombre.trim().charAt(0).toUpperCase() || '?'}
               </span>
-              <span className="max-w-40 truncate">{nombre}</span>
+              <span className="hidden max-w-40 truncate xl:inline">{nombre}</span>
               <span aria-hidden className="text-[10px]">▾</span>
             </button>
             {abierto === '__usuario' && (
