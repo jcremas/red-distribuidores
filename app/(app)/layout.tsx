@@ -2,7 +2,7 @@ import { ColaBodega, ContextoCola, RegistrarSW } from '@/components/sin-conexion
 import { redirect } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { Nav, type Grupo, type Item } from '@/components/Nav';
+import { Nav, type Espacio, type Grupo, type Item } from '@/components/Nav';
 import { et } from '@/lib/format';
 
 async function salir() {
@@ -33,28 +33,6 @@ const MENU_INTERNO: Grupo[] = [
     items: [
       { href: '/stock', label: 'Stock en la red' },
       { href: '/conteos', label: 'Conteos y devoluciones' },
-    ],
-  },
-  {
-    titulo: 'Bodega',
-    items: [
-      { href: '/bodega', label: 'Mapa de la bodega' },
-      { href: '/bodega/tablero', label: 'Tablero y flujo del vino' },
-      { href: '/bodega/vendimia', label: 'Vendimia' },
-      { href: '/bodega/fermentaciones', label: 'Fermentaciones' },
-      { href: '/bodega/liquidaciones', label: 'Liquidaciones de uva' },
-      { href: '/bodega/lotes', label: 'Lotes de vino' },
-      { href: '/bodega/analisis', label: 'Análisis y catas' },
-      { href: '/bodega/recomendaciones', label: 'Recomendaciones' },
-      { href: '/bodega/muestras', label: 'Muestras de vino a granel' },
-      { href: '/bodega/movimientos', label: 'Movimientos de vino' },
-      { href: '/bodega/vasijas', label: 'Vasijas' },
-      { href: '/bodega/barricas', label: 'Barricas y rellenos' },
-      { href: '/bodega/ordenes', label: 'Órdenes de trabajo' },
-      { href: '/bodega/inventario', label: 'Inventario físico' },
-      { href: '/bodega/establecimientos', label: 'Establecimientos' },
-      { href: '/bodega/sin-conexion', label: 'Cargas sin conexión' },
-      { href: '/bodega/importar', label: 'Importar planillas' },
     ],
   },
   {
@@ -123,32 +101,55 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
   },
 ];
 
-// Enólogo y operario de bodega: solo el módulo de bodega
-const MENU_BODEGA: Grupo[] = [
-  {
-    titulo: 'Bodega',
-    items: [
-      { href: '/bodega', label: 'Mapa de la bodega' },
-      { href: '/bodega/movimientos/nuevo', label: 'Registrar movimiento' },
-      { href: '/bodega/tablero', label: 'Tablero y flujo del vino' },
-      { href: '/bodega/vendimia', label: 'Vendimia' },
-      { href: '/bodega/vendimia/recepciones', label: 'Pesadas de uva' },
-      { href: '/bodega/fermentaciones', label: 'Fermentaciones' },
-      { href: '/bodega/movimientos', label: 'Movimientos de vino' },
-      { href: '/bodega/lotes', label: 'Lotes de vino' },
-      { href: '/bodega/analisis', label: 'Análisis y catas' },
-      { href: '/bodega/recomendaciones', label: 'Recomendaciones' },
-      { href: '/bodega/muestras', label: 'Muestras de vino a granel' },
-      { href: '/bodega/vasijas', label: 'Vasijas' },
-      { href: '/bodega/barricas', label: 'Barricas y rellenos' },
-      { href: '/bodega/ordenes', label: 'Órdenes de trabajo' },
-      { href: '/bodega/inventario', label: 'Inventario físico' },
-      { href: '/bodega/establecimientos', label: 'Establecimientos' },
-      { href: '/bodega/sin-conexion', label: 'Cargas sin conexión' },
-      { href: '/bodega/importar', label: 'Importar planillas' },
-    ],
-  },
-];
+// Espacio Bodega: lo usan los internos (con el selector) y el enólogo y el operario (solo este espacio).
+function menuBodega(interno: boolean): Grupo[] {
+  return [
+    { items: [{ href: '/bodega', label: 'Mapa' }, { href: '/bodega/tablero', label: 'Tablero' }] },
+    {
+      titulo: 'Elaboración',
+      items: [
+        { href: '/bodega/vendimia', label: 'Vendimia' },
+        { href: '/bodega/vendimia/recepciones', label: 'Pesadas de uva' },
+        { href: '/bodega/fermentaciones', label: 'Fermentaciones' },
+      ],
+    },
+    {
+      titulo: 'Vino',
+      items: [
+        { href: '/bodega/lotes', label: 'Lotes de vino' },
+        { href: '/bodega/movimientos', label: 'Movimientos de vino' },
+        { href: '/bodega/movimientos/nuevo', label: 'Registrar movimiento' },
+        { href: '/bodega/muestras', label: 'Muestras de granel' },
+      ],
+    },
+    {
+      titulo: 'Calidad',
+      items: [
+        { href: '/bodega/analisis', label: 'Análisis y catas' },
+        { href: '/bodega/recomendaciones', label: 'Recomendaciones' },
+      ],
+    },
+    {
+      titulo: 'Instalaciones',
+      items: [
+        { href: '/bodega/vasijas', label: 'Vasijas' },
+        { href: '/bodega/barricas', label: 'Barricas y rellenos' },
+        { href: '/bodega/inventario', label: 'Inventario físico' },
+        { href: '/bodega/establecimientos', label: 'Establecimientos' },
+      ],
+    },
+    {
+      titulo: 'Gestión',
+      items: [
+        { href: '/bodega/ordenes', label: 'Órdenes de trabajo' },
+        ...(interno ? [{ href: '/bodega/liquidaciones', label: 'Liquidaciones de uva' }] : []),
+        { href: '/bodega/importar', label: 'Importar planillas' },
+        { href: '/bodega/sin-conexion', label: 'Cargas sin conexión' },
+      ],
+    },
+  ];
+}
+const espacioBodega = (interno: boolean): Espacio => ({ id: 'bodega', titulo: 'Bodega', corto: 'Bodega', inicio: '/bodega', prefijo: '/bodega', grupos: menuBodega(interno) });
 
 // Revendedor directo (vinoteca, restaurante): compra para su propio comercio. No vende a clientes ni tiene stock en la red.
 const MENU_DIRECTO: Grupo[] = [
@@ -195,17 +196,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   let sub = et(perfil.rol);
   if (esDistribuidor) sub = distribuidor?.razon_social ?? (esDirecto ? 'Cliente' : 'Distribuidor');
-  const grupos = interno
-    ? MENU_INTERNO.map((g) => (g.titulo === 'Configuración' && admin ? { ...g, items: [...g.items, ...SOLO_ADMIN] } : g))
+  const espacios: Espacio[] = interno
+    ? [
+        {
+          id: 'red', titulo: 'Red de Distribuidores', corto: 'Red', inicio: '/',
+          grupos: MENU_INTERNO.map((g) => (g.titulo === 'Configuración' && admin ? { ...g, items: [...g.items, ...SOLO_ADMIN] } : g)),
+        },
+        espacioBodega(true),
+      ]
     : soloBodega
-    ? MENU_BODEGA
-    : esDirecto
-      ? MENU_DIRECTO
-      : MENU_DISTRIBUIDOR;
+    ? [espacioBodega(false)]
+    : [{ id: 'red', titulo: 'Red de Distribuidores', corto: 'Red', inicio: '/', grupos: esDirecto ? MENU_DIRECTO : MENU_DISTRIBUIDOR }];
 
   return (
     <div className="min-h-screen">
-      <Nav grupos={grupos} nombre={perfil.nombre} sub={sub} salir={salir} />
+      <Nav espacios={espacios} nombre={perfil.nombre} sub={sub} salir={salir} />
       <main className="mx-auto min-w-0 max-w-screen-2xl p-4 sm:p-6 lg:p-8">
         {veBodega ? <ContextoCola uid={perfil.id}>{children}</ContextoCola> : children}
       </main>
