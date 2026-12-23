@@ -2695,3 +2695,116 @@ select (select sum(cantidad) from movimientos_deposito where deposito_id = :'dep
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select (select count(*) from embotellados) + (select count(*) from v_embotellados) + (select count(*) from embotellado_vasijas) as dist_ve;
 rollback;
+
+\echo '== 58. Stock de la bodega visible para la red y pedidos con / sin stock'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000581', 'cliente58@prueba.com');
+select id as cli58 from clientes where razon_social = 'Vinoteca Palermo' \gset
+update perfiles set rol = 'cliente', cliente_id = :'cli58' where id = '00000000-0000-0000-0000-000000000581';
+insert into depositos (nombre, tipo, direccion) values ('Depósito 58', 'propio', 'Ruta 40 km 3'), ('Oculto 58', 'propio', null);
+select id as dep58 from depositos where nombre = 'Depósito 58' \gset
+select id as oculto58 from depositos where nombre = 'Oculto 58' \gset
+select id as p58 from productos where sku = 'TN-MAL' \gset
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update depositos set visible_red = true where id = :'dep58';
+select mover_deposito(:'dep58', 'ingreso', current_date, jsonb_build_array(jsonb_build_object('producto_id', :'p58', 'cantidad', 30)));
+select mover_deposito(:'oculto58', 'ingreso', current_date, jsonb_build_array(jsonb_build_object('producto_id', :'p58', 'cantidad', 99)));
+\echo '-- el distribuidor ve solo el depósito visible y solo el disponible (stock y reservado en null)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select deposito, sku, stock, reservado, disponible from stock_red() where sku = 'TN-MAL';
+select nombre, direccion from depositos_red() where nombre like '%58';
+\echo '-- el cliente del portal también lo ve'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000581';
+select deposito, disponible from stock_red() where sku = 'TN-MAL';
+\echo '-- pide 50 retirando: 30 con stock (retiro) y 20 sin stock, vinculados'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select enviar_pedido(jsonb_build_object('deposito_id', :'dep58', 'entrega', 'retira', 'fecha_retiro', current_date + 2,
+  'fecha_necesidad', current_date + 20, 'items', jsonb_build_array(jsonb_build_object('producto_id', :'p58', 'cantidad', 50)))) as r58 \gset
+select (:'r58'::jsonb->>'con_stock')::uuid as con58, (:'r58'::jsonb->>'sin_stock')::uuid as sin58 \gset
+select numero is not null as con_ok, estado, entrega, fecha_retiro = current_date + 2 as retiro_ok, sin_stock, unidades,
+       sin_stock_id = :'sin58' as vinculado from v_pedidos where id = :'con58';
+select estado, sin_stock, estado_stock, unidades, pedido_origen_id = :'con58' as origen_ok from v_pedidos where id = :'sin58';
+\echo '-- lo pedido con stock queda reservado: disponible 0; lo sin stock pendiente no reserva'
+select disponible from stock_red() where sku = 'TN-MAL';
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select stock, reservado, disponible from stock_red() where sku = 'TN-MAL' and deposito = 'Depósito 58';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- otro pedido sin fecha de necesidad (debe fallar: ya no hay stock)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select enviar_pedido(jsonb_build_object('deposito_id', :'dep58', 'items', jsonb_build_array(jsonb_build_object('producto_id', :'p58', 'cantidad', 1))));
+rollback to savepoint s;
+\echo '-- retira sin fecha de retiro (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select enviar_pedido(jsonb_build_object('distribuidor_id', (select id from distribuidores where cuit = '30-72222222-2'),
+  'deposito_id', :'oculto58', 'entrega', 'retira', 'items', jsonb_build_array(jsonb_build_object('producto_id', :'p58', 'cantidad', 1))));
+rollback to savepoint s;
+\echo '-- el distribuidor no pide de un depósito oculto (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select enviar_pedido(jsonb_build_object('deposito_id', :'oculto58', 'items', jsonb_build_array(jsonb_build_object('producto_id', :'p58', 'cantidad', 1))));
+rollback to savepoint s;
+\echo '-- el cliente del portal no pide a la bodega (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000581';
+select enviar_pedido(jsonb_build_object('deposito_id', :'dep58', 'items', jsonb_build_array(jsonb_build_object('producto_id', :'p58', 'cantidad', 1))));
+rollback to savepoint s;
+\echo '-- un usuario pendiente no ve el stock (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ff';
+select * from stock_red();
+rollback to savepoint s;
+\echo '-- confirmar el sin stock sin responder (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update pedidos set estado = 'confirmado' where id = :'sin58';
+rollback to savepoint s;
+\echo '-- cambiar estado_stock a mano (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update pedidos set estado_stock = 'aceptado', fecha_comprometida = current_date where id = :'sin58';
+rollback to savepoint s;
+\echo '-- el distribuidor no responde como bodega (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select responder_pedido_sin_stock(:'sin58', 'acepta', null, null);
+rollback to savepoint s;
+\echo '-- otro distribuidor no responde la propuesta ajena (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select responder_propuesta_stock(:'sin58', false, null);
+rollback to savepoint s;
+\echo '-- rechazar sin motivo (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select responder_pedido_sin_stock(:'sin58', 'rechaza', null, '  ');
+rollback to savepoint s;
+\echo '-- aceptar la propuesta cuando no hay propuesta (debe fallar)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select responder_propuesta_stock(:'sin58', true, null);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- la bodega propone otra fecha y el distribuidor la acepta: queda confirmado y reserva'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select responder_pedido_sin_stock(:'sin58', 'propone', current_date + 30, 'Entra en la próxima producción');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select estado_stock, fecha_propuesta = current_date + 30 as propuesta_ok, respuesta_nota from v_pedidos where id = :'sin58';
+select responder_propuesta_stock(:'sin58', true, 'Dale');
+select estado, estado_stock, fecha_comprometida = current_date + 30 as comprometida_ok from v_pedidos where id = :'sin58';
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select stock, reservado, disponible from stock_red() where sku = 'TN-MAL' and deposito = 'Depósito 58';
+\echo '-- entra stock y se entregan los dos desde el depósito'
+select mover_deposito(:'dep58', 'ingreso', current_date, jsonb_build_array(jsonb_build_object('producto_id', :'p58', 'cantidad', 25)));
+select stock, reservado, disponible from stock_red() where sku = 'TN-MAL' and deposito = 'Depósito 58';
+select entregar_pedido_desde(:'con58', current_date, null, :'dep58');
+select entregar_pedido_desde(:'sin58', current_date, null, :'dep58');
+select stock, reservado, disponible from stock_red() where sku = 'TN-MAL' and deposito = 'Depósito 58';
+\echo '-- interno: pide con stock directo (queda confirmado) y la bodega rechaza un sin stock'
+select enviar_pedido(jsonb_build_object('distribuidor_id', (select id from distribuidores where cuit = '30-72222222-2'),
+  'deposito_id', :'dep58', 'fecha_necesidad', current_date + 5,
+  'items', jsonb_build_array(jsonb_build_object('producto_id', :'p58', 'cantidad', 8)))) as r58b \gset
+select estado from pedidos where id = (:'r58b'::jsonb->>'con_stock')::uuid;
+select responder_pedido_sin_stock((:'r58b'::jsonb->>'sin_stock')::uuid, 'rechaza', null, 'No vamos a producir más este año');
+select estado, estado_stock from pedidos where id = (:'r58b'::jsonb->>'sin_stock')::uuid;
+\echo '-- un distribuidor desiste de su pedido sin stock pendiente'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select enviar_pedido(jsonb_build_object('deposito_id', :'dep58', 'fecha_necesidad', current_date + 5,
+  'items', jsonb_build_array(jsonb_build_object('producto_id', :'p58', 'cantidad', 100)))) ->> 'sin_stock' as sin58c \gset
+select responder_propuesta_stock(:'sin58c', false, 'Ya conseguí');
+select estado, estado_stock from v_pedidos where id = :'sin58c';
+\echo '-- sin depósito: como antes (un solo pedido, sin control de stock)'
+select (enviar_pedido(jsonb_build_object('items', jsonb_build_array(jsonb_build_object('producto_id', :'p58', 'cantidad', 500)))) ->> 'sin_stock') is null as sin_partir;
+rollback;

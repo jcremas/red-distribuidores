@@ -4,7 +4,7 @@ import { sesion } from '@/lib/auth';
 import { cajas, et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar, Imprimir } from '@/components/client';
-import { cambiarEstadoPedido, entregarPedido, facturarPedido, quitarItemPedido } from '../../acciones';
+import { cambiarEstadoPedido, entregarPedido, facturarPedido, quitarItemPedido, responderPropuesta, responderSinStock } from '../../acciones';
 
 export default async function Pedido({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
@@ -16,10 +16,15 @@ export default async function Pedido({ params, searchParams }: { params: Promise
     supabase.from('cc_movimientos').select('id,comprobante,fecha,vencimiento,importe').eq('pedido_id', id).eq('tipo', 'factura').maybeSingle(),
   ]);
   if (!p) notFound();
-  const { data: depositos } = interno
-    ? await supabase.from('depositos').select('id,nombre').eq('activo', true).order('tipo').order('nombre')
-    : { data: [] };
-  const entregable = interno && ['solicitado', 'borrador', 'confirmado'].includes(p.estado);
+  const [{ data: depositos }, { data: depsRed }] = await Promise.all([
+    interno ? supabase.from('depositos').select('id,nombre').eq('activo', true).order('tipo').order('nombre') : Promise.resolve({ data: [] as { id: string; nombre: string }[] }),
+    supabase.rpc('depositos_red'),
+  ]);
+  const depNombre = (depositos ?? []).concat((depsRed ?? []) as { id: string; nombre: string }[]).find((d) => d.id === p.deposito_id)?.nombre;
+  const abierto = ['solicitado', 'borrador', 'confirmado'].includes(p.estado);
+  // un pedido sin stock se confirma o entrega recién cuando quedó aceptado con fecha
+  const esperaRespuesta = p.sin_stock && p.estado_stock !== 'aceptado';
+  const entregable = interno && abierto && !esperaRespuesta;
   const editable = entregable && !factura; // un pedido facturado no cambia sus ítems
   const facturable = interno && p.modalidad === 'firme' && ['confirmado', 'entregado'].includes(p.estado) && !factura;
 
@@ -28,7 +33,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
       <PageHeader
         titulo={`Pedido #${p.numero}`}
         sub={<>{interno && <Link className="link" href={`/distribuidores/${p.distribuidor_id}`}>{p.distribuidor}</Link>} · {fecha(p.fecha)}</>}
-        acciones={<><Badge estado={p.modalidad}>{et(p.modalidad)}</Badge><Badge estado={p.estado}>{et(p.estado)}</Badge><Imprimir /></>}
+        acciones={<>{p.sin_stock && <Badge tono="vino">Sin stock</Badge>}<Badge estado={p.modalidad}>{et(p.modalidad)}</Badge><Badge estado={p.estado}>{et(p.estado)}</Badge><Imprimir /></>}
       />
       <Aviso sp={sp} />
       <Card>
@@ -77,7 +82,46 @@ export default async function Pedido({ params, searchParams }: { params: Promise
         )}
       </Card>
 
-      {(entregable || facturable) && (
+      {(p.deposito_id || p.sin_stock || p.origen_numero || p.sin_stock_id) && (
+        <Card titulo={p.sin_stock ? 'Pedido sin stock' : 'Entrega'} className="mt-6">
+          <div className="space-y-1 text-sm">
+            {depNombre && <p>Depósito: <b>{depNombre}</b></p>}
+            {!p.sin_stock && <p>{p.entrega === 'retira' ? <>Lo retira el distribuidor{p.fecha_retiro && <> · fecha probable <b>{fecha(p.fecha_retiro)}</b></>}</> : 'Envío de la bodega'}</p>}
+            {p.sin_stock_id && <p>La parte que no había en stock está en el pedido <Link className="link" href={`/pedidos/${p.sin_stock_id}`}>#{p.sin_stock_numero}</Link>.</p>}
+            {p.sin_stock && (
+              <>
+                {p.origen_numero && <p>Se separó del pedido <Link className="link" href={`/pedidos/${p.pedido_origen_id}`}>#{p.origen_numero}</Link> (lo que sí había en stock).</p>}
+                <p>Lo necesita para el <b>{fecha(p.fecha_necesidad)}</b> · Respuesta: <Badge estado={p.estado_stock}>{et(p.estado_stock)}</Badge></p>
+                {p.fecha_propuesta && <p>Fecha propuesta por la bodega: <b>{fecha(p.fecha_propuesta)}</b></p>}
+                {p.fecha_comprometida && <p>Fecha comprometida: <b>{fecha(p.fecha_comprometida)}</b>{p.entrega === 'retira' && ' (lo retira el distribuidor)'}</p>}
+                {p.respuesta_nota && <p className="text-neutral-600">Bodega: {p.respuesta_nota}</p>}
+                {p.respuesta_cliente && <p className="text-neutral-600">Distribuidor: {p.respuesta_cliente}</p>}
+                {p.estado_stock === 'aceptado' && abierto && <p className="text-xs text-neutral-500">Reserva el stock del depósito a medida que ingresa, antes que los pedidos nuevos.</p>}
+              </>
+            )}
+          </div>
+          {p.sin_stock && abierto && interno && ['pendiente', 'propuesta'].includes(p.estado_stock) && (
+            <form action={responderSinStock} className="mt-4 flex flex-wrap items-end gap-3 print:hidden">
+              <input type="hidden" name="id" value={id} />
+              <Campo label="Otra fecha (para proponer)"><input type="date" name="fecha" min={hoy()} className="input" /></Campo>
+              <Campo label="Nota (obligatoria para rechazar)"><input name="nota" className="input w-72" placeholder="Entra con la próxima producción…" /></Campo>
+              <button name="respuesta" value="acepta" className="btn">Acepto para el {fecha(p.fecha_necesidad)}</button>
+              <button name="respuesta" value="propone" className="btn-sec">Proponer la otra fecha</button>
+              <button name="respuesta" value="rechaza" className="btn-peligro">Rechazar</button>
+            </form>
+          )}
+          {p.sin_stock && abierto && ['pendiente', 'propuesta'].includes(p.estado_stock) && (!interno || p.estado_stock === 'propuesta') && (
+            <form action={responderPropuesta} className="mt-4 flex flex-wrap items-end gap-3 print:hidden">
+              <input type="hidden" name="id" value={id} />
+              <Campo label={interno ? 'Respuesta del distribuidor (si te avisó por otro medio)' : 'Comentario (opcional)'}><input name="nota" className="input w-72" /></Campo>
+              {p.estado_stock === 'propuesta' && <button name="acepta" value="si" className="btn">Acepto el {fecha(p.fecha_propuesta)}</button>}
+              <button name="acepta" value="no" className="btn-peligro">Desistir del pedido</button>
+            </form>
+          )}
+        </Card>
+      )}
+
+      {(entregable || facturable || (interno && abierto && !factura)) && (
         <div className="mt-6 grid gap-6 lg:grid-cols-2 print:hidden">
           {facturable && (
             <Card titulo="Facturar">
@@ -107,7 +151,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
               <Campo label="Fecha de entrega"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
               {!!depositos?.length && (
                 <Campo label="Sale del depósito">
-                  <select name="deposito_id" className="input">
+                  <select name="deposito_id" className="input" defaultValue={p.deposito_id ?? ''}>
                     <option value="">No descontar de un depósito</option>
                     {depositos.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
                   </select>
@@ -123,18 +167,18 @@ export default async function Pedido({ params, searchParams }: { params: Promise
             </form>
           </Card>
           )}
-          {entregable && !factura && (
+          {interno && abierto && !factura && (
           <Card titulo="Estado">
             <form action={cambiarEstadoPedido} className="flex flex-wrap gap-2">
               <input type="hidden" name="id" value={id} />
-              {p.estado !== 'confirmado' && <button name="estado" value="confirmado" className="btn-sec">Confirmar</button>}
+              {p.estado !== 'confirmado' && !esperaRespuesta && <button name="estado" value="confirmado" className="btn-sec">Confirmar</button>}
               <button name="estado" value="anulado" className="btn-peligro">Anular pedido</button>
             </form>
           </Card>
           )}
         </div>
       )}
-      {!interno && p.estado === 'solicitado' && (
+      {!interno && p.estado === 'solicitado' && !p.sin_stock && (
         <p className="mt-4 text-sm text-neutral-600">Recibimos tu pedido. Te avisamos cuando esté confirmado y despachado.</p>
       )}
     </>
