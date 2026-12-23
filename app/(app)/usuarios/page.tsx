@@ -138,6 +138,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                       {opcionesClientes}
                     </select>
                     <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="activo" defaultChecked={p.activo} /> Activo</label>
+                    <label className="flex items-center gap-1 text-sm" title="Solo para rol enólogo: aprueba los cortes"><input type="checkbox" name="jefe_enologia" defaultChecked={!!p.jefe_enologia} /> Jefe de enología</label>
                     <Enviar variante="secundario">Guardar</Enviar>
                   </form>
                 </td>

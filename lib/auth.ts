@@ -13,6 +13,7 @@ export type Perfil = {
   cliente_id?: string | null;
   activo: boolean;
   recibe_avisos?: boolean;
+  jefe_enologia?: boolean;
 };
 
 export type PortalCliente = {
@@ -59,9 +60,11 @@ export const sesion = cache(async () => {
   const veBodega = interno || soloBodega;
   const operaBodega = p.activo && (p.rol === 'admin' || p.rol === 'enologo' || p.rol === 'operario_bodega');
   const enologo = p.activo && (p.rol === 'admin' || p.rol === 'enologo');
+  // Cortes (0042): los aprueba el jefe de enología (enólogo marcado por el admin) o el admin
+  const jefeEnologia = p.activo && (p.rol === 'admin' || (p.rol === 'enologo' && !!p.jefe_enologia));
   return {
     supabase, user, perfil: p, interno, esDistribuidor, esDirecto, distribuidor, esCliente, cliente, admin: p.activo && p.rol === 'admin',
-    soloBodega, veBodega, operaBodega, enologo,
+    soloBodega, veBodega, operaBodega, enologo, jefeEnologia,
   };
 });
 

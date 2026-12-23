@@ -2808,3 +2808,193 @@ select estado, estado_stock from v_pedidos where id = :'sin58c';
 \echo '-- sin depósito: como antes (un solo pedido, sin control de stock)'
 select (enviar_pedido(jsonb_build_object('items', jsonb_build_array(jsonb_build_object('producto_id', :'p58', 'cantidad', 500)))) ->> 'sin_stock') is null as sin_partir;
 rollback;
+
+\echo '== 59. Bodega: cortes planificados (borrador, estimado, etiqueta INV, optimizador, aprobación del jefe, ejecución)'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000591', 'enologo59@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000592', 'jefe59@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000593', 'operario59@prueba.com');
+update perfiles set rol = 'enologo' where id in ('00000000-0000-0000-0000-000000000591', '00000000-0000-0000-0000-000000000592');
+update perfiles set rol = 'operario_bodega' where id = '00000000-0000-0000-0000-000000000593';
+insert into proveedores (razon_social) values ('Productor 59');
+select id as prov59 from proveedores where razon_social = 'Productor 59' \gset
+set local role authenticated;
+\echo '-- el admin marca al jefe de enología'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update perfiles set jefe_enologia = true where id = '00000000-0000-0000-0000-000000000592';
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000591';
+select es_jefe_enologia() as enologo_es_jefe;
+select importar_vasijas('[{"establecimiento":"Bodega 59","sector":"Nave","codigo":"V59-1","tipo":"tanque","capacidad_l":"3000"},
+                          {"establecimiento":"Bodega 59","sector":"Nave","codigo":"V59-2","tipo":"tanque","capacidad_l":"3000"},
+                          {"establecimiento":"Bodega 59","sector":"Nave","codigo":"V59-3","tipo":"tanque","capacidad_l":"3000"},
+                          {"establecimiento":"Bodega 59","sector":"Nave","codigo":"V59-4","tipo":"tanque","capacidad_l":"1000"},
+                          {"establecimiento":"Bodega 59","sector":"Nave","codigo":"V59-5","tipo":"tanque","capacidad_l":"3000"},
+                          {"establecimiento":"Bodega 59","sector":"Nave","codigo":"V59-6","tipo":"tanque","capacidad_l":"3000"}]'::jsonb, false) is not null as vasijas_ok;
+select id as v591 from vasijas where codigo = 'V59-1' \gset
+select id as v592 from vasijas where codigo = 'V59-2' \gset
+select id as v593 from vasijas where codigo = 'V59-3' \gset
+select id as v594 from vasijas where codigo = 'V59-4' \gset
+select id as v595 from vasijas where codigo = 'V59-5' \gset
+select id as v596 from vasijas where codigo = 'V59-6' \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial',
+  'nuevo_lote', jsonb_build_object('nombre','Malbec 59','color','tinto','estado','en_crianza',
+     'composicion', jsonb_build_array(jsonb_build_object('varietal','Malbec','anada',2024,'pct',100))),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v591','litros',2000))), true)->>'lote_id' as lm \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial',
+  'nuevo_lote', jsonb_build_object('nombre','CF 59','color','tinto','estado','listo',
+     'composicion', jsonb_build_array(jsonb_build_object('varietal','Cabernet Franc','anada',2023,'pct',100))),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v592','litros',1000))), true)->>'lote_id' as lc \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial',
+  'nuevo_lote', jsonb_build_object('nombre','Petit 59','color','tinto','estado','listo',
+     'composicion', jsonb_build_array(jsonb_build_object('varietal','Petit Verdot','anada',2024,'pct',100))),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v593','litros',1000))), true)->>'lote_id' as lp \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial',
+  'nuevo_lote', jsonb_build_object('nombre','Terceros 59','color','tinto','regimen','terceros','propietario_id', :'prov59'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v596','litros',500))), true)->>'lote_id' as lt \gset
+-- análisis: alcohol 14,5 / 13,0 / 13,5; pH 3,7 / 3,5
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'lm', 'valores', jsonb_build_object(
+  (select id from parametros_analisis where codigo = 'alcohol'), 14.5, (select id from parametros_analisis where codigo = 'ph'), 3.7,
+  (select id from parametros_analisis where codigo = 'so2_total'), 80))) is not null as an1;
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'lc', 'valores', jsonb_build_object(
+  (select id from parametros_analisis where codigo = 'alcohol'), 13.0, (select id from parametros_analisis where codigo = 'ph'), 3.5,
+  (select id from parametros_analisis where codigo = 'so2_total'), 140))) is not null as an2;
+select guardar_analisis_vino(jsonb_build_object('lote_id', :'lp', 'valores', jsonb_build_object(
+  (select id from parametros_analisis where codigo = 'alcohol'), 13.5))) is not null as an3;
+
+\echo '-- borrador: 1700 Malbec + 300 CF a V59-5 (no reserva nada)'
+select guardar_corte(jsonb_build_object('nombre', 'Gran corte 59', 'nombre_lote', 'Blend 59',
+  'lotes', jsonb_build_array(jsonb_build_object('lote_id', :'lm', 'litros', 1700), jsonb_build_object('lote_id', :'lc', 'litros', 300)),
+  'destinos', jsonb_build_array(jsonb_build_object('vasija_id', :'v595', 'litros', 2000)))) as c59 \gset
+select codigo like 'C__-____' as codigo_ok, estado, color, litros, lotes from v_cortes where id = :'c59';
+select sum(reservado) as reservado_borrador from v_existencias where lote_id in (:'lm', :'lc');
+select varietal, anada, pct from composicion_corte(:'c59');
+select codigo, metodo, valor, minimo, maximo, cubre_pct, fuera from estimar_corte(:'c59') where codigo in ('alcohol','ph','so2_total') order by codigo;
+select etiqueta_corte(:'c59')->>'nombre' as etiqueta, etiqueta_corte(:'c59')->>'tipo' as tipo, etiqueta_corte(:'c59')->'avisos' as avisos;
+select nivel, control from controles_corte(:'c59') where nivel = 'bloqueo';
+\echo '-- 80/20: sigue Malbec (no llega al 85 %) → bivarietal, con la añada sin llegar'
+select guardar_corte(jsonb_build_object('id', :'c59', 'lotes', jsonb_build_array(jsonb_build_object('lote_id', :'lm', 'litros', 1600),
+  jsonb_build_object('lote_id', :'lc', 'litros', 400))));
+select etiqueta_corte(:'c59')->>'nombre' as etiqueta, etiqueta_corte(:'c59')->>'tipo' as tipo, jsonb_array_length(etiqueta_corte(:'c59')->'avisos') as avisos;
+select nivel, control from controles_corte(:'c59') order by nivel, control;
+\echo '-- tres lotes: Malbec + CF llegan al 85 %, el Petit Verdot no se nombra'
+select guardar_corte(jsonb_build_object('id', :'c59', 'lotes', jsonb_build_array(jsonb_build_object('lote_id', :'lm', 'litros', 1000),
+  jsonb_build_object('lote_id', :'lc', 'litros', 850), jsonb_build_object('lote_id', :'lp', 'litros', 150))));
+select etiqueta_corte(:'c59')->>'nombre' as etiqueta, etiqueta_corte(:'c59')->'avisos'->>0 as aviso;
+
+\echo '-- optimizador: 2000 L, alcohol 14, Malbec ≥ 60 %, Petit máx 10 %'
+select guardar_corte(jsonb_build_object('id', :'c59', 'lotes', jsonb_build_array(jsonb_build_object('lote_id', :'lm', 'litros', 1000),
+  jsonb_build_object('lote_id', :'lc', 'litros', 850), jsonb_build_object('lote_id', :'lp', 'litros', 150, 'max_pct', 10)))) is not null as limites;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- (debe fallar) el operario no escribe el corte a mano'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000593';
+update corte_vino_lotes set max_pct = 50 where corte_id = :'c59';
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) el operario no usa el optimizador'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000593';
+select * from sugerir_corte(:'c59', '{"total_litros": 2000}');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+select rango, puntaje, (select sum((e->>'pct')::numeric) from jsonb_array_elements(mezcla) e) as suma_pct,
+       (select (e->>'estimado')::numeric from jsonb_array_elements(estimado) e where e->>'codigo' = 'alcohol') as alcohol,
+       (select (e->>'pct')::numeric from jsonb_array_elements(composicion) e where e->>'varietal' = 'Malbec') >= 60 as malbec_ok,
+       coalesce((select (e->>'pct')::numeric from jsonb_array_elements(mezcla) e where (e->>'lote_id')::uuid = :'lp'), 0) <= 10 as petit_ok
+from sugerir_corte(:'c59', jsonb_build_object('total_litros', 2000,
+  'parametros', jsonb_build_array(jsonb_build_object('codigo', 'alcohol', 'valor', 14)),
+  'varietales', jsonb_build_array(jsonb_build_object('varietal', 'Malbec', 'min_pct', 60))))
+where rango = 1;
+select aplicar_mezcla_corte(:'c59', (select mezcla from sugerir_corte(:'c59', jsonb_build_object('total_litros', 2000,
+  'parametros', jsonb_build_array(jsonb_build_object('codigo', 'alcohol', 'valor', 14)),
+  'varietales', jsonb_build_array(jsonb_build_object('varietal', 'Malbec', 'min_pct', 60)))) where rango = 1));
+select sum(litros) as litros_aplicados from corte_vino_lotes where corte_id = :'c59';
+select litros as destino from corte_vino_destinos where corte_id = :'c59';
+select round(valor, 1) as alcohol_estimado from estimar_corte(:'c59') where codigo = 'alcohol';
+
+\echo '-- corte de prueba: valores medidos junto al estimado'
+select guardar_prueba_corte(:'c59', jsonb_build_object('puntaje', 91, 'notas', 'Buen equilibrio',
+  'valores', jsonb_build_object('alcohol', 14.1, 'ph', 3.62)));
+select codigo, round(valor, 1) as estimado, prueba from estimar_corte(:'c59') where codigo in ('alcohol','ph') order by codigo;
+
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- (debe fallar) un enólogo que no es jefe no aprueba'
+select aprobar_corte(:'c59');
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) el operario no planifica'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000593';
+select guardar_corte('{"nombre": "x"}');
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) lote de un tercero en el corte'
+select guardar_corte(jsonb_build_object('id', :'c59', 'lotes', jsonb_build_array(jsonb_build_object('lote_id', :'lt', 'litros', 100))));
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) el enólogo no se marca jefe a sí mismo'
+update perfiles set jefe_enologia = true where id = '00000000-0000-0000-0000-000000000591' returning id;
+select es_jefe_enologia();
+select 1/0;
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) un operario no puede ser jefe de enología'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update perfiles set jefe_enologia = true where id = '00000000-0000-0000-0000-000000000593';
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) aprobar con más litros que los disponibles'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000592';
+select guardar_corte(jsonb_build_object('id', :'c59', 'lotes', jsonb_build_array(jsonb_build_object('lote_id', :'lm', 'litros', 2500),
+  jsonb_build_object('lote_id', :'lc', 'litros', 300)), 'destinos', jsonb_build_array(jsonb_build_object('vasija_id', :'v595', 'litros', 2800))));
+select aprobar_corte(:'c59');
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) destino con otro vino adentro'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000592';
+select guardar_corte(jsonb_build_object('id', :'c59', 'destinos', jsonb_build_array(jsonb_build_object('vasija_id', :'v596', 'litros', 2000))));
+select aprobar_corte(:'c59');
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) ejecutar sin aprobar'
+select ejecutar_corte(:'c59');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- el jefe aprueba: movimiento pendiente que reserva'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000592';
+select (aprobar_corte(:'c59')->>'estado') as mov_estado;
+select estado, movimiento_estado, lote_codigo is not null as lote_ok from v_cortes where id = :'c59';
+select sum(reservado) = 2000 as reserva_2000 from v_existencias where lote_id in (:'lm', :'lc', :'lp');
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- (debe fallar) un corte aprobado no se edita'
+select guardar_corte(jsonb_build_object('id', :'c59', 'nombre', 'otro'));
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) un enólogo no jefe no descarta un aprobado'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000591';
+select descartar_corte(:'c59', 'no va');
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+
+\echo '-- ejecuta el enólogo: nace el lote con la composición'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000591';
+select ejecutar_corte(:'c59');
+select c.estado, l.tipo, l.nombre, l.estado as estado_lote, (select sum(saldo) from v_existencias e where e.lote_id = c.lote_id) as saldo
+from cortes_vino c join lotes_vino l on l.id = c.lote_id where c.id = :'c59';
+select varietal, anada, pct from lote_composicion where lote_id = (select lote_id from cortes_vino where id = :'c59') order by pct desc;
+select (detalle->>'corte_id') = :'c59' as detalle_ok, tipo, estado from movimientos_vino where id = (select movimiento_id from cortes_vino where id = :'c59');
+
+\echo '-- otro corte aprobado y descartado por el jefe: libera la reserva'
+select guardar_corte(jsonb_build_object('nombre', 'Descartable',
+  'lotes', jsonb_build_array(jsonb_build_object('lote_id', :'lc', 'litros', 100), jsonb_build_object('lote_id', :'lp', 'litros', 100)),
+  'destinos', jsonb_build_array(jsonb_build_object('vasija_id', :'v594', 'litros', 200)))) as c59b \gset
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000592';
+select (aprobar_corte(:'c59b')->>'estado') as mov_estado;
+select descartar_corte(:'c59b', 'Cambió el plan');
+select estado, movimiento_estado, motivo_descarte from v_cortes where id = :'c59b';
+select coalesce(sum(reservado), 0) as reservado_despues from v_existencias where lote_id in (:'lc', :'lp');
+\echo '-- un distribuidor no ve cortes'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select count(*) as cortes_distribuidor from cortes_vino;
+rollback;
