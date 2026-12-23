@@ -406,7 +406,7 @@ select pe.*, d.razon_social as distribuidor,
        (select min(s.id::text)::uuid from pedidos s where s.pedido_origen_id = pe.id) as sin_stock_id
 from pedidos pe join distribuidores d on d.id = pe.distribuidor_id;
 revoke all on v_pedidos from public, anon;
-grant select on v_pedidos to authenticated;
+grant select on v_pedidos to authenticated, service_role;
 
 -- ---------------------------------------------------------------------
 -- Permisos
