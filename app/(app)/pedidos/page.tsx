@@ -13,7 +13,13 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
   if (sp.d) q = q.eq('distribuidor_id', sp.d);
   if (c?.ids) q = q.in('distribuidor_id', c.ids);
   if (sp.estado) q = q.eq('estado', sp.estado);
-  const [{ data: pedidos }, { data: ds }] = await Promise.all([q, interno ? supabase.from('distribuidores').select('id,razon_social').order('razon_social') : Promise.resolve({ data: [] })]);
+  const [{ data: pedidos }, { data: ds }, { data: aResponder }] = await Promise.all([
+    q,
+    interno ? supabase.from('distribuidores').select('id,razon_social').order('razon_social') : Promise.resolve({ data: [] }),
+    supabase.from('v_pedidos').select('id,numero,distribuidor,fecha_necesidad,fecha_propuesta,estado_stock,unidades')
+      .eq('sin_stock', true).in('estado', ['solicitado', 'borrador', 'confirmado'])
+      .eq('estado_stock', interno ? 'pendiente' : 'propuesta').order('fecha_necesidad'),
+  ]);
 
   return (
     <>
@@ -23,6 +29,19 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
         acciones={<BotonLink href="/pedidos/nuevo">{interno ? 'Nuevo pedido' : 'Hacer un pedido'}</BotonLink>}
       />
       <Aviso sp={sp} />
+      {!!aResponder?.length && (
+        <Card titulo={interno ? 'Pedidos sin stock para responder' : 'La bodega te propuso otra fecha'} className="mb-6">
+          <ul className="space-y-1 text-sm">
+            {aResponder.map((p) => (
+              <li key={p.id}>
+                <Link className="link" href={`/pedidos/${p.id}`}>#{p.numero}</Link>
+                {interno && <> · {p.distribuidor}</>} · {p.unidades} u. · lo necesita el {fecha(p.fecha_necesidad)}
+                {p.fecha_propuesta && <> · propuesta: <b>{fecha(p.fecha_propuesta)}</b></>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <Filtros>
         {c && <FiltroCartera c={c} />}
         {interno && (
@@ -46,7 +65,11 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                 <td><Link className="link" href={`/pedidos/${p.id}`}>#{p.numero}</Link></td>
                 <td>{fecha(p.fecha)}</td>
                 {interno && <td>{p.distribuidor}</td>}
-                <td><Badge estado={p.modalidad}>{et(p.modalidad)}</Badge></td>
+                <td>
+                  <Badge estado={p.modalidad}>{et(p.modalidad)}</Badge>
+                  {p.sin_stock && <> <Badge tono="vino">Sin stock</Badge> <Badge estado={p.estado_stock}>{et(p.estado_stock)}</Badge></>}
+                  {p.entrega === 'retira' && !p.sin_stock && <div className="text-xs text-neutral-500">Retira {fecha(p.fecha_retiro)}</div>}
+                </td>
                 <td><Badge estado={p.estado}>{et(p.estado)}</Badge></td>
                 <td className="text-xs">{p.nro_factura}</td>
                 <td className="num">{p.unidades}</td>

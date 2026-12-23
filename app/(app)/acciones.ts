@@ -381,6 +381,58 @@ export async function crearPedido(f: FormData) {
   volver(`/pedidos/${data}`, { ok: 'Pedido creado' });
 }
 
+// Pedido a la bodega con control de stock (0041): lo que no hay va a un pedido "sin stock" vinculado
+export async function enviarPedido(f: FormData) {
+  const { supabase } = await sesion();
+  const dep = txt(f, 'deposito_id');
+  const vuelta = `/pedidos/nuevo${dep ? `?dep=${dep}` : ''}`;
+  const lista = items(f);
+  if (!lista.length) volver(vuelta, { error: 'Agregá al menos un producto' });
+  const { data, error } = await supabase.rpc('enviar_pedido', {
+    p: {
+      distribuidor_id: txt(f, 'distribuidor_id'),
+      modalidad: txt(f, 'modalidad') ?? 'firme',
+      fecha: txt(f, 'fecha'),
+      observaciones: txt(f, 'observaciones'),
+      deposito_id: dep,
+      entrega: txt(f, 'entrega') ?? 'envio',
+      fecha_retiro: txt(f, 'fecha_retiro'),
+      fecha_necesidad: txt(f, 'fecha_necesidad'),
+      items: lista,
+    },
+  });
+  if (error) volver(vuelta, { error: err(error) });
+  const r = data as { con_stock: string | null; sin_stock: string | null; con_numero: number | null; sin_numero: number | null };
+  const ok =
+    r.con_stock && r.sin_stock
+      ? `Se armaron dos pedidos: #${r.con_numero} con lo que hay en stock y #${r.sin_numero} sin stock, que la bodega te va a responder.`
+      : r.sin_stock
+        ? `Pedido sin stock #${r.sin_numero} enviado: la bodega te responde si puede tenerlo para esa fecha.`
+        : `Pedido #${r.con_numero} enviado`;
+  volver(`/pedidos/${r.con_stock ?? r.sin_stock}`, { ok });
+}
+
+export async function responderSinStock(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id')!;
+  const resp = txt(f, 'respuesta');
+  const { error } = await supabase.rpc('responder_pedido_sin_stock', {
+    p_pedido: id, p_respuesta: resp, p_fecha: txt(f, 'fecha'), p_nota: txt(f, 'nota'),
+  });
+  volver(`/pedidos/${id}`, {
+    error: err(error),
+    ok: resp === 'acepta' ? 'Pedido aceptado: quedó confirmado y reserva el stock' : resp === 'propone' ? 'Fecha propuesta: el distribuidor la tiene que aceptar' : 'Pedido rechazado',
+  });
+}
+
+export async function responderPropuesta(f: FormData) {
+  const { supabase } = await sesion();
+  const id = txt(f, 'id')!;
+  const acepta = txt(f, 'acepta') === 'si';
+  const { error } = await supabase.rpc('responder_propuesta_stock', { p_pedido: id, p_acepta: acepta, p_nota: txt(f, 'nota') });
+  volver(`/pedidos/${id}`, { error: err(error), ok: acepta ? 'Aceptaste la fecha: el pedido quedó confirmado' : 'Desististe del pedido' });
+}
+
 export async function entregarPedido(f: FormData) {
   const { supabase } = await sesion();
   const id = txt(f, 'id')!;
@@ -921,7 +973,7 @@ export async function guardarDeposito(f: FormData) {
   const id = txt(f, 'id');
   const datos = { nombre: txt(f, 'nombre'), direccion: txt(f, 'direccion') };
   if (id) {
-    const { error } = await supabase.from('depositos').update({ ...datos, activo: bool(f, 'activo') }).eq('id', id);
+    const { error } = await supabase.from('depositos').update({ ...datos, activo: bool(f, 'activo'), visible_red: bool(f, 'visible_red') }).eq('id', id);
     volver(`/depositos?d=${id}`, { error: err(error), ok: 'Depósito actualizado' });
   }
   const { data, error } = await supabase.from('depositos').insert({ ...datos, tipo: 'propio' }).select('id').single();

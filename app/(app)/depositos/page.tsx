@@ -50,7 +50,7 @@ export default async function Depositos({ searchParams }: { searchParams: Promis
       <div className="mb-4 flex flex-wrap gap-2 text-sm">
         <Link href={q({ d: undefined })} className={!d ? 'btn' : 'btn-sec'}>Todos</Link>
         {deps?.filter((x) => x.activo).map((x) => (
-          <Link key={x.id} href={q({ d: x.id })} className={d?.id === x.id ? 'btn' : 'btn-sec'}>{x.nombre}</Link>
+          <Link key={x.id} href={q({ d: x.id })} className={d?.id === x.id ? 'btn' : 'btn-sec'}>{x.nombre}{x.visible_red ? ' · red' : ''}</Link>
         ))}
       </div>
       <div className="mb-4 flex gap-3 text-xs">
@@ -136,6 +136,7 @@ export default async function Depositos({ searchParams }: { searchParams: Promis
                 <Campo label="Nombre *"><input name="nombre" required defaultValue={d.nombre} className="input w-full" /></Campo>
                 <Campo label="Dirección"><input name="direccion" defaultValue={d.direccion ?? ''} className="input w-full" /></Campo>
                 <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="activo" defaultChecked={d.activo} /> Activo</label>
+                <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="visible_red" defaultChecked={d.visible_red} /> Visible para la red (distribuidores y clientes ven su stock disponible y piden de acá)</label>
                 <div><Enviar variante="secundario">Guardar</Enviar></div>
               </form>
             </Card>

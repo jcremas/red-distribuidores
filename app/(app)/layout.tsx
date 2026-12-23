@@ -19,6 +19,7 @@ const MENU_INTERNO: Grupo[] = [
     items: [
       { href: '/crm', label: 'CRM' },
       { href: '/pedidos', label: 'Pedidos' },
+      { href: '/stock-bodega', label: 'Stock visible para la red' },
       { href: '/pedidos-clientes', label: 'Pedidos de clientes' },
       { href: '/ventas', label: 'Ventas de distribuidores' },
       { href: '/campanas', label: 'Campañas' },
@@ -80,6 +81,7 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
     items: [
       { href: '/ventas', label: 'Registrar ventas' },
       { href: '/stock', label: 'Mi stock' },
+      { href: '/stock-bodega', label: 'Stock de la bodega' },
       { href: '/pedidos', label: 'Mis pedidos' },
       { href: '/pedidos-clientes', label: 'Pedidos de clientes' },
       { href: '/clientes', label: 'Mis clientes' },
@@ -158,6 +160,7 @@ const MENU_DIRECTO: Grupo[] = [
   {
     titulo: 'Compras',
     items: [
+      { href: '/stock-bodega', label: 'Stock de la bodega' },
       { href: '/pedidos/nuevo', label: 'Hacer pedido' },
       { href: '/pedidos', label: 'Mis pedidos' },
     ],
