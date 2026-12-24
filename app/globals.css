@@ -29,16 +29,60 @@
   --ring: 0.44 0.131 15.4;
 }
 
+.dark {
+  color-scheme: dark;
+  --background: 0.211 0.033 352.1;
+  --foreground: 0.947 0.016 73.7;
+  --card: 0.249 0.036 352.8;
+  --primary: 0.597 0.141 11.2;
+  --primary-foreground: 0.985 0.008 80;
+  --secondary: 0.295 0.04 352.2;
+  --muted: 0.281 0.039 352.2;
+  --muted-foreground: 0.741 0.022 24.9;
+  --accent: 0.32 0.056 0.1;
+  --accent-foreground: 0.947 0.016 73.7;
+  --destructive: 0.686 0.166 27.9;
+  --success: 0.732 0.121 157.4;
+  --warning: 0.799 0.138 75.8;
+  --warning-foreground: 0.86 0.12 78;
+  --info: 0.713 0.097 247.1;
+  --gold: 0.795 0.104 87.1;
+  --wine-tinto: 0.56 0.15 14;
+  --wine-blanco: 0.897 0.089 100.2;
+  --wine-rosado: 0.772 0.093 2.1;
+  --wine-naranjo: 0.72 0.12 55;
+  --border: 0.342 0.043 353.5;
+  --ring: 0.795 0.104 87.1;
+}
+
+/* Pantallas anteriores al estilo 3.0 (clases neutral-*, bg-white…): en modo oscuro se leen con los tokens. */
+.dark .bg-white, .dark .bg-neutral-50, .dark .bg-neutral-100 { background-color: oklch(var(--card)) !important; }
+.dark .hover\:bg-neutral-50:hover, .dark .hover\:bg-neutral-100:hover, .dark .hover\:bg-vino-claro:hover, .dark .bg-vino-claro { background-color: oklch(var(--accent)) !important; }
+.dark .text-neutral-900, .dark .text-neutral-800, .dark .text-neutral-700, .dark .text-tinta { color: oklch(var(--foreground)) !important; }
+.dark .text-neutral-600, .dark .text-neutral-500, .dark .text-neutral-400 { color: oklch(var(--muted-foreground)) !important; }
+.dark .border-neutral-100, .dark .border-neutral-200, .dark .border-neutral-300, .dark .divide-neutral-100 > * + *, .dark .divide-neutral-200 > * + * { border-color: oklch(var(--border)) !important; }
+.dark .text-vino { color: oklch(var(--primary)) !important; }
+.dark .bg-red-50, .dark .bg-amber-50, .dark .bg-green-50, .dark .bg-emerald-50, .dark .bg-blue-50, .dark .bg-sky-50 { background-color: oklch(var(--muted)) !important; }
+.dark .text-red-700, .dark .text-red-800 { color: oklch(var(--destructive)) !important; }
+.dark .text-amber-700, .dark .text-amber-800 { color: oklch(var(--warning-foreground)) !important; }
+.dark .text-green-700, .dark .text-green-800, .dark .text-emerald-700 { color: oklch(var(--success)) !important; }
+.dark svg text { fill: currentColor; }
+
+@layer base {
+  body { @apply bg-background font-svi text-foreground antialiased; font-feature-settings: 'tnum' 1; }
+}
+
 @layer components {
-  .input { @apply rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-vino focus:ring-2 focus:ring-vino/15; }
-  .btn { @apply inline-flex items-center justify-center rounded-lg bg-tinta px-4 py-2 text-sm font-medium text-white transition hover:bg-tinta-soft disabled:opacity-50; }
-  .btn-sec { @apply inline-flex items-center justify-center rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-tinta transition hover:bg-neutral-50 disabled:opacity-50; }
-  .btn-peligro { @apply inline-flex items-center justify-center rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-50; }
-  .tabla th { @apply whitespace-nowrap border-b border-neutral-200 px-4 py-2 text-left text-xs font-medium uppercase tracking-wide text-neutral-500; }
-  .tabla td { @apply whitespace-nowrap border-b border-neutral-100 px-4 py-2 align-middle; }
+  .input { @apply rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15; }
+  .btn { @apply inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50; }
+  .btn-sec { @apply inline-flex items-center justify-center rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-accent disabled:opacity-50; }
+  .btn-peligro { @apply inline-flex items-center justify-center rounded-lg border border-destructive/30 bg-card px-4 py-2 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-50; }
+  .tabla th { @apply whitespace-nowrap border-b border-border px-4 py-2 text-left text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground; }
+  .tabla td { @apply whitespace-nowrap border-b border-border/60 px-4 py-2 align-middle; }
+  .tabla tbody tr:hover td { @apply bg-accent/40; }
   .tabla tr:last-child td { @apply border-b-0; }
   .num { @apply text-right tabular-nums; }
-  .link { @apply font-medium text-vino hover:underline; }
+  .link { @apply font-medium text-primary hover:underline; }
   .card-soft { @apply rounded-xl border border-border bg-card shadow-soft; }
   .svi-aparecer { animation: svi-aparecer 0.28s ease-out both; }
   .grid-form { @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-3; }

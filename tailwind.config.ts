@@ -3,6 +3,7 @@ import type { Config } from 'tailwindcss';
 // Tokens del estilo 3.0 (ver .claude/skills/ux-ui-svi): canales oklch en app/globals.css.
 const c = (v: string) => `oklch(var(--${v}) / <alpha-value>)`;
 export default {
+  darkMode: 'class',
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
   theme: {
     extend: {

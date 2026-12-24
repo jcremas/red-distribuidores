@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation';
 import { sesionCliente } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { Nav, type Grupo } from '@/components/Nav';
+import { Shell, type Espacio, type Grupo } from '@/components/svi/shell';
+import { buscarGlobal } from '../(app)/buscar';
 
 async function salir() {
   'use server';
@@ -34,12 +35,13 @@ const MENU_CLIENTE: Grupo[] = [
   },
 ];
 
+const ESPACIOS: Espacio[] = [{ id: 'cliente', titulo: 'Portal de clientes', corto: 'Portal', inicio: '/cliente', grupos: MENU_CLIENTE, registrar: [{ href: '/cliente/pedidos/nuevo', label: 'Pedido' }] }];
+
 export default async function ClienteLayout({ children }: { children: React.ReactNode }) {
   const { perfil, cliente } = await sesionCliente();
   return (
-    <div className="min-h-screen">
-      <Nav grupos={MENU_CLIENTE} nombre={perfil.nombre} sub={cliente.nombre_fantasia || cliente.razon_social} salir={salir} inicio="/cliente" cuenta="/cliente/cuenta" />
-      <main className="mx-auto min-w-0 max-w-screen-2xl p-4 sm:p-6 lg:p-8">{children}</main>
-    </div>
+    <Shell espacios={ESPACIOS} nombre={perfil.nombre} sub={cliente.nombre_fantasia || cliente.razon_social} salir={salir} buscar={buscarGlobal} cuenta="/cliente/cuenta">
+      {children}
+    </Shell>
   );
 }

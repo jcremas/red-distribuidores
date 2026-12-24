@@ -5,8 +5,8 @@ export function PageHeader({ titulo, sub, acciones }: { titulo: string; sub?: Re
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-tinta">{titulo}</h1>
-        {sub && <p className="mt-1 text-sm text-neutral-500">{sub}</p>}
+        <h1 className="font-display text-[2rem] font-semibold leading-tight tracking-[-0.01em] text-foreground sm:text-[2.4rem]">{titulo}</h1>
+        {sub && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{sub}</p>}
       </div>
       {acciones && <div className="flex flex-wrap gap-2">{acciones}</div>}
     </div>
@@ -15,37 +15,37 @@ export function PageHeader({ titulo, sub, acciones }: { titulo: string; sub?: Re
 
 export function Card({ titulo, children, acciones, className = '', id }: { titulo?: ReactNode; children: ReactNode; acciones?: ReactNode; className?: string; id?: string }) {
   return (
-    <section id={id} className={`rounded-xl border border-neutral-200 bg-white ${className}`}>
+    <section id={id} className={`card-soft ${className}`}>
       {(titulo || acciones) && (
-        <header className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
-          <h2 className="text-sm font-semibold text-tinta">{titulo}</h2>
+        <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+          <h2 className="text-[15px] font-semibold text-foreground">{titulo}</h2>
           {acciones}
         </header>
       )}
-      <div className="p-4">{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
 
 export function Stat({ label, valor, detalle, tono = 'neutro', href }: { label: string; valor: ReactNode; detalle?: ReactNode; tono?: 'neutro' | 'alerta' | 'ok'; href?: string }) {
-  const color = tono === 'alerta' ? 'text-red-700' : tono === 'ok' ? 'text-emerald-700' : 'text-tinta';
+  const color = tono === 'alerta' ? 'text-destructive' : tono === 'ok' ? 'text-success' : 'text-foreground';
   const body = (
-    <div className="rounded-xl border border-neutral-200 bg-white p-4 transition hover:border-neutral-300">
-      <div className="text-xs font-medium uppercase tracking-wide text-neutral-500">{label}</div>
-      <div className={`mt-1 text-2xl font-semibold tabular-nums ${color}`}>{valor}</div>
-      {detalle && <div className="mt-1 text-xs text-neutral-500">{detalle}</div>}
+    <div className="card-soft h-full p-4 transition-shadow hover:shadow-lift">
+      <div className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{label}</div>
+      <div className={`mt-1.5 font-display text-[1.9rem] font-semibold leading-none tabular-nums ${color}`}>{valor}</div>
+      {detalle && <div className="mt-1.5 text-xs text-muted-foreground">{detalle}</div>}
     </div>
   );
-  return href ? <Link href={href}>{body}</Link> : body;
+  return href ? <Link href={href} className="block h-full">{body}</Link> : body;
 }
 
 const tonos: Record<string, string> = {
-  gris: 'bg-neutral-100 text-neutral-700',
-  verde: 'bg-emerald-50 text-emerald-700',
-  rojo: 'bg-red-50 text-red-700',
-  ambar: 'bg-amber-50 text-amber-800',
-  azul: 'bg-sky-50 text-sky-700',
-  vino: 'bg-vino-claro text-vino',
+  gris: 'border-border bg-muted text-muted-foreground',
+  verde: 'border-success/25 bg-success/10 text-success',
+  rojo: 'border-destructive/25 bg-destructive/10 text-destructive',
+  ambar: 'border-warning/35 bg-warning/15 text-warning-foreground',
+  azul: 'border-info/25 bg-info/10 text-info',
+  vino: 'border-primary/20 bg-primary/10 text-primary',
 };
 const tonoPorEstado: Record<string, string> = {
   entregado: 'verde', aprobado: 'verde', confirmado: 'azul', convertido: 'verde',
@@ -63,25 +63,25 @@ const tonoPorEstado: Record<string, string> = {
 };
 export function Badge({ children, tono, estado }: { children: ReactNode; tono?: keyof typeof tonos; estado?: string }) {
   const t = tono ?? (estado ? tonoPorEstado[estado] : undefined) ?? 'gris';
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${tonos[t]}`}>{children}</span>;
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${tonos[t]}`}>{children}</span>;
 }
 
 export function Tabla({ children }: { children: ReactNode }) {
   return (
-    <div className="-mx-4 overflow-x-auto">
+    <div className="-mx-5 overflow-x-auto">
       <table className="tabla min-w-full text-sm">{children}</table>
     </div>
   );
 }
 
 export function Vacio({ children }: { children: ReactNode }) {
-  return <p className="py-6 text-center text-sm text-neutral-500">{children}</p>;
+  return <p className="rounded-xl border border-dashed border-border py-8 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
 export function Campo({ label, children, ayuda, className = '' }: { label: string; children: ReactNode; ayuda?: string; className?: string }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1 block text-xs font-medium text-neutral-600">{label}</span>
+      <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
       {children}
       {ayuda && <span className="mt-1 block text-xs text-neutral-400">{ayuda}</span>}
     </label>
@@ -99,9 +99,9 @@ export function BotonLink({ href, children, variante = 'primario' }: { href: str
 /** Muestra el resultado de una acción (?ok=... o ?error=...) */
 export function Aviso({ sp }: { sp: { ok?: string; error?: string } }) {
   if (sp.error)
-    return <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{sp.error}</div>;
+    return <div role="alert" className="mb-4 rounded-xl border border-destructive/25 bg-destructive/10 px-4 py-3 text-sm text-destructive">{sp.error}</div>;
   if (sp.ok)
-    return <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{sp.ok}</div>;
+    return <div role="status" className="mb-4 rounded-xl border border-success/25 bg-success/10 px-4 py-3 text-sm text-success">{sp.ok}</div>;
   return null;
 }
 
