@@ -9,6 +9,7 @@ import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from './lista
 import { iconoDe } from './iconos';
 import { GrillaVasijas, LeyendaVino, type VasijaFicha } from './mapa-nave';
 import { RecorridoPedido } from './seguimiento';
+import { EsqueletoPantalla } from './estados';
 import { Botella } from '../tienda/botella';
 import { seguimientoCliente } from '@/lib/seguimiento';
 
@@ -100,6 +101,9 @@ export function GuiaEstilos({ ruta, sp }: { ruta: string; sp: { hoja?: string; q
       <Panel titulo="Vasijas del mapa" bajada="Valores de muestra. Forma por tipo (tanque, pileta, barrica o grupo; los demás tipos, ficha común), vino como fondo hasta su nivel (sube una vez; quieto con «reducir movimiento»). Casos: tinto, blanco, rosado, vacía, sin lote, sin datos, 2 lotes, no operativa, código largo y niveles 1/50/99/100 %." className="mb-6">
         <div id="vasijas" className="mb-4"><GrillaVasijas vasijas={VASIJAS_MUESTRA} /></div>
         <LeyendaVino />
+      </Panel>
+      <Panel titulo="Cargando" bajada="Esqueleto con la forma de la pantalla (loading.tsx de cada grupo de rutas). El error usa ErrorPantalla con Reintentar." className="mb-6">
+        <EsqueletoPantalla tarjetas={2} filas={3} />
       </Panel>
       <Panel titulo="Tienda del portal" bajada="Botella ilustrada (alternativa sin foto) y seguimiento del pedido del cliente: en curso, rechazado y estado desconocido. Datos de muestra." className="mb-6">
         <div className="flex flex-wrap items-end gap-6">
