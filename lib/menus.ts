@@ -10,7 +10,7 @@ const MENU_INTERNO: Grupo[] = [
       { href: '/crm', label: 'CRM' },
       { href: '/pedidos-todos', label: 'Todos los pedidos' },
       { href: '/pedidos', label: 'Pedidos' },
-      { href: '/stock-bodega', label: 'Stock visible para la red' },
+      { href: '/stock-bodega', label: 'Stock de la bodega' },
       { href: '/pedidos-clientes', label: 'Pedidos de clientes' },
       { href: '/envios', label: 'Envíos y transportistas' },
       { href: '/ventas', label: 'Ventas de distribuidores' },
@@ -18,7 +18,7 @@ const MENU_INTERNO: Grupo[] = [
       { href: '/apoyo', label: 'Apoyo comercial' },
       { href: '/material', label: 'Material descargable' },
       { href: '/referidos', label: 'Referidos' },
-      { href: '/competencia', label: 'Competencia' },
+      { href: '/competencia', label: 'Precios de la competencia' },
     ],
   },
   {
@@ -51,14 +51,14 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
   {
     titulo: 'Mi negocio',
     items: [
-      { href: '/ventas', label: 'Registrar ventas' },
+      { href: '/ventas', label: 'Mis ventas' },
       { href: '/stock', label: 'Mi stock' },
       { href: '/stock-bodega', label: 'Stock de la bodega' },
       { href: '/pedidos', label: 'Mis pedidos' },
       { href: '/pedidos-clientes', label: 'Pedidos de clientes' },
       { href: '/pedidos-todos', label: 'Todos los pedidos' },
       { href: '/clientes', label: 'Mis clientes' },
-      { href: '/conteos', label: 'Conteo y devoluciones' },
+      { href: '/conteos', label: 'Conteos y devoluciones' },
     ],
   },
   { titulo: 'Cuenta', items: [{ href: '/cuenta-corriente', label: 'Mi cuenta corriente' }] },
@@ -66,12 +66,12 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
     titulo: 'Comercial',
     items: [
       { href: '/listas', label: 'Lista de precios' },
-      { href: '/listas-clientes', label: 'Listas para mis clientes' },
+      { href: '/listas-clientes', label: 'Listas para clientes' },
       { href: '/campanas', label: 'Campañas vigentes' },
       { href: '/apoyo', label: 'Apoyo comercial' },
       { href: '/material', label: 'Material descargable' },
       { href: '/referidos', label: 'Referidos' },
-      { href: '/competencia', label: 'Precios competencia' },
+      { href: '/competencia', label: 'Precios de la competencia' },
     ],
   },
 ];
@@ -117,7 +117,7 @@ function menuAdministracion(admin: boolean): Grupo[] {
       items: [
         { href: '/productos', label: 'Productos' },
         { href: '/listas', label: 'Listas de precios' },
-        { href: '/listas-clientes', label: 'Listas de clientes' },
+        { href: '/listas-clientes', label: 'Listas para clientes' },
         ...(admin ? SOLO_ADMIN : []),
       ],
     },
@@ -127,7 +127,7 @@ function menuAdministracion(admin: boolean): Grupo[] {
 // Espacio Bodega: lo usan los internos (con el selector) y el enólogo y el operario (solo este espacio).
 function menuBodega(interno: boolean): Grupo[] {
   return [
-    { items: [{ href: '/bodega/inicio', label: 'Inicio' }, { href: '/bodega', label: 'Mapa' }, { href: '/bodega/rio', label: 'Río del vino' }, { href: '/bodega/tablero', label: 'Tablero' }] },
+    { items: [{ href: '/bodega/inicio', label: 'Inicio' }, { href: '/bodega', label: 'Mapa de vasijas' }, { href: '/bodega/rio', label: 'Río del vino' }, { href: '/bodega/tablero', label: 'Tablero de la bodega' }] },
     {
       titulo: 'Elaboración',
       items: [
@@ -150,7 +150,7 @@ function menuBodega(interno: boolean): Grupo[] {
     {
       titulo: 'Calidad',
       items: [
-        { href: '/bodega/analisis', label: 'Análisis y catas' },
+        { href: '/bodega/analisis', label: 'Análisis' },
         { href: '/bodega/recomendaciones', label: 'Recomendaciones' },
       ],
     },
@@ -169,9 +169,9 @@ function menuBodega(interno: boolean): Grupo[] {
         { href: '/bodega/ordenes', label: 'Órdenes de trabajo' },
         { href: '/bodega/inv', label: 'Informe para el INV' },
         { href: '/bodega/insumos', label: 'Insumos de bodega' },
-        { href: '/compras/solicitudes', label: 'Pedidos de insumos' },
+        { href: '/compras/solicitudes', label: 'Solicitudes de compra' },
         { href: '/compras/recepciones', label: 'Recibir mercadería' },
-        ...(interno ? [{ href: '/bodega/liquidaciones', label: 'Liquidaciones de uva' }, { href: '/bodega/costos', label: 'Costos' }] : []),
+        ...(interno ? [{ href: '/bodega/liquidaciones', label: 'Liquidaciones de uva' }, { href: '/bodega/costos', label: 'Costos de bodega' }] : []),
         { href: '/bodega/importar', label: 'Importar planillas' },
         { href: '/bodega/sin-conexion', label: 'Cargas sin conexión' },
       ],
@@ -221,7 +221,7 @@ const MENU_DIRECTO: Grupo[] = [
     titulo: 'Comercial',
     items: [
       { href: '/listas', label: 'Lista de precios' },
-      { href: '/campanas', label: 'Promociones vigentes' },
+      { href: '/campanas', label: 'Campañas vigentes' },
       { href: '/apoyo', label: 'Apoyo comercial' },
       { href: '/material', label: 'Material descargable' },
     ],

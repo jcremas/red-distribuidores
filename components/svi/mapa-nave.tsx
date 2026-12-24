@@ -70,7 +70,7 @@ export function FichaVasija({ v, grande = false, orden = 0 }: { v: VasijaFicha; 
       </span>
       <span className="relative min-w-0">
         <span className="block text-sm font-semibold leading-none tabular-nums text-foreground">{conVino ? pctTexto : '—'}</span>
-        <span className="mt-0.5 block truncate text-[10px] text-foreground/75">{loteTexto}</span>
+        <span className="mt-0.5 block truncate text-[10px] text-foreground/90">{loteTexto}</span>
       </span>
     </Link>
   );

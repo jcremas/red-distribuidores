@@ -131,7 +131,7 @@ export default async function Produccion({
                 <td className="num">{pesos(p.costo_unitario)}</td>
                 <td className="max-w-xs truncate text-xs text-muted-foreground">{p.notas}</td>
                 <td>
-                  {p.anulada ? <Badge tono="rojo">Anulada</Badge> : embDe.get(p.id) ? (
+                  {p.anulada ? <Badge estado="anulada">Anulada</Badge> : embDe.get(p.id) ? (
                     <Link href={`/bodega/embotellados/${embDe.get(p.id)!.id}`} className="link whitespace-nowrap text-xs">Embotellado {embDe.get(p.id)!.codigo}</Link>
                   ) : (
                     <form action={anularProduccion}>

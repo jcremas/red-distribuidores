@@ -34,7 +34,7 @@ export default async function Ventas({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <PageHeader
-        titulo={interno ? 'Ventas de los distribuidores' : 'Mis ventas'}
+        titulo={interno ? 'Ventas de distribuidores' : 'Mis ventas'}
         sub={interno ? 'Sell-out: lo que cada distribuidor le vende a sus clientes' : 'Registrá lo que le vendés a tus clientes: se descuenta de tu stock'}
         acciones={<><ExportarCSV nombre="ventas" filas={csv} /><BotonLink href="/ventas/nueva">Registrar venta</BotonLink></>}
       />

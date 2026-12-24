@@ -1,0 +1,1301 @@
+{
+ "pantallas": 127,
+ "coherentes": 23,
+ "conteo": {
+  "E1": 87,
+  "E2": 6,
+  "K1": 29,
+  "B1": 51,
+  "T1": 60,
+  "F1": 11,
+  "N1": 1,
+  "N2": 3,
+  "C1": 7,
+  "D1": 1,
+  "U1": 38
+ },
+ "repetidos": [
+  "Distribuidor: ListOrdered → /pedidos-todos, /listas-clientes",
+  "Revendedor directo: ShoppingCart → /pedidos/nuevo, /pedidos",
+  "Bodega: PackageCheck → /bodega/embotellados, /compras/recepciones",
+  "Bodega: Cylinder → /bodega/vasijas, /bodega/barricas",
+  "Portal: ShoppingCart → /cliente/pedidos, /cliente/pedidos/nuevo"
+ ],
+ "sinIcono": [],
+ "contraste_bajo": [],
+ "paginas": [
+  {
+   "ruta": "/",
+   "archivo": "app/(app)/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/administracion",
+   "archivo": "app/(app)/administracion/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/alarmas",
+   "archivo": "app/(app)/alarmas/page.tsx",
+   "hallazgos": {},
+   "otros": [
+    "area"
+   ]
+  },
+  {
+   "ruta": "/apoyo",
+   "archivo": "app/(app)/apoyo/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "F1": true,
+    "U1": "d"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/apoyo/[id]",
+   "archivo": "app/(app)/apoyo/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/avisos",
+   "archivo": "app/(app)/avisos/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega",
+   "archivo": "app/(app)/bodega/page.tsx",
+   "hallazgos": {
+    "E2": true,
+    "K1": true,
+    "B1": true,
+    "U1": "e"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/analisis",
+   "archivo": "app/(app)/bodega/analisis/page.tsx",
+   "hallazgos": {
+    "U1": "f"
+   },
+   "otros": [
+    "alertas"
+   ]
+  },
+  {
+   "ruta": "/bodega/analisis/nuevo",
+   "archivo": "app/(app)/bodega/analisis/nuevo/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": [
+    "lote"
+   ]
+  },
+  {
+   "ruta": "/bodega/analisis/parametros",
+   "archivo": "app/(app)/bodega/analisis/parametros/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/barricas",
+   "archivo": "app/(app)/bodega/barricas/page.tsx",
+   "hallazgos": {
+    "U1": "g"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/catas",
+   "archivo": "app/(app)/bodega/catas/page.tsx",
+   "hallazgos": {
+    "E2": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/catas/nueva",
+   "archivo": "app/(app)/bodega/catas/nueva/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": [
+    "lote"
+   ]
+  },
+  {
+   "ruta": "/bodega/cortes",
+   "archivo": "app/(app)/bodega/cortes/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/cortes/[id]",
+   "archivo": "app/(app)/bodega/cortes/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": [
+    "opt",
+    "total",
+    "var",
+    "var_min",
+    "anada",
+    "anada_min"
+   ]
+  },
+  {
+   "ruta": "/bodega/cortes/nuevo",
+   "archivo": "app/(app)/bodega/cortes/nuevo/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": [
+    "lote"
+   ]
+  },
+  {
+   "ruta": "/bodega/costos",
+   "archivo": "app/(app)/bodega/costos/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/embotellados",
+   "archivo": "app/(app)/bodega/embotellados/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/embotellados/[id]",
+   "archivo": "app/(app)/bodega/embotellados/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/embotellados/nuevo",
+   "archivo": "app/(app)/bodega/embotellados/nuevo/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "T1": true
+   },
+   "otros": [
+    "lote"
+   ]
+  },
+  {
+   "ruta": "/bodega/establecimientos",
+   "archivo": "app/(app)/bodega/establecimientos/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/fermentaciones",
+   "archivo": "app/(app)/bodega/fermentaciones/page.tsx",
+   "hallazgos": {
+    "E2": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/importar",
+   "archivo": "app/(app)/bodega/importar/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "U1": "p"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/inicio",
+   "archivo": "app/(app)/bodega/inicio/page.tsx",
+   "hallazgos": {
+    "D1": true,
+    "U1": "s"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/insumos",
+   "archivo": "app/(app)/bodega/insumos/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "T1": true
+   },
+   "otros": [
+    "lote"
+   ]
+  },
+  {
+   "ruta": "/bodega/inv",
+   "archivo": "app/(app)/bodega/inv/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/inventario",
+   "archivo": "app/(app)/bodega/inventario/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/inventario/[id]",
+   "archivo": "app/(app)/bodega/inventario/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true,
+    "U1": "f"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/liquidaciones",
+   "archivo": "app/(app)/bodega/liquidaciones/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/liquidaciones/nueva",
+   "archivo": "app/(app)/bodega/liquidaciones/nueva/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "T1": true
+   },
+   "otros": [
+    "prov"
+   ]
+  },
+  {
+   "ruta": "/bodega/lotes",
+   "archivo": "app/(app)/bodega/lotes/page.tsx",
+   "hallazgos": {
+    "T1": true,
+    "C1": true
+   },
+   "otros": [
+    "color",
+    "dueno",
+    "anada",
+    "varietal",
+    "lote"
+   ]
+  },
+  {
+   "ruta": "/bodega/lotes/[id]",
+   "archivo": "app/(app)/bodega/lotes/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/lotes/[id]/asistente",
+   "archivo": "app/(app)/bodega/lotes/[id]/asistente/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "C1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/lotes/[id]/dueno",
+   "archivo": "app/(app)/bodega/lotes/[id]/dueno/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/movimientos",
+   "archivo": "app/(app)/bodega/movimientos/page.tsx",
+   "hallazgos": {},
+   "otros": [
+    "n"
+   ]
+  },
+  {
+   "ruta": "/bodega/movimientos/nuevo",
+   "archivo": "app/(app)/bodega/movimientos/nuevo/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": [
+    "vasija"
+   ]
+  },
+  {
+   "ruta": "/bodega/muestras",
+   "archivo": "app/(app)/bodega/muestras/page.tsx",
+   "hallazgos": {
+    "U1": "etapa"
+   },
+   "otros": [
+    "color"
+   ]
+  },
+  {
+   "ruta": "/bodega/muestras/[id]",
+   "archivo": "app/(app)/bodega/muestras/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/muestras/nueva",
+   "archivo": "app/(app)/bodega/muestras/nueva/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/ordenes",
+   "archivo": "app/(app)/bodega/ordenes/page.tsx",
+   "hallazgos": {
+    "C1": true,
+    "U1": "f, nueva"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/q/[qr]",
+   "archivo": "app/(app)/bodega/q/[qr]/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/recomendaciones",
+   "archivo": "app/(app)/bodega/recomendaciones/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/recomendaciones/reglas",
+   "archivo": "app/(app)/bodega/recomendaciones/reglas/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/rio",
+   "archivo": "app/(app)/bodega/rio/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "T1": true
+   },
+   "otros": [
+    "periodo",
+    "lote"
+   ]
+  },
+  {
+   "ruta": "/bodega/sin-conexion",
+   "archivo": "app/(app)/bodega/sin-conexion/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/tablero",
+   "archivo": "app/(app)/bodega/tablero/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/vasijas",
+   "archivo": "app/(app)/bodega/vasijas/page.tsx",
+   "hallazgos": {
+    "C1": true,
+    "U1": "f, nueva"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/vasijas/[id]",
+   "archivo": "app/(app)/bodega/vasijas/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": [
+    "cm"
+   ]
+  },
+  {
+   "ruta": "/bodega/vasijas/etiquetas",
+   "archivo": "app/(app)/bodega/vasijas/etiquetas/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "U1": "e, s, t"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/vendimia",
+   "archivo": "app/(app)/bodega/vendimia/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true,
+    "U1": "c"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/vendimia/acuerdos",
+   "archivo": "app/(app)/bodega/vendimia/acuerdos/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true,
+    "U1": "c"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/vendimia/encubar",
+   "archivo": "app/(app)/bodega/vendimia/encubar/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "T1": true,
+    "U1": "r"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/vendimia/recepciones",
+   "archivo": "app/(app)/bodega/vendimia/recepciones/page.tsx",
+   "hallazgos": {
+    "C1": true,
+    "U1": "c, nueva"
+   },
+   "otros": [
+    "regimen"
+   ]
+  },
+  {
+   "ruta": "/campanas",
+   "archivo": "app/(app)/campanas/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/cashflow",
+   "archivo": "app/(app)/cashflow/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true,
+    "F1": true,
+    "U1": "p"
+   },
+   "otros": [
+    "h",
+    "pct",
+    "dias"
+   ]
+  },
+  {
+   "ruta": "/cheques",
+   "archivo": "app/(app)/cheques/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true,
+    "U1": "v"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/cliente",
+   "archivo": "app/(cliente)/cliente/page.tsx",
+   "hallazgos": {},
+   "otros": [
+    "marca",
+    "color"
+   ]
+  },
+  {
+   "ruta": "/cliente/apoyo",
+   "archivo": "app/(cliente)/cliente/apoyo/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/cliente/apoyo/[id]",
+   "archivo": "app/(cliente)/cliente/apoyo/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/cliente/catalogo",
+   "archivo": "app/(cliente)/cliente/catalogo/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/cliente/compras",
+   "archivo": "app/(cliente)/cliente/compras/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "T1": true,
+    "F1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/cliente/cuenta",
+   "archivo": "app/(cliente)/cliente/cuenta/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/cliente/material",
+   "archivo": "app/(cliente)/cliente/material/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/cliente/mi-cuenta",
+   "archivo": "app/(cliente)/cliente/mi-cuenta/page.tsx",
+   "hallazgos": {
+    "E2": true,
+    "B1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/cliente/pedidos",
+   "archivo": "app/(cliente)/cliente/pedidos/page.tsx",
+   "hallazgos": {
+    "U1": "f"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/cliente/pedidos/[id]",
+   "archivo": "app/(cliente)/cliente/pedidos/[id]/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/cliente/pedidos/nuevo",
+   "archivo": "app/(cliente)/cliente/pedidos/nuevo/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/cliente/promociones",
+   "archivo": "app/(cliente)/cliente/promociones/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/cliente/resumen",
+   "archivo": "app/(cliente)/cliente/resumen/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/cliente/stock",
+   "archivo": "app/(cliente)/cliente/stock/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/clientes",
+   "archivo": "app/(app)/clientes/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true,
+    "F1": true,
+    "U1": "d, v"
+   },
+   "otros": [
+    "canal"
+   ]
+  },
+  {
+   "ruta": "/clientes/[id]",
+   "archivo": "app/(app)/clientes/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/comisiones",
+   "archivo": "app/(app)/comisiones/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": [
+    "vendedor"
+   ]
+  },
+  {
+   "ruta": "/competencia",
+   "archivo": "app/(app)/competencia/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/compras",
+   "archivo": "app/(app)/compras/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/compras/configuracion",
+   "archivo": "app/(app)/compras/configuracion/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/compras/necesidades",
+   "archivo": "app/(app)/compras/necesidades/page.tsx",
+   "hallazgos": {
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/compras/ordenes",
+   "archivo": "app/(app)/compras/ordenes/page.tsx",
+   "hallazgos": {},
+   "otros": [
+    "recibir",
+    "facturar",
+    "sol",
+    "prov"
+   ]
+  },
+  {
+   "ruta": "/compras/recepciones",
+   "archivo": "app/(app)/compras/recepciones/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/compras/solicitudes",
+   "archivo": "app/(app)/compras/solicitudes/page.tsx",
+   "hallazgos": {},
+   "otros": [
+    "cotizar",
+    "ot",
+    "emb"
+   ]
+  },
+  {
+   "ruta": "/conteos",
+   "archivo": "app/(app)/conteos/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true,
+    "F1": true,
+    "U1": "d"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/costos",
+   "archivo": "app/(app)/costos/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "T1": true,
+    "U1": "p"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/crm",
+   "archivo": "app/(app)/crm/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true,
+    "U1": "r"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/crm/cuentas",
+   "archivo": "app/(app)/crm/cuentas/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true,
+    "F1": true,
+    "U1": "r"
+   },
+   "otros": [
+    "inactivas"
+   ]
+  },
+  {
+   "ruta": "/crm/cuentas/[id]",
+   "archivo": "app/(app)/crm/cuentas/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true
+   },
+   "otros": [
+    "contacto"
+   ]
+  },
+  {
+   "ruta": "/crm/etapas",
+   "archivo": "app/(app)/crm/etapas/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/crm/graficos",
+   "archivo": "app/(app)/crm/graficos/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "T1": true,
+    "F1": true,
+    "U1": "r"
+   },
+   "otros": [
+    "m",
+    "dias"
+   ]
+  },
+  {
+   "ruta": "/crm/oportunidades/[id]",
+   "archivo": "app/(app)/crm/oportunidades/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true
+   },
+   "otros": [
+    "perder"
+   ]
+  },
+  {
+   "ruta": "/cuenta",
+   "archivo": "app/(app)/cuenta/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/cuenta-corriente",
+   "archivo": "app/(app)/cuenta-corriente/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "E2": true,
+    "K1": true,
+    "B1": true,
+    "U1": "d, f, pago, v"
+   },
+   "otros": [
+    "pd",
+    "facturas"
+   ]
+  },
+  {
+   "ruta": "/cuenta-corriente/a-facturar",
+   "archivo": "app/(app)/cuenta-corriente/a-facturar/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/depositos",
+   "archivo": "app/(app)/depositos/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true,
+    "U1": "d"
+   },
+   "otros": [
+    "clase"
+   ]
+  },
+  {
+   "ruta": "/distribuidores",
+   "archivo": "app/(app)/distribuidores/page.tsx",
+   "hallazgos": {
+    "U1": "f, v"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/distribuidores/[id]",
+   "archivo": "app/(app)/distribuidores/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true,
+    "N2": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/envios",
+   "archivo": "app/(app)/envios/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "E2": true,
+    "B1": true,
+    "N1": "menú: Envíos y transportistas → título: Envíos",
+    "U1": "f, t"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/estadisticas",
+   "archivo": "app/(app)/estadisticas/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true,
+    "U1": "d"
+   },
+   "otros": [
+    "clase"
+   ]
+  },
+  {
+   "ruta": "/guia-estilos",
+   "archivo": "app/(app)/guia-estilos/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/insumos",
+   "archivo": "app/(app)/insumos/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true,
+    "U1": "p"
+   },
+   "otros": [
+    "ambito",
+    "cat"
+   ]
+  },
+  {
+   "ruta": "/listas",
+   "archivo": "app/(app)/listas/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/listas-clientes",
+   "archivo": "app/(app)/listas-clientes/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true,
+    "F1": true,
+    "U1": "d"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/listas-clientes/[id]",
+   "archivo": "app/(app)/listas-clientes/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": [
+    "fecha"
+   ]
+  },
+  {
+   "ruta": "/listas/[id]",
+   "archivo": "app/(app)/listas/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": [
+    "fecha"
+   ]
+  },
+  {
+   "ruta": "/login",
+   "archivo": "app/login/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/login/nueva-clave",
+   "archivo": "app/login/nueva-clave/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/login/recuperar",
+   "archivo": "app/login/recuperar/page.tsx",
+   "hallazgos": {},
+   "otros": [
+    "enviado"
+   ]
+  },
+  {
+   "ruta": "/login/solicitar",
+   "archivo": "app/login/solicitar/page.tsx",
+   "hallazgos": {},
+   "otros": [
+    "enviada"
+   ]
+  },
+  {
+   "ruta": "/material",
+   "archivo": "app/(app)/material/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/pagos",
+   "archivo": "app/(app)/pagos/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true,
+    "U1": "v"
+   },
+   "otros": [
+    "todos"
+   ]
+  },
+  {
+   "ruta": "/pagos/[id]",
+   "archivo": "app/(app)/pagos/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": [
+    "factura",
+    "pendiente"
+   ]
+  },
+  {
+   "ruta": "/pagos/nuevo",
+   "archivo": "app/(app)/pagos/nuevo/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": [
+    "pendiente",
+    "factura",
+    "proveedor"
+   ]
+  },
+  {
+   "ruta": "/pedidos",
+   "archivo": "app/(app)/pedidos/page.tsx",
+   "hallazgos": {
+    "C1": true,
+    "U1": "d, v"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/pedidos-clientes",
+   "archivo": "app/(app)/pedidos-clientes/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true,
+    "F1": true,
+    "U1": "d, v"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/pedidos-clientes/[id]",
+   "archivo": "app/(app)/pedidos-clientes/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/pedidos-todos",
+   "archivo": "app/(app)/pedidos-todos/page.tsx",
+   "hallazgos": {
+    "C1": true,
+    "U1": "d, s"
+   },
+   "otros": [
+    "origen"
+   ]
+  },
+  {
+   "ruta": "/pedidos/[id]",
+   "archivo": "app/(app)/pedidos/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true,
+    "N2": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/pedidos/nuevo",
+   "archivo": "app/(app)/pedidos/nuevo/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/produccion",
+   "archivo": "app/(app)/produccion/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": [
+    "cantidad",
+    "deposito",
+    "producto"
+   ]
+  },
+  {
+   "ruta": "/productos",
+   "archivo": "app/(app)/productos/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/proveedores",
+   "archivo": "app/(app)/proveedores/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/proveedores/[id]",
+   "archivo": "app/(app)/proveedores/[id]/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": [
+    "facturas"
+   ]
+  },
+  {
+   "ruta": "/referidos",
+   "archivo": "app/(app)/referidos/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/stock",
+   "archivo": "app/(app)/stock/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "B1": true,
+    "T1": true,
+    "F1": true,
+    "U1": "d, v"
+   },
+   "otros": [
+    "modalidad"
+   ]
+  },
+  {
+   "ruta": "/stock-bodega",
+   "archivo": "app/(app)/stock-bodega/page.tsx",
+   "hallazgos": {
+    "E1": true
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/tablero",
+   "archivo": "app/(app)/tablero/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "K1": true,
+    "T1": true
+   },
+   "otros": [
+    "anio",
+    "medida"
+   ]
+  },
+  {
+   "ruta": "/usuarios",
+   "archivo": "app/(app)/usuarios/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "T1": true
+   },
+   "otros": [
+    "cliente"
+   ]
+  },
+  {
+   "ruta": "/ventas",
+   "archivo": "app/(app)/ventas/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "B1": true,
+    "T1": true,
+    "F1": true,
+    "U1": "d, v"
+   },
+   "otros": []
+  },
+  {
+   "ruta": "/ventas/nueva",
+   "archivo": "app/(app)/ventas/nueva/page.tsx",
+   "hallazgos": {
+    "E1": true,
+    "N2": true,
+    "U1": "d"
+   },
+   "otros": []
+  }
+ ]
+}

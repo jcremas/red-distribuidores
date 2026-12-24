@@ -51,7 +51,7 @@ export default async function MapaBodega({ searchParams }: { searchParams: Promi
 
   return (
     <div className="font-svi">
-      <Encabezado sobre="Bodega · Mapa" titulo="Vasijas"
+      <Encabezado sobre="Bodega · Mapa" titulo="Mapa de vasijas"
         bajada={V_.length ? `${litros(totalL)} en ${numero(V_.length)} ${V_.length === 1 ? 'vasija' : 'vasijas'} · ${pctOcupado(totalL, capacidad)}` : 'Cada vasija con su nivel de vino. Tocá una para ver su contenido e historial.'}
         acciones={<>
           <Link href="/bodega/tablero" className={BOTON.borde}>Tablero</Link>

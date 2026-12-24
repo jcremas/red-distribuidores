@@ -56,7 +56,7 @@ export default async function Envios({ searchParams }: { searchParams: Promise<R
       <BarraLista ruta="/envios" params={sp} q={sp.q} placeholder="Buscá por envío, pedido, cliente o remito…"
         total={<>{filtrados.length} envíos</>}
         chips={<>
-          {ESTADOS.map((e) => <Chip key={e.id} href={href({ f: e.id === 'abiertos' ? undefined : e.id })} activo={f === e.id}>{e.texto} <span className="tabular-nums opacity-75">{n(e.id)}</span></Chip>)}
+          {ESTADOS.map((e) => <Chip key={e.id} href={href({ f: e.id === 'abiertos' ? undefined : e.id })} activo={f === e.id}>{e.texto} <span className="tabular-nums">{n(e.id)}</span></Chip>)}
           {transportistas.map((t) => <Chip key={t.id} href={href({ t: sp.t === t.id ? undefined : t.id })} activo={sp.t === t.id}>{t.razon_social}</Chip>)}
         </>} />
 

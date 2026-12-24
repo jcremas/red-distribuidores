@@ -49,7 +49,7 @@ export default async function Muestras({ searchParams }: { searchParams: Promise
 
   return (
     <div className="font-svi">
-      <Encabezado sobre="Bodega · Calidad" titulo="Muestras de vino a granel"
+      <Encabezado sobre="Bodega · Calidad" titulo="Muestras de granel"
         bajada="Ofertas de vino de proveedores: se analiza, se cata, la aprueba o rechaza el enólogo y la compra la decide un administrador. Al comprar se compara con el vino que llega."
         acciones={operaBodega || interno ? <Link href="/bodega/muestras/nueva" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Nueva muestra</Link> : undefined} />
       <Aviso sp={sp} />

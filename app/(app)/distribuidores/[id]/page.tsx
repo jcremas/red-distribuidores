@@ -207,7 +207,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
           </Tabla>
         ) : <p className="text-sm text-muted-foreground">Sin cambios de lista registrados.</p>}
         <p className="mt-2 text-xs text-muted-foreground">
-          Las listas para sus clientes (vinotecas, supermercados…) están en <Link href={`/listas-clientes?d=${id}`} className="link">Listas de clientes</Link>.
+          Las listas para sus clientes (vinotecas, supermercados…) están en <Link href={`/listas-clientes?d=${id}`} className="link">Listas para clientes</Link>.
         </p>
       </Card>
 

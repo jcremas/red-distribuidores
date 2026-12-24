@@ -93,7 +93,7 @@ export default async function TodosLosPedidos({ searchParams }: { searchParams: 
           <Chip href={url({ origen: sp.origen === 'cliente' ? undefined : 'cliente' })} activo={sp.origen === 'cliente'}>De clientes</Chip>
           {SITUACIONES.map((s) => (
             <Chip key={s.id} href={url({ s: sp.s === s.id ? undefined : s.id })} activo={sp.s === s.id}>
-              {s.texto} <span className="ml-1 tabular-nums opacity-75">{visibles.filter((f) => f.situacion === s.id).length}</span>
+              {s.texto} <span className="ml-1 tabular-nums">{visibles.filter((f) => f.situacion === s.id).length}</span>
             </Chip>
           ))}
           {nombreD && <Chip href={url({ d: undefined })} activo>{nombreD}</Chip>}

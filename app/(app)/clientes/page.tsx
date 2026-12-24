@@ -54,7 +54,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader
-        titulo={interno ? 'Clientes de la red' : 'Mis clientes'}
+        titulo={interno ? 'Clientes' : 'Mis clientes'}
         sub={interno ? 'Vinotecas, restaurantes y comercios que atiende cada distribuidor' : 'Los comercios a los que les vendés'}
         acciones={<ExportarCSV nombre="clientes" filas={filas.map((c) => ({ Cliente: c.razon_social, CUIT: c.cuit ?? '', Canal: et(c.canal), Localidad: c.localidad ?? '', Distribuidor: c.distribuidores?.razon_social, Contacto: c.contacto ?? '', Telefono: c.telefono ?? '', Email: c.email ?? '', Origen: c.origen, 'Unidades 90d': c.unidades }))} />}
       />

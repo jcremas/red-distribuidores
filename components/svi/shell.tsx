@@ -188,7 +188,7 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
           {alarmas && (
             <Link href={alarmas.href} aria-label={`Alarmas: ${alarmas.cantidad}`} title="Alarmas" className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
               <Bell className="h-[18px] w-[18px]" aria-hidden />
-              {alarmas.cantidad > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-destructive px-1 text-center text-[10px] font-semibold leading-[18px] text-sidebar-foreground">{alarmas.cantidad > 99 ? '99+' : alarmas.cantidad}</span>}
+              {alarmas.cantidad > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-destructive px-1 text-center text-[10px] font-semibold leading-[18px] text-sidebar-foreground dark:text-sidebar">{alarmas.cantidad > 99 ? '99+' : alarmas.cantidad}</span>}
             </Link>
           )}
           {extra}

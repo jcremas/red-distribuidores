@@ -14,18 +14,19 @@
   --background: 0.963 0.012 79.8;  /* Fondo de la página */
   --foreground: 0.211 0.033 352.1;  /* Texto principal */
   --card: 0.994 0.006 84.6;  /* Fondo de tarjetas, paneles y campos */
-  --primary: 0.44 0.131 15.4;  /* Color de marca: botones principales, enlaces, barras de gráficos */
+  --primary: 0.44 0.131 15.4;  /* Color de marca: fondo de botones principales y barras de gráficos */
+  --primary-texto: 0.44 0.131 15.4;  /* Color de marca cuando es texto (text-primary): enlaces, insignias, íconos */
   --primary-foreground: 0.985 0.008 80;  /* Texto sobre el color de marca */
   --secondary: 0.931 0.019 80.1;  /* Superficie secundaria */
   --muted: 0.931 0.019 80.1;  /* Franjas suaves, columnas del tablero, fondos de gráficos */
   --muted-foreground: 0.5 0.021 34.3;  /* Texto secundario (bajadas, fechas, etiquetas) */
   --accent: 0.934 0.015 33.1;  /* Fondo al pasar el puntero y elemento elegido */
   --accent-foreground: 0.36 0.11 15.4;  /* Texto sobre accent */
-  --destructive: 0.555 0.184 28.5;  /* Error, rechazo, vencido, borrar */
-  --success: 0.54 0.12 155.6;  /* Hecho, confirmado, cobrado */
+  --destructive: 0.525 0.184 28.5;  /* Error, rechazo, vencido, borrar */
+  --success: 0.49 0.12 155.6;  /* Hecho, confirmado, cobrado */
   --warning: 0.7 0.145 67.4;  /* Atención, por vencer, pendiente */
   --warning-foreground: 0.42 0.1 60;  /* Texto de atención (legible) */
-  --info: 0.592 0.124 249.3;  /* Información */
+  --info: 0.505 0.124 249.3;  /* Información */
   --gold: 0.795 0.104 87.1;  /* Dorado de la marca (detalles, botón de la tienda) */
   --sidebar: 0.2 0.032 352;  /* Fondo oscuro de la barra lateral y la presentación de la tienda */
   --sidebar-foreground: 0.95 0.012 80;  /* Texto sobre la barra lateral */
@@ -45,7 +46,8 @@
   --background: 0.211 0.033 352.1;  /* Fondo de la página */
   --foreground: 0.947 0.016 73.7;  /* Texto principal */
   --card: 0.249 0.036 352.8;  /* Fondo de tarjetas, paneles y campos */
-  --primary: 0.597 0.141 11.2;  /* Color de marca: botones principales, enlaces, barras de gráficos */
+  --primary: 0.57 0.141 11.2;  /* Color de marca: fondo de botones principales y barras de gráficos */
+  --primary-texto: 0.71 0.141 11.2;  /* Color de marca cuando es texto (text-primary): más claro, para leerse de noche */
   --primary-foreground: 0.985 0.008 80;  /* Texto sobre el color de marca */
   --secondary: 0.295 0.04 352.2;  /* Superficie secundaria */
   --muted: 0.281 0.039 352.2;  /* Franjas suaves, columnas del tablero, fondos de gráficos */

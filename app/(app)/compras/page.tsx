@@ -26,7 +26,7 @@ export default async function Compras({ searchParams }: { searchParams: Promise<
   const fila = 'flex items-center gap-3 rounded-lg px-2 py-2.5 transition hover:bg-accent/60';
   return (
     <div className="font-svi">
-      <Encabezado sobre="Administración" titulo="Compras" bajada="De la solicitud al pago: aprobación, presupuestos, orden de compra, recepción y factura."
+      <Encabezado sobre="Administración" titulo="Tablero de compras" bajada="De la solicitud al pago: aprobación, presupuestos, orden de compra, recepción y factura."
         acciones={<>
           <Link href="/compras/solicitudes?nuevo=1" className={BOTON.borde}>Nueva solicitud</Link>
           <Link href="/compras/ordenes?nuevo=1" className={BOTON.primario}>Nueva orden</Link>

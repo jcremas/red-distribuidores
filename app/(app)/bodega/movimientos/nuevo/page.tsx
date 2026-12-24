@@ -63,7 +63,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader titulo="Registrar movimiento de vino" sub={<Link href="/bodega/movimientos" className="link">← Movimientos</Link>} />
+      <PageHeader titulo="Registrar movimiento" sub={<Link href="/bodega/movimientos" className="link">← Movimientos</Link>} />
       <Aviso sp={sp} />
 
       <div className="mb-4 flex flex-wrap gap-2 text-sm">

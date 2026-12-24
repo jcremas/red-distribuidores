@@ -30,7 +30,7 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader
-        titulo="Listas de precios para clientes"
+        titulo="Listas para clientes"
         sub={
           interno
             ? 'Cada distribuidor tiene sus listas por tipo de cliente (vinotecas, supermercados, restaurantes…). Las pueden editar la bodega y el distribuidor; cada cambio queda en el historial.'

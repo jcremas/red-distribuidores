@@ -25,6 +25,8 @@ export default {
         border: c('border'),
         ring: c('ring'),
       },
+      // text-primary es más claro de noche que bg-primary: un solo valor no se lee bien como texto y como fondo.
+      textColor: { primary: { DEFAULT: c('primary-texto'), foreground: c('primary-foreground') } },
       fontFamily: {
         svi: ['var(--font-svi)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         display: ['var(--font-display)', 'Georgia', 'serif'],

@@ -1,0 +1,153 @@
+import Link from 'next/link';
+import { Plus } from 'lucide-react';
+import { sesionInterna } from '@/lib/auth';
+import { et, fecha, hoy, pesos } from '@/lib/format';
+import { Aviso } from '@/components/ui';
+import { ExportarCSV } from '@/components/client';
+import { BOTON, Encabezado, Panel, Vacio } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { Insignia } from '@/components/svi/insignias';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Dato, Hoja, NumeroGrande } from '@/components/svi/hoja';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
+import { FormProveedor } from './FormProveedor';
+
+// Proveedores, arquetipo Colección (skill sistema-ui-svi): indicadores → búsqueda y chips → lista → ficha (?ver=) y alta (?nuevo=1).
+// Mismas consultas, acción y CSV que antes; la ficha completa sigue en /proveedores/[id].
+type Sp = { ok?: string; error?: string; q?: string; estado?: string; ver?: string; nuevo?: string };
+type Saldo = { proveedor_id: string; proveedor: string; rubro: string | null; saldo: number; vencido: number; dias_pago: number; ultimo_pago: string | null; activo: boolean };
+
+const masDias = (n: number) => {
+  const d = new Date(hoy() + 'T12:00:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+const SITUACIONES: { id: string; texto: string; es: (s: Saldo) => boolean }[] = [
+  { id: 'vencido', texto: 'Con vencido', es: (s) => Number(s.vencido) > 0 },
+  { id: 'deuda', texto: 'Con saldo', es: (s) => Number(s.saldo) > 0 },
+  { id: 'inactivo', texto: 'Inactivos', es: (s) => !s.activo },
+];
+
+export default async function Proveedores({ searchParams }: { searchParams: Promise<Sp> }) {
+  const sp = await searchParams;
+  const { supabase } = await sesionInterna();
+  const [{ data: saldos }, { data: vencimientos }, { data: cheques }] = await Promise.all([
+    supabase.from('v_saldos_proveedores').select('*').order('proveedor'),
+    supabase.from('v_facturas_proveedores').select('*').gt('pendiente', 0).lte('vencimiento', masDias(15)).order('vencimiento').limit(100),
+    supabase.from('v_cheques').select('*').eq('tipo', 'propio').eq('estado', 'emitido').order('fecha_pago'),
+  ]);
+  const todos = (saldos ?? []) as Saldo[];
+  const suma = (xs: Saldo[], k: 'saldo' | 'vencido') => xs.reduce((s, r) => s + Number(r[k] ?? 0), 0);
+  const texto = (sp.q ?? '').trim().toLowerCase();
+  const buscados = texto ? todos.filter((s) => `${s.proveedor} ${s.rubro ?? ''}`.toLowerCase().includes(texto)) : todos;
+  const situacion = SITUACIONES.find((x) => x.id === sp.estado);
+  const filas = situacion ? buscados.filter(situacion.es) : buscados;
+  const base = { q: sp.q, estado: situacion?.id };
+  const url = armarUrl('/proveedores', base);
+  const elegido = todos.find((s) => s.proveedor_id === sp.ver);
+  const vencido = suma(todos, 'vencido');
+  // guardarProveedor vuelve a /proveedores?error=…: con error se reabre el alta, para no perder lo cargado.
+  const alta = sp.nuevo === '1' || !!sp.error;
+
+  return (
+    <div className="font-svi">
+      <Encabezado sobre="Administración · Compras" titulo="Proveedores"
+        bajada="Fasoneros y proveedores de insumos: lo que les debemos y el stock nuestro que tienen"
+        acciones={<>
+          <ExportarCSV nombre="proveedores" filas={filas.map((s) => ({ Proveedor: s.proveedor, Rubro: s.rubro ?? '', Saldo: s.saldo, Vencido: s.vencido, 'Ultimo pago': s.ultimo_pago ?? '' }))} />
+          <Link href={url({ nuevo: '1' })} scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden />Nuevo proveedor</Link>
+        </>} />
+      {!alta && !elegido && <Aviso sp={sp} />}
+
+      <div className="mb-6 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
+        <Kpi etiqueta="Les debemos" valor={pesos(suma(todos, 'saldo'))} />
+        <Kpi etiqueta="Vencido" valor={pesos(vencido)} tono={vencido > 0 ? 'peligro' : 'neutro'} href={vencido > 0 ? url({ estado: 'vencido' }) : undefined} orden={1} />
+        <Kpi etiqueta="Cheques propios a debitar" valor={pesos((cheques ?? []).reduce((s, c) => s + Number(c.importe), 0))} detalle={plural(cheques?.length ?? 0, 'cheque o eCheq', 'cheques o eCheqs')} href="/cheques?v=emitidos" orden={2} />
+      </div>
+
+      <BarraLista ruta="/proveedores" params={base} q={sp.q} placeholder="Buscá por nombre o rubro…"
+        total={`${plural(filas.length, 'proveedor', 'proveedores')} · ${pesos(suma(filas, 'saldo'))}`}
+        chips={SITUACIONES.map((x) => {
+          const n = buscados.filter(x.es).length;
+          const activo = situacion?.id === x.id;
+          if (!n && !activo) return null;
+          return <Chip key={x.id} href={url({ estado: activo ? undefined : x.id })} activo={activo}>{x.texto} <span className="ml-1 tabular-nums">{n}</span></Chip>;
+        })} />
+
+      <ListaAdaptable
+        vacio={filas.length ? undefined : todos.length
+          ? <Vacio titulo="Ningún proveedor coincide" texto="Sacá un filtro o tocá Limpiar." />
+          : <Vacio titulo="Todavía no cargaste proveedores" texto="Creá el primero con «Nuevo proveedor»." />}
+        tabla={
+          <table className="tabla w-full text-sm">
+            <thead><tr><th>Proveedor</th><th>Rubro</th><th className="num">Saldo</th><th className="num">Vencido</th><th className="num">Plazo</th><th>Último pago</th></tr></thead>
+            <tbody>
+              {filas.map((s) => (
+                <tr key={s.proveedor_id} className={sp.ver === s.proveedor_id ? 'bg-primary/5' : ''}>
+                  <td><Link href={url({ ver: s.proveedor_id })} scroll={false} className="link">{s.proveedor}</Link>{!s.activo && <Insignia className="ml-2">Inactivo</Insignia>}</td>
+                  <td>{s.rubro ?? '—'}</td>
+                  <td className="num font-medium">{pesos(s.saldo)}</td>
+                  <td className={`num ${Number(s.vencido) > 0 ? 'font-medium text-destructive' : ''}`}>{pesos(s.vencido)}</td>
+                  <td className="num">{s.dias_pago} días</td>
+                  <td className="tabular-nums">{fecha(s.ultimo_pago)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        }
+        tarjetas={filas.map((s) => (
+          <li key={s.proveedor_id}><FilaTarjeta href={url({ ver: s.proveedor_id })} activa={sp.ver === s.proveedor_id}
+            titulo={s.proveedor} detalle={`${s.rubro ?? 'Sin rubro'} · ${s.dias_pago} días`}
+            estado={<>{Number(s.vencido) > 0 && <Insignia tono="peligro" punto>Vencido {pesos(s.vencido)}</Insignia>}{!s.activo && <Insignia>Inactivo</Insignia>}</>}
+            cifra={pesos(s.saldo)} /></li>
+        ))}
+      />
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Panel titulo="Facturas por pagar" bajada="Vencidas o que vencen en los próximos 15 días">
+          {vencimientos?.length ? (
+            <ul className="-mx-5 -mb-5 divide-y divide-border border-t border-border">
+              {vencimientos.map((f) => (
+                <li key={f.id}><FilaTarjeta href={`/proveedores/${f.proveedor_id}`} titulo={f.proveedor} detalle={`${et(f.tipo)} ${f.comprobante ?? ''} · vence ${fecha(f.vencimiento)}`}
+                  estado={<Insignia tono={tonoEstado(f.estado)}>{et(f.estado)}</Insignia>} cifra={pesos(f.pendiente)} /></li>
+              ))}
+            </ul>
+          ) : <Vacio titulo="Nada por pagar" texto="Ninguna factura vence en los próximos 15 días." />}
+        </Panel>
+        <Panel titulo="Cheques propios a debitar" accion={<Link href="/cheques?v=emitidos" className="link text-sm">Ver cheques</Link>}>
+          {cheques?.length ? (
+            <ul className="divide-y divide-border">
+              {cheques.map((c) => (
+                <li key={c.id} className="flex items-center gap-3 py-2.5 text-sm">
+                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{c.entregado_a}</span><span className="block truncate text-xs text-muted-foreground">{fecha(c.fecha_pago)} · {c.banco} {c.numero}</span></span>
+                  <span className="font-medium tabular-nums">{pesos(c.importe)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <Vacio titulo="Sin cheques por debitar" />}
+        </Panel>
+      </div>
+
+      {alta && (
+        <Hoja cerrar={url({})} ancho="lg" sobre="Registrar" titulo="Nuevo proveedor" bajada="Se crea también su depósito, para registrar el stock nuestro que tiene.">
+          <FormProveedor />
+        </Hoja>
+      )}
+      {elegido && !alta && (
+        <Hoja cerrar={url({})} sobre={elegido.rubro ?? 'Proveedor'} titulo={elegido.proveedor}
+          insignias={<>{Number(elegido.vencido) > 0 && <Insignia tono="peligro" punto>Con vencido</Insignia>}{!elegido.activo && <Insignia>Inactivo</Insignia>}</>}
+          pie={<Link href={`/proveedores/${elegido.proveedor_id}`} className={`${BOTON.primario} flex-1`}>Abrir ficha completa</Link>}>
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+            <NumeroGrande etiqueta="Saldo" valor={pesos(elegido.saldo)} />
+            <NumeroGrande etiqueta="Vencido" valor={pesos(elegido.vencido)} clase={Number(elegido.vencido) > 0 ? '!text-destructive' : ''} />
+          </div>
+          <dl className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-card p-4">
+            <Dato etiqueta="Plazo de pago">{elegido.dias_pago} días</Dato>
+            <Dato etiqueta="Último pago">{fecha(elegido.ultimo_pago)}</Dato>
+          </dl>
+        </Hoja>
+      )}
+    </div>
+  );
+}

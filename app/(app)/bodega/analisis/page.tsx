@@ -61,7 +61,7 @@ export default async function Analisis({ searchParams }: { searchParams: Promise
 
   return (
     <div className="font-svi">
-      <Encabezado sobre="Bodega · Calidad" titulo="Análisis de laboratorio"
+      <Encabezado sobre="Bodega · Calidad" titulo="Análisis"
         bajada="El último valor de cada parámetro en los lotes con vino. Fuera de los límites (según el color del vino): ▲ alto, ▼ bajo. El SO₂ molecular sale del SO₂ libre y el pH."
         acciones={<>
           <Link href="/bodega/catas" className={BOTON.borde}><GlassWater className="h-4 w-4" aria-hidden /> Catas</Link>
