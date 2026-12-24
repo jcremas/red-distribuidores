@@ -55,7 +55,7 @@ export default async function ResumenCliente() {
               <div><a className="link" href={`tel:${cliente.distribuidor_telefono.replace(/[^\d+]/g, '')}`}>{cliente.distribuidor_telefono}</a></div>
             )}
             {cliente.distribuidor_email && <div><a className="link" href={`mailto:${cliente.distribuidor_email}`}>{cliente.distribuidor_email}</a></div>}
-            <p className="pt-2 text-xs text-neutral-500">Tus pedidos los revisa la bodega y te los confirma y entrega tu distribuidor.</p>
+            <p className="pt-2 text-xs text-muted-foreground">Tus pedidos los revisa la bodega y te los confirma y entrega tu distribuidor.</p>
           </div>
         </Card>
         <Card titulo="Promociones vigentes" acciones={<Link href="/cliente/promociones" className="link text-xs">Ver todas</Link>}>
@@ -64,7 +64,7 @@ export default async function ResumenCliente() {
               {P.slice(0, 4).map((p) => (
                 <li key={p.campana_id}>
                   <div className="font-medium">{p.nombre} · {beneficio(p)}</div>
-                  <div className="text-neutral-500">{p.productos ?? 'Todos los productos'} · hasta {fecha(p.hasta)}</div>
+                  <div className="text-muted-foreground">{p.productos ?? 'Todos los productos'} · hasta {fecha(p.hasta)}</div>
                 </li>
               ))}
             </ul>

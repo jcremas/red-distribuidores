@@ -115,7 +115,7 @@ export function FormOffline({
 
   if (guardado) {
     return (
-      <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      <div className="rounded-lg border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-warning-foreground">
         <b>Guardado en el teléfono:</b> {guardado}. Se envía solo cuando vuelva la señal.{' '}
         <button type="button" className="link" onClick={() => { setGuardado(null); ref.current?.reset(); }}>
           Cargar otro
@@ -174,10 +174,10 @@ export function ColaBodega({ uid }: { uid: string }) {
   if (enLinea && !cola.length) return null;
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 flex justify-center p-3 print:hidden">
-      <div className={`flex flex-wrap items-center gap-3 rounded-full px-4 py-2 text-sm shadow-lg ${enLinea ? 'bg-white text-tinta ring-1 ring-neutral-200' : 'bg-amber-100 text-amber-900 ring-1 ring-amber-300'}`}>
+      <div className={`flex flex-wrap items-center gap-3 rounded-full px-4 py-2 text-sm shadow-lg ${enLinea ? 'bg-card text-foreground ring-1 ring-border' : 'bg-warning/15 text-warning-foreground ring-1 ring-warning/40'}`}>
         {!enLinea && <span><b>Sin conexión.</b> Lo que cargues se guarda en el teléfono.</span>}
         {pendientes > 0 && <span>{pendientes} {pendientes === 1 ? 'carga' : 'cargas'} sin enviar{enviando ? ' · enviando…' : ''}</span>}
-        {conError > 0 && <span className="text-red-700">{conError} con error</span>}
+        {conError > 0 && <span className="text-destructive">{conError} con error</span>}
         {enLinea && pendientes > 0 && !enviando && (
           <button type="button" className="link" onClick={() => void enviar()}>Enviar ahora</button>
         )}
@@ -191,19 +191,19 @@ export function ColaBodega({ uid }: { uid: string }) {
 export function ListaCola() {
   const uid = useContext(Usuario) ?? '';
   const cola = useCola(uid);
-  if (!cola.length) return <p className="py-6 text-center text-sm text-neutral-500">No hay cargas guardadas en este teléfono.</p>;
+  if (!cola.length) return <p className="py-6 text-center text-sm text-muted-foreground">No hay cargas guardadas en este teléfono.</p>;
   return (
-    <ul className="divide-y divide-neutral-100">
+    <ul className="divide-y divide-border">
       {cola.map((c) => (
         <li key={c.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
           <span className="font-medium">{c.etiqueta}</span>
-          <span className="text-neutral-500">{new Date(c.creado).toLocaleString('es-AR')}</span>
-          {c.error ? <span className="text-red-700">No se pudo registrar: {c.error}</span> : <span className="text-amber-700">Esperando señal</span>}
+          <span className="text-muted-foreground">{new Date(c.creado).toLocaleString('es-AR')}</span>
+          {c.error ? <span className="text-destructive">No se pudo registrar: {c.error}</span> : <span className="text-warning-foreground">Esperando señal</span>}
           <span className="ml-auto flex gap-3">
             {c.error && <button type="button" className="link" onClick={() => limpiarError(uid, c.id)}>Reintentar</button>}
             <button
               type="button"
-              className="text-red-700 hover:underline"
+              className="text-destructive hover:underline"
               onClick={() => { if (confirm('¿Descartar esta carga? No se va a registrar.')) quitarDeCola(uid, c.id); }}
             >
               Descartar

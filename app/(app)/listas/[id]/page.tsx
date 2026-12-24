@@ -49,7 +49,7 @@ export default async function Lista({ params, searchParams }: { params: Promise<
         </form>
         {historica && (
           <div className="mt-4">
-            <p className="mb-2 text-sm text-neutral-600">Así estaba la lista al cierre del <b>{fecha(sp.fecha!)}</b>, comparada con hoy.</p>
+            <p className="mb-2 text-sm text-muted-foreground">Así estaba la lista al cierre del <b>{fecha(sp.fecha!)}</b>, comparada con hoy.</p>
             <Tabla>
               <thead><tr><th>Producto</th><th className="num">Distribuidor el {fecha(sp.fecha!)}</th><th className="num">Hoy</th><th className="num">Var.</th><th className="num">Mayorista el {fecha(sp.fecha!)}</th><th className="num">Hoy</th><th className="num">Público el {fecha(sp.fecha!)}</th><th className="num">Hoy</th></tr></thead>
               <tbody>
@@ -59,8 +59,8 @@ export default async function Lista({ params, searchParams }: { params: Promise<
                   return (
                     <tr key={p.id}>
                       <td>{p.nombre}</td>
-                      <td className="num">{h ? pesos(h.precio_distribuidor) : <span className="text-neutral-400">No estaba</span>}</td>
-                      <td className="num">{a ? pesos(a.precio_distribuidor) : <span className="text-neutral-400">Ya no está</span>}</td>
+                      <td className="num">{h ? pesos(h.precio_distribuidor) : <span className="text-muted-foreground">No estaba</span>}</td>
+                      <td className="num">{a ? pesos(a.precio_distribuidor) : <span className="text-muted-foreground">Ya no está</span>}</td>
                       <td className="num">{h && a ? variacion(h.precio_distribuidor, a.precio_distribuidor) : '—'}</td>
                       <td className="num">{h ? pesos(h.precio_sugerido_mayorista) : '—'}</td>
                       <td className="num">{a ? pesos(a.precio_sugerido_mayorista) : '—'}</td>
@@ -82,7 +82,7 @@ export default async function Lista({ params, searchParams }: { params: Promise<
           <Campo label="Aumento %"><input name="pct" type="number" step="0.1" required className="input w-28" placeholder="6.5" /></Campo>
           <Campo label="Redondear a múltiplos de $"><input name="redondeo" type="number" defaultValue={10} min={1} className="input w-28" /></Campo>
           <Enviar variante="secundario" confirmar="¿Aplicar el aumento a todos los precios de esta lista?">Aplicar a toda la lista</Enviar>
-          <span className="pb-2 text-xs text-neutral-500">Queda registrado en el historial. Usá un % negativo para bajar.</span>
+          <span className="pb-2 text-xs text-muted-foreground">Queda registrado en el historial. Usá un % negativo para bajar.</span>
         </form>
       </Card>
 
@@ -90,7 +90,7 @@ export default async function Lista({ params, searchParams }: { params: Promise<
         <input type="hidden" name="lista_id" value={id} />
         <input type="hidden" name="productos" value={productos?.map((p) => p.id).join(',')} />
         <Card titulo="Precios (por unidad)" acciones={<Enviar>Guardar precios</Enviar>}>
-          <p className="mb-3 text-sm text-neutral-600">Todos los precios se cargan <strong>por unidad</strong> (botella), netos de impuestos. El precio de la caja es el de la unidad × las unidades por caja del producto.</p>
+          <p className="mb-3 text-sm text-muted-foreground">Todos los precios se cargan <strong>por unidad</strong> (botella), netos de impuestos. El precio de la caja es el de la unidad × las unidades por caja del producto.</p>
           <div className="mb-4 flex flex-wrap items-end gap-3 print:hidden">
             <Campo label="Nombre"><input name="nombre" defaultValue={l.nombre} className="input w-64" /></Campo>
             <Campo label="Vigente desde"><input type="date" name="vigente_desde" defaultValue={l.vigente_desde} className="input" /></Campo>
@@ -107,11 +107,11 @@ export default async function Lista({ params, searchParams }: { params: Promise<
                 const margen = i && costo ? Math.round((1 - costo / i.precio_distribuidor) * 100) : null;
                 return (
                   <tr key={p.id}>
-                    <td>{p.nombre}<div className="font-mono text-xs text-neutral-400">{p.sku}</div></td>
-                    <td className="num text-neutral-500">{pesos(costo)}</td>
+                    <td>{p.nombre}<div className="font-mono text-xs text-muted-foreground">{p.sku}</div></td>
+                    <td className="num text-muted-foreground">{pesos(costo)}</td>
                     <td className="num"><input name={`d_${p.id}`} type="number" step="any" min={0} defaultValue={i?.precio_distribuidor ?? ''} className="input w-32 text-right" /></td>
-                    <td className="num text-neutral-500">{i ? <>{pesos(i.precio_distribuidor * p.unidades_por_caja)}<div className="text-xs text-neutral-400">{p.unidades_por_caja} u.</div></> : '—'}</td>
-                    <td className={`num ${margen !== null && margen < 20 ? 'text-red-700' : 'text-neutral-500'}`}>{margen === null ? '—' : `${margen}%`}</td>
+                    <td className="num text-muted-foreground">{i ? <>{pesos(i.precio_distribuidor * p.unidades_por_caja)}<div className="text-xs text-muted-foreground">{p.unidades_por_caja} u.</div></> : '—'}</td>
+                    <td className={`num ${margen !== null && margen < 20 ? 'text-destructive' : 'text-muted-foreground'}`}>{margen === null ? '—' : `${margen}%`}</td>
                     <td className="num"><input name={`m_${p.id}`} type="number" step="any" min={0} defaultValue={i?.precio_sugerido_mayorista ?? ''} className="input w-32 text-right" /></td>
                     <td className="num"><input name={`p_${p.id}`} type="number" step="any" min={0} defaultValue={i?.precio_sugerido_publico ?? ''} className="input w-32 text-right" /></td>
                   </tr>
@@ -139,13 +139,13 @@ export default async function Lista({ params, searchParams }: { params: Promise<
                   <td className="num">{h.accion === 'cambio' ? variacion(h.precio_anterior, h.precio_nuevo) : '—'}</td>
                   <td className="num">{h.accion === 'baja' ? pesos(h.mayorista_anterior) : par(h.mayorista_anterior, h.mayorista_nuevo)}</td>
                   <td className="num">{h.accion === 'baja' ? pesos(h.publico_anterior) : par(h.publico_anterior, h.publico_nuevo)}</td>
-                  <td className="text-xs text-neutral-500">{autor(h.cambiado_por)}</td>
+                  <td className="text-xs text-muted-foreground">{autor(h.cambiado_por)}</td>
                 </tr>
               ))}
             </tbody>
           </Tabla>
         ) : <Vacio>Sin cambios registrados.</Vacio>}
-        <p className="mt-2 text-xs text-neutral-500">Últimos 60 cambios. Los anteriores a la versión 1.25 solo guardaban el precio al distribuidor.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Últimos 60 cambios. Los anteriores a la versión 1.25 solo guardaban el precio al distribuidor.</p>
       </Card>
     </>
   );

@@ -57,16 +57,16 @@ export default async function Encubar({ searchParams }: { searchParams: Promise<
                   <td className="font-medium">{r.numero}</td>
                   <td>{fecha(r.fecha)}</td>
                   <td>{r.regimen === 'propio' ? 'Propia' : `${r.productor} · ${et(r.regimen)}`}</td>
-                  <td>{r.varietal}{r.origen && <span className="text-xs text-neutral-500"> · {r.origen}</span>}</td>
+                  <td>{r.varietal}{r.origen && <span className="text-xs text-muted-foreground"> · {r.origen}</span>}</td>
                   <td className="text-right tabular-nums">{kg(r.neto_kg)}</td>
                   <td className="text-right tabular-nums">{r.brix ?? '—'}</td>
-                  <td className={r.estado !== 'recibida' ? 'text-red-700' : ''}>{et(r.estado)}</td>
+                  <td className={r.estado !== 'recibida' ? 'text-destructive' : ''}>{et(r.estado)}</td>
                 </tr>
               ))}
             </tbody>
           </Tabla>
         )}
-        <p className="mt-3 text-sm text-neutral-600">
+        <p className="mt-3 text-sm text-muted-foreground">
           {regimen === 'terceros'
             ? <>Uva de <b>{dueno}</b>: el lote queda <b>a su nombre</b> y nunca se mezcla con vino de otro dueño.</>
             : regimen === 'compra'
@@ -77,7 +77,7 @@ export default async function Encubar({ searchParams }: { searchParams: Promise<
 
       {noDisponibles.length > 0 || mezclaMal ? (
         <Card>
-          <p className="text-sm text-red-700">
+          <p className="text-sm text-destructive">
             {noDisponibles.length > 0
               ? `Las pesadas ${noDisponibles.map((r) => r.numero).join(', ')} no están disponibles (ya encubadas o anuladas).`
               : 'La uva de un productor que elaboramos a su nombre va sola: no se junta con uva propia, comprada ni de otro productor.'}{' '}
@@ -105,7 +105,7 @@ export default async function Encubar({ searchParams }: { searchParams: Promise<
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium">
                     <input type="radio" name="destino" value="existente" /> Sumar a un lote que se está encubando
-                    <span className="font-normal text-neutral-500">(la pileta se llena con varios camiones)</span>
+                    <span className="font-normal text-muted-foreground">(la pileta se llena con varios camiones)</span>
                   </label>
                   <div className="mt-2 pl-6">
                     <select name="lote_id" aria-label="Lote al que se suma" className="input w-full md:w-96">
@@ -127,7 +127,7 @@ export default async function Encubar({ searchParams }: { searchParams: Promise<
             {enologo && (
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="confirmar" defaultChecked className="h-4 w-4" /> Confirmar en el acto</label>
             )}
-            {!enologo && <span className="text-sm text-neutral-600">Queda pendiente hasta que lo confirme el enólogo.</span>}
+            {!enologo && <span className="text-sm text-muted-foreground">Queda pendiente hasta que lo confirme el enólogo.</span>}
             <Enviar>Encubar</Enviar>
           </div>
         </form>

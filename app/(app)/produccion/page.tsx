@@ -63,11 +63,11 @@ export default async function Produccion({
         </form>
 
         {paso2 && (
-          <form action={registrarProduccion} className="mt-6 space-y-3 border-t border-neutral-100 pt-4">
+          <form action={registrarProduccion} className="mt-6 space-y-3 border-t border-border pt-4">
             <input type="hidden" name="deposito_id" value={sp.deposito} />
             <input type="hidden" name="producto_id" value={sp.producto} />
             <input type="hidden" name="cantidad" value={cantidad} />
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-muted-foreground">
               <b>{cant(cantidad)} u. de {prod?.nombre}</b> en {dep?.nombre}. Insumos según la receta; corregí lo que realmente se usó (mermas, roturas). Dejá vacío para no consumir un insumo.
             </p>
             {receta?.length ? (
@@ -79,11 +79,11 @@ export default async function Produccion({
                     const disponible = hay[r.insumo_id] ?? 0;
                     return (
                       <tr key={r.insumo_id}>
-                        <td>{r.insumo}<div className="text-xs text-neutral-400">{r.codigo}</div></td>
+                        <td>{r.insumo}<div className="text-xs text-muted-foreground">{r.codigo}</div></td>
                         <td className="num">{cant(prop)} {r.unidad}</td>
-                        <td className={`num ${disponible < prop ? 'font-medium text-red-700' : ''}`}>{cant(disponible)} {r.unidad}</td>
-                        <td><input name={`ins_${r.insumo_id}`} type="number" step="any" min={0} defaultValue={prop} className="input w-32" /> <span className="text-xs text-neutral-500">{r.unidad}</span></td>
-                        <td className="num">{r.costo_unitario == null ? <span className="text-amber-700">Sin costo</span> : pesos(prop * Number(r.costo_unitario))}</td>
+                        <td className={`num ${disponible < prop ? 'font-medium text-destructive' : ''}`}>{cant(disponible)} {r.unidad}</td>
+                        <td><input name={`ins_${r.insumo_id}`} type="number" step="any" min={0} defaultValue={prop} className="input w-32" /> <span className="text-xs text-muted-foreground">{r.unidad}</span></td>
+                        <td className="num">{r.costo_unitario == null ? <span className="text-warning-foreground">Sin costo</span> : pesos(prop * Number(r.costo_unitario))}</td>
                       </tr>
                     );
                   })}
@@ -94,7 +94,7 @@ export default async function Produccion({
                 </tbody>
               </Tabla>
             ) : (
-              <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <div className="rounded-lg bg-warning/15 px-4 py-3 text-sm text-warning-foreground">
                 Este producto no tiene receta. Podés <Link href={`/insumos?tab=recetas&p=${sp.producto}`} className="link">cargarla</Link> o indicar abajo el insumo usado.
               </div>
             )}
@@ -121,15 +121,15 @@ export default async function Produccion({
           <thead><tr><th>#</th><th>Fecha</th><th>Dónde</th><th>Producto</th><th className="num">Unidades</th><th className="num">Costo insumos</th><th className="num">Por unidad</th><th>Nota</th><th></th></tr></thead>
           <tbody>
             {prods?.map((p) => (
-              <tr key={p.id} className={p.anulada ? 'text-neutral-400 line-through' : ''}>
+              <tr key={p.id} className={p.anulada ? 'text-muted-foreground line-through' : ''}>
                 <td>{p.numero}</td>
                 <td>{fecha(p.fecha)}</td>
                 <td>{p.deposito}</td>
                 <td>{p.producto}</td>
                 <td className="num">{cant(p.cantidad)}</td>
-                <td className="num">{pesos(p.costo_insumos)}{p.insumos_sin_costo > 0 && <div className="text-xs text-amber-700 no-underline">{p.insumos_sin_costo} insumo(s) sin costo</div>}</td>
+                <td className="num">{pesos(p.costo_insumos)}{p.insumos_sin_costo > 0 && <div className="text-xs text-warning-foreground no-underline">{p.insumos_sin_costo} insumo(s) sin costo</div>}</td>
                 <td className="num">{pesos(p.costo_unitario)}</td>
-                <td className="max-w-xs truncate text-xs text-neutral-500">{p.notas}</td>
+                <td className="max-w-xs truncate text-xs text-muted-foreground">{p.notas}</td>
                 <td>
                   {p.anulada ? <Badge tono="rojo">Anulada</Badge> : embDe.get(p.id) ? (
                     <Link href={`/bodega/embotellados/${embDe.get(p.id)!.id}`} className="link whitespace-nowrap text-xs">Embotellado {embDe.get(p.id)!.codigo}</Link>

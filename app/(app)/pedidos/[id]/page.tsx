@@ -45,8 +45,8 @@ export default async function Pedido({ params, searchParams }: { params: Promise
           <tbody>
             {items?.map((i) => (
               <tr key={i.id}>
-                <td>{i.productos.nombre}<div className="font-mono text-xs text-neutral-400">{i.productos.sku}</div></td>
-                <td className="num">{i.cantidad}<div className="text-xs text-neutral-400">{cajas(i.cantidad, i.productos.unidades_por_caja)}</div></td>
+                <td>{i.productos.nombre}<div className="font-mono text-xs text-muted-foreground">{i.productos.sku}</div></td>
+                <td className="num">{i.cantidad}<div className="text-xs text-muted-foreground">{cajas(i.cantidad, i.productos.unidades_por_caja)}</div></td>
                 <td className="num">{i.bonificadas || '—'}</td>
                 <td className="num">{pesos(i.precio_lista)}</td>
                 <td className="num">{Number(i.descuento_pct) ? `${i.descuento_pct}%` : '—'}</td>
@@ -57,7 +57,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
                   <td>
                     <form action={quitarItemPedido}>
                       <input type="hidden" name="id" value={id} /><input type="hidden" name="item_id" value={i.id} />
-                      <button className="text-xs text-neutral-400 hover:text-red-600">Quitar</button>
+                      <button className="text-xs text-muted-foreground hover:text-destructive">Quitar</button>
                     </form>
                   </td>
                 )}
@@ -72,16 +72,16 @@ export default async function Pedido({ params, searchParams }: { params: Promise
             </tr>
           </tbody>
         </Tabla>
-        {p.observaciones && <p className="mt-3 text-sm text-neutral-600">Obs.: {p.observaciones}</p>}
+        {p.observaciones && <p className="mt-3 text-sm text-muted-foreground">Obs.: {p.observaciones}</p>}
         {(p.estado === 'entregado' || factura) && (
-          <p className="mt-3 text-sm text-neutral-600">
+          <p className="mt-3 text-sm text-muted-foreground">
             {p.estado === 'entregado' && `Entregado el ${fecha(p.fecha_entrega)}`}
             {p.estado === 'entregado' && factura && ' · '}
             {factura && `Factura ${factura.comprobante} del ${fecha(factura.fecha)} por ${pesos(factura.importe)} · Vence ${fecha(factura.vencimiento)}`}
           </p>
         )}
         {p.modalidad === 'firme' && p.estado === 'entregado' && !factura && (
-          <p className="mt-3 text-sm text-amber-700">Entregado y todavía sin facturar: no genera deuda hasta que se facture.</p>
+          <p className="mt-3 text-sm text-warning-foreground">Entregado y todavía sin facturar: no genera deuda hasta que se facture.</p>
         )}
       </Card>
 
@@ -93,7 +93,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
               {lotesBotella.map((l, i) => (
                 <tr key={i}>
                   <td>{l.producto}</td>
-                  <td className="font-medium">{l.lote_etiqueta ?? l.lote_botella ?? <span className="text-neutral-500">Sin lote registrado</span>}</td>
+                  <td className="font-medium">{l.lote_etiqueta ?? l.lote_botella ?? <span className="text-muted-foreground">Sin lote registrado</span>}</td>
                   <td>{l.fecha_embotellado ? fecha(l.fecha_embotellado) : '—'}</td>
                   <td className="text-right tabular-nums">{Number(l.botellas).toLocaleString('es-AR')}</td>
                 </tr>
@@ -115,9 +115,9 @@ export default async function Pedido({ params, searchParams }: { params: Promise
                 <p>Lo necesita para el <b>{fecha(p.fecha_necesidad)}</b> · Respuesta: <Badge estado={p.estado_stock}>{et(p.estado_stock)}</Badge></p>
                 {p.fecha_propuesta && <p>Fecha propuesta por la bodega: <b>{fecha(p.fecha_propuesta)}</b></p>}
                 {p.fecha_comprometida && <p>Fecha comprometida: <b>{fecha(p.fecha_comprometida)}</b>{p.entrega === 'retira' && ' (lo retira el distribuidor)'}</p>}
-                {p.respuesta_nota && <p className="text-neutral-600">Bodega: {p.respuesta_nota}</p>}
-                {p.respuesta_cliente && <p className="text-neutral-600">Distribuidor: {p.respuesta_cliente}</p>}
-                {p.estado_stock === 'aceptado' && abierto && <p className="text-xs text-neutral-500">Reserva el stock del depósito a medida que ingresa, antes que los pedidos nuevos.</p>}
+                {p.respuesta_nota && <p className="text-muted-foreground">Bodega: {p.respuesta_nota}</p>}
+                {p.respuesta_cliente && <p className="text-muted-foreground">Distribuidor: {p.respuesta_cliente}</p>}
+                {p.estado_stock === 'aceptado' && abierto && <p className="text-xs text-muted-foreground">Reserva el stock del depósito a medida que ingresa, antes que los pedidos nuevos.</p>}
               </>
             )}
           </div>
@@ -146,7 +146,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
         <div className="mt-6 grid gap-6 lg:grid-cols-2 print:hidden">
           {facturable && (
             <Card titulo="Facturar">
-              <p className="mb-3 text-sm text-neutral-600">
+              <p className="mb-3 text-sm text-muted-foreground">
                 Genera la factura en la cuenta corriente del distribuidor: recién ahí nace la deuda. Se puede facturar antes o después de entregar. Una vez facturado, el pedido no cambia sus ítems ni se anula (se corrige con nota de crédito).
               </p>
               <form action={facturarPedido} className="flex flex-wrap items-end gap-3">
@@ -160,7 +160,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
           )}
           {entregable && (
           <Card titulo="Entregar">
-            <p className="mb-3 text-sm text-neutral-600">
+            <p className="mb-3 text-sm text-muted-foreground">
               {p.modalidad === 'firme'
                 ? factura
                   ? 'Suma la mercadería al stock del distribuidor. El pedido ya está facturado.'
@@ -200,7 +200,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
         </div>
       )}
       {!interno && p.estado === 'solicitado' && !p.sin_stock && (
-        <p className="mt-4 text-sm text-neutral-600">Recibimos tu pedido. Te avisamos cuando esté confirmado y despachado.</p>
+        <p className="mt-4 text-sm text-muted-foreground">Recibimos tu pedido. Te avisamos cuando esté confirmado y despachado.</p>
       )}
     </>
   );

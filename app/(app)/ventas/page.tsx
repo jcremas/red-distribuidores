@@ -50,7 +50,7 @@ export default async function Ventas({ searchParams }: { searchParams: Promise<{
         <input type="date" name="desde" defaultValue={sp.desde} className="input" />
         <input type="date" name="hasta" defaultValue={sp.hasta} className="input" />
         <button className="btn-sec">Filtrar</button>
-        <span className="pb-2 text-sm text-neutral-600">{numero(unidades)} unidades · {pesos(importe)}</span>
+        <span className="pb-2 text-sm text-muted-foreground">{numero(unidades)} unidades · {pesos(importe)}</span>
       </Filtros>
       <Card>
         <Tabla>
@@ -62,7 +62,7 @@ export default async function Ventas({ searchParams }: { searchParams: Promise<{
                 <tr key={v.id} className={v.anulada ? 'opacity-50' : ''}>
                   <td>{fecha(v.fecha)}</td>
                   {interno && <td>{v.distribuidores?.razon_social}</td>}
-                  <td>{v.clientes?.razon_social ?? <span className="text-neutral-400">Consumidor final</span>}</td>
+                  <td>{v.clientes?.razon_social ?? <span className="text-muted-foreground">Consumidor final</span>}</td>
                   <td className="text-xs">{v.comprobante}</td>
                   <td className="whitespace-normal text-xs">
                     {its.map((i, k) => (
@@ -85,7 +85,7 @@ export default async function Ventas({ searchParams }: { searchParams: Promise<{
         </Tabla>
         {!ventas?.length && <Vacio>No hay ventas registradas.</Vacio>}
       </Card>
-      {!interno && <p className="mt-3 text-xs text-neutral-500">¿Te equivocaste al cargar una venta? Avisanos y la anulamos.</p>}
+      {!interno && <p className="mt-3 text-xs text-muted-foreground">¿Te equivocaste al cargar una venta? Avisanos y la anulamos.</p>}
     </>
   );
 }

@@ -89,7 +89,7 @@ export default async function Pago({
             {apps?.map((a) => (
               <tr key={a.id}>
                 <td>{fecha(a.fecha)}</td>
-                <td><Badge>{et(a.destino)}</Badge>{a.categoria_gasto && <span className="ml-1 text-xs text-neutral-500">{et(a.categoria_gasto)}</span>}</td>
+                <td><Badge>{et(a.destino)}</Badge>{a.categoria_gasto && <span className="ml-1 text-xs text-muted-foreground">{et(a.categoria_gasto)}</span>}</td>
                 <td>{a.detalle}</td>
                 <td className="num">{pesos(a.importe)}</td>
                 <td className="text-right print:hidden">
@@ -110,7 +110,7 @@ export default async function Pago({
         <form action={aplicarPago} className="grid gap-6 print:hidden">
           <input type="hidden" name="pago_id" value={id} />
           <Card titulo={`Aplicar lo que queda (${pesos(resto)})`}>
-            <p className="mb-3 text-sm text-neutral-600">
+            <p className="mb-3 text-sm text-muted-foreground">
               Completá el importe en cada destino. Podés repartirlo entre varios; lo que no apliques {p.proveedor_id ? 'queda a cuenta del proveedor.' : 'queda sin aplicar para después.'}
             </p>
             <h3 className="mb-2 text-sm font-semibold">{p.proveedor_id ? 'Facturas del proveedor' : 'Facturas de proveedores pendientes'}</h3>
@@ -120,11 +120,11 @@ export default async function Pago({
                 <tbody>
                   {facturas.map((f) => (
                     <tr key={f.id}>
-                      <td className={f.estado === 'vencida' ? 'text-red-700' : ''}>{fecha(f.vencimiento)}</td>
+                      <td className={f.estado === 'vencida' ? 'text-destructive' : ''}>{fecha(f.vencimiento)}</td>
                       {!p.proveedor_id && <td>{f.proveedor}</td>}
-                      <td className="text-xs">{f.comprobante}<div className="max-w-xs truncate text-neutral-400">{f.descripcion}</div></td>
+                      <td className="text-xs">{f.comprobante}<div className="max-w-xs truncate text-muted-foreground">{f.descripcion}</div></td>
                       <td className="num">{pesos(f.importe)}</td>
-                      <td className="num">{pesos(f.pendiente)}{Number(f.aplicado_manual) > 0 && <div className="text-xs text-neutral-500">{pesos(f.aplicado_manual)} aplicado a mano</div>}</td>
+                      <td className="num">{pesos(f.pendiente)}{Number(f.aplicado_manual) > 0 && <div className="text-xs text-muted-foreground">{pesos(f.aplicado_manual)} aplicado a mano</div>}</td>
                       <td><Badge estado={f.estado}>{et(f.estado)}</Badge></td>
                       <td className="num">
                         <input type="number" name={`fac_${f.id}`} step="0.01" min={0} max={Math.min(f.libre, resto)} placeholder={pesos(Math.min(f.libre, resto))}
@@ -137,7 +137,7 @@ export default async function Pago({
             ) : (
               <Vacio>No hay facturas para aplicar.</Vacio>
             )}
-            {p.proveedor_id && <p className="mt-2 text-xs text-neutral-500">Aplicar a mano solo cambia qué facturas se dan por pagadas; el saldo del proveedor ya incluye este pago.</p>}
+            {p.proveedor_id && <p className="mt-2 text-xs text-muted-foreground">Aplicar a mano solo cambia qué facturas se dan por pagadas; el saldo del proveedor ya incluye este pago.</p>}
           </Card>
 
           {!p.proveedor_id && (
@@ -149,8 +149,8 @@ export default async function Pago({
                     <tbody>
                       {pendientes.map((pe) => (
                         <tr key={pe.id}>
-                          <td className={pe.estado === 'vencido' ? 'text-red-700' : ''}>{fecha(pe.vencimiento)}</td>
-                          <td>{pe.concepto}{pe.cuota && <span className="ml-1 text-xs text-neutral-500">{pe.cuota}/{pe.cuotas}</span>}{pe.beneficiario && <div className="text-xs text-neutral-400">{pe.beneficiario}</div>}</td>
+                          <td className={pe.estado === 'vencido' ? 'text-destructive' : ''}>{fecha(pe.vencimiento)}</td>
+                          <td>{pe.concepto}{pe.cuota && <span className="ml-1 text-xs text-muted-foreground">{pe.cuota}/{pe.cuotas}</span>}{pe.beneficiario && <div className="text-xs text-muted-foreground">{pe.beneficiario}</div>}</td>
                           <td>{et(pe.categoria)}</td>
                           <td className="num">{pesos(pe.saldo)}</td>
                           <td><Badge estado={pe.estado}>{et(pe.estado)}</Badge></td>

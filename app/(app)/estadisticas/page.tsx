@@ -50,9 +50,9 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader titulo="Estadísticas" sub={`Del ${fecha(desde)} al ${fecha(hasta)}`} />
-      <div className="mb-4 flex flex-wrap gap-1 border-b border-neutral-200 print:hidden">
+      <div className="mb-4 flex flex-wrap gap-1 border-b border-border print:hidden">
         {tabs.map((t) => (
-          <Link key={t.id} href={qs({ tab: t.id })} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t.id ? 'border-vino font-medium text-tinta' : 'border-transparent text-neutral-500 hover:text-tinta'}`}>
+          <Link key={t.id} href={qs({ tab: t.id })} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t.id ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             {t.label}
           </Link>
         ))}
@@ -60,10 +60,10 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
       {tab !== 'precios' && (
         <form className="mb-6 flex flex-wrap items-end gap-3 print:hidden">
           <input type="hidden" name="tab" value={tab} />
-          <label className="text-xs text-neutral-600">Desde<input type="date" name="desde" defaultValue={desde} className="input mt-1 block" /></label>
-          <label className="text-xs text-neutral-600">Hasta<input type="date" name="hasta" defaultValue={hasta} className="input mt-1 block" /></label>
+          <label className="text-xs text-muted-foreground">Desde<input type="date" name="desde" defaultValue={desde} className="input mt-1 block" /></label>
+          <label className="text-xs text-muted-foreground">Hasta<input type="date" name="hasta" defaultValue={hasta} className="input mt-1 block" /></label>
           {interno && (
-            <label className="text-xs text-neutral-600">
+            <label className="text-xs text-muted-foreground">
               Distribuidor
               <select name="d" defaultValue={d ?? ''} className="input mt-1 block">
                 <option value="">{tab === 'ventas' ? 'Todos' : 'Toda la red'}</option>
@@ -74,7 +74,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
             </label>
           )}
           {interno && tab === 'ventas' && (
-            <label className="text-xs text-neutral-600">
+            <label className="text-xs text-muted-foreground">
               Canal
               <select name="tipo" defaultValue={tipo ?? ''} className="input mt-1 block">
                 <option value="">Todos</option>
@@ -147,7 +147,7 @@ async function Ventas({ desde, hasta, d, tipo }: { desde: string; hasta: string;
         <Stat label="ROI comercial" valor={costo + totGastos > 0 ? pct((resultado / (costo + totGastos)) * 100) : '—'} detalle={`Resultado ${pesos(resultado)}`} tono={resultado < 0 ? 'alerta' : 'neutro'} />
       </div>
       {sinCosto.length > 0 && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="rounded-lg border border-warning/40 bg-warning/15 px-4 py-3 text-sm text-warning-foreground">
           Sin costo cargado: {sinCosto.map((p) => p.etiqueta).join(', ')}. El margen de esos productos aparece inflado. <Link href="/costos" className="font-medium underline">Cargar costos</Link>
         </div>
       )}
@@ -176,7 +176,7 @@ async function Ventas({ desde, hasta, d, tipo }: { desde: string; hasta: string;
                   <td className="num">{p.unidades ? pesos(p.importe / p.unidades) : '—'}</td>
                   <td className="num">{p.unidades && p.costo ? pesos(Number(p.costo) / p.unidades) : '—'}</td>
                   <td className="num font-medium">{pesos(mg)}</td>
-                  <td className={`num ${mp !== null && mp < 30 ? 'text-red-700' : ''}`}>{pct(mp)}</td>
+                  <td className={`num ${mp !== null && mp < 30 ? 'text-destructive' : ''}`}>{pct(mp)}</td>
                   <td className="num">{p.costo ? pct((mg / Number(p.costo)) * 100) : '—'}</td>
                 </tr>
               );
@@ -228,15 +228,15 @@ async function Ventas({ desde, hasta, d, tipo }: { desde: string; hasta: string;
                 <td className="num">{pesos(r.margen)}</td>
                 <td className="num">{pct(r.margen_pct)}</td>
                 <td className="num">{pesos(r.gastos)}</td>
-                <td className={`num font-medium ${r.resultado < 0 ? 'text-red-700' : ''}`}>{pesos(r.resultado)}</td>
-                <td className={`num font-semibold ${r.roi_pct !== null && r.roi_pct < 0 ? 'text-red-700' : ''}`}>{pct(r.roi_pct)}</td>
+                <td className={`num font-medium ${r.resultado < 0 ? 'text-destructive' : ''}`}>{pesos(r.resultado)}</td>
+                <td className={`num font-semibold ${r.roi_pct !== null && r.roi_pct < 0 ? 'text-destructive' : ''}`}>{pct(r.roi_pct)}</td>
                 <td className="num">{pesos(r.consignacion_a_costo)}</td>
-                <td className="num">{pesos(r.saldo)}{Number(r.vencido) > 0 && <div className="text-xs text-red-700">{pesos(r.vencido)} vencido</div>}</td>
+                <td className="num">{pesos(r.saldo)}{Number(r.vencido) > 0 && <div className="text-xs text-destructive">{pesos(r.vencido)} vencido</div>}</td>
               </tr>
             ))}
           </tbody>
         </Tabla>
-        <p className="mt-3 text-xs text-neutral-500">
+        <p className="mt-3 text-xs text-muted-foreground">
           Facturación = pedidos en firme facturados + consignación vendida facturada (en la fecha de la factura) − devoluciones. Resultado = facturación − costo de mercadería (incluye bonificadas) − gastos comerciales asignados al distribuidor.
           ROI = resultado ÷ (costo + gastos). “Consig. a costo” es tu capital inmovilizado en su depósito.
         </p>
@@ -307,7 +307,7 @@ async function Sellout({ desde, hasta, d, interno }: { desde: string; hasta: str
             <thead><tr><th>#</th><th>Cliente</th><th className="num">Unid.</th><th className="num">Importe</th><th className="num">Compras</th></tr></thead>
             <tbody>
               {C.slice(0, 20).map((c, i) => (
-                <tr key={c.clave}><td className="text-neutral-400">{i + 1}</td><td>{c.etiqueta}</td><td className="num">{numero(c.unidades)}</td><td className="num">{pesos(c.importe)}</td><td className="num">{c.operaciones}</td></tr>
+                <tr key={c.clave}><td className="text-muted-foreground">{i + 1}</td><td>{c.etiqueta}</td><td className="num">{numero(c.unidades)}</td><td className="num">{pesos(c.importe)}</td><td className="num">{c.operaciones}</td></tr>
               ))}
             </tbody>
           </Tabla>
@@ -372,10 +372,10 @@ async function Stock({ desde, hasta, d, interno, clase, qs }: { desde: string; h
               <tr key={r.distribuidor_id + r.producto_id}>
                 {interno && <td>{r.distribuidor}</td>}
                 <td>{r.producto}</td>
-                <td className="num">{r.total}{r.consignacion > 0 && <div className="text-xs text-neutral-400">{r.consignacion} consig.</div>}</td>
+                <td className="num">{r.total}{r.consignacion > 0 && <div className="text-xs text-muted-foreground">{r.consignacion} consig.</div>}</td>
                 <td className="num">{r.vendidas_30d}</td>
                 <td className="num">{r.vendidas_90d}</td>
-                <td>{r.ultima_venta ? fecha(r.ultima_venta) : <span className="text-neutral-400">nunca</span>}</td>
+                <td>{r.ultima_venta ? fecha(r.ultima_venta) : <span className="text-muted-foreground">nunca</span>}</td>
                 <td className="num">{r.dias_sin_venta ?? '—'}</td>
                 <td className="num">{r.dias_cobertura === null ? '∞' : `${r.dias_cobertura} d`}</td>
                 <td className="num">{r.rotacion_anual === null ? '—' : `${r.rotacion_anual}×`}</td>
@@ -386,7 +386,7 @@ async function Stock({ desde, hasta, d, interno, clase, qs }: { desde: string; h
           </tbody>
         </Tabla>
         {!filas.length && <Vacio>Nada en esta categoría.</Vacio>}
-        <p className="mt-3 text-xs text-neutral-500">
+        <p className="mt-3 text-xs text-muted-foreground">
           Inmovilizado: con stock y sin ventas en 90 días. Rotación lenta: el stock alcanza para más de 120 días. Riesgo de quiebre: alcanza para menos de 15 días.
           Rotación anual = ventas anualizadas ÷ stock actual (cuántas veces “da vuelta” el stock por año).
         </p>
@@ -401,15 +401,15 @@ async function Stock({ desde, hasta, d, interno, clase, qs }: { desde: string; h
                 <td className="num">{numero(m.entregas)}</td>
                 <td className="num">{numero(m.ventas)}</td>
                 <td className="num">{numero(m.devoluciones)}</td>
-                <td className={`num ${m.ajustes < 0 ? 'text-red-700' : ''}`}>{numero(m.ajustes)}</td>
-                <td className={`num font-medium ${m.neto < 0 ? 'text-emerald-700' : ''}`}>{m.neto > 0 ? '+' : ''}{numero(m.neto)}</td>
+                <td className={`num ${m.ajustes < 0 ? 'text-destructive' : ''}`}>{numero(m.ajustes)}</td>
+                <td className={`num font-medium ${m.neto < 0 ? 'text-success' : ''}`}>{m.neto > 0 ? '+' : ''}{numero(m.neto)}</td>
                 <td className="num">{m.entregas ? pct((m.ventas / m.entregas) * 100) : '—'}</td>
               </tr>
             ))}
           </tbody>
         </Tabla>
         {!MV.length && <Vacio>Sin movimientos en el período.</Vacio>}
-        <p className="mt-3 text-xs text-neutral-500">Si las entregas superan sistemáticamente a las ventas, el canal se está cargando de stock (riesgo de que deje de comprar o pida descuentos).</p>
+        <p className="mt-3 text-xs text-muted-foreground">Si las entregas superan sistemáticamente a las ventas, el canal se está cargando de stock (riesgo de que deje de comprar o pida descuentos).</p>
       </Card>
     </div>
   );
@@ -462,22 +462,22 @@ async function Precios({ interno }: { interno: boolean }) {
           <tbody>
             {pm?.map((p) => (
               <tr key={p.producto_id}>
-                <td>{p.producto}<div className="text-xs text-neutral-400">{p.marca}</div></td>
+                <td>{p.producto}<div className="text-xs text-muted-foreground">{p.marca}</div></td>
                 <td className="num">{pesos(p.precio_distribuidor)}</td>
                 <td className="num">{pesos(p.precio_sugerido_mayorista)}</td>
                 <td className="num">{pesos(p.precio_sugerido_publico)}</td>
-                <td className="num font-medium">{pesos(p.venta_promedio)}{p.venta_unidades && <div className="text-xs text-neutral-400">{p.venta_unidades} u.</div>}</td>
+                <td className="num font-medium">{pesos(p.venta_promedio)}{p.venta_unidades && <div className="text-xs text-muted-foreground">{p.venta_unidades} u.</div>}</td>
                 <td className="num text-xs">{p.venta_minima ? `${pesos(p.venta_minima)} – ${pesos(p.venta_maxima)}` : '—'}</td>
                 <td className="num">{pct(p.markup_real_pct)}</td>
-                <td className={`num ${Math.abs(p.desvio_sugerido_pct ?? 0) > 10 ? 'font-medium text-amber-700' : ''}`}>{p.desvio_sugerido_pct == null ? '—' : `${p.desvio_sugerido_pct > 0 ? '+' : ''}${pct(p.desvio_sugerido_pct)}`}</td>
-                <td className="num">{pesos(p.competencia_promedio)}{p.relevamientos && <div className="text-xs text-neutral-400">{p.relevamientos} relev.</div>}</td>
+                <td className={`num ${Math.abs(p.desvio_sugerido_pct ?? 0) > 10 ? 'font-medium text-warning-foreground' : ''}`}>{p.desvio_sugerido_pct == null ? '—' : `${p.desvio_sugerido_pct > 0 ? '+' : ''}${pct(p.desvio_sugerido_pct)}`}</td>
+                <td className="num">{pesos(p.competencia_promedio)}{p.relevamientos && <div className="text-xs text-muted-foreground">{p.relevamientos} relev.</div>}</td>
                 <td className="num text-xs">{p.competencia_minima ? `${pesos(p.competencia_minima)} – ${pesos(p.competencia_maxima)}` : '—'}</td>
-                <td className={`num font-medium ${(p.brecha_publico_pct ?? 0) > 10 ? 'text-red-700' : (p.brecha_publico_pct ?? 0) < -10 ? 'text-sky-700' : ''}`}>{p.brecha_publico_pct == null ? '—' : `${p.brecha_publico_pct > 0 ? '+' : ''}${pct(p.brecha_publico_pct)}`}</td>
+                <td className={`num font-medium ${(p.brecha_publico_pct ?? 0) > 10 ? 'text-destructive' : (p.brecha_publico_pct ?? 0) < -10 ? 'text-info' : ''}`}>{p.brecha_publico_pct == null ? '—' : `${p.brecha_publico_pct > 0 ? '+' : ''}${pct(p.brecha_publico_pct)}`}</td>
               </tr>
             ))}
           </tbody>
         </Tabla>
-        <p className="mt-3 text-xs text-neutral-500">
+        <p className="mt-3 text-xs text-muted-foreground">
           Markup real: {interno ? 'cuánto por encima de su precio de compra vende el distribuidor' : 'cuánto por encima de tu precio de compra vendés'} en promedio. “vs. sugerido”: desvío del precio real contra el mayorista sugerido (alerta si supera ±10%).
           Brecha: precio sugerido al público contra el promedio de la competencia relevada (+ = más caro).
         </p>
@@ -498,7 +498,7 @@ async function Precios({ interno }: { interno: boolean }) {
                       return (
                         <td key={l.id} className="num">
                           {pesos(v)}
-                          {v && base && !l.es_base && <div className="text-xs text-neutral-400">{v >= base ? '+' : ''}{pct(((v - base) / base) * 100)}</div>}
+                          {v && base && !l.es_base && <div className="text-xs text-muted-foreground">{v >= base ? '+' : ''}{pct(((v - base) / base) * 100)}</div>}
                         </td>
                       );
                     })}
@@ -523,7 +523,7 @@ async function Precios({ interno }: { interno: boolean }) {
                   <tr key={k}>
                     <td>{e.nombre}</td><td className="text-xs">{e.ref}</td>
                     {vals.map((v, i) => <td key={i} className="num">{v === null ? '·' : pesos(v)}</td>)}
-                    <td className={`num font-medium ${varp !== null && varp > 0 ? 'text-amber-700' : ''}`}>{varp === null ? '—' : `${varp > 0 ? '+' : ''}${pct(varp)}`}</td>
+                    <td className={`num font-medium ${varp !== null && varp > 0 ? 'text-warning-foreground' : ''}`}>{varp === null ? '—' : `${varp > 0 ? '+' : ''}${pct(varp)}`}</td>
                   </tr>
                 );
               })}

@@ -11,7 +11,7 @@ export default async function SinConexion() {
         <ListaCola />
       </Card>
       <Card titulo="Cómo funciona">
-        <ul className="list-disc space-y-1 pl-5 text-sm text-neutral-700">
+        <ul className="list-disc space-y-1 pl-5 text-sm text-foreground/80">
           <li>Abrí con señal las páginas que vas a usar en la nave o en el viñedo: quedan guardadas en el teléfono.</li>
           <li>Sin señal, los controles de fermentación, las pesadas, los movimientos, los rellenos y las mediciones del inventario se guardan en el teléfono (abajo aparece el aviso).</li>
           <li>Cuando vuelve la señal se envían solos, en orden. Si un envío se corta a mitad de camino, al repetirse no se duplica.</li>

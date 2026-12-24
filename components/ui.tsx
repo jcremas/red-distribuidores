@@ -83,7 +83,7 @@ export function Campo({ label, children, ayuda, className = '' }: { label: strin
     <label className={`block ${className}`}>
       <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
       {children}
-      {ayuda && <span className="mt-1 block text-xs text-neutral-400">{ayuda}</span>}
+      {ayuda && <span className="mt-1 block text-xs text-muted-foreground">{ayuda}</span>}
     </label>
   );
 }

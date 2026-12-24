@@ -101,7 +101,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
                   <td className="num font-medium">{r.total}</td>
                   <td className="num">{cajas(r.total, r.unidades_por_caja)}</td>
                   <td className="num">{r.vendidas_30d}</td>
-                  <td className="num">{r.dias_cobertura === null ? '—' : <span className={bajo ? 'font-medium text-red-700' : ''}>{r.dias_cobertura} d</span>}</td>
+                  <td className="num">{r.dias_cobertura === null ? '—' : <span className={bajo ? 'font-medium text-destructive' : ''}>{r.dias_cobertura} d</span>}</td>
                   <td className="num">{pesos(r.valor_consignacion)}</td>
                   <td>{fecha(r.ultimo_movimiento)}</td>
                 </tr>
@@ -121,8 +121,8 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
                 <tr key={m.id}>
                   <td>{fecha(m.fecha)}</td><td>{m.productos?.nombre}</td><td>{et(m.tipo)}</td>
                   <td><Badge estado={m.modalidad}>{et(m.modalidad)}</Badge></td>
-                  <td className={`num font-medium ${m.cantidad < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{m.cantidad > 0 ? '+' : ''}{m.cantidad}</td>
-                  <td className="text-xs text-neutral-500">{m.nota}</td>
+                  <td className={`num font-medium ${m.cantidad < 0 ? 'text-destructive' : 'text-success'}`}>{m.cantidad > 0 ? '+' : ''}{m.cantidad}</td>
+                  <td className="text-xs text-muted-foreground">{m.nota}</td>
                 </tr>
               ))}
             </tbody>
@@ -140,7 +140,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
             <Campo label="Motivo" className="min-w-52 flex-1"><input name="nota" required className="input w-full" placeholder="Rotura, carga inicial, corrección…" /></Campo>
             <Enviar variante="secundario">Ajustar</Enviar>
           </form>
-          <p className="mt-2 text-xs text-neutral-500">Para la carga inicial del stock que ya tiene cada distribuidor, usá un ajuste positivo por producto (o un conteo físico).</p>
+          <p className="mt-2 text-xs text-muted-foreground">Para la carga inicial del stock que ya tiene cada distribuidor, usá un ajuste positivo por producto (o un conteo físico).</p>
         </Card>
       )}
     </>

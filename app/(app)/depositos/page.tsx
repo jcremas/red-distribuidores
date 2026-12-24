@@ -70,7 +70,7 @@ export default async function Depositos({ searchParams }: { searchParams: Promis
                 <td className="font-mono text-xs">{x.codigo}</td>
                 <td>{x.nombre}</td>
                 <td>{x.marca}</td>
-                <td className={`num font-medium ${x.cantidad < 0 ? 'text-red-700' : ''}`}>{cant(x.cantidad)} {x.unidad}</td>
+                <td className={`num font-medium ${x.cantidad < 0 ? 'text-destructive' : ''}`}>{cant(x.cantidad)} {x.unidad}</td>
                 <td>{fecha(x.ultimo_movimiento)}</td>
               </tr>
             ))}
@@ -100,7 +100,7 @@ export default async function Depositos({ searchParams }: { searchParams: Promis
                 <Campo label="Nota"><input name="nota" className="input w-full" /></Campo>
                 <Enviar>Registrar ingreso</Enviar>
               </form>
-              <p className="mt-2 text-xs text-neutral-500">El ingreso suma stock; la factura del proveedor se carga en su cuenta corriente.</p>
+              <p className="mt-2 text-xs text-muted-foreground">El ingreso suma stock; la factura del proveedor se carga en su cuenta corriente.</p>
             </Card>
             <Card titulo="Traslado a otro depósito">
               <form action={trasladarDeposito} className="space-y-3">
@@ -128,7 +128,7 @@ export default async function Depositos({ searchParams }: { searchParams: Promis
                 <Campo label="Motivo *"><input name="nota" required className="input w-full" placeholder="Carga inicial, rotura, diferencia de inventario…" /></Campo>
                 <Enviar variante="secundario">Registrar ajuste</Enviar>
               </form>
-              <p className="mt-2 text-xs text-neutral-500">Cantidad positiva suma, negativa descuenta. Para el stock que ya existe hoy usá “Carga inicial”.</p>
+              <p className="mt-2 text-xs text-muted-foreground">Cantidad positiva suma, negativa descuenta. Para el stock que ya existe hoy usá “Carga inicial”.</p>
             </Card>
             <Card titulo="Datos del depósito">
               <form action={guardarDeposito} className="grid gap-3 sm:grid-cols-2">
@@ -150,8 +150,8 @@ export default async function Depositos({ searchParams }: { searchParams: Promis
                     <td>{fecha(m.fecha)}</td>
                     <td>{et(m.tipo)}</td>
                     <td>{m.productos?.nombre ?? m.insumos?.nombre}</td>
-                    <td className={`num ${m.cantidad < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{m.cantidad > 0 ? '+' : ''}{cant(m.cantidad)} {m.insumos?.unidad ?? 'u'}</td>
-                    <td className="text-xs text-neutral-500">{[m.proveedores?.razon_social, m.comprobante, m.nota].filter(Boolean).join(' · ')}</td>
+                    <td className={`num ${m.cantidad < 0 ? 'text-destructive' : 'text-success'}`}>{m.cantidad > 0 ? '+' : ''}{cant(m.cantidad)} {m.insumos?.unidad ?? 'u'}</td>
+                    <td className="text-xs text-muted-foreground">{[m.proveedores?.razon_social, m.comprobante, m.nota].filter(Boolean).join(' · ')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -166,7 +166,7 @@ export default async function Depositos({ searchParams }: { searchParams: Promis
             <Campo label="Dirección"><input name="direccion" className="input w-full" /></Campo>
             <div className="flex items-end"><Enviar>Crear depósito</Enviar></div>
           </form>
-          <p className="mt-2 text-xs text-neutral-500">Los depósitos de proveedores se crean solos al dar de alta el proveedor.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Los depósitos de proveedores se crean solos al dar de alta el proveedor.</p>
         </Card>
       )}
     </>

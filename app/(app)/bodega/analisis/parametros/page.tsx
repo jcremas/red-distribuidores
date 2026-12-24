@@ -35,22 +35,22 @@ export default async function Parametros({ searchParams }: { searchParams: Promi
             <tbody>
               {P.filter((p) => p.activo).map((p) => (
                 <tr key={p.id} className="align-top">
-                  <td>{p.nombre}{p.calculado && <div className="text-xs text-neutral-500">Lo calcula el sistema</div>}</td>
+                  <td>{p.nombre}{p.calculado && <div className="text-xs text-muted-foreground">Lo calcula el sistema</div>}</td>
                   <td>{p.unidad ?? '—'}</td>
                   <td className="text-right">{p.calculado ? '—' : `${n(p.minimo)}–${n(p.maximo)}`}</td>
                   <td className="text-right whitespace-nowrap">{alerta(p)}</td>
-                  <td className="text-xs text-neutral-500">{p.fuente ?? ''}</td>
+                  <td className="text-xs text-muted-foreground">{p.fuente ?? ''}</td>
                 </tr>
               ))}
             </tbody>
           </Tabla>
         ) : (
           <div className="space-y-3">
-            <div className={`${fila} hidden text-xs font-medium text-neutral-500 md:grid`}>
+            <div className={`${fila} hidden text-xs font-medium text-muted-foreground md:grid`}>
               <span>Nombre</span><span>Unidad</span><span>Decim.</span><span>Mín. posible</span><span>Máx. posible</span><span>Alerta bajo</span><span>Alerta alto</span><span>Orden</span><span>Activo</span><span></span>
             </div>
             {P.map((p) => (
-              <form key={p.id} action={guardarParametro} className={`${fila} border-b border-neutral-100 pb-3 ${p.activo ? '' : 'opacity-60'}`}>
+              <form key={p.id} action={guardarParametro} className={`${fila} border-b border-border pb-3 ${p.activo ? '' : 'opacity-60'}`}>
                 <input type="hidden" name="id" value={p.id} />
                 <input name="nombre" defaultValue={p.nombre} aria-label="Nombre" className="input w-full" />
                 <input name="unidad" defaultValue={p.unidad ?? ''} aria-label="Unidad" className="input w-full" />
@@ -64,7 +64,7 @@ export default async function Parametros({ searchParams }: { searchParams: Promi
                 <Enviar variante="secundario">Guardar</Enviar>
                 <input name="fuente" defaultValue={p.fuente ?? ''} aria-label="Fuente del límite" placeholder={p.calculado ? 'Lo calcula el sistema (no se carga). Fuente del objetivo…' : 'Fuente del límite (norma, estudio, criterio de la bodega)'} className="input col-span-2 w-full text-xs md:col-span-full" />
                 {!p.calculado && (
-                  <label className="col-span-2 flex items-center gap-2 text-xs text-neutral-600 md:col-span-full">
+                  <label className="col-span-2 flex items-center gap-2 text-xs text-muted-foreground md:col-span-full">
                     Tolerancia al comparar la muestra de granel con el vino recibido: ±
                     <input name="tolerancia_contraste" defaultValue={n(p.tolerancia_contraste ?? null)} aria-label="Tolerancia muestra contra vino recibido" inputMode="decimal" className="input w-24 text-xs" />
                     {p.unidad ?? ''}
@@ -76,13 +76,13 @@ export default async function Parametros({ searchParams }: { searchParams: Promi
         )}
       </Card>
       <Card titulo="Límites por color de vino" className="mb-6">
-        <p className="mb-3 text-xs text-neutral-500">Para un vino de ese color reemplazan el límite general del parámetro (por ejemplo, el INV permite más SO₂ total en blancos que en tintos).</p>
-        {!L.length ? <p className="text-sm text-neutral-500">No hay límites por color.</p> : (
+        <p className="mb-3 text-xs text-muted-foreground">Para un vino de ese color reemplazan el límite general del parámetro (por ejemplo, el INV permite más SO₂ total en blancos que en tintos).</p>
+        {!L.length ? <p className="text-sm text-muted-foreground">No hay límites por color.</p> : (
           <div className="space-y-2">
             {L.map((x) => {
               const par = nombre.get(x.parametro_id);
               return enologo ? (
-                <div key={`${x.parametro_id}:${x.color}`} className="grid items-end gap-2 border-b border-neutral-100 pb-2 grid-cols-2 md:grid-cols-[2fr_1fr_5rem_5rem_3fr_auto_auto]">
+                <div key={`${x.parametro_id}:${x.color}`} className="grid items-end gap-2 border-b border-border pb-2 grid-cols-2 md:grid-cols-[2fr_1fr_5rem_5rem_3fr_auto_auto]">
                   <form id={`lim-${x.parametro_id}-${x.color}`} action={guardarLimiteColor} className="contents">
                     <input type="hidden" name="parametro_id" value={x.parametro_id} />
                     <input type="hidden" name="color" value={x.color} />
@@ -100,8 +100,8 @@ export default async function Parametros({ searchParams }: { searchParams: Promi
                   </form>
                 </div>
               ) : (
-                <div key={`${x.parametro_id}:${x.color}`} className="flex flex-wrap gap-x-4 border-b border-neutral-100 pb-2 text-sm">
-                  <span className="w-48">{par?.nombre}</span><span className="w-20">{et(x.color)}</span><span className="w-24">{alerta(x)}</span><span className="text-xs text-neutral-500">{x.fuente}</span>
+                <div key={`${x.parametro_id}:${x.color}`} className="flex flex-wrap gap-x-4 border-b border-border pb-2 text-sm">
+                  <span className="w-48">{par?.nombre}</span><span className="w-20">{et(x.color)}</span><span className="w-24">{alerta(x)}</span><span className="text-xs text-muted-foreground">{x.fuente}</span>
                 </div>
               );
             })}

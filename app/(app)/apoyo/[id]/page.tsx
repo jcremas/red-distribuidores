@@ -79,7 +79,7 @@ export default async function SolicitudApoyo({ params, searchParams }: { params:
             ) : (
               <form action={registrarGastoApoyo} className="space-y-3">
                 <input type="hidden" name="id" value={s.id} />
-                <p className="text-xs text-neutral-500">Lo que costó atenderla (vino, personal, material). Se imputa a {s.distribuidores?.razon_social} y entra en su ROI.</p>
+                <p className="text-xs text-muted-foreground">Lo que costó atenderla (vino, personal, material). Se imputa a {s.distribuidores?.razon_social} y entra en su ROI.</p>
                 <div className="grid grid-cols-2 gap-3">
                   <Campo label="Importe *"><input name="importe" type="number" min={1} step="0.01" required className="input w-full" /></Campo>
                   <Campo label="Fecha"><input name="fecha" type="date" defaultValue={hoy()} className="input w-full" /></Campo>

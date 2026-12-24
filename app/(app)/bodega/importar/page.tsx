@@ -49,25 +49,25 @@ export default async function Importar({ searchParams }: { searchParams: Promise
       />
       <Aviso sp={sp} />
       {!enologo ? (
-        <Card><p className="text-sm text-neutral-600">La importación la hace el enólogo (o un administrador).</p></Card>
+        <Card><p className="text-sm text-muted-foreground">La importación la hace el enólogo (o un administrador).</p></Card>
       ) : (
         <>
           <ol className="mb-4 grid gap-3 text-sm md:grid-cols-2">
             <li>
-              <Link href="?p=vasijas" className={`block rounded-xl border p-4 ${p === 'vasijas' ? 'border-vino bg-vino-claro' : 'border-neutral-200 bg-white hover:border-neutral-300'}`}>
+              <Link href="?p=vasijas" className={`block rounded-xl border p-4 ${p === 'vasijas' ? 'border-primary bg-accent' : 'border-border bg-card hover:border-primary/40'}`}>
                 <div className="font-semibold">1. Vasijas</div>
-                <div className="text-xs text-neutral-600">Establecimiento, sector, código, tipo y capacidad de cada pileta, tanque y barrica.</div>
+                <div className="text-xs text-muted-foreground">Establecimiento, sector, código, tipo y capacidad de cada pileta, tanque y barrica.</div>
               </Link>
             </li>
             <li>
-              <Link href="?p=saldos" className={`block rounded-xl border p-4 ${p === 'saldos' ? 'border-vino bg-vino-claro' : 'border-neutral-200 bg-white hover:border-neutral-300'}`}>
+              <Link href="?p=saldos" className={`block rounded-xl border p-4 ${p === 'saldos' ? 'border-primary bg-accent' : 'border-border bg-card hover:border-primary/40'}`}>
                 <div className="font-semibold">2. Vino que ya está en la bodega</div>
-                <div className="text-xs text-neutral-600">Qué lote hay en cada vasija, cuántos litros, su composición y de quién es.</div>
+                <div className="text-xs text-muted-foreground">Qué lote hay en cada vasija, cuántos litros, su composición y de quién es.</div>
               </Link>
             </li>
           </ol>
           <Card titulo={p === 'vasijas' ? 'Vasijas' : 'Saldos iniciales de vino'}>
-            <p className="mb-4 text-sm text-neutral-600">
+            <p className="mb-4 text-sm text-muted-foreground">
               {p === 'vasijas'
                 ? 'Descargá la plantilla, completala en Excel (una fila por vasija) y pegala o subila. Se puede importar varias veces: las vasijas con el mismo código se actualizan.'
                 : 'Primero tienen que estar cargadas las vasijas. Cada lote entra con un movimiento "Saldo inicial" confirmado, con los mismos controles de siempre (capacidad, un lote por vasija, nunca dos dueños juntos). Un lote repartido en varias vasijas va en varias filas con el mismo código o nombre.'}

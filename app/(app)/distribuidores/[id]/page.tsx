@@ -70,7 +70,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
                   <td className="num">{r.consignacion}</td>
                   <td className="num font-medium">{cajas(r.total, r.unidades_por_caja)}</td>
                   <td className="num">{r.vendidas_30d}</td>
-                  <td className={`num ${r.dias_cobertura !== null && r.dias_cobertura < r.cobertura_objetivo_dias / 2 ? 'text-red-700' : ''}`}>
+                  <td className={`num ${r.dias_cobertura !== null && r.dias_cobertura < r.cobertura_objetivo_dias / 2 ? 'text-destructive' : ''}`}>
                     {r.dias_cobertura === null ? '—' : `${r.dias_cobertura} d`}
                   </td>
                 </tr>
@@ -87,8 +87,8 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
               {cc.data?.map((m) => (
                 <tr key={m.id}>
                   <td>{fecha(m.fecha)}</td>
-                  <td>{et(m.tipo)}<div className="max-w-xs truncate text-xs text-neutral-400">{m.descripcion}</div></td>
-                  <td className={`num ${m.importe < 0 ? 'text-emerald-700' : ''}`}>{pesos(m.importe)}</td>
+                  <td>{et(m.tipo)}<div className="max-w-xs truncate text-xs text-muted-foreground">{m.descripcion}</div></td>
+                  <td className={`num ${m.importe < 0 ? 'text-success' : ''}`}>{pesos(m.importe)}</td>
                   <td>{fecha(m.vencimiento)}</td>
                 </tr>
               ))}
@@ -112,7 +112,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
               ))}
             </tbody>
           </Tabla>
-          <form action={guardarObjetivo} className="mt-4 flex flex-wrap items-end gap-2 border-t border-neutral-100 pt-4">
+          <form action={guardarObjetivo} className="mt-4 flex flex-wrap items-end gap-2 border-t border-border pt-4">
             <input type="hidden" name="distribuidor_id" value={id} />
             <Campo label="Mes"><input type="month" name="mes" required defaultValue={hoy().slice(0, 7)} className="input" /></Campo>
             <Campo label="Objetivo (unidades)"><input type="number" name="unidades_objetivo" min={0} required className="input w-36" /></Campo>
@@ -140,18 +140,18 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
         </Card>
 
         <Card titulo={`Clientes (${clientes.data?.length ?? 0})`} acciones={<Link href={`/clientes?d=${id}`} className="link text-xs">Ver todos</Link>}>
-          <ul className="divide-y divide-neutral-100 text-sm">
+          <ul className="divide-y divide-border text-sm">
             {clientes.data?.slice(0, 8).map((c) => (
               <li key={c.id} className="flex justify-between py-2">
-                <span>{c.razon_social} <span className="text-neutral-400">· {et(c.canal)} · {c.localidad}</span></span>
+                <span>{c.razon_social} <span className="text-muted-foreground">· {et(c.canal)} · {c.localidad}</span></span>
                 {c.origen === 'referido' && <Badge tono="vino">Referido</Badge>}
               </li>
             ))}
           </ul>
           {!clientes.data?.length && <Vacio>Sin clientes cargados.</Vacio>}
           {!!referidos.data?.length && (
-            <div className="mt-4 border-t border-neutral-100 pt-3 text-sm">
-              <div className="mb-2 text-xs font-medium uppercase text-neutral-500">Referidos enviados</div>
+            <div className="mt-4 border-t border-border pt-3 text-sm">
+              <div className="mb-2 text-xs font-medium uppercase text-muted-foreground">Referidos enviados</div>
               {referidos.data.map((r) => (
                 <div key={r.id} className="flex justify-between py-1">
                   <span>{r.nombre}</span>
@@ -183,7 +183,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
           <ul className="space-y-2 text-sm">
             {actividades.data?.map((a) => (
               <li key={a.id}>
-                <span className="text-neutral-400">{fecha(a.fecha)}</span> · <span className="font-medium capitalize">{a.tipo}</span>
+                <span className="text-muted-foreground">{fecha(a.fecha)}</span> · <span className="font-medium capitalize">{a.tipo}</span>
                 {a.clientes && <> · {(a.clientes as { razon_social: string }).razon_social}</>} — {a.descripcion}
               </li>
             ))}
@@ -199,21 +199,21 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
               {historialListas.map((h) => (
                 <tr key={h.id}>
                   <td>{fecha(h.fecha)}</td>
-                  <td>{h.lista_anterior ? <Link href={`/listas/${h.lista_anterior}`} className="link">{h.nombre_anterior ?? 'Lista'}</Link> : <span className="text-neutral-400">—</span>}</td>
-                  <td>{h.lista_nueva ? <Link href={`/listas/${h.lista_nueva}`} className="link">{h.nombre_nuevo ?? 'Lista'}</Link> : <span className="text-neutral-400">Sin lista</span>}</td>
+                  <td>{h.lista_anterior ? <Link href={`/listas/${h.lista_anterior}`} className="link">{h.nombre_anterior ?? 'Lista'}</Link> : <span className="text-muted-foreground">—</span>}</td>
+                  <td>{h.lista_nueva ? <Link href={`/listas/${h.lista_nueva}`} className="link">{h.nombre_nuevo ?? 'Lista'}</Link> : <span className="text-muted-foreground">Sin lista</span>}</td>
                 </tr>
               ))}
             </tbody>
           </Tabla>
-        ) : <p className="text-sm text-neutral-500">Sin cambios de lista registrados.</p>}
-        <p className="mt-2 text-xs text-neutral-500">
+        ) : <p className="text-sm text-muted-foreground">Sin cambios de lista registrados.</p>}
+        <p className="mt-2 text-xs text-muted-foreground">
           Las listas para sus clientes (vinotecas, supermercados…) están en <Link href={`/listas-clientes?d=${id}`} className="link">Listas de clientes</Link>.
         </p>
       </Card>
 
       <div id="editar" className="scroll-mt-4" />
       <Card titulo="Editar datos del distribuidor" className="mt-6">
-        <div className="mb-4 text-sm text-neutral-600">
+        <div className="mb-4 text-sm text-muted-foreground">
           Usuarios con acceso al portal:{' '}
           {usuarios.data?.length ? usuarios.data.map((u) => `${u.nombre} (${u.email})${u.activo ? '' : ' [inactivo]'}`).join(', ') : <>ninguno — <Link className="link" href="/usuarios">crear usuario</Link></>}
         </div>

@@ -44,7 +44,7 @@ function FormPago({ distribuidores, d, interno, usuario }: { distribuidores: { i
       <Campo label="Vencimiento" ayuda="Fecha de cobro del cheque / eCheq. Obligatoria en cheques."><input type="date" name="fecha_acreditacion" className="input w-full" /></Campo>
       <Campo label="Notas"><input name="notas" className="input w-full" /></Campo>
       <div className="sm:col-span-2 lg:col-span-4">
-        <span className="mb-1 block text-xs font-medium text-neutral-600">Comprobante (foto o captura de la transferencia, opcional)</span>
+        <span className="mb-1 block text-xs font-medium text-muted-foreground">Comprobante (foto o captura de la transferencia, opcional)</span>
         <ComprobantePago usuario={usuario} />
       </div>
       <div><Enviar>{interno ? 'Registrar pago' : 'Informar pago'}</Enviar></div>
@@ -260,7 +260,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
         <Stat label="Crédito disponible" valor={pesos(s?.credito_disponible)} detalle={`Límite ${pesos(s?.limite_credito)}`} tono={Number(s?.credito_disponible) < 0 ? 'alerta' : 'neutro'} />
       </div>
       {(consAF?.length || pedAF?.length) ? (
-        <p className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="mb-6 rounded-lg border border-warning/40 bg-warning/15 px-4 py-3 text-sm text-warning-foreground">
           A facturar (todavía no es deuda):{' '}
           {!!pedAF?.length && <>pedidos entregados sin facturar por {pesos(pedAF.reduce((x, r) => x + Number(r.importe), 0))}</>}
           {!!pedAF?.length && !!consAF?.length && ' · '}
@@ -283,10 +283,10 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
             {facturasVisibles.map((f) => (
               <tr key={f.id}>
                 <td>{fecha(f.fecha)}</td>
-                <td>{et(f.tipo)} <span className="text-xs">{f.comprobante}</span><div className="max-w-xs truncate text-xs text-neutral-400">{f.descripcion}</div></td>
-                <td className={f.estado === 'vencida' ? 'text-red-700' : ''}>{fecha(f.vencimiento)}{f.dias_vencida ? <div className="text-xs">hace {f.dias_vencida} días</div> : null}</td>
+                <td>{et(f.tipo)} <span className="text-xs">{f.comprobante}</span><div className="max-w-xs truncate text-xs text-muted-foreground">{f.descripcion}</div></td>
+                <td className={f.estado === 'vencida' ? 'text-destructive' : ''}>{fecha(f.vencimiento)}{f.dias_vencida ? <div className="text-xs">hace {f.dias_vencida} días</div> : null}</td>
                 <td className="num">{pesos(f.importe)}</td>
-                <td className="num text-emerald-700">{Number(f.cancelado) > 0 ? pesos(f.cancelado) : ''}</td>
+                <td className="num text-success">{Number(f.cancelado) > 0 ? pesos(f.cancelado) : ''}</td>
                 <td className="num font-medium">{Number(f.pendiente) > 0 ? pesos(f.pendiente) : ''}</td>
                 <td><Badge estado={f.estado}>{et(f.estado)}</Badge></td>
               </tr>
@@ -294,7 +294,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
           </tbody>
         </Tabla>
         {!facturasVisibles.length && <Vacio>{verTodas ? 'Sin facturas.' : 'No hay facturas pendientes.'}</Vacio>}
-        <p className="mt-2 text-xs text-neutral-500">Los pagos y notas de crédito cancelan primero las facturas que vencen antes.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Los pagos y notas de crédito cancelan primero las facturas que vencen antes.</p>
       </Card>
 
       <Card titulo="Movimientos">
@@ -304,11 +304,11 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
             {filas.map((m) => (
               <tr key={m.id}>
                 <td>{fecha(m.fecha)}</td>
-                <td>{et(m.tipo)}<div className="max-w-sm truncate text-xs text-neutral-400">{m.descripcion}</div></td>
+                <td>{et(m.tipo)}<div className="max-w-sm truncate text-xs text-muted-foreground">{m.descripcion}</div></td>
                 <td className="text-xs">{m.comprobante}</td>
-                <td className={m.importe > 0 && m.vencimiento && m.vencimiento < hoyStr ? 'text-red-700' : ''}>{fecha(m.vencimiento)}</td>
+                <td className={m.importe > 0 && m.vencimiento && m.vencimiento < hoyStr ? 'text-destructive' : ''}>{fecha(m.vencimiento)}</td>
                 <td className="num">{m.importe > 0 ? pesos(m.importe) : ''}</td>
-                <td className="num text-emerald-700">{m.importe < 0 ? pesos(-m.importe) : ''}</td>
+                <td className="num text-success">{m.importe < 0 ? pesos(-m.importe) : ''}</td>
                 <td className="num font-medium">{pesos(m.saldo)}</td>
               </tr>
             ))}
@@ -324,7 +324,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
             {pagos?.map((p) => (
               <tr key={p.id}>
                 <td>{fecha(p.fecha)}</td>
-                <td>{et(p.medio)}{p.notas && <div className="max-w-xs truncate text-xs text-neutral-400">{p.notas}</div>}</td>
+                <td>{et(p.medio)}{p.notas && <div className="max-w-xs truncate text-xs text-muted-foreground">{p.notas}</div>}</td>
                 <td className="text-xs">{p.numero ?? '—'}</td>
                 <td className="text-xs">{p.banco ?? '—'}</td>
                 <td>{fecha(p.fecha_acreditacion)}</td>
@@ -341,7 +341,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card titulo={interno ? 'Registrar pago recibido' : 'Informar un pago'}>
           <FormPago distribuidores={ds ?? []} d={d} interno={interno} usuario={user.id} />
-          {!interno && <p className="mt-2 text-xs text-neutral-500">El pago se acredita en tu cuenta cuando lo confirmamos.</p>}
+          {!interno && <p className="mt-2 text-xs text-muted-foreground">El pago se acredita en tu cuenta cuando lo confirmamos.</p>}
         </Card>
         {interno && (
           <Card titulo="Cargar factura o nota de crédito">
@@ -362,7 +362,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
               <Campo label="Descripción"><input name="descripcion" className="input w-full" placeholder="Flete, factura anterior al sistema…" /></Campo>
               <div><Enviar>Registrar comprobante</Enviar></div>
             </form>
-            <p className="mt-2 text-xs text-neutral-500">Las facturas de pedidos se generan solas al entregar el pedido; usá esto para las que no salen de la app.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Las facturas de pedidos se generan solas al entregar el pedido; usá esto para las que no salen de la app.</p>
           </Card>
         )}
         {interno && (
@@ -381,7 +381,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
               <Campo label="Descripción *" className="sm:col-span-2"><input name="descripcion" required className="input w-full" placeholder="Saldo inicial, flete, interés por mora, bonificación…" /></Campo>
               <div><Enviar variante="secundario">Registrar ajuste</Enviar></div>
             </form>
-            <p className="mt-2 text-xs text-neutral-500">Para cargar la deuda que ya tiene hoy, usá un débito “Saldo inicial” con su vencimiento.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Para cargar la deuda que ya tiene hoy, usá un débito “Saldo inicial” con su vencimiento.</p>
           </Card>
         )}
       </div>

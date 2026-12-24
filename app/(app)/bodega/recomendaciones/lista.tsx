@@ -22,7 +22,7 @@ export function ListaRecomendaciones({ recs, nombres, enologo, volver, conLote =
   recs: Recomendacion[]; nombres: Record<string, string>; enologo: boolean; volver: string; conLote?: boolean;
 }) {
   return (
-    <ul className="divide-y divide-neutral-100">
+    <ul className="divide-y divide-border">
       {ordenarRecomendaciones(recs).map((r) => (
         <li key={`${r.lote_id}:${r.regla_id}`} className="py-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -31,17 +31,17 @@ export function ListaRecomendaciones({ recs, nombres, enologo, volver, conLote =
             <span className="font-medium">{r.nombre}</span>
             {r.orden_id && <Link href="/bodega/ordenes" className="text-xs link">Orden Nº {r.orden_numero} ({et(r.orden_estado ?? '')})</Link>}
           </div>
-          <p className="mt-1 text-sm text-neutral-700">{r.recomendacion}</p>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-neutral-500">
+          <p className="mt-1 text-sm text-foreground/80">{r.recomendacion}</p>
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {r.evidencia.map((e) => (
               <span key={e.codigo}>
-                {nombres[e.codigo] ?? e.codigo}: <b className={e.sentido ? 'text-red-700' : 'text-neutral-700'}>{valorAnalisis(e.valor, 2)}</b> ({fecha(e.fecha)})
+                {nombres[e.codigo] ?? e.codigo}: <b className={e.sentido ? 'text-destructive' : 'text-foreground/80'}>{valorAnalisis(e.valor, 2)}</b> ({fecha(e.fecha)})
               </span>
             ))}
             {r.fecha_cata && <span>Cata del {fecha(r.fecha_cata)}</span>}
             {r.fuente && <span className="italic">{r.fuente}</span>}
           </div>
-          {!r.vigente && <p className="mt-1 text-xs text-neutral-500">Pospuesta hasta el {fecha(r.pospuesta_hasta!)}{r.pospuesta_nota && `: ${r.pospuesta_nota}`}</p>}
+          {!r.vigente && <p className="mt-1 text-xs text-muted-foreground">Pospuesta hasta el {fecha(r.pospuesta_hasta!)}{r.pospuesta_nota && `: ${r.pospuesta_nota}`}</p>}
           {enologo && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {!r.orden_id && r.vigente && (

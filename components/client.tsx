@@ -199,7 +199,7 @@ export function ItemsDeposito({ opciones, permitirNegativo = false }: { opciones
         const o = porValor[l.valor];
         const excede = !permitirNegativo && o?.disponible !== undefined && Number(l.cantidad) > o.disponible;
         return (
-          <div key={i} className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 p-2">
+          <div key={i} className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 p-2">
             <select className="input min-w-56 flex-1" value={l.valor} onChange={(e) => set(i, { valor: e.target.value })}>
               <option value="">Producto o insumo…</option>
               {!!productos.length && (
@@ -214,7 +214,7 @@ export function ItemsDeposito({ opciones, permitirNegativo = false }: { opciones
               )}
             </select>
             <input
-              className={`input w-32 ${excede ? 'border-red-400' : ''}`}
+              className={`input w-32 ${excede ? 'border-destructive/50' : ''}`}
               type="number"
               step="any"
               min={permitirNegativo ? undefined : 0}
@@ -222,11 +222,11 @@ export function ItemsDeposito({ opciones, permitirNegativo = false }: { opciones
               value={l.cantidad}
               onChange={(e) => set(i, { cantidad: e.target.value })}
             />
-            <span className="w-8 text-xs text-neutral-500">{o?.unidad}</span>
+            <span className="w-8 text-xs text-muted-foreground">{o?.unidad}</span>
             {o?.disponible !== undefined && (
-              <span className={`text-xs ${excede ? 'text-red-600' : 'text-neutral-500'}`}>Hay: {o.disponible}</span>
+              <span className={`text-xs ${excede ? 'text-destructive' : 'text-muted-foreground'}`}>Hay: {o.disponible}</span>
             )}
-            <button type="button" className="ml-auto text-xs text-neutral-400 hover:text-red-600" onClick={() => setLineas((ls) => ls.filter((_, j) => j !== i))}>
+            <button type="button" className="ml-auto text-xs text-muted-foreground hover:text-destructive" onClick={() => setLineas((ls) => ls.filter((_, j) => j !== i))}>
               Quitar
             </button>
           </div>

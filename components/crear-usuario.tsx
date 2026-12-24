@@ -8,9 +8,9 @@ export type Ficha = { id: string; razon_social: string; contacto: string | null;
 function Etiqueta({ label, ayuda, children }: { label: string; ayuda?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-neutral-600">{label}</span>
+      <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
       {children}
-      {ayuda && <span className="mt-1 block text-xs text-neutral-400">{ayuda}</span>}
+      {ayuda && <span className="mt-1 block text-xs text-muted-foreground">{ayuda}</span>}
     </label>
   );
 }

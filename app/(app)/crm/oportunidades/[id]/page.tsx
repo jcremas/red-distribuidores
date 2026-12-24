@@ -38,7 +38,7 @@ export default async function Oportunidad({ params, searchParams }: { params: Pr
           <form key={e.id} action={moverOportunidad}>
             <input type="hidden" name="id" value={id} />
             <input type="hidden" name="etapa_id" value={e.id} />
-            <button className={e.id === o.etapa_id ? 'btn' : e.tipo === 'ganada' ? 'btn-sec !border-emerald-300 !text-emerald-800' : 'btn-sec'} disabled={e.id === o.etapa_id}>
+            <button className={e.id === o.etapa_id ? 'btn' : e.tipo === 'ganada' ? 'btn-sec !border-success/30 !text-success' : 'btn-sec'} disabled={e.id === o.etapa_id}>
               {e.nombre}
             </button>
           </form>
@@ -50,7 +50,7 @@ export default async function Oportunidad({ params, searchParams }: { params: Pr
               <input type="hidden" name="etapa_id" value={perdida.id} />
               <input name="motivo_perdida" required autoFocus className="input w-72" placeholder="¿Por qué se perdió? (precio, ya tiene proveedor…)" />
               <Enviar variante="peligro">Marcar perdida</Enviar>
-              <Link href="?" className="text-xs text-neutral-500">Cancelar</Link>
+              <Link href="?" className="text-xs text-muted-foreground">Cancelar</Link>
             </form>
           ) : <Link href="?perder=1" className="btn-peligro">{perdida.nombre}…</Link>
         )}
@@ -68,7 +68,7 @@ export default async function Oportunidad({ params, searchParams }: { params: Pr
         <div className="lg:col-span-2">
           <Card titulo="Actividad">
             <FormActividad cuentaId={o.cuenta_id} oportunidadId={id} contactos={(contactos ?? []).map((c) => ({ id: c.id, nombre: c.nombre }))} responsables={responsables} volver={aqui} yo={user.id} />
-            <div className="mt-4 border-t border-neutral-100 pt-2"><Timeline actividades={actividades} volver={aqui} /></div>
+            <div className="mt-4 border-t border-border pt-2"><Timeline actividades={actividades} volver={aqui} /></div>
           </Card>
         </div>
         <div className="space-y-6">
@@ -100,7 +100,7 @@ export default async function Oportunidad({ params, searchParams }: { params: Pr
             <Card titulo="Contactos de la cuenta">
               <ul className="space-y-1 text-sm">
                 {contactos.map((c) => (
-                  <li key={c.id}><b>{c.nombre}</b>{c.cargo && ` · ${c.cargo}`}<div className="text-xs text-neutral-500">{[c.telefono, c.email].filter(Boolean).join(' · ')}</div></li>
+                  <li key={c.id}><b>{c.nombre}</b>{c.cargo && ` · ${c.cargo}`}<div className="text-xs text-muted-foreground">{[c.telefono, c.email].filter(Boolean).join(' · ')}</div></li>
                 ))}
               </ul>
             </Card>
@@ -108,7 +108,7 @@ export default async function Oportunidad({ params, searchParams }: { params: Pr
           <Card titulo="Historial de etapas">
             <ul className="space-y-1 text-sm">
               {hist?.map((h: any, i: number) => (
-                <li key={i} className="flex justify-between gap-2"><span>{h.crm_etapas?.nombre}</span><span className="text-xs text-neutral-500">{fecha(h.created_at)}{h.perfiles?.nombre && ` · ${h.perfiles.nombre}`}</span></li>
+                <li key={i} className="flex justify-between gap-2"><span>{h.crm_etapas?.nombre}</span><span className="text-xs text-muted-foreground">{fecha(h.created_at)}{h.perfiles?.nombre && ` · ${h.perfiles.nombre}`}</span></li>
               ))}
             </ul>
           </Card>

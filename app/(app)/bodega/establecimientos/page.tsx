@@ -65,8 +65,8 @@ export default async function Establecimientos({ searchParams }: { searchParams:
                 )}
               </form>
 
-              <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">Sectores</h3>
-              <div className="divide-y divide-neutral-100">
+              <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Sectores</h3>
+              <div className="divide-y divide-border">
                 {sectores.map((s) => {
                   const x = porSector.get(s.id);
                   return (
@@ -74,7 +74,7 @@ export default async function Establecimientos({ searchParams }: { searchParams:
                       <input type="hidden" name="id" value={s.id} />
                       <Campo label="Nombre"><input name="nombre" defaultValue={s.nombre} required disabled={dis} className="input w-56 py-1" /></Campo>
                       <Campo label="Orden"><input name="orden" type="number" defaultValue={s.orden} disabled={dis} className="input w-20 py-1" /></Campo>
-                      <span className="pb-1.5 text-xs text-neutral-500">{x ? `${x.n} vasijas · ${Math.round(x.l)} de ${Math.round(x.cap)} L` : 'Sin vasijas'}</span>
+                      <span className="pb-1.5 text-xs text-muted-foreground">{x ? `${x.n} vasijas · ${Math.round(x.l)} de ${Math.round(x.cap)} L` : 'Sin vasijas'}</span>
                       {enologo && (
                         <>
                           <label className="flex items-center gap-1 pb-1.5 text-sm"><input type="checkbox" name="activo" defaultChecked={s.activo} /> Activo</label>

@@ -39,11 +39,11 @@ export default async function Costos({ searchParams }: { searchParams: Promise<{
                 const pd = Number(b?.precio_distribuidor ?? 0);
                 const mg = c.costo && pd ? ((pd - c.costo) / pd) * 100 : null;
                 return (
-                  <tr key={c.producto_id} className={sp.p === c.producto_id ? 'bg-vino-claro' : ''}>
-                    <td>{c.nombre}<div className="font-mono text-xs text-neutral-400">{c.sku}</div></td>
-                    <td className="num">{c.costo ? pesos(c.costo) : <span className="text-amber-700">Sin cargar</span>}</td>
+                  <tr key={c.producto_id} className={sp.p === c.producto_id ? 'bg-accent' : ''}>
+                    <td>{c.nombre}<div className="font-mono text-xs text-muted-foreground">{c.sku}</div></td>
+                    <td className="num">{c.costo ? pesos(c.costo) : <span className="text-warning-foreground">Sin cargar</span>}</td>
                     <td className="num">{pesos(b?.precio_distribuidor)}</td>
-                    <td className={`num ${mg !== null && mg < 30 ? 'text-red-700' : ''}`}>{mg === null ? '—' : `${mg.toFixed(1)}%`}</td>
+                    <td className={`num ${mg !== null && mg < 30 ? 'text-destructive' : ''}`}>{mg === null ? '—' : `${mg.toFixed(1)}%`}</td>
                     <td className="num">{c.costo && pd ? `${(((pd / c.costo) - 1) * 100).toFixed(0)}%` : '—'}</td>
                     <td><Link href={`?p=${c.producto_id}`} className="link text-xs">Editar costo</Link></td>
                   </tr>
@@ -57,11 +57,11 @@ export default async function Costos({ searchParams }: { searchParams: Promise<{
           {sel ? (
             <>
               {sug && (
-                <div className="mb-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+                <div className="mb-3 rounded-lg border border-info/30 bg-info/10 px-3 py-2 text-sm text-info">
                   <b>Sugerencia para el renglón “Vino”:</b> {pesos(sug.costo_botella)} por botella ({pesos(sug.costo_litro)}/L), según el embotellado{' '}
                   <Link href="/bodega/costos?tab=embotellados" className="link">{sug.codigo}</Link> del {fecha(sug.fecha)} (lote {sug.lote}).
-                  {sug.incompleto && <span className="text-amber-800"> Ojo: al lote le falta algún precio, el costo está incompleto.</span>}
-                  <span className="block text-xs text-sky-800">Es el costo del vino en bodega (origen, insumos enológicos, elaboración, guarda y financiero). Los insumos secos van en sus propios renglones.</span>
+                  {sug.incompleto && <span className="text-warning-foreground"> Ojo: al lote le falta algún precio, el costo está incompleto.</span>}
+                  <span className="block text-xs text-info">Es el costo del vino en bodega (origen, insumos enológicos, elaboración, guarda y financiero). Los insumos secos van en sus propios renglones.</span>
                 </div>
               )}
               <form action={guardarComponentes} className="space-y-2">
@@ -78,30 +78,30 @@ export default async function Costos({ searchParams }: { searchParams: Promise<{
                   <Enviar>Guardar costo</Enviar>
                 </div>
               </form>
-              <p className="mt-2 text-xs text-neutral-500">Si no tenés el detalle, cargá un solo renglón “Costo total”. Cada cambio queda fechado: las ventas anteriores conservan el costo de su momento.</p>
+              <p className="mt-2 text-xs text-muted-foreground">Si no tenés el detalle, cargá un solo renglón “Costo total”. Cada cambio queda fechado: las ventas anteriores conservan el costo de su momento.</p>
               {!!hist?.length && (
-                <div className="mt-4 border-t border-neutral-100 pt-3 text-sm">
-                  <div className="mb-1 text-xs font-medium uppercase text-neutral-500">Historial de cambios</div>
+                <div className="mt-4 border-t border-border pt-3 text-sm">
+                  <div className="mb-1 text-xs font-medium uppercase text-muted-foreground">Historial de cambios</div>
                   {hist.map((h, i) => {
                     const previo = hist[i + 1];
                     const comps = (h.componentes ?? []) as { concepto: string; importe: number }[];
                     return (
-                      <details key={h.id} className="border-b border-neutral-50 py-1">
+                      <details key={h.id} className="border-b border-border py-1">
                         <summary className="flex cursor-pointer justify-between gap-3">
                           <span>{fecha(h.fecha)}</span>
                           <span className="tabular-nums">
                             {pesos(h.costo)}
-                            {previo && Number(previo.costo) > 0 && <span className="ml-2 text-xs text-neutral-500">{((Number(h.costo) / Number(previo.costo) - 1) * 100).toFixed(1)}%</span>}
+                            {previo && Number(previo.costo) > 0 && <span className="ml-2 text-xs text-muted-foreground">{((Number(h.costo) / Number(previo.costo) - 1) * 100).toFixed(1)}%</span>}
                           </span>
                         </summary>
-                        <ul className="mt-1 space-y-0.5 pl-3 text-xs text-neutral-600">
+                        <ul className="mt-1 space-y-0.5 pl-3 text-xs text-muted-foreground">
                           {comps.map((c, j) => <li key={j} className="flex justify-between"><span>{c.concepto}</span><span className="tabular-nums">{pesos(c.importe)}</span></li>)}
                           {!comps.length && <li>Sin componentes</li>}
                         </ul>
                       </details>
                     );
                   })}
-                  <p className="mt-1 text-xs text-neutral-400">Tocá un cambio para ver cómo estaba compuesto el costo.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Tocá un cambio para ver cómo estaba compuesto el costo.</p>
                 </div>
               )}
             </>
@@ -126,17 +126,17 @@ export default async function Costos({ searchParams }: { searchParams: Promise<{
             {gastos?.map((g) => (
               <tr key={g.id}>
                 <td>{fecha(g.fecha)}</td>
-                <td>{g.distribuidores?.razon_social ?? <span className="text-neutral-400">General</span>}</td>
+                <td>{g.distribuidores?.razon_social ?? <span className="text-muted-foreground">General</span>}</td>
                 <td className="capitalize">{g.categoria.replace('_', ' ')}</td>
                 <td>{g.descripcion}</td>
                 <td className="num">{pesos(g.importe)}</td>
-                <td><form action={borrarGasto}><input type="hidden" name="id" value={g.id} /><button className="text-xs text-neutral-400 hover:text-red-600">Borrar</button></form></td>
+                <td><form action={borrarGasto}><input type="hidden" name="id" value={g.id} /><button className="text-xs text-muted-foreground hover:text-destructive">Borrar</button></form></td>
               </tr>
             ))}
           </tbody>
         </Tabla>
         {!gastos?.length && <Vacio>Sin gastos cargados.</Vacio>}
-        <p className="mt-3 text-xs text-neutral-500">Los gastos asignados a un distribuidor se restan en su ROI. Los generales se ven en el total de la red.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Los gastos asignados a un distribuidor se restan en su ROI. Los generales se ven en el total de la red.</p>
       </Card>
     </>
   );

@@ -42,7 +42,7 @@ export function FormVasija({ v, sectores, editable, compacto = false, id }: { v?
       <label className="flex items-center gap-2 pt-5 text-sm"><input type="checkbox" name="control_temperatura" defaultChecked={!!v?.control_temperatura} disabled={d} /> Control de temperatura</label>
       {v && <label className="flex items-center gap-2 pt-5 text-sm"><input type="checkbox" name="limpia" defaultChecked={!!v.limpia} disabled={d} /> Limpia</label>}
       <details className={k.todo} open={v?.tipo === 'barrica'}>
-        <summary className="cursor-pointer text-xs font-medium text-neutral-600">Datos de barrica</summary>
+        <summary className="cursor-pointer text-xs font-medium text-muted-foreground">Datos de barrica</summary>
         <div className={k.barrica}>
           <Campo label="Tonelero"><input name="tonelero" defaultValue={v?.tonelero ?? ''} disabled={d} className="input w-full" /></Campo>
           <Campo label="Origen del roble"><input name="roble_origen" defaultValue={v?.roble_origen ?? ''} disabled={d} className="input w-full" placeholder="Francés, americano…" /></Campo>

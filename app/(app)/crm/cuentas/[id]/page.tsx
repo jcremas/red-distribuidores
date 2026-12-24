@@ -53,7 +53,7 @@ export default async function Cuenta({ params, searchParams }: { params: Promise
       />
       <Aviso sp={sp} />
       {(c.cliente_id || c.distribuidor_id) && (
-        <p className="mb-4 text-sm text-neutral-600">
+        <p className="mb-4 text-sm text-muted-foreground">
           {c.distribuidor_id && <>Distribuidor oficial: <Link href={`/distribuidores/${c.distribuidor_id}`} className="link">ver ficha, stock y cuenta corriente →</Link></>}
           {c.cliente_id && <>Cliente de la red ({c.origen}). <Link href="/clientes" className="link">Ver clientes →</Link></>}
         </p>
@@ -63,24 +63,24 @@ export default async function Cuenta({ params, searchParams }: { params: Promise
         <div className="space-y-6 lg:col-span-2">
           <Card titulo="Actividad">
             <FormActividad cuentaId={id} contactos={activos.map((x) => ({ id: x.id, nombre: x.nombre }))} responsables={responsables} volver={aqui} yo={user.id} />
-            <div className="mt-4 border-t border-neutral-100 pt-2"><Timeline actividades={actividades} volver={aqui} /></div>
+            <div className="mt-4 border-t border-border pt-2"><Timeline actividades={actividades} volver={aqui} /></div>
           </Card>
         </div>
         <div className="space-y-6">
           <Card titulo="Datos">
             <dl className="space-y-1 text-sm">
-              {c.telefono && <div><dt className="inline text-neutral-500">Tel.: </dt><dd className="inline">{c.telefono}</dd></div>}
-              {c.email && <div><dt className="inline text-neutral-500">Email: </dt><dd className="inline"><a href={`mailto:${c.email}`} className="link">{c.email}</a></dd></div>}
-              {c.web && <div><dt className="inline text-neutral-500">Web: </dt><dd className="inline">{c.web}</dd></div>}
-              {c.direccion && <div><dt className="inline text-neutral-500">Dirección: </dt><dd className="inline">{c.direccion}</dd></div>}
-              {c.cuit && <div><dt className="inline text-neutral-500">CUIT: </dt><dd className="inline">{c.cuit}</dd></div>}
-              {c.origen && <div><dt className="inline text-neutral-500">Origen: </dt><dd className="inline">{c.origen}</dd></div>}
-              {c.notas && <div className="whitespace-pre-line text-neutral-600">{c.notas}</div>}
+              {c.telefono && <div><dt className="inline text-muted-foreground">Tel.: </dt><dd className="inline">{c.telefono}</dd></div>}
+              {c.email && <div><dt className="inline text-muted-foreground">Email: </dt><dd className="inline"><a href={`mailto:${c.email}`} className="link">{c.email}</a></dd></div>}
+              {c.web && <div><dt className="inline text-muted-foreground">Web: </dt><dd className="inline">{c.web}</dd></div>}
+              {c.direccion && <div><dt className="inline text-muted-foreground">Dirección: </dt><dd className="inline">{c.direccion}</dd></div>}
+              {c.cuit && <div><dt className="inline text-muted-foreground">CUIT: </dt><dd className="inline">{c.cuit}</dd></div>}
+              {c.origen && <div><dt className="inline text-muted-foreground">Origen: </dt><dd className="inline">{c.origen}</dd></div>}
+              {c.notas && <div className="whitespace-pre-line text-muted-foreground">{c.notas}</div>}
             </dl>
             <Link href={sp.editar ? '?' : '?editar=1'} className="link mt-2 inline-block text-xs">{sp.editar ? 'Cerrar edición' : 'Editar datos'}</Link>
           </Card>
           <Card titulo={`Contactos (${activos.length})`}>
-            <ul className="divide-y divide-neutral-100 text-sm">
+            <ul className="divide-y divide-border text-sm">
               {contactos?.map((x) => (
                 <li key={x.id} className={`py-2 ${x.activo ? '' : 'opacity-50'}`}>
                   {sp.contacto === x.id ? <FormContacto cuentaId={id} c={x} /> : (
@@ -89,8 +89,8 @@ export default async function Cuenta({ params, searchParams }: { params: Promise
                         <span className="font-medium">{x.nombre} {x.principal && <Badge tono="vino">Principal</Badge>}</span>
                         <Link href={`?contacto=${x.id}`} className="link text-xs">Editar</Link>
                       </div>
-                      <div className="text-xs text-neutral-500">{[x.cargo, x.telefono, x.email].filter(Boolean).join(' · ')}</div>
-                      {x.notas && <div className="text-xs text-neutral-400">{x.notas}</div>}
+                      <div className="text-xs text-muted-foreground">{[x.cargo, x.telefono, x.email].filter(Boolean).join(' · ')}</div>
+                      {x.notas && <div className="text-xs text-muted-foreground">{x.notas}</div>}
                     </>
                   )}
                 </li>
@@ -100,16 +100,16 @@ export default async function Cuenta({ params, searchParams }: { params: Promise
             {sp.contacto !== 'nuevo' ? <Link href="?contacto=nuevo" className="link mt-2 inline-block text-xs">+ Agregar contacto</Link> : <div className="mt-3"><FormContacto cuentaId={id} /></div>}
           </Card>
           <Card titulo="Oportunidades">
-            <ul className="divide-y divide-neutral-100 text-sm">
+            <ul className="divide-y divide-border text-sm">
               {opos?.map((o) => (
                 <li key={o.id} className="py-2">
                   <Link href={`/crm/oportunidades/${o.id}`} className="link">{o.titulo}</Link> <Badge estado={o.estado}>{o.etapa}</Badge>
-                  <div className="text-xs text-neutral-500">{pesos(o.monto_estimado)}{o.fecha_cierre_estimada && ` · cierre ${fecha(o.fecha_cierre_estimada)}`} · {o.responsable}</div>
+                  <div className="text-xs text-muted-foreground">{pesos(o.monto_estimado)}{o.fecha_cierre_estimada && ` · cierre ${fecha(o.fecha_cierre_estimada)}`} · {o.responsable}</div>
                 </li>
               ))}
             </ul>
             {!opos?.length && <Vacio>Sin oportunidades.</Vacio>}
-            <form action={guardarOportunidad} className="mt-3 space-y-2 border-t border-neutral-100 pt-3">
+            <form action={guardarOportunidad} className="mt-3 space-y-2 border-t border-border pt-3">
               <input type="hidden" name="cuenta_id" value={id} />
               <input type="hidden" name="volver" value={aqui} />
               <Campo label="Nueva oportunidad *"><input name="titulo" required className="input w-full" placeholder="Qué se quiere lograr" /></Campo>

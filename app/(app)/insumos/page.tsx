@@ -86,7 +86,7 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
       {catsTab ? (
         <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
           <Card titulo="Categorías de insumos">
-            <p className="mb-3 text-sm text-neutral-600">
+            <p className="mb-3 text-sm text-muted-foreground">
               Cambiá el nombre o el orden en que aparecen. Una categoría que ya no usás se desactiva (no se borra): deja de ofrecerse al cargar insumos,
               pero los que ya la tienen la conservan.
             </p>
@@ -102,7 +102,7 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                         <input name="orden" type="number" step={1} defaultValue={c.orden} className="input w-20 py-1 text-right" />
                         <select name="ambito" defaultValue={c.ambito} className="input w-32 py-1"><option value="red">Red (secos)</option><option value="bodega">Bodega</option></select>
                         <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="activa" defaultChecked={c.activa} /> Activa</label>
-                        <span className="w-16 text-right text-xs text-neutral-500">{usados(c.id)} insumos</span>
+                        <span className="w-16 text-right text-xs text-muted-foreground">{usados(c.id)} insumos</span>
                         <Enviar variante="secundario">Guardar</Enviar>
                       </form>
                     </td>
@@ -125,13 +125,13 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
       ) : !recetasTab ? (
         <>
           {!!bajos.length && (
-            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <div className="mb-4 rounded-lg border border-warning/40 bg-warning/15 px-4 py-3 text-sm text-warning-foreground">
               <b>Bajo el mínimo:</b> {bajos.map((i) => `${i.nombre} (${cant(i.stock)} ${i.unidad})`).join(' · ')}
             </div>
           )}
           <Card titulo="Nuevo insumo" className="mb-6"><FormInsumo marcas={marcas} cats={cats} ambito={ambito} /></Card>
           <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-neutral-500">Ámbito:</span>
+            <span className="text-muted-foreground">Ámbito:</span>
             <Link href="/insumos?ambito=red" className={ambito === 'red' ? 'btn' : 'btn-sec'}>Red (secos)</Link>
             <Link href="/insumos?ambito=bodega" className={ambito === 'bodega' ? 'btn' : 'btn-sec'}>Bodega (enológicos)</Link>
             <Link href="/insumos?ambito=todos" className={ambito === 'todos' ? 'btn' : 'btn-sec'}>Todos</Link>
@@ -139,7 +139,7 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
           <div className="mb-3 flex flex-wrap gap-3 text-xs">
             <Link href={`/insumos?ambito=${ambito}`} className={!sp.cat ? 'font-semibold' : 'link'}>Todas</Link>
             {cats.filter((c) => (c.activa || usados(c.id)) && (ambito === 'todos' || c.ambito === ambito)).map((c) => <Link key={c.id} href={`?${qa}cat=${c.id}`} className={sp.cat === c.id ? 'font-semibold' : 'link'}>{c.nombre}</Link>)}
-            <Link href="/insumos?tab=categorias" className="link text-neutral-500">Editar categorías</Link>
+            <Link href="/insumos?tab=categorias" className="link text-muted-foreground">Editar categorías</Link>
           </div>
           <Card>
             <Tabla>
@@ -150,11 +150,11 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                     <tr key={i.insumo_id}>
                       <td colSpan={9}>
                         <FormInsumo i={i} marcas={marcas} cats={cats} ambito={ambito} />
-                        <div className="mt-3 rounded bg-neutral-50 p-3 text-xs">
-                          <div className="mb-1 font-medium uppercase text-neutral-500">Historial de costos</div>
+                        <div className="mt-3 rounded bg-muted/50 p-3 text-xs">
+                          <div className="mb-1 font-medium uppercase text-muted-foreground">Historial de costos</div>
                           {cambiosCosto?.length ? (
                             <table className="w-full">
-                              <thead><tr className="text-left text-neutral-500"><th className="font-normal">Cargado el</th><th className="font-normal">Vigente desde</th><th className="text-right font-normal">Antes</th><th className="text-right font-normal">Ahora</th><th className="text-right font-normal">Var.</th></tr></thead>
+                              <thead><tr className="text-left text-muted-foreground"><th className="font-normal">Cargado el</th><th className="font-normal">Vigente desde</th><th className="text-right font-normal">Antes</th><th className="text-right font-normal">Ahora</th><th className="text-right font-normal">Var.</th></tr></thead>
                               <tbody>
                                 {cambiosCosto.map((c) => (
                                   <tr key={c.id}>
@@ -167,7 +167,7 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                                 ))}
                               </tbody>
                             </table>
-                          ) : <span className="text-neutral-500">Sin cambios registrados desde la versión 1.25.</span>}
+                          ) : <span className="text-muted-foreground">Sin cambios registrados desde la versión 1.25.</span>}
                         </div>
                       </td>
                     </tr>
@@ -176,10 +176,10 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                       <td className="font-mono text-xs">{i.codigo}</td>
                       <td>{i.nombre} {!i.activo && <Badge>Inactivo</Badge>}</td>
                       <td>{nombreCategoria(cats, i.categoria_id)}</td>
-                      <td>{i.marca ?? <span className="text-neutral-400">Genérico</span>}</td>
-                      <td className={`num font-medium ${i.bajo_minimo ? 'text-red-700' : ''}`}>{cant(i.stock)} {i.unidad}</td>
+                      <td>{i.marca ?? <span className="text-muted-foreground">Genérico</span>}</td>
+                      <td className={`num font-medium ${i.bajo_minimo ? 'text-destructive' : ''}`}>{cant(i.stock)} {i.unidad}</td>
                       <td className="num">{cant(i.stock_minimo)}</td>
-                      <td className="num">{i.costo == null ? <span className="text-amber-700">Sin cargar</span> : pesos(i.costo)}</td>
+                      <td className="num">{i.costo == null ? <span className="text-warning-foreground">Sin cargar</span> : pesos(i.costo)}</td>
                       <td className="num">{pesos(i.valor)}</td>
                       <td><Link href={`?${qa}${sp.cat ? `cat=${sp.cat}&` : ''}editar=${i.insumo_id}`} className="link text-xs">Editar</Link></td>
                     </tr>
@@ -188,7 +188,7 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
               </tbody>
             </Tabla>
             {!lista.length && <Vacio>Todavía no cargaste insumos.</Vacio>}
-            <p className="mt-2 text-xs text-neutral-500">El stock por depósito (propio o en cada proveedor) se ve en <Link href="/depositos?clase=insumo" className="link">Depósitos</Link>.</p>
+            <p className="mt-2 text-xs text-muted-foreground">El stock por depósito (propio o en cada proveedor) se ve en <Link href="/depositos?clase=insumo" className="link">Depósitos</Link>.</p>
           </Card>
         </>
       ) : (
@@ -201,8 +201,8 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                   const n = (recetas ?? []).filter((r) => r.producto_id === p.id).length;
                   const actual = costos?.find((c) => c.producto_id === p.id)?.costo;
                   return (
-                    <tr key={p.id} className={sp.p === p.id ? 'bg-vino-claro' : ''}>
-                      <td>{p.nombre}<div className="font-mono text-xs text-neutral-400">{p.sku} · {p.marca}</div></td>
+                    <tr key={p.id} className={sp.p === p.id ? 'bg-accent' : ''}>
+                      <td>{p.nombre}<div className="font-mono text-xs text-muted-foreground">{p.sku} · {p.marca}</div></td>
                       <td className="num">{n || '—'}</td>
                       <td className="num">{n ? pesos(costoReceta(p.id)) : '—'}</td>
                       <td className="num">{pesos(actual)}</td>
@@ -217,21 +217,21 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
           <Card titulo={sel ? `Receta · ${sel.nombre}` : 'Receta'}>
             {sel ? (
               <>
-                <p className="mb-3 text-sm text-neutral-600">Cantidad de cada insumo para <b>una unidad</b> (una botella) de producto.</p>
+                <p className="mb-3 text-sm text-muted-foreground">Cantidad de cada insumo para <b>una unidad</b> (una botella) de producto.</p>
                 <Tabla>
                   <thead><tr><th>Insumo</th><th className="num">Cantidad</th><th className="num">Costo unit.</th><th className="num">Subtotal</th><th></th></tr></thead>
                   <tbody>
                     {lineas.map((r) => (
                       <tr key={r.insumo_id}>
-                        <td>{r.insumo}<div className="text-xs text-neutral-400">{nombreCategoria(cats, r.categoria_id)} · {r.codigo}</div></td>
+                        <td>{r.insumo}<div className="text-xs text-muted-foreground">{nombreCategoria(cats, r.categoria_id)} · {r.codigo}</div></td>
                         <td className="num">{cant(r.cantidad)} {r.unidad}</td>
-                        <td className="num">{r.costo_unitario == null ? <span className="text-amber-700">Sin costo</span> : pesos(r.costo_unitario)}</td>
+                        <td className="num">{r.costo_unitario == null ? <span className="text-warning-foreground">Sin costo</span> : pesos(r.costo_unitario)}</td>
                         <td className="num">{pesos(r.subtotal)}</td>
                         <td>
                           <form action={quitarReceta}>
                             <input type="hidden" name="producto_id" value={sel.id} />
                             <input type="hidden" name="insumo_id" value={r.insumo_id} />
-                            <button className="text-xs text-neutral-400 hover:text-red-600">Quitar</button>
+                            <button className="text-xs text-muted-foreground hover:text-destructive">Quitar</button>
                           </form>
                         </td>
                       </tr>
@@ -256,7 +256,7 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                 </form>
 
                 {!!lineas.length && (
-                  <div className="mt-6 rounded-lg bg-neutral-50 p-4 text-sm">
+                  <div className="mt-6 rounded-lg bg-muted/50 p-4 text-sm">
                     <div className="mb-2">
                       Costo cargado hoy en <Link href={`/costos?p=${sel.id}`} className="link">Costos y gastos</Link>: <b>{pesos(costoActual)}</b>
                     </div>
@@ -266,10 +266,10 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                         Usar costo de receta en el producto
                       </Enviar>
                     </form>
-                    <p className="mt-2 text-xs text-neutral-500">
+                    <p className="mt-2 text-xs text-muted-foreground">
                       Agrega un componente por insumo al costo del producto (y queda en su historial), así el margen y el ROI de Estadísticas usan el costo real.
                       Sumá en Costos y gastos lo que no es insumo (fasón, flete, impuestos) y quitá un “Costo total” viejo si ya incluía los insumos.
-                      {sinCosto && <b className="text-amber-700"> Faltan costos de algunos insumos.</b>}
+                      {sinCosto && <b className="text-warning-foreground"> Faltan costos de algunos insumos.</b>}
                     </p>
                   </div>
                 )}

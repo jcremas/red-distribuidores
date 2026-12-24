@@ -8,12 +8,12 @@ import type { LoteOpcion } from '../analisis/form-analisis';
 function Escala({ name, label }: { name: string; label: string }) {
   return (
     <fieldset>
-      <legend className="mb-1 text-xs font-medium text-neutral-600">{label}</legend>
+      <legend className="mb-1 text-xs font-medium text-muted-foreground">{label}</legend>
       <div className="flex gap-1">
         {[1, 2, 3, 4, 5].map((n) => (
           <label key={n} className="cursor-pointer">
             <input type="radio" name={name} value={n} className="peer sr-only" />
-            <span className="flex h-8 w-8 items-center justify-center rounded-md border border-neutral-300 text-sm peer-checked:border-vino peer-checked:bg-vino peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-vino/40">{n}</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-sm peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40">{n}</span>
           </label>
         ))}
       </div>
@@ -89,7 +89,7 @@ export function FormCata({ loteId, muestraId, lotes, vasijas, volver }: { loteId
           {DEFECTOS_CATA.map((d) => (
             <label key={d} className="cursor-pointer">
               <input type="checkbox" name="defectos" value={d} className="peer sr-only" />
-              <span className="inline-block rounded-full border border-neutral-300 px-3 py-1 text-sm peer-checked:border-red-700 peer-checked:bg-red-50 peer-checked:text-red-800 peer-focus-visible:ring-2 peer-focus-visible:ring-vino/40">{et(d)}</span>
+              <span className="inline-block rounded-full border border-border px-3 py-1 text-sm peer-checked:border-destructive/50 peer-checked:bg-destructive/10 peer-checked:text-destructive peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40">{et(d)}</span>
             </label>
           ))}
         </div>

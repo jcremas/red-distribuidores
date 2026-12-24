@@ -35,23 +35,23 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
               const r = resultado(c.id);
               return (
                 <tr key={c.id}>
-                  <td>{c.nombre}<div className="max-w-xs whitespace-normal text-xs text-neutral-400">{c.descripcion}</div></td>
+                  <td>{c.nombre}<div className="max-w-xs whitespace-normal text-xs text-muted-foreground">{c.descripcion}</div></td>
                   <td>{c.audiencia === 'clientes_red' ? <Badge tono="vino">Clientes de la red</Badge> : <Badge tono="gris">Distribuidores</Badge>}</td>
                   <td>
                     {c.tipo === 'porcentaje' ? `${c.descuento_pct}% off` : `${c.compra_unidades} + ${c.bonifica_unidades} sin cargo (pide ${c.compra_unidades + c.bonifica_unidades}, paga ${c.compra_unidades})`}
-                    {c.minimo_unidades > 0 && <div className="text-xs text-neutral-400">mín. {c.minimo_unidades} u. por producto</div>}
+                    {c.minimo_unidades > 0 && <div className="text-xs text-muted-foreground">mín. {c.minimo_unidades} u. por producto</div>}
                   </td>
                   <td>{fecha(c.desde)} → {fecha(c.hasta)}</td>
                   <td className="max-w-xs whitespace-normal text-xs">{c.todos_productos ? 'Todos' : c.campana_productos.map((x: { productos: { nombre: string } }) => x.productos.nombre).join(', ')}</td>
                   {interno && <td className="max-w-xs whitespace-normal text-xs">{c.todos_distribuidores ? 'Todos' : c.campana_distribuidores.map((x: { distribuidores: { razon_social: string } }) => x.distribuidores.razon_social).join(', ')}</td>}
-                  {interno && <td className="num">{r.unidades}<div className="text-xs text-neutral-400">{r.descuento ? `desc. $${Math.round(r.descuento).toLocaleString('es-AR')}` : ''}</div></td>}
+                  {interno && <td className="num">{r.unidades}<div className="text-xs text-muted-foreground">{r.descuento ? `desc. $${Math.round(r.descuento).toLocaleString('es-AR')}` : ''}</div></td>}
                   <td>
                     <Badge tono={vigente ? 'verde' : 'gris'}>{vigente ? 'Vigente' : c.activa ? (c.desde > h ? 'Programada' : 'Vencida') : 'Pausada'}</Badge>
                     {interno && (
                       <form action={activarCampana} className="mt-1">
                         <input type="hidden" name="id" value={c.id} />
                         <input type="hidden" name="activa" value={String(!c.activa)} />
-                        <button className="text-xs text-neutral-500 hover:underline">{c.activa ? 'Pausar' : 'Activar'}</button>
+                        <button className="text-xs text-muted-foreground hover:underline">{c.activa ? 'Pausar' : 'Activar'}</button>
                       </form>
                     )}
                   </td>
@@ -90,18 +90,18 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <fieldset>
-                <legend className="mb-1 text-xs font-medium text-neutral-600">Productos (ninguno marcado = todos)</legend>
-                <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-neutral-200 p-2 text-sm sm:grid-cols-2">
+                <legend className="mb-1 text-xs font-medium text-muted-foreground">Productos (ninguno marcado = todos)</legend>
+                <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-border p-2 text-sm sm:grid-cols-2">
                   {productos?.map((p) => <label key={p.id} className="flex items-center gap-2"><input type="checkbox" name="productos" value={p.id} /> {p.nombre}</label>)}
                 </div>
               </fieldset>
               <fieldset>
-                <legend className="mb-1 text-xs font-medium text-neutral-600">¿Para qué distribuidores? (en promos para clientes: los clientes de esos distribuidores)</legend>
+                <legend className="mb-1 text-xs font-medium text-muted-foreground">¿Para qué distribuidores? (en promos para clientes: los clientes de esos distribuidores)</legend>
                 <div className="mb-2 flex flex-wrap gap-4 text-sm">
                   <label className="flex items-center gap-2"><input type="radio" name="alcance" value="todos" defaultChecked /> Todos los distribuidores</label>
                   <label className="flex items-center gap-2"><input type="radio" name="alcance" value="algunos" /> Solo los que marque abajo</label>
                 </div>
-                <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-neutral-200 p-2 text-sm">
+                <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-border p-2 text-sm">
                   {ds?.map((d) => <label key={d.id} className="flex items-center gap-2"><input type="checkbox" name="distribuidores" value={d.id} /> {d.razon_social}</label>)}
                 </div>
               </fieldset>

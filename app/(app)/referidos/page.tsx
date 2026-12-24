@@ -39,18 +39,18 @@ export default async function Referidos({ searchParams }: { searchParams: Promis
               const quieto = ['nuevo', 'contactado'].includes(r.estado) && dias(r.fecha_ultimo_estado) > 7;
               return (
                 <tr key={r.id}>
-                  <td>{r.nombre}<div className="text-xs text-neutral-400">{r.localidad}</div></td>
+                  <td>{r.nombre}<div className="text-xs text-muted-foreground">{r.localidad}</div></td>
                   {interno && <td>{r.distribuidores?.razon_social}</td>}
                   <td>{et(r.canal)}</td>
-                  <td className="text-xs">{r.contacto}<div className="text-neutral-400">{r.telefono} {r.email}</div></td>
+                  <td className="text-xs">{r.contacto}<div className="text-muted-foreground">{r.telefono} {r.email}</div></td>
                   <td>{fecha(r.fecha)}</td>
                   <td>
                     <Badge estado={r.estado}>{et(r.estado)}</Badge>
-                    <div className={`text-xs ${quieto ? 'font-medium text-red-700' : 'text-neutral-400'}`}>hace {dias(r.fecha_ultimo_estado)} d</div>
+                    <div className={`text-xs ${quieto ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>hace {dias(r.fecha_ultimo_estado)} d</div>
                   </td>
                   <td>
                     {r.estado === 'convertido' ? (
-                      <span className="text-xs text-emerald-700">Ya es cliente</span>
+                      <span className="text-xs text-success">Ya es cliente</span>
                     ) : (
                       <form action={actualizarReferido} className="flex flex-wrap items-center gap-2">
                         <input type="hidden" name="id" value={r.id} />
@@ -88,7 +88,7 @@ export default async function Referidos({ searchParams }: { searchParams: Promis
               <Campo label="Notas"><input name="notas" className="input w-full" placeholder="Qué busca, quién lo contactó…" /></Campo>
             </div>
             <Enviar>Derivar</Enviar>
-            <p className="text-xs text-neutral-500">Cuando el distribuidor lo marque como “Convertido”, se crea automáticamente como su cliente (origen: referido).</p>
+            <p className="text-xs text-muted-foreground">Cuando el distribuidor lo marque como “Convertido”, se crea automáticamente como su cliente (origen: referido).</p>
           </form>
         </Card>
       )}

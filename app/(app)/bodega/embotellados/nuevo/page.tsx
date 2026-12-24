@@ -13,7 +13,7 @@ export default async function NuevoEmbotellado({ searchParams }: { searchParams:
     return (
       <>
         <PageHeader titulo="Planificar embotellado" sub={volverLink} />
-        <Card><p className="text-sm text-neutral-500">El embotellado lo planifica un administrador (elige producto y depósito). Después el enólogo lo registra cuando se hizo.</p></Card>
+        <Card><p className="text-sm text-muted-foreground">El embotellado lo planifica un administrador (elige producto y depósito). Después el enólogo lo registra cuando se hizo.</p></Card>
       </>
     );
   }
@@ -71,8 +71,8 @@ export default async function NuevoEmbotellado({ searchParams }: { searchParams:
               <Campo label="Lote impreso en la etiqueta" className="lg:col-span-2" ayuda="Opcional. Si no, se usa el código del sistema (E26-0001…)."><input name="lote_etiqueta" className="input w-full" /></Campo>
               <Campo label="Notas" className="lg:col-span-4"><input name="notas" className="input w-full" placeholder="Fasonero, línea, filtración prevista…" /></Campo>
             </div>
-            <fieldset className="rounded-lg border border-neutral-200 p-3">
-              <legend className="px-1 text-xs font-medium text-neutral-600">Vasijas de donde sale el vino (litros previstos, contando la merma)</legend>
+            <fieldset className="rounded-lg border border-border p-3">
+              <legend className="px-1 text-xs font-medium text-muted-foreground">Vasijas de donde sale el vino (litros previstos, contando la merma)</legend>
               {!ex?.length ? <Vacio>El lote no tiene vino en vasijas.</Vacio> : (
                 <Tabla>
                   <thead><tr><th>Vasija</th><th className="text-right">Saldo</th><th className="text-right">Disponible</th><th className="text-right">Litros a usar</th></tr></thead>

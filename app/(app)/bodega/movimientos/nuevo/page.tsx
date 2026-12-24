@@ -73,13 +73,13 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
       </div>
 
       <Card titulo={et(tipo)}>
-        <p className="mb-4 text-sm text-neutral-600">{AYUDA[tipo]}</p>
+        <p className="mb-4 text-sm text-muted-foreground">{AYUDA[tipo]}</p>
         <FormOffline action={registrarMovimientoVino} tipo="movimiento" etiqueta={`${et(tipo)} ({fecha_efecto})`} className="space-y-5" key={tipo}>
           <input type="hidden" name="tipo" value={tipo} />
 
           {loteNuevo && (
-            <div className="rounded-lg border border-neutral-200 p-3">
-              <div className="mb-3 text-xs font-medium uppercase tracking-wide text-neutral-500">Lote nuevo</div>
+            <div className="rounded-lg border border-border p-3">
+              <div className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Lote nuevo</div>
               <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-5">
                 <Campo label="Nombre (opcional)" ayuda="El código se pone solo (L27-0001)"><input name="lote_nombre" className="input w-full" placeholder={tipo === 'corte' ? 'Blend Reserva' : 'Malbec Valle de Uco'} /></Campo>
                 {conComposicion && (
@@ -112,7 +112,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
               </div>
               {conComposicion && (
                 <div className="mt-4">
-                  <div className="mb-2 text-xs font-medium text-neutral-600">Composición</div>
+                  <div className="mb-2 text-xs font-medium text-muted-foreground">Composición</div>
                   <ComposicionEditor />
                 </div>
               )}
@@ -160,7 +160,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
                 )}
               </>
             ) : (
-              <span className="text-sm text-neutral-500">Queda pendiente hasta que el enólogo lo confirme (mientras tanto, esos litros quedan reservados).</span>
+              <span className="text-sm text-muted-foreground">Queda pendiente hasta que el enólogo lo confirme (mientras tanto, esos litros quedan reservados).</span>
             )}
             <Enviar>Registrar</Enviar>
           </div>

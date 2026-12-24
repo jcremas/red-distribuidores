@@ -69,12 +69,12 @@ export default async function PedidosClientes({ searchParams }: { searchParams: 
                 <tr key={p.id}>
                   <td><Link className="link" href={`/pedidos-clientes/${p.id}`}>#{p.numero}</Link></td>
                   <td>{fechaHora(p.enviado_en)}</td>
-                  <td>{p.clientes?.razon_social}<div className="text-xs text-neutral-400">{p.clientes?.localidad}</div></td>
+                  <td>{p.clientes?.razon_social}<div className="text-xs text-muted-foreground">{p.clientes?.localidad}</div></td>
                   {interno && <td>{p.distribuidores?.razon_social}</td>}
                   <td>{p.fecha_deseada ? fecha(p.fecha_deseada) : '—'}</td>
                   <td><Badge estado={p.estado}>{et(p.estado)}</Badge></td>
                   <td className="num">{numero(t.unidades)}</td>
-                  <td className="num">{pesos(t.importe)}{!p.confirmado_en && <div className="text-xs text-neutral-400">sugerido</div>}</td>
+                  <td className="num">{pesos(t.importe)}{!p.confirmado_en && <div className="text-xs text-muted-foreground">sugerido</div>}</td>
                 </tr>
               );
             })}

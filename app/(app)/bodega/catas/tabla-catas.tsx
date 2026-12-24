@@ -19,10 +19,10 @@ function Perfil({ c }: { c: Cata }) {
   const v = ESCALAS.filter(([k]) => c[k] != null);
   if (!v.length) return null;
   return (
-    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-neutral-600">
+    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
       {v.map(([k, t]) => (
         <span key={k} className="whitespace-nowrap">
-          {t} <span aria-hidden className="tracking-tighter text-vino">{'●'.repeat(Number(c[k]))}<span className="text-neutral-300">{'●'.repeat(5 - Number(c[k]))}</span></span> <span className="tabular-nums">{String(c[k])}</span>
+          {t} <span aria-hidden className="tracking-tighter text-primary">{'●'.repeat(Number(c[k]))}<span className="text-muted-foreground">{'●'.repeat(5 - Number(c[k]))}</span></span> <span className="tabular-nums">{String(c[k])}</span>
         </span>
       ))}
     </div>
@@ -36,17 +36,17 @@ export function TablaCatas({ catas, conLote, enologo, volver }: { catas: Cata[];
       <tbody>
         {catas.map((c) => (
           <tr key={c.id} className="align-top">
-            <td className="whitespace-nowrap">{fecha(c.fecha)}<div className="text-xs text-neutral-500">{et(c.motivo)}</div></td>
-            {conLote && <td className="whitespace-nowrap"><Link href={`/bodega/lotes/${c.lote_id}#catas`} className="link">{c.lote_codigo}</Link>{c.vasija_codigo && <div className="text-xs text-neutral-500">{c.vasija_codigo}</div>}</td>}
-            <td className="text-xs">{c.catador_nombre}{c.catadores && <div className="text-neutral-500">con {c.catadores}</div>}</td>
+            <td className="whitespace-nowrap">{fecha(c.fecha)}<div className="text-xs text-muted-foreground">{et(c.motivo)}</div></td>
+            {conLote && <td className="whitespace-nowrap"><Link href={`/bodega/lotes/${c.lote_id}#catas`} className="link">{c.lote_codigo}</Link>{c.vasija_codigo && <div className="text-xs text-muted-foreground">{c.vasija_codigo}</div>}</td>}
+            <td className="text-xs">{c.catador_nombre}{c.catadores && <div className="text-muted-foreground">con {c.catadores}</div>}</td>
             <td className="max-w-md space-y-1 text-xs">
-              {(c.vista_color || c.limpidez) && <div><span className="text-neutral-500">Vista:</span> {[c.vista_color, c.limpidez && et(c.limpidez)].filter(Boolean).join(', ')}</div>}
-              {c.nariz_descriptores && <div><span className="text-neutral-500">Nariz:</span> {c.nariz_descriptores}</div>}
-              {c.boca_descriptores && <div><span className="text-neutral-500">Boca:</span> {c.boca_descriptores}</div>}
+              {(c.vista_color || c.limpidez) && <div><span className="text-muted-foreground">Vista:</span> {[c.vista_color, c.limpidez && et(c.limpidez)].filter(Boolean).join(', ')}</div>}
+              {c.nariz_descriptores && <div><span className="text-muted-foreground">Nariz:</span> {c.nariz_descriptores}</div>}
+              {c.boca_descriptores && <div><span className="text-muted-foreground">Boca:</span> {c.boca_descriptores}</div>}
               <Perfil c={c} />
-              {c.notas && <div className="italic text-neutral-600">{c.notas}</div>}
+              {c.notas && <div className="italic text-muted-foreground">{c.notas}</div>}
             </td>
-            <td className="text-xs">{c.defectos?.length ? c.defectos.map((d) => <Badge key={d} tono="rojo">{et(d)}</Badge>) : <span className="text-neutral-400">Ninguno</span>}</td>
+            <td className="text-xs">{c.defectos?.length ? c.defectos.map((d) => <Badge key={d} tono="rojo">{et(d)}</Badge>) : <span className="text-muted-foreground">Ninguno</span>}</td>
             <td className="text-right text-base font-semibold tabular-nums">{c.puntaje != null ? Number(c.puntaje).toLocaleString('es-AR') : '—'}</td>
             <td>{c.dictamen ? <Badge estado={c.dictamen}>{et(c.dictamen)}</Badge> : '—'}</td>
             <td>

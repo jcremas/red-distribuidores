@@ -74,7 +74,7 @@ export default async function CambioDueno({ params, searchParams }: { params: Pr
                 ))}
               </tbody>
             </Tabla>
-            <p className="mt-3 text-xs text-neutral-500">Si pasa una parte, va a otra vasija (vacía o con vino del nuevo dueño). Si pasa todo lo de la vasija, puede quedarse donde está.</p>
+            <p className="mt-3 text-xs text-muted-foreground">Si pasa una parte, va a otra vasija (vacía o con vino del nuevo dueño). Si pasa todo lo de la vasija, puede quedarse donde está.</p>
           </Card>
           <Enviar confirmar="¿Registrar el cambio de dueño? Queda confirmado en el acto.">Registrar cambio de dueño</Enviar>
         </form>

@@ -70,7 +70,7 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
                 {G.map((g) => (
                   <tr key={`${g.prov}|${g.tipo}`}>
                     <td className="font-medium">{g.productor}</td>
-                    <td><Badge tono={g.tipo === 'compra' ? 'vino' : 'azul'}>{g.tipo === 'compra' ? 'Compra de uva' : 'Elaboración'}</Badge>{g.sinEncubar > 0 && <span className="ml-2 text-xs text-neutral-500">{g.sinEncubar} sin encubar</span>}</td>
+                    <td><Badge tono={g.tipo === 'compra' ? 'vino' : 'azul'}>{g.tipo === 'compra' ? 'Compra de uva' : 'Elaboración'}</Badge>{g.sinEncubar > 0 && <span className="ml-2 text-xs text-muted-foreground">{g.sinEncubar} sin encubar</span>}</td>
                     <td className="text-right tabular-nums">{g.pesadas}</td>
                     <td className="text-right tabular-nums">{kg(g.kg)}</td>
                     <td className="text-right"><BotonLink href={`/bodega/liquidaciones/nueva?prov=${g.prov}&tipo=${g.tipo}`} variante="secundario">Liquidar</BotonLink></td>
@@ -89,12 +89,12 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
             </ul>
           )}
           {!!vino?.length && (
-            <div className="mt-4 border-t border-neutral-100 pt-3 text-xs text-neutral-600">
-              <div className="mb-1 font-medium text-neutral-700">Vino recibido sin usar como pago</div>
+            <div className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
+              <div className="mb-1 font-medium text-foreground/80">Vino recibido sin usar como pago</div>
               {vino.map((v) => <div key={v.id}>Mov. Nº {v.numero} · {fecha(v.fecha_efecto)} · {litros(v.litros)} · {v.lote}</div>)}
             </div>
           )}
-          <p className="mt-4 text-xs text-neutral-500">El cambio de dueño del vino (p. ej. cobro del servicio en vino) lo registra el enólogo desde el lote.</p>
+          <p className="mt-4 text-xs text-muted-foreground">El cambio de dueño del vino (p. ej. cobro del servicio en vino) lo registra el enólogo desde el lote.</p>
         </Card>
       </div>
 
@@ -104,7 +104,7 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
             <thead><tr><th>Nº</th><th>Fecha</th><th>Productor</th><th>Tipo</th><th>Pesadas</th><th className="text-right">Cantidad</th><th className="text-right">Precio</th><th className="text-right">Importe</th><th className="text-right">En vino</th><th>Estado</th><th></th></tr></thead>
             <tbody>
               {liqs.map((l) => (
-                <tr key={l.id} className={l.anulada ? 'text-neutral-400' : ''}>
+                <tr key={l.id} className={l.anulada ? 'text-muted-foreground' : ''}>
                   <td className="font-medium">{l.numero}</td>
                   <td>{fecha(l.fecha)}</td>
                   <td><Link href={`/proveedores/${l.proveedor_id}`} className="link">{l.productor}</Link></td>
@@ -118,7 +118,7 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
                   <td>
                     {!l.anulada && (
                       <details>
-                        <summary className="cursor-pointer text-xs text-red-700">Anular</summary>
+                        <summary className="cursor-pointer text-xs text-destructive">Anular</summary>
                         <form action={anularLiquidacionUva} className="mt-2 flex items-end gap-2">
                           <input type="hidden" name="id" value={l.id} />
                           <input name="motivo" required placeholder="Motivo" className="input w-36 py-1" />

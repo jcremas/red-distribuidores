@@ -54,16 +54,16 @@ export default async function Conteos({ searchParams }: { searchParams: Promise<
                     return (
                       <tr key={p.id}>
                         <td>{p.nombre}</td>
-                        <td className="num text-neutral-500">{s?.firme ?? 0}</td>
+                        <td className="num text-muted-foreground">{s?.firme ?? 0}</td>
                         <td><input name={`c_firme_${p.id}`} type="number" min={0} className="input w-24 py-1" placeholder={String(s?.firme ?? 0)} /></td>
-                        <td className="num text-neutral-500">{s?.consignacion ?? 0}</td>
-                        <td>{(s?.consignacion ?? 0) > 0 || interno ? <input name={`c_consignacion_${p.id}`} type="number" min={0} className="input w-24 py-1" placeholder={String(s?.consignacion ?? 0)} /> : <span className="text-xs text-neutral-300">—</span>}</td>
+                        <td className="num text-muted-foreground">{s?.consignacion ?? 0}</td>
+                        <td>{(s?.consignacion ?? 0) > 0 || interno ? <input name={`c_consignacion_${p.id}`} type="number" min={0} className="input w-24 py-1" placeholder={String(s?.consignacion ?? 0)} /> : <span className="text-xs text-muted-foreground">—</span>}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </Tabla>
-              <p className="text-xs text-neutral-500">Completá solo lo que contaste; los vacíos no se modifican.</p>
+              <p className="text-xs text-muted-foreground">Completá solo lo que contaste; los vacíos no se modifican.</p>
               <Enviar>Enviar conteo</Enviar>
             </form>
           </Card>
@@ -88,7 +88,7 @@ export default async function Conteos({ searchParams }: { searchParams: Promise<
               {conteos.map((c) => {
                 const difs = (c.conteo_items as { producto_id: string; modalidad: string; diferencia: number; cantidad_sistema: number; cantidad_contada: number; productos: { nombre: string } }[]).filter((i) => i.diferencia !== 0);
                 return (
-                  <div key={c.id} className="rounded-lg border border-neutral-100 p-3 text-sm">
+                  <div key={c.id} className="rounded-lg border border-border p-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span><b>{fecha(c.fecha)}</b>{interno && ` · ${c.distribuidores?.razon_social}`} · {c.conteo_items.length} renglones</span>
                       <Badge estado={c.estado}>{et(c.estado)}</Badge>
@@ -98,11 +98,11 @@ export default async function Conteos({ searchParams }: { searchParams: Promise<
                         {difs.map((i) => (
                           <li key={i.producto_id + i.modalidad}>
                             {i.productos.nombre} ({et(i.modalidad)}): sistema {i.cantidad_sistema}, contado {i.cantidad_contada} →{' '}
-                            <b className={i.diferencia < 0 ? 'text-red-700' : 'text-emerald-700'}>{i.diferencia > 0 ? '+' : ''}{i.diferencia}</b>
+                            <b className={i.diferencia < 0 ? 'text-destructive' : 'text-success'}>{i.diferencia > 0 ? '+' : ''}{i.diferencia}</b>
                           </li>
                         ))}
                       </ul>
-                    ) : <div className="mt-1 text-xs text-emerald-700">Sin diferencias</div>}
+                    ) : <div className="mt-1 text-xs text-success">Sin diferencias</div>}
                     {interno && c.estado === 'pendiente' && (
                       <form action={revisarConteo} className="mt-2 flex gap-2">
                         <input type="hidden" name="id" value={c.id} />
@@ -121,7 +121,7 @@ export default async function Conteos({ searchParams }: { searchParams: Promise<
           {devs?.length ? (
             <div className="space-y-4">
               {devs.map((v) => (
-                <div key={v.id} className="rounded-lg border border-neutral-100 p-3 text-sm">
+                <div key={v.id} className="rounded-lg border border-border p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span><b>{fecha(v.fecha)}</b>{interno && ` · ${v.distribuidores?.razon_social}`} · {v.motivo}</span>
                     <Badge estado={v.estado}>{et(v.estado)}</Badge>

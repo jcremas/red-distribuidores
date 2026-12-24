@@ -106,7 +106,7 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
       </Filtros>
 
       {primerNegativo && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           <strong>Atención:</strong> con estos supuestos el saldo queda negativo a partir de la {nombrePeriodo(primerNegativo.inicio)} ({pesos(primerNegativo.saldo_final)}).
           El punto más bajo es {pesos(minimo!.saldo_final)} en la {nombrePeriodo(minimo!.inicio)}.
         </div>
@@ -135,7 +135,7 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
           formato={enMiles}
           alto={220}
         />
-        <p className="mt-1 text-xs text-neutral-500">Barras hacia abajo: saldo negativo. Pasá el mouse sobre cada barra para ver lo que entra y sale. El detalle está en la tabla.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Barras hacia abajo: saldo negativo. Pasá el mouse sobre cada barra para ver lo que entra y sale. El detalle está en la tabla.</p>
       </Card>
 
       <Card titulo={`Por ${porMes ? 'mes' : 'semana'}`} className="mb-6">
@@ -150,21 +150,21 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
           </thead>
           <tbody>
             {filas.map((r) => (
-              <tr key={r.inicio} className={sp.ver === r.inicio ? 'bg-vino-claro/40' : ''}>
+              <tr key={r.inicio} className={sp.ver === r.inicio ? 'bg-accent/40' : ''}>
                 <td>{porMes ? nombrePeriodo(r.inicio) : fecha(r.inicio)}</td>
-                <td className="num text-neutral-500">{pesos(r.saldo_inicial)}</td>
+                <td className="num text-muted-foreground">{pesos(r.saldo_inicial)}</td>
                 {ORIGENES.map((o, i) => (
-                  <td key={o} className={`num ${Number(r[o]) === 0 ? 'text-neutral-300' : i < 3 ? 'text-emerald-700' : ''}`}>{Number(r[o]) === 0 ? '—' : pesos(i < 3 ? r[o] : -r[o])}</td>
+                  <td key={o} className={`num ${Number(r[o]) === 0 ? 'text-muted-foreground' : i < 3 ? 'text-success' : ''}`}>{Number(r[o]) === 0 ? '—' : pesos(i < 3 ? r[o] : -r[o])}</td>
                 ))}
-                <td className={`num ${Number(r.neto) < 0 ? 'text-red-700' : ''}`}>{pesos(r.neto)}</td>
-                <td className={`num font-medium ${r.saldo_final < 0 ? 'text-red-700' : ''}`}>{pesos(r.saldo_final)}</td>
+                <td className={`num ${Number(r.neto) < 0 ? 'text-destructive' : ''}`}>{pesos(r.neto)}</td>
+                <td className={`num font-medium ${r.saldo_final < 0 ? 'text-destructive' : ''}`}>{pesos(r.saldo_final)}</td>
                 <td className="text-right">{(Number(r.ingresos) > 0 || Number(r.egresos) > 0) && <Link href={`/cashflow?${qs}&ver=${r.inicio}#detalle`} className="link text-xs">Detalle</Link>}</td>
               </tr>
             ))}
           </tbody>
         </Tabla>
         {!filas.length && <Vacio>Sin datos.</Vacio>}
-        <p className="mt-2 text-xs text-neutral-500">
+        <p className="mt-2 text-xs text-muted-foreground">
           Las facturas de distribuidores entran en su vencimiento. Lo entregado o vendido en consignación y todavía sin facturar ({pesos(aFacturar)}, ver <Link href="/cuenta-corriente/a-facturar" className="link">A facturar</Link>) no entra hasta que se facture. Lo ya vencido entra según el supuesto de arriba. Los cheques de terceros entran en su fecha de cobro, incluidos los depositados. Lo que tenemos que pagar y ya venció se cuenta para hoy. No se consideran oportunidades del CRM ni pagos informados sin confirmar.
         </p>
       </Card>
@@ -178,9 +178,9 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
               {((detalle ?? []) as Mov[]).map((m) => (
                 <tr key={`${m.origen}-${m.ref}`}>
                   <td>{fecha(m.fecha)}</td>
-                  <td><Badge tono={m.importe > 0 ? 'verde' : 'gris'}>{et(m.origen)}</Badge>{m.vencido && <div className="text-xs text-amber-700">vencido</div>}</td>
+                  <td><Badge tono={m.importe > 0 ? 'verde' : 'gris'}>{et(m.origen)}</Badge>{m.vencido && <div className="text-xs text-warning-foreground">vencido</div>}</td>
                   <td>{m.concepto}</td>
-                  <td className="num text-emerald-700">{m.importe > 0 ? pesos(m.importe) : ''}</td>
+                  <td className="num text-success">{m.importe > 0 ? pesos(m.importe) : ''}</td>
                   <td className="num">{m.importe < 0 ? pesos(-m.importe) : ''}</td>
                 </tr>
               ))}
@@ -197,10 +197,10 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
               <thead><tr><th>Cuenta</th><th className="num">Saldo</th><th>Al</th><th>Actualizar saldo</th></tr></thead>
               <tbody>
                 {cuentas.map((c) => (
-                  <tr key={c.cuenta_id} className={c.activa ? '' : 'text-neutral-400'}>
-                    <td>{c.nombre}<div className="text-xs text-neutral-500">{et(c.tipo)}{!c.activa && ' · inactiva'}</div></td>
+                  <tr key={c.cuenta_id} className={c.activa ? '' : 'text-muted-foreground'}>
+                    <td>{c.nombre}<div className="text-xs text-muted-foreground">{et(c.tipo)}{!c.activa && ' · inactiva'}</div></td>
                     <td className="num font-medium">{pesos(c.saldo)}</td>
-                    <td className={c.fecha && c.fecha < sumarDias(h, -7) ? 'text-amber-700' : ''}>{fecha(c.fecha)}</td>
+                    <td className={c.fecha && c.fecha < sumarDias(h, -7) ? 'text-warning-foreground' : ''}>{fecha(c.fecha)}</td>
                     <td>
                       <form action={registrarSaldoFondos} className="flex gap-2">
                         <input type="hidden" name="cuenta_id" value={c.cuenta_id} />
@@ -216,7 +216,7 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
           ) : (
             <Vacio>Cargá tus cuentas para que la proyección arranque del saldo real.</Vacio>
           )}
-          <form action={guardarCuentaFondos} className="mt-4 grid gap-3 border-t border-neutral-100 pt-4 sm:grid-cols-4">
+          <form action={guardarCuentaFondos} className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-4">
             <input type="hidden" name="volver" value={`/cashflow?${qs}`} />
             <Campo label="Nueva cuenta" className="sm:col-span-2"><input name="nombre" required className="input w-full" placeholder="Banco Galicia cta. cte." /></Campo>
             <Campo label="Tipo">
@@ -225,7 +225,7 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
             <Campo label="Saldo hoy"><input type="number" name="saldo" step="0.01" className="input w-full" /></Campo>
             <div><Enviar variante="secundario">Agregar cuenta</Enviar></div>
           </form>
-          <p className="mt-2 text-xs text-neutral-500">El saldo se actualiza a mano (por ejemplo, una vez por semana con el extracto). La proyección usa el último saldo cargado de cada cuenta activa.</p>
+          <p className="mt-2 text-xs text-muted-foreground">El saldo se actualiza a mano (por ejemplo, una vez por semana con el extracto). La proyección usa el último saldo cargado de cada cuenta activa.</p>
         </Card>
 
         <Card titulo="Otros ingresos previstos">
@@ -235,8 +235,8 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
               <tbody>
                 {ingresos.map((i) => (
                   <tr key={i.id}>
-                    <td className={i.fecha < h ? 'text-amber-700' : ''}>{fecha(i.fecha)}</td>
-                    <td>{i.concepto}<div className="text-xs text-neutral-500">{et(i.categoria)}{i.notas && ` · ${i.notas}`}</div></td>
+                    <td className={i.fecha < h ? 'text-warning-foreground' : ''}>{fecha(i.fecha)}</td>
+                    <td>{i.concepto}<div className="text-xs text-muted-foreground">{et(i.categoria)}{i.notas && ` · ${i.notas}`}</div></td>
                     <td className="num">{pesos(i.importe)}</td>
                     <td className="whitespace-nowrap text-right">
                       <form action={marcarIngresoPrevisto} className="inline">
@@ -258,7 +258,7 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
           ) : (
             <Vacio>Sin otros ingresos previstos.</Vacio>
           )}
-          <form action={guardarIngresoPrevisto} className="mt-4 grid gap-3 border-t border-neutral-100 pt-4 sm:grid-cols-2">
+          <form action={guardarIngresoPrevisto} className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
             <input type="hidden" name="volver" value={`/cashflow?${qs}`} />
             <Campo label="Concepto *"><input name="concepto" required className="input w-full" placeholder="Préstamo, venta directa, aporte…" /></Campo>
             <Campo label="Categoría">
@@ -268,7 +268,7 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
             <Campo label="Fecha *"><input type="date" name="fecha" required className="input w-full" /></Campo>
             <div><Enviar variante="secundario">Agregar</Enviar></div>
           </form>
-          <p className="mt-2 text-xs text-neutral-500">Lo que vamos a pagar se carga en <Link href="/pagos" className="link">Pagos y pendientes</Link> o como factura en cada proveedor.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Lo que vamos a pagar se carga en <Link href="/pagos" className="link">Pagos y pendientes</Link> o como factura en cada proveedor.</p>
         </Card>
       </div>
     </>

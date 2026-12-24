@@ -59,7 +59,7 @@ export default async function AFacturar({ searchParams }: { searchParams: Promis
             <tbody>
               {pedidos.map((p) => (
                 <tr key={p.id}>
-                  <td><Link href={`/pedidos/${p.id}`} className="link">#{p.numero}</Link><div className="text-xs text-neutral-500">{fecha(p.fecha)}</div></td>
+                  <td><Link href={`/pedidos/${p.id}`} className="link">#{p.numero}</Link><div className="text-xs text-muted-foreground">{fecha(p.fecha)}</div></td>
                   <td>{p.distribuidor}</td>
                   <td><Badge estado={p.estado}>{p.estado === 'entregado' ? `Entregado ${fecha(p.fecha_entrega)}` : 'Confirmado, sin entregar'}</Badge></td>
                   <td className="num">{p.unidades}</td>
@@ -80,14 +80,14 @@ export default async function AFacturar({ searchParams }: { searchParams: Promis
         ) : (
           <Vacio>No hay pedidos en firme sin facturar.</Vacio>
         )}
-        <p className="mt-2 text-xs text-neutral-500">El vencimiento es la fecha de la factura más el plazo de pago del distribuidor. Para elegir otro, facturá desde el pedido.</p>
+        <p className="mt-2 text-xs text-muted-foreground">El vencimiento es la fecha de la factura más el plazo de pago del distribuidor. Para elegir otro, facturá desde el pedido.</p>
       </Card>
 
       <Card titulo="Consignación vendida sin facturar">
         {porDist.size ? (
           <div className="grid gap-6">
             {[...porDist.entries()].map(([id, g]) => (
-              <div key={id} className="rounded-lg border border-neutral-200 p-4">
+              <div key={id} className="rounded-lg border border-border p-4">
                 <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-semibold">{g.nombre}</h3>
                   <span className="text-sm">{g.unidades} u · <strong>{pesos(g.total)}</strong></span>
@@ -97,7 +97,7 @@ export default async function AFacturar({ searchParams }: { searchParams: Promis
                   <tbody>
                     {g.items.map((i) => (
                       <tr key={i.venta_item_id}>
-                        <td>{fecha(i.fecha)}{i.comprobante && <div className="text-xs text-neutral-500">{i.comprobante}</div>}</td>
+                        <td>{fecha(i.fecha)}{i.comprobante && <div className="text-xs text-muted-foreground">{i.comprobante}</div>}</td>
                         <td>{i.cliente ?? '—'}</td>
                         <td>{i.producto}</td>
                         <td className="num">{i.cantidad}</td>
@@ -122,7 +122,7 @@ export default async function AFacturar({ searchParams }: { searchParams: Promis
         ) : (
           <Vacio>No hay consignación vendida sin facturar.</Vacio>
         )}
-        <p className="mt-2 text-xs text-neutral-500">
+        <p className="mt-2 text-xs text-muted-foreground">
           Se factura a precio de la lista del distribuidor vigente el día de cada venta. Las ventas de consignación anteriores a esta versión ya se habían cargado como deuda al venderse y no aparecen acá.
         </p>
       </Card>

@@ -32,14 +32,14 @@ export default async function Competencia({ searchParams }: { searchParams: Prom
               <tr key={c.id}>
                 <td className="font-medium">{c.producto_propio ?? '—'}</td>
                 <td>{c.competidor}</td>
-                <td>{c.producto}<div className="text-xs text-neutral-400">{[c.varietal, c.segmento].filter(Boolean).join(' · ')}</div></td>
+                <td>{c.producto}<div className="text-xs text-muted-foreground">{[c.varietal, c.segmento].filter(Boolean).join(' · ')}</div></td>
                 <td className="num">{pesos(c.ultimo_precio)}</td>
-                <td className="text-xs">{fecha(c.ultima_fecha)}<div className="text-neutral-400">{c.ultima_localidad}</div></td>
-                <td className="num text-neutral-500">{pesos(c.precio_anterior)}</td>
-                <td className={`num ${c.variacion_pct > 0 ? 'text-amber-700' : c.variacion_pct < 0 ? 'text-emerald-700' : ''}`}>{c.variacion_pct === null ? '—' : `${c.variacion_pct > 0 ? '+' : ''}${c.variacion_pct}%`}</td>
+                <td className="text-xs">{fecha(c.ultima_fecha)}<div className="text-muted-foreground">{c.ultima_localidad}</div></td>
+                <td className="num text-muted-foreground">{pesos(c.precio_anterior)}</td>
+                <td className={`num ${c.variacion_pct > 0 ? 'text-warning-foreground' : c.variacion_pct < 0 ? 'text-success' : ''}`}>{c.variacion_pct === null ? '—' : `${c.variacion_pct > 0 ? '+' : ''}${c.variacion_pct}%`}</td>
                 {interno && <td className="num">{pesos(c.nuestro_precio)}</td>}
                 {interno && (
-                  <td className={`num font-medium ${c.brecha_pct > 10 ? 'text-red-700' : c.brecha_pct < -10 ? 'text-sky-700' : ''}`}>
+                  <td className={`num font-medium ${c.brecha_pct > 10 ? 'text-destructive' : c.brecha_pct < -10 ? 'text-info' : ''}`}>
                     {c.brecha_pct === null ? '—' : `${c.brecha_pct > 0 ? '+' : ''}${c.brecha_pct}%`}
                   </td>
                 )}
@@ -48,7 +48,7 @@ export default async function Competencia({ searchParams }: { searchParams: Prom
           </tbody>
         </Tabla>
         {!comp?.length && <Vacio>Todavía no hay productos de la competencia cargados.</Vacio>}
-        {interno && <p className="mt-3 text-xs text-neutral-500">Brecha = cuánto más caro (+) o más barato (−) está tu precio sugerido al público respecto del último relevado. Se compara contra la lista marcada como “base”.</p>}
+        {interno && <p className="mt-3 text-xs text-muted-foreground">Brecha = cuánto más caro (+) o más barato (−) está tu precio sugerido al público respecto del último relevado. Se compara contra la lista marcada como “base”.</p>}
       </Card>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
@@ -85,7 +85,7 @@ export default async function Competencia({ searchParams }: { searchParams: Prom
             <Campo label="Varietal"><input name="varietal" className="input w-full" /></Campo>
             <Campo label="Segmento"><input name="segmento" className="input w-full" placeholder="Premium, alta gama…" /></Campo>
             <Campo label={interno ? 'Compite con tu producto' : 'Compite con nuestro producto'}><select name="producto_ref_id" className="input w-full"><option value="">—</option>{productos?.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></Campo>
-            <div className="sm:col-span-2 mt-1 border-t border-neutral-100 pt-3 text-xs font-medium text-neutral-500">Precio relevado (opcional, se guarda junto con el producto)</div>
+            <div className="sm:col-span-2 mt-1 border-t border-border pt-3 text-xs font-medium text-muted-foreground">Precio relevado (opcional, se guarda junto con el producto)</div>
             <Campo label="Precio al público"><input name="precio" type="number" step="0.01" min={1} className="input w-full" /></Campo>
             <Campo label="Canal"><select name="canal" className="input w-full">{CANALES.map((c) => <option key={c} value={c}>{et(c)}</option>)}</select></Campo>
             <Campo label="Localidad"><input name="localidad" className="input w-full" /></Campo>

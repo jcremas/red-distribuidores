@@ -110,14 +110,14 @@ export default async function MapaBodega({ searchParams }: { searchParams: Promi
           {!ultimos?.length ? (
             <Vacio>Sin movimientos todavía.</Vacio>
           ) : (
-            <ul className="divide-y divide-neutral-100 text-sm">
+            <ul className="divide-y divide-border text-sm">
               {ultimos.map((m) => (
                 <li key={m.id} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
                     <span className="font-medium">Nº {m.numero} · {et(m.tipo)}</span>
-                    <div className="truncate text-xs text-neutral-500">{m.resumen}</div>
+                    <div className="truncate text-xs text-muted-foreground">{m.resumen}</div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2 text-xs text-neutral-500">
+                  <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                     {fecha(m.fecha_efecto)}
                     <Badge estado={m.anulado_por_mov ? 'anulado' : m.estado}>{m.anulado_por_mov ? 'Anulado' : et(m.estado)}</Badge>
                   </div>

@@ -64,19 +64,19 @@ export default async function Proveedor({
             {visibles.map((f) => (
               <tr key={f.id}>
                 <td>{fecha(f.fecha)}</td>
-                <td>{et(f.tipo)} <span className="text-xs">{f.comprobante}</span><div className="max-w-xs truncate text-xs text-neutral-400">{f.descripcion}</div></td>
-                <td className={f.estado === 'vencida' ? 'text-red-700' : ''}>{fecha(f.vencimiento)}{f.dias_vencida ? <div className="text-xs">hace {f.dias_vencida} días</div> : null}</td>
+                <td>{et(f.tipo)} <span className="text-xs">{f.comprobante}</span><div className="max-w-xs truncate text-xs text-muted-foreground">{f.descripcion}</div></td>
+                <td className={f.estado === 'vencida' ? 'text-destructive' : ''}>{fecha(f.vencimiento)}{f.dias_vencida ? <div className="text-xs">hace {f.dias_vencida} días</div> : null}</td>
                 <td className="num">{pesos(f.importe)}</td>
-                <td className="num text-emerald-700">{Number(f.cancelado) > 0 ? pesos(f.cancelado) : ''}</td>
+                <td className="num text-success">{Number(f.cancelado) > 0 ? pesos(f.cancelado) : ''}</td>
                 <td className="num font-medium">{Number(f.pendiente) > 0 ? pesos(f.pendiente) : ''}</td>
-                <td><Badge estado={f.estado}>{et(f.estado)}</Badge>{Number(f.aplicado_manual) > 0 && <div className="text-xs text-neutral-500">{pesos(f.aplicado_manual)} aplicado a mano</div>}</td>
+                <td><Badge estado={f.estado}>{et(f.estado)}</Badge>{Number(f.aplicado_manual) > 0 && <div className="text-xs text-muted-foreground">{pesos(f.aplicado_manual)} aplicado a mano</div>}</td>
                 <td className="text-right print:hidden">{f.tipo === 'factura' && Number(f.pendiente) > 0 && <Link href={`/pagos/nuevo?factura=${f.id}`} className="link text-xs">Pagar</Link>}</td>
               </tr>
             ))}
           </tbody>
         </Tabla>
         {!visibles.length && <Vacio>{verTodas ? 'Sin facturas.' : 'No hay facturas pendientes.'}</Vacio>}
-        <p className="mt-2 text-xs text-neutral-500">Lo que se aplicó a mano a una factura la cancela primero; el resto de los pagos y notas de crédito cancelan las facturas que vencen antes.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Lo que se aplicó a mano a una factura la cancela primero; el resto de los pagos y notas de crédito cancelan las facturas que vencen antes.</p>
       </Card>
 
       <Card titulo="Movimientos de la cuenta">
@@ -86,11 +86,11 @@ export default async function Proveedor({
             {filas.map((m) => (
               <tr key={m.id}>
                 <td>{fecha(m.fecha)}</td>
-                <td>{et(m.tipo)}<div className="max-w-sm truncate text-xs text-neutral-400">{m.descripcion}</div></td>
+                <td>{et(m.tipo)}<div className="max-w-sm truncate text-xs text-muted-foreground">{m.descripcion}</div></td>
                 <td className="text-xs">{m.comprobante}</td>
                 <td>{fecha(m.vencimiento)}</td>
                 <td className="num">{m.importe > 0 ? pesos(m.importe) : ''}</td>
-                <td className="num text-emerald-700">{m.importe < 0 ? pesos(-m.importe) : ''}</td>
+                <td className="num text-success">{m.importe < 0 ? pesos(-m.importe) : ''}</td>
                 <td className="num font-medium">{pesos(m.saldo)}</td>
               </tr>
             ))}
@@ -106,7 +106,7 @@ export default async function Proveedor({
             {pagos?.map((x) => (
               <tr key={x.id}>
                 <td>{fecha(x.fecha)}</td>
-                <td>{et(x.medio)}{x.cheques_terceros && ' de terceros'}{x.notas && <div className="max-w-xs truncate text-xs text-neutral-400">{x.notas}</div>}</td>
+                <td>{et(x.medio)}{x.cheques_terceros && ' de terceros'}{x.notas && <div className="max-w-xs truncate text-xs text-muted-foreground">{x.notas}</div>}</td>
                 <td className="text-xs">{x.numero ?? '—'}</td>
                 <td className="text-xs">{x.banco ?? '—'}</td>
                 <td>{fecha(x.fecha_acreditacion)}</td>
@@ -118,7 +118,7 @@ export default async function Proveedor({
           </tbody>
         </Tabla>
         {!pagos?.length && <Vacio>Sin pagos registrados.</Vacio>}
-        <p className="mt-2 text-xs text-neutral-500">Acá se ven los pagos cargados a nombre del proveedor. Los pagos cargados sin proveedor y aplicados a sus facturas aparecen en los movimientos de la cuenta.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Acá se ven los pagos cargados a nombre del proveedor. Los pagos cargados sin proveedor y aplicados a sus facturas aparecen en los movimientos de la cuenta.</p>
       </Card>
 
       <Card titulo="Stock nuestro en este proveedor" className="mt-6" acciones={deps?.[0] && <Link href={`/depositos?d=${deps[0].id}`} className="link text-xs">Ingresos, ajustes y traslados →</Link>}>
@@ -131,7 +131,7 @@ export default async function Proveedor({
                 <td className="font-mono text-xs">{x.codigo}</td>
                 <td>{x.nombre}</td>
                 <td>{x.marca}</td>
-                <td className={`num font-medium ${x.cantidad < 0 ? 'text-red-700' : ''}`}>{cant(x.cantidad)} {x.unidad}</td>
+                <td className={`num font-medium ${x.cantidad < 0 ? 'text-destructive' : ''}`}>{cant(x.cantidad)} {x.unidad}</td>
                 <td>{fecha(x.ultimo_movimiento)}</td>
               </tr>
             ))}
@@ -188,7 +188,7 @@ export default async function Proveedor({
             <Campo label="Descripción *" className="sm:col-span-2"><input name="descripcion" required className="input w-full" placeholder="Saldo inicial, corrección de un pago…" /></Campo>
             <div><Enviar variante="secundario">Registrar ajuste</Enviar></div>
           </form>
-          <p className="mt-2 text-xs text-neutral-500">Para cargar la deuda que ya tenés hoy, cargá cada factura pendiente con su vencimiento, o un débito “Saldo inicial”.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Para cargar la deuda que ya tenés hoy, cargá cada factura pendiente con su vencimiento, o un débito “Saldo inicial”.</p>
         </Card>
         <Card titulo="Datos del proveedor">
           <FormProveedor p={p} />

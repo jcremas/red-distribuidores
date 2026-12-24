@@ -48,9 +48,9 @@ export default async function NuevaLiquidacion({ searchParams }: { searchParams:
                     <td><input type="checkbox" name="recepcion" value={r.id} defaultChecked className="h-4 w-4" aria-label={`Pesada ${r.numero}`} /></td>
                     <td className="font-medium">{r.numero}</td>
                     <td>{fecha(r.fecha)}</td>
-                    <td>{r.varietal}{r.origen && <span className="text-xs text-neutral-500"> · {r.origen}</span>}</td>
+                    <td>{r.varietal}{r.origen && <span className="text-xs text-muted-foreground"> · {r.origen}</span>}</td>
                     <td className="text-right tabular-nums">{kg(r.neto_kg)}</td>
-                    <td className="text-right tabular-nums">{r.litros != null ? litros(r.litros) : <span className="text-xs text-neutral-400">sin encubar</span>}</td>
+                    <td className="text-right tabular-nums">{r.litros != null ? litros(r.litros) : <span className="text-xs text-muted-foreground">sin encubar</span>}</td>
                     <td className="text-xs">{r.lote_codigo ?? '—'}</td>
                   </tr>
                 ))}
@@ -79,7 +79,7 @@ export default async function NuevaLiquidacion({ searchParams }: { searchParams:
           {tipo === 'elaboracion' && (
             <Card titulo="Pago en vino (opcional)">
               {!vino?.length ? (
-                <p className="text-sm text-neutral-600">No hay vino recibido de este productor. Si paga con vino, el enólogo registra primero el cambio de dueño desde el lote (el vino pasa a la bodega).</p>
+                <p className="text-sm text-muted-foreground">No hay vino recibido de este productor. Si paga con vino, el enólogo registra primero el cambio de dueño desde el lote (el vino pasa a la bodega).</p>
               ) : (
                 <div className="grid gap-3 md:grid-cols-3">
                   <Campo label="Vino recibido" className="md:col-span-2">

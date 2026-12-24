@@ -42,7 +42,7 @@ export function SubirArchivo({ bucket, maxMb = 50 }: { bucket: string; maxMb?: n
       <input type="hidden" name="nombre_archivo" value={subido?.nombre ?? ''} />
       <input type="hidden" name="tamano" value={subido?.tamano ?? ''} />
       {estado !== 'vacio' && (
-        <p className={`mt-1 text-xs ${estado === 'error' ? 'text-red-700' : estado === 'listo' ? 'text-emerald-700' : 'text-neutral-500'}`}>{mensaje}</p>
+        <p className={`mt-1 text-xs ${estado === 'error' ? 'text-destructive' : estado === 'listo' ? 'text-success' : 'text-muted-foreground'}`}>{mensaje}</p>
       )}
     </div>
   );
