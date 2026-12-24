@@ -29,7 +29,7 @@ const MENU_CLIENTE: Grupo[] = [
   {
     titulo: 'Compras',
     items: [
-      { href: '/cliente/pedidos/nuevo', label: 'Revisar y confirmar' },
+      { href: '/cliente/pedidos/nuevo', label: 'Revisá y confirmá' },
       { href: '/cliente/compras', label: 'Mis compras' },
     ],
   },

@@ -90,7 +90,7 @@ export function ChipsEstado({ opciones, activo, href }: { opciones: { id: string
       {opciones.map((o) => (
         <Link key={o.id} href={href(o.id)} scroll={false} aria-current={o.id === activo ? 'page' : undefined}
           className={`relative inline-flex min-h-[36px] items-center rounded-full border px-3 py-1.5 text-xs font-medium transition after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${o.id === activo ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-accent'}`}>
-          {o.texto}<span className="ml-1.5 tabular-nums opacity-75">{o.n}</span>
+          {o.texto}<span className="ml-1.5 tabular-nums">{o.n}</span>
         </Link>
       ))}
     </div>

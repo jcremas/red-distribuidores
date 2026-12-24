@@ -49,7 +49,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader titulo="Estadísticas" sub={`Del ${fecha(desde)} al ${fecha(hasta)}`} />
+      <PageHeader titulo={interno ? 'Estadísticas' : 'Mis estadísticas'} sub={`Del ${fecha(desde)} al ${fecha(hasta)}`} />
       <div className="mb-4 flex flex-wrap gap-1 border-b border-border print:hidden">
         {tabs.map((t) => (
           <Link key={t.id} href={qs({ tab: t.id })} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t.id ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>

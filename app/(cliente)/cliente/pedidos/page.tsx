@@ -33,7 +33,7 @@ export default async function MisPedidos({ searchParams }: { searchParams: Promi
       <div className="mb-4 flex flex-wrap gap-2">
         {FILTROS.map((x) => {
           const n = todos.filter((p) => x.estados.includes(p.estado)).length;
-          return <Chip key={x.id} href={url({ f: sp.f === x.id ? undefined : x.id })} activo={sp.f === x.id}>{x.texto} <span className="ml-1 tabular-nums opacity-75">{n}</span></Chip>;
+          return <Chip key={x.id} href={url({ f: sp.f === x.id ? undefined : x.id })} activo={sp.f === x.id}>{x.texto} <span className="ml-1 tabular-nums">{n}</span></Chip>;
         })}
       </div>
       {!P.length ? (

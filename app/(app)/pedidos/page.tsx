@@ -86,7 +86,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
           {ETAPAS.map((e) => {
             const n = todos.filter(enEtapa(e.id)).length;
             if (!n && e.id !== 'todos' && e.id !== etapa) return null;
-            return <Chip key={e.id} href={url({ estado: e.id === 'todos' || e.id === etapa ? undefined : e.id, ver: undefined })} activo={e.id === etapa && e.id !== 'todos'}>{e.texto} <span className="ml-1 tabular-nums opacity-75">{n}</span></Chip>;
+            return <Chip key={e.id} href={url({ estado: e.id === 'todos' || e.id === etapa ? undefined : e.id, ver: undefined })} activo={e.id === etapa && e.id !== 'todos'}>{e.texto} <span className="ml-1 tabular-nums">{n}</span></Chip>;
           })}
           {c && c.vendedores.length > 0 && (mia
             ? <Chip href={url({ v: c.v === c.yo ? undefined : c.yo, ver: undefined })} activo={c.v === c.yo}>Mi cartera</Chip>

@@ -137,7 +137,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
               const n = todos.filter(x.f).length;
               const activo = x.id === fil.id;
               if (!n && !activo && x.id !== 'todos') return null;
-              return <Chip key={x.id} href={url({ f: activo || x.id === 'todos' ? undefined : x.id, ver: undefined })} activo={activo && x.id !== 'todos'}>{x.texto} <span className="ml-1 tabular-nums opacity-75">{n}</span></Chip>;
+              return <Chip key={x.id} href={url({ f: activo || x.id === 'todos' ? undefined : x.id, ver: undefined })} activo={activo && x.id !== 'todos'}>{x.texto} <span className="ml-1 tabular-nums">{n}</span></Chip>;
             })}
             {c.vendedores.length > 0 && (mia
               ? <Chip href={url({ v: c.v === c.yo ? undefined : c.yo, ver: undefined })} activo={c.v === c.yo}>Mi cartera</Chip>

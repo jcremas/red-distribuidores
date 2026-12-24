@@ -61,7 +61,7 @@ export default async function Distribuidores({ searchParams }: { searchParams: P
             const n = enCartera.filter((d) => x.f(d, saldo.get(d.id))).length;
             const activo = x.id === filtro.id;
             if (!n && !activo) return null;
-            return <Chip key={x.id} href={url({ f: activo || x.id === 'activos' ? undefined : x.id, ver: undefined })} activo={activo && x.id !== 'activos'}>{x.texto} <span className="ml-1 tabular-nums opacity-75">{n}</span></Chip>;
+            return <Chip key={x.id} href={url({ f: activo || x.id === 'activos' ? undefined : x.id, ver: undefined })} activo={activo && x.id !== 'activos'}>{x.texto} <span className="ml-1 tabular-nums">{n}</span></Chip>;
           })}
           {c.vendedores.length > 0 && (mia
             ? <Chip href={url({ v: c.v === c.yo ? undefined : c.yo, ver: undefined })} activo={c.v === c.yo}>Mi cartera</Chip>

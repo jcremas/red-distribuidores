@@ -19,7 +19,7 @@ export default async function Competencia({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader
-        titulo={interno ? 'Precios de la competencia' : 'Precios de la competencia'}
+        titulo="Precios de la competencia"
         sub={interno ? 'Relevamientos de góndola y vinoteca cargados por vos y tus distribuidores, contra tu precio sugerido al público' : 'Cargá los precios que ves en el mercado (y los productos que no estén en la lista): nos ayuda a mantener competitivos tus precios'}
         acciones={interno ? <ExportarCSV nombre="competencia" filas={(comp ?? []).map((c) => ({ 'Producto propio': c.producto_propio ?? '', Competidor: c.competidor, Producto: c.producto, 'Ultimo precio': c.ultimo_precio ?? '', Fecha: c.ultima_fecha ?? '', 'Variacion %': c.variacion_pct ?? '', 'Nuestro precio': c.nuestro_precio ?? '', 'Brecha %': c.brecha_pct ?? '' }))} /> : undefined}
       />

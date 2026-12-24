@@ -23,7 +23,7 @@ export default async function Conteos({ searchParams }: { searchParams: Promise<
   return (
     <>
       <PageHeader
-        titulo={interno ? 'Conteos y devoluciones' : 'Conteo de stock y devoluciones'}
+        titulo="Conteos y devoluciones"
         sub="El conteo físico corrige diferencias de stock (los faltantes de consignación se cobran). Las devoluciones restan stock y, si eran en firme, generan nota de crédito."
       />
       <Aviso sp={sp} />
