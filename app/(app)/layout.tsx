@@ -146,6 +146,7 @@ function menuBodega(interno: boolean): Grupo[] {
       titulo: 'Gestión',
       items: [
         { href: '/bodega/ordenes', label: 'Órdenes de trabajo' },
+        { href: '/bodega/inv', label: 'Informe para el INV' },
         { href: '/bodega/insumos', label: 'Insumos de bodega' },
         ...(interno ? [{ href: '/bodega/liquidaciones', label: 'Liquidaciones de uva' }, { href: '/bodega/costos', label: 'Costos' }] : []),
         { href: '/bodega/importar', label: 'Importar planillas' },

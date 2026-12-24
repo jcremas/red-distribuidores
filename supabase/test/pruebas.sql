@@ -3349,3 +3349,64 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000631';
 select guardar_aforo(:'v631', '{"puntos":[]}') as puntos;
 select count(*) as quedan from vasijas_aforo where vasija_id = :'v631';
 rollback;
+
+\echo '== 64. Informe para el INV (existencias y movimientos por establecimiento, color y tenedor)'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000641', 'enologo64@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000641';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000641';
+select importar_vasijas('[{"establecimiento":"Bodega 64 A","sector":"Nave","codigo":"V64-1","tipo":"tanque","capacidad_l":"3000"},
+                          {"establecimiento":"Bodega 64 A","sector":"Nave","codigo":"V64-2","tipo":"tanque","capacidad_l":"3000"},
+                          {"establecimiento":"Bodega 64 A","sector":"Nave","codigo":"V64-3","tipo":"tanque","capacidad_l":"3000"},
+                          {"establecimiento":"Bodega 64 B","sector":"Nave","codigo":"V64-4","tipo":"tanque","capacidad_l":"3000"}]'::jsonb, false) is not null as vasijas_ok;
+select id as v641 from vasijas where codigo = 'V64-1' \gset
+select id as v642 from vasijas where codigo = 'V64-2' \gset
+select id as v643 from vasijas where codigo = 'V64-3' \gset
+select id as v644 from vasijas where codigo = 'V64-4' \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto', current_date - 40,
+  'nuevo_lote', jsonb_build_object('nombre','INV tinto','color','tinto'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v641','litros',1000))), true)->>'lote_id' as x64 \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto', current_date - 40,
+  'nuevo_lote', jsonb_build_object('nombre','INV blanco','color','blanco'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v642','litros',400))), true)->>'lote_id' as y64 \gset
+\echo '-- en el período: traslado a otro establecimiento, corte de tinto con blanco, merma y despacho a granel'
+select registrar_movimiento_vino(jsonb_build_object('tipo','trasiego','fecha_efecto', current_date - 20,
+  'items', jsonb_build_array(jsonb_build_object('lote_id',:'x64','vasija_id',:'v641','litros',-300),
+                             jsonb_build_object('lote_id',:'x64','vasija_id',:'v644','litros',300))), true) is not null as traslado_ok;
+select registrar_movimiento_vino(jsonb_build_object('tipo','corte','fecha_efecto', current_date - 15, 'nuevo_lote', jsonb_build_object('nombre','INV corte','color','tinto'),
+  'items', jsonb_build_array(jsonb_build_object('lote_id',:'x64','vasija_id',:'v641','litros',-100),
+                             jsonb_build_object('lote_id',:'y64','vasija_id',:'v642','litros',-50),
+                             jsonb_build_object('lote','nuevo','vasija_id',:'v643','litros',150))), true) is not null as corte_ok;
+select registrar_movimiento_vino(jsonb_build_object('tipo','merma','merma_tipo','evaporacion','fecha_efecto', current_date - 10,
+  'items', jsonb_build_array(jsonb_build_object('lote_id',:'x64','vasija_id',:'v644','litros',-10))), true) is not null as merma_ok;
+select registrar_movimiento_vino(jsonb_build_object('tipo','salida','fecha_efecto', current_date - 5, 'motivo', 'Venta a granel a Bodega Z',
+  'items', jsonb_build_array(jsonb_build_object('lote_id',:'x64','vasija_id',:'v644','litros',-100))), true) is not null as despacho_ok;
+select informe_inv(current_date - 30, current_date) as inv \gset
+\echo '-- grupos (solo los de esta prueba)'
+select g->>'establecimiento' as est, g->>'color' as color, g->>'tenedor' as tenedor, (g->>'inicial')::numeric as inicial,
+       g->'conceptos' as conceptos, (g->>'final')::numeric as final
+  from jsonb_array_elements(:'inv'::jsonb->'grupos') g where g->>'establecimiento' like 'Bodega 64%' order by 1, 2;
+\echo '-- inicial + conceptos = final en cada grupo (0 diferencias) y el final coincide con las vasijas'
+select count(*) as diferencias from jsonb_array_elements(:'inv'::jsonb->'grupos') g
+ where abs((g->>'inicial')::numeric + coalesce((select sum(value::numeric) from jsonb_each_text(g->'conceptos')), 0) - (g->>'final')::numeric) > 0.01;
+select (select sum((g->>'final')::numeric) from jsonb_array_elements(:'inv'::jsonb->'grupos') g where g->>'establecimiento' like 'Bodega 64%') as final_informe,
+       (select sum(litros) from v_vasijas where codigo like 'V64-%') as en_vasijas;
+select d->>'motivo' as motivo, (d->>'litros')::numeric as litros, d->>'establecimiento' as est
+  from jsonb_array_elements(:'inv'::jsonb->'despachos') d where d->>'establecimiento' like 'Bodega 64%';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- (debe fallar) período al revés'
+select informe_inv(current_date, current_date - 1);
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) período de más de 13 meses'
+select informe_inv(current_date - 500, current_date);
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar: sin permiso) un distribuidor no ve nada'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select 1/0 where jsonb_array_length(informe_inv(current_date - 30, current_date)->'grupos') = 0;
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+rollback;
