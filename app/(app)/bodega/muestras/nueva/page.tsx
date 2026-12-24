@@ -13,7 +13,7 @@ export default async function NuevaMuestra({ searchParams }: { searchParams: Pro
       <Aviso sp={sp} />
       <Card>
         {!(operaBodega || interno) ? (
-          <p className="text-sm text-neutral-500">Tu usuario puede ver las muestras pero no cargarlas.</p>
+          <p className="text-sm text-muted-foreground">Tu usuario puede ver las muestras pero no cargarlas.</p>
         ) : (
           <FormMuestra proveedores={(provs ?? []) as { id: string; nombre: string }[]} conPrecio={interno} />
         )}

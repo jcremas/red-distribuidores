@@ -23,12 +23,12 @@ export function ListaMaterial({
     <div className="space-y-6">
       {orden.map((g) => (
         <Card key={g} titulo={g}>
-          <ul className="divide-y divide-neutral-100">
+          <ul className="divide-y divide-border">
             {grupos.get(g)!.map((r) => (
               <li key={r.id} className={`flex flex-wrap items-center gap-3 py-3 ${r.activo ? '' : 'opacity-50'}`}>
                 <div className="min-w-0 flex-1">
                   <div className="font-medium">{r.titulo}</div>
-                  <div className="text-xs text-neutral-500">
+                  <div className="text-xs text-muted-foreground">
                     {et(r.tipo)}
                     {r.nombre_archivo && ` · ${r.nombre_archivo}`}
                     {r.tamano != null && ` · ${tamanoLegible(r.tamano)}`}
@@ -40,7 +40,7 @@ export function ListaMaterial({
                 {r.enlace ? (
                   <a href={r.enlace} target="_blank" rel="noopener noreferrer" className="btn-sec">{r.archivo ? 'Descargar' : 'Abrir link'}</a>
                 ) : (
-                  <span className="text-xs text-neutral-400">No disponible</span>
+                  <span className="text-xs text-muted-foreground">No disponible</span>
                 )}
                 {acciones?.(r)}
               </li>

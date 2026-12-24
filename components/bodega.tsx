@@ -76,21 +76,21 @@ export function VasijaTarjeta({ v }: { v: VasijaMapa }) {
   return (
     <Link
       href={`/bodega/vasijas/${v.id}`}
-      className="group flex w-32 flex-col items-center rounded-xl border border-neutral-200 bg-white p-2 text-center transition hover:border-vino/40 hover:shadow-sm"
+      className="group flex w-32 flex-col items-center rounded-xl border border-border bg-card p-2 text-center transition hover:border-primary/40 hover:shadow-sm"
     >
       <VasijaDibujo v={v} ancho={v.tipo === 'barrica' ? 84 : 58} />
-      <div className="mt-1 text-sm font-semibold text-tinta">{v.codigo}</div>
-      <div className="text-xs tabular-nums text-neutral-600">
+      <div className="mt-1 text-sm font-semibold text-foreground">{v.codigo}</div>
+      <div className="text-xs tabular-nums text-muted-foreground">
         {vacia ? 'Vacía' : `${Math.round(Number(v.ocupacion_pct))}%`} · {litros(v.capacidad_l)}
       </div>
-      <div className="mt-0.5 h-4 w-full truncate text-xs text-neutral-500" title={v.lote_nombre ?? ''}>
+      <div className="mt-0.5 h-4 w-full truncate text-xs text-muted-foreground" title={v.lote_nombre ?? ''}>
         {v.lote_codigo ?? (v.estado !== 'operativa' ? et(v.estado) : v.limpia ? 'Limpia' : 'Sin lavar')}
       </div>
       {(Number(v.lotes) > 1 || (v.propietario && v.propietario !== 'Bodega') || Number(v.reservado) > 0) && (
         <div className="mt-1 flex flex-wrap justify-center gap-1">
-          {v.propietario && v.propietario !== 'Bodega' && <span className="rounded bg-sky-50 px-1 text-[10px] text-sky-700">Tercero</span>}
-          {Number(v.lotes) > 1 && <span className="rounded bg-amber-50 px-1 text-[10px] text-amber-800">{v.lotes} lotes</span>}
-          {Number(v.reservado) > 0 && <span className="rounded bg-neutral-100 px-1 text-[10px] text-neutral-600">Pendiente</span>}
+          {v.propietario && v.propietario !== 'Bodega' && <span className="rounded bg-info/10 px-1 text-[10px] text-info">Tercero</span>}
+          {Number(v.lotes) > 1 && <span className="rounded bg-warning/15 px-1 text-[10px] text-warning-foreground">{v.lotes} lotes</span>}
+          {Number(v.reservado) > 0 && <span className="rounded bg-muted px-1 text-[10px] text-muted-foreground">Pendiente</span>}
         </div>
       )}
     </Link>
@@ -100,14 +100,14 @@ export function VasijaTarjeta({ v }: { v: VasijaMapa }) {
 /** Referencia de colores del mapa. */
 export function LeyendaColores() {
   return (
-    <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-600">
+    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
       {Object.entries(COLOR_VINO).map(([k, c]) => (
         <span key={k} className="inline-flex items-center gap-1">
           <span className="inline-block h-3 w-3 rounded-sm" style={{ background: c }} /> {et(k)}
         </span>
       ))}
       <span className="inline-flex items-center gap-1">
-        <span className="inline-block h-3 w-3 rounded-sm border border-neutral-300 bg-neutral-100" /> Vacía
+        <span className="inline-block h-3 w-3 rounded-sm border border-border bg-muted" /> Vacía
       </span>
       <span className="inline-flex items-center gap-1">
         <span className="inline-block h-3 w-3 rounded-sm" style={{ background: 'repeating-linear-gradient(45deg,#d4d4d4 0 2px,#f5f5f5 2px 5px)' }} /> No operativa
@@ -119,18 +119,18 @@ export function LeyendaColores() {
 /** Barras horizontales simples (una serie): etiqueta, barra y valor. */
 export function Barras({ filas, total, formato = litros }: { filas: { etiqueta: string; valor: number; color?: string; href?: string }[]; total?: number; formato?: (n: number) => string }) {
   const max = total ?? Math.max(1, ...filas.map((f) => f.valor));
-  if (!filas.length) return <p className="py-4 text-center text-sm text-neutral-500">Sin datos</p>;
+  if (!filas.length) return <p className="py-4 text-center text-sm text-muted-foreground">Sin datos</p>;
   return (
     <div className="space-y-2">
       {filas.map((f) => {
         const ancho = `${Math.max(0.5, (f.valor * 100) / max)}%`;
         const fila = (
           <div className="grid grid-cols-[8rem_1fr_6rem] items-center gap-3 text-sm">
-            <span className="truncate text-neutral-700" title={f.etiqueta}>{f.etiqueta}</span>
-            <span className="h-3 rounded-r bg-neutral-100">
+            <span className="truncate text-foreground/80" title={f.etiqueta}>{f.etiqueta}</span>
+            <span className="h-3 rounded-r bg-muted">
               <span className="block h-3 rounded-r" style={{ width: ancho, background: f.color ?? '#6b1f2a' }} />
             </span>
-            <span className="text-right tabular-nums text-neutral-700">{formato(f.valor)}</span>
+            <span className="text-right tabular-nums text-foreground/80">{formato(f.valor)}</span>
           </div>
         );
         return f.href ? <Link key={f.etiqueta} href={f.href} className="block hover:opacity-80">{fila}</Link> : <div key={f.etiqueta}>{fila}</div>;
@@ -144,10 +144,10 @@ export function Ocupacion({ pct }: { pct: number }) {
   const p = Math.max(0, Math.min(100, Number(pct) || 0));
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="inline-block h-2 w-20 rounded-full bg-neutral-100">
-        <span className="block h-2 rounded-full bg-vino" style={{ width: `${p}%` }} />
+      <span className="inline-block h-2 w-20 rounded-full bg-muted">
+        <span className="block h-2 rounded-full bg-primary" style={{ width: `${p}%` }} />
       </span>
-      <span className="tabular-nums text-xs text-neutral-600">{Math.round(p)}%</span>
+      <span className="tabular-nums text-xs text-muted-foreground">{Math.round(p)}%</span>
     </span>
   );
 }
@@ -178,7 +178,7 @@ export function LineaTiempo({
   alto?: number;
   titulo: string;
 }) {
-  if (puntos.length === 0) return <p className="py-6 text-center text-sm text-neutral-500">Sin mediciones todavía</p>;
+  if (puntos.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">Sin mediciones todavía</p>;
   const W = 600, H = alto, L = 62, R = 14, T = 12, B = 28;
   const ps = [...puntos].sort((a, b) => a.t - b.t);
   const t0 = ps[0].t, t1 = ps[ps.length - 1].t;
@@ -192,9 +192,9 @@ export function LineaTiempo({
   const ult = ps[ps.length - 1];
   return (
     <figure>
-      <figcaption className="mb-1 flex items-baseline justify-between text-xs text-neutral-500">
-        <span className="font-medium text-neutral-700">{titulo}</span>
-        <span>Último: <span className="font-semibold tabular-nums text-neutral-800">{fmtN(ult.y, decimales)}{unidad}</span></span>
+      <figcaption className="mb-1 flex items-baseline justify-between text-xs text-muted-foreground">
+        <span className="font-medium text-foreground/80">{titulo}</span>
+        <span>Último: <span className="font-semibold tabular-nums text-foreground">{fmtN(ult.y, decimales)}{unidad}</span></span>
       </figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`${titulo}: ${ps.length} mediciones, la última ${fmtN(ult.y, decimales)}${unidad}`}>
         {ticks.map((v, i) => (
@@ -221,7 +221,7 @@ export function LineaTiempo({
 
 /** Mini línea sin ejes para listas (p. ej. densidad de cada fermentación). */
 export function Sparkline({ valores, color = '#6b1f2a', ancho = 120, alto = 32, titulo }: { valores: number[]; color?: string; ancho?: number; alto?: number; titulo: string }) {
-  if (valores.length < 2) return <span className="text-xs text-neutral-400">{valores.length ? '1 medición' : 'Sin datos'}</span>;
+  if (valores.length < 2) return <span className="text-xs text-muted-foreground">{valores.length ? '1 medición' : 'Sin datos'}</span>;
   const min = Math.min(...valores), max = Math.max(...valores), r = max - min || 1;
   const px = (i: number) => 3 + (i * (ancho - 6)) / (valores.length - 1);
   const py = (v: number) => 3 + ((max - v) * (alto - 6)) / r;
@@ -237,7 +237,7 @@ export function Sparkline({ valores, color = '#6b1f2a', ancho = 120, alto = 32, 
 
 /** Columnas verticales (una serie), p. ej. kg recibidos por día. */
 export function Columnas({ datos, formato = (n: number) => fmtN(n), color = '#6b1f2a', alto = 180, titulo }: { datos: { etiqueta: string; valor: number; detalle?: string }[]; formato?: (n: number) => string; color?: string; alto?: number; titulo: string }) {
-  if (!datos.length) return <p className="py-6 text-center text-sm text-neutral-500">Sin datos</p>;
+  if (!datos.length) return <p className="py-6 text-center text-sm text-muted-foreground">Sin datos</p>;
   const W = 600, H = alto, L = 8, R = 8, T = 18, B = 22;
   const max = Math.max(1, ...datos.map((d) => d.valor));
   const paso = (W - L - R) / datos.length;
@@ -277,7 +277,7 @@ export type SankeyLink = { de: string; a: string; valor: number };
 
 export function Sankey({ nodos, links, formato = litros, titulo, alto = 380 }: { nodos: SankeyNodo[]; links: SankeyLink[]; formato?: (n: number) => string; titulo: string; alto?: number }) {
   const ls = links.filter((l) => l.valor > 0 && nodos.some((n) => n.id === l.de) && nodos.some((n) => n.id === l.a));
-  if (!ls.length) return <p className="py-6 text-center text-sm text-neutral-500">Sin movimientos en el período</p>;
+  if (!ls.length) return <p className="py-6 text-center text-sm text-muted-foreground">Sin movimientos en el período</p>;
   const usados = nodos.filter((n) => ls.some((l) => l.de === n.id || l.a === n.id));
   const W = 960, H = alto, ML = 210, MR = 210, T = 28, B = 8, NW = 14, GAP = 14;
   const cols = Math.max(...usados.map((n) => n.col)) + 1;

@@ -17,7 +17,7 @@ export function Seguimiento({ p, paraCliente = false }: { p: PedidoCliente; para
         {pasos.map((x, i) => {
           const hecho = !!x.en;
           return (
-            <li key={x.estado} className={`rounded-lg border p-3 text-sm ${hecho ? 'border-emerald-200 bg-emerald-50' : 'border-neutral-200 bg-white text-neutral-400'}`}>
+            <li key={x.estado} className={`rounded-lg border p-3 text-sm ${hecho ? 'border-success/30 bg-success/10' : 'border-border bg-card text-muted-foreground'}`}>
               <div className="text-xs font-semibold">{i + 1}. {x.label}</div>
               <div className="mt-1 text-xs">{hecho ? fechaHora(x.en) : '—'}</div>
             </li>
@@ -25,7 +25,7 @@ export function Seguimiento({ p, paraCliente = false }: { p: PedidoCliente; para
         })}
       </ol>
       {cerrado && (
-        <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           <Badge estado={p.estado}>{et(p.estado)}</Badge>{' '}
           {p.estado === 'cancelado'
             ? `Cancelado por el cliente el ${fechaHora(p.cancelado_en)}.`

@@ -48,7 +48,7 @@ export default async function NuevaVenta({ searchParams }: { searchParams: Promi
             <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
             <Campo label="Comprobante"><input name="comprobante" className="input w-full" placeholder="Factura / remito" /></Campo>
           </div>
-          <p className="mt-2 text-xs text-neutral-500">¿Cliente nuevo? <Link href="/clientes" className="link">Cargalo acá</Link> y volvé.</p>
+          <p className="mt-2 text-xs text-muted-foreground">¿Cliente nuevo? <Link href="/clientes" className="link">Cargalo acá</Link> y volvé.</p>
         </Card>
         <Card titulo="Productos vendidos">
           <ItemsEditor productos={opciones} conModalidad conPrecio etiquetaPrecio="Precio de venta" mostrarStock={!interno} />

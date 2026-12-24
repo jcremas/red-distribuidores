@@ -122,7 +122,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
         </Card>
 
         <Card titulo="Composición">
-          {!comp?.length ? <p className="mb-3 text-sm text-neutral-500">Sin composición cargada.</p> : (
+          {!comp?.length ? <p className="mb-3 text-sm text-muted-foreground">Sin composición cargada.</p> : (
             <div className="mb-3">
               <div className="mb-3 flex h-4 overflow-hidden rounded-full">
                 {comp.map((c, i) => (
@@ -132,7 +132,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               <ul className="space-y-1 text-sm">
                 {comp.map((c, i) => (
                   <li key={i} className="flex justify-between gap-3">
-                    <span>{c.varietal}{c.anada && ` ${c.anada}`}{c.origen && <span className="text-neutral-500"> · {c.origen}</span>}</span>
+                    <span>{c.varietal}{c.anada && ` ${c.anada}`}{c.origen && <span className="text-muted-foreground"> · {c.origen}</span>}</span>
                     <span className="tabular-nums">{Number(c.pct).toLocaleString('es-AR', { maximumFractionDigits: 1 })}%</span>
                   </li>
                 ))}
@@ -156,12 +156,12 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
         <Card titulo="Elaboración" className="mb-6">
           {!!encubados?.length && (
             <div className="mb-5">
-              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">Uva de origen</div>
+              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Uva de origen</div>
               <Tabla>
                 <thead><tr><th>Encubado</th><th>Fecha</th><th>Pesadas</th><th className="text-right">Uva</th><th className="text-right">Mosto</th><th className="text-right">Rendimiento</th><th>Estado</th></tr></thead>
                 <tbody>
                   {encubados.map((e) => (
-                    <tr key={e.id} className={e.vigente ? '' : 'text-neutral-400 line-through'}>
+                    <tr key={e.id} className={e.vigente ? '' : 'text-muted-foreground line-through'}>
                       <td>Nº {e.numero}</td>
                       <td>{fecha(e.fecha)}</td>
                       <td className="text-xs">{e.recepciones_numeros}</td>
@@ -207,8 +207,8 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                     <td className="text-right tabular-nums">{c.densidad != null ? Number(c.densidad).toLocaleString('es-AR', { minimumFractionDigits: 3 }) : ''}</td>
                     <td className="text-right tabular-nums">{c.temperatura ?? ''}</td>
                     <td className="text-right tabular-nums">{c.brix ?? ''}</td>
-                    <td>{c.labor ? et(c.labor) : ''}{c.producto && <span className="text-xs text-neutral-500"> · {c.producto} {c.dosis}</span>}</td>
-                    <td className="text-xs text-neutral-600">{c.notas}</td>
+                    <td>{c.labor ? et(c.labor) : ''}{c.producto && <span className="text-xs text-muted-foreground"> · {c.producto} {c.dosis}</span>}</td>
+                    <td className="text-xs text-muted-foreground">{c.notas}</td>
                     <td>
                       {enologo && (
                         <form action={borrarControl}>
@@ -229,7 +229,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
       {!!recs?.length && (
         <Card titulo="Recomendaciones" className="mb-6 scroll-mt-4" id="recomendaciones"
           acciones={<div className="flex gap-2"><BotonLink href={`/bodega/lotes/${l.id}/asistente`}>Asistente IA</BotonLink><BotonLink href="/bodega/recomendaciones/reglas" variante="secundario">Reglas</BotonLink></div>}>
-          <p className="mb-1 text-xs text-neutral-500">Según los últimos análisis, la última cata y el estado del lote. Orientativas: decide el enólogo.</p>
+          <p className="mb-1 text-xs text-muted-foreground">Según los últimos análisis, la última cata y el estado del lote. Orientativas: decide el enólogo.</p>
           <ListaRecomendaciones recs={recs as Recomendacion[]} nombres={Object.fromEntries(parametros.map((p) => [p.codigo, p.nombre]))} enologo={enologo} volver={`/bodega/lotes/${l.id}`} />
         </Card>
       )}
@@ -237,26 +237,26 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
       <Card titulo="Análisis de laboratorio" className="mb-6 scroll-mt-4" id="analisis"
         acciones={<div className="flex gap-2"><BotonLink href={`/bodega/lotes/${l.id}/asistente`} variante="secundario">Asistente IA</BotonLink>{operaBodega && <BotonLink href={`/bodega/analisis/nuevo?lote=${l.id}`} variante="secundario">Cargar análisis</BotonLink>}</div>}>
         {so2?.so2_molecular != null && (
-          <div className={`mb-4 rounded-md border p-3 text-sm ${so2.sentido ? 'border-amber-300 bg-amber-50' : 'border-neutral-200 bg-neutral-50'}`}>
+          <div className={`mb-4 rounded-md border p-3 text-sm ${so2.sentido ? 'border-warning/40 bg-warning/15' : 'border-border bg-muted/50'}`}>
             <div className="font-medium">
               SO₂ molecular {valorAnalisis(so2.so2_molecular, 2)} mg/L
-              {so2.molecular_objetivo != null && <span className="font-normal text-neutral-600"> · objetivo {valorAnalisis(so2.molecular_objetivo, 1)} mg/L para {so2.color ?? 'el vino'}</span>}
+              {so2.molecular_objetivo != null && <span className="font-normal text-muted-foreground"> · objetivo {valorAnalisis(so2.molecular_objetivo, 1)} mg/L para {so2.color ?? 'el vino'}</span>}
               {so2.sentido === 'bajo' && <span className="ml-2"><Badge tono="ambar">bajo</Badge></span>}
             </div>
-            <div className="mt-1 text-xs text-neutral-600">
+            <div className="mt-1 text-xs text-muted-foreground">
               Con SO₂ libre {valorAnalisis(so2.so2_libre, 0)} mg/L ({fecha(so2.fecha_so2_libre)}) y pH {valorAnalisis(so2.ph, 2)} ({fecha(so2.fecha_ph)}).
               {so2.libre_necesario != null && <> Para llegar al objetivo hace falta un SO₂ libre de {valorAnalisis(so2.libre_necesario, 0)} mg/L.</>}
             </div>
             {!!Number(so2.libre_faltante) && (
-              <div className="mt-1 text-xs text-neutral-800">
+              <div className="mt-1 text-xs text-foreground">
                 Faltan {valorAnalisis(so2.libre_faltante, 1)} mg/L de libre
                 {Number(l.litros) > 0 && <>: unos <b>{valorAnalisis(gramosMetabisulfito(Number(so2.libre_faltante), Number(l.litros)), 0)} g de metabisulfito de potasio</b> para los {litros(l.litros)} del lote</>}.
-                <span className="text-neutral-500"> Orientativo: parte se combina; agregar en etapas, medir de nuevo a las 24-48 h y respetar el máximo de SO₂ total.</span>
+                <span className="text-muted-foreground"> Orientativo: parte se combina; agregar en etapas, medir de nuevo a las 24-48 h y respetar el máximo de SO₂ total.</span>
               </div>
             )}
           </div>
         )}
-        {!!analisis?.length && <p className="mb-2 text-xs text-neutral-500">Fuera de los límites de alerta (según el color del vino): ▲ alto, ▼ bajo.</p>}
+        {!!analisis?.length && <p className="mb-2 text-xs text-muted-foreground">Fuera de los límites de alerta (según el color del vino): ▲ alto, ▼ bajo.</p>}
         {!analisis?.length ? <Vacio>Sin análisis cargados.</Vacio> : (
           <Tabla>
             <thead>
@@ -271,14 +271,14 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                 const det = (a.alertas_detalle ?? {}) as Record<string, string>;
                 return (
                   <tr key={a.id} className="align-top">
-                    <td className="whitespace-nowrap">{fecha(a.fecha_muestra)}<div className="text-xs text-neutral-500">{et(a.motivo)}{a.vasija_codigo && ` · ${a.vasija_codigo}`}</div></td>
-                    <td className="text-xs">{a.laboratorio ?? '—'}{a.protocolo && <div className="text-neutral-500">Prot. {a.protocolo}</div>}{a.notas && <div className="italic text-neutral-500">{a.notas}</div>}</td>
+                    <td className="whitespace-nowrap">{fecha(a.fecha_muestra)}<div className="text-xs text-muted-foreground">{et(a.motivo)}{a.vasija_codigo && ` · ${a.vasija_codigo}`}</div></td>
+                    <td className="text-xs">{a.laboratorio ?? '—'}{a.protocolo && <div className="text-muted-foreground">Prot. {a.protocolo}</div>}{a.notas && <div className="italic text-muted-foreground">{a.notas}</div>}</td>
                     {colsAnalisis.map((p) => {
                       const x = valorDe(a, p);
                       const sa = det[p.codigo];
                       return (
-                        <td key={p.id} className={`text-right tabular-nums ${sa ? 'font-semibold text-red-700' : ''}`}>
-                          {x != null ? valorAnalisis(x, p.decimales) : <span className="text-neutral-300">—</span>}
+                        <td key={p.id} className={`text-right tabular-nums ${sa ? 'font-semibold text-destructive' : ''}`}>
+                          {x != null ? valorAnalisis(x, p.decimales) : <span className="text-muted-foreground">—</span>}
                           {sa && <span className="ml-1 text-xs" aria-label={sa}>{flecha(sa)}</span>}
                         </td>
                       );
@@ -314,20 +314,20 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                 return <LoteChip key={p.padre_id} id={p.padre_id} codigo={x?.codigo} detalle={`${litros(p.litros)} · ${x?.composicion ?? ''}`} color={x?.color} />;
               })}
               {!padres?.length && l.lote_padre_id && <LoteChip id={l.lote_padre_id} codigo={rel.get(l.lote_padre_id)?.codigo} detalle="lote de origen" color={rel.get(l.lote_padre_id)?.color} />}
-              {!padres?.length && !l.lote_padre_id && <span className="text-xs text-neutral-400">Lote de origen</span>}
+              {!padres?.length && !l.lote_padre_id && <span className="text-xs text-muted-foreground">Lote de origen</span>}
             </div>
-            <span className="text-2xl text-neutral-300">→</span>
-            <div className="rounded-lg border-2 border-vino/40 bg-vino-claro px-3 py-2 text-sm">
+            <span className="text-2xl text-muted-foreground">→</span>
+            <div className="rounded-lg border-2 border-primary/40 bg-accent px-3 py-2 text-sm">
               <div className="font-semibold">{l.codigo}</div>
-              <div className="text-xs text-neutral-600">{l.composicion}</div>
+              <div className="text-xs text-muted-foreground">{l.composicion}</div>
             </div>
-            <span className="text-2xl text-neutral-300">→</span>
+            <span className="text-2xl text-muted-foreground">→</span>
             <div className="space-y-2">
               {(hijos ?? []).map((h) => {
                 const x = rel.get(h.lote_id);
                 return <LoteChip key={h.lote_id} id={h.lote_id} codigo={x?.codigo} detalle={`${litros(h.litros)} de este lote`} color={x?.color} />;
               })}
-              {!hijos?.length && <span className="text-xs text-neutral-400">Todavía no se usó en otro lote</span>}
+              {!hijos?.length && <span className="text-xs text-muted-foreground">Todavía no se usó en otro lote</span>}
             </div>
           </div>
         </Card>
@@ -356,7 +356,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
 
       {costear && (
         <Card titulo="Costo del lote" className="mb-6 scroll-mt-4" id="costo"
-          acciones={<Link href="/bodega/costos" className="text-xs text-neutral-500 hover:underline">Todos los costos</Link>}>
+          acciones={<Link href="/bodega/costos" className="text-xs text-muted-foreground hover:underline">Todos los costos</Link>}>
           {costo && (
             <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-8">
               {(['origen', 'insumos', 'elaboracion', 'guarda', 'financiero', 'otros'] as const).map((c) => (
@@ -370,8 +370,8 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
           <div className="grid gap-6 lg:grid-cols-2">
             <form action={guardarOrigenLote} className="space-y-2">
               <input type="hidden" name="lote_id" value={l.id} />
-              <div className="text-xs font-medium text-neutral-600">Precio de origen del vino que entró sin uva</div>
-              <p className="text-xs text-neutral-500">Saldo inicial, vino comprado a granel o recibido de un productor sin liquidación. La uva encubada se costea sola.</p>
+              <div className="text-xs font-medium text-muted-foreground">Precio de origen del vino que entró sin uva</div>
+              <p className="text-xs text-muted-foreground">Saldo inicial, vino comprado a granel o recibido de un productor sin liquidación. La uva encubada se costea sola.</p>
               <div className="flex flex-wrap items-end gap-2">
                 <Campo label="$ por litro"><input name="precio_litro" type="number" step="any" min={0} defaultValue={origenLote?.precio_litro ?? ''} className="input w-36" /></Campo>
                 <Campo label="Notas" className="flex-1"><input name="notas" defaultValue={origenLote?.notas ?? ''} className="input w-full" /></Campo>
@@ -380,7 +380,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
             </form>
             <form action={agregarCargoLote} className="space-y-2">
               <input type="hidden" name="lote_id" value={l.id} />
-              <div className="text-xs font-medium text-neutral-600">Agregar un cargo a mano</div>
+              <div className="text-xs font-medium text-muted-foreground">Agregar un cargo a mano</div>
               <div className="grid gap-2 md:grid-cols-4">
                 <Campo label="Fecha"><input name="fecha" type="date" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
                 <Campo label="Concepto">
@@ -420,7 +420,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
 
       {!!recall.length && (
         <Card titulo="Dónde está este vino embotellado (recall)" className="mb-6">
-          <p className="mb-3 text-xs text-neutral-500">Incluye los lotes que salieron de este (cortes, divisiones, cambios de dueño). La asignación de botellas a pedidos es automática (primero el stock más viejo).</p>
+          <p className="mb-3 text-xs text-muted-foreground">Incluye los lotes que salieron de este (cortes, divisiones, cambios de dueño). La asignación de botellas a pedidos es automática (primero el stock más viejo).</p>
           <Tabla>
             <thead><tr><th>Lote de vino</th><th>Lote de botella</th><th>Fecha</th><th>Producto</th><th className="text-right">Botellas</th><th className="text-right">En depósitos</th><th className="text-right">Entregadas</th><th className="text-right">Distribuidores</th></tr></thead>
             <tbody>
@@ -449,9 +449,9 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               <thead><tr><th>Nº</th><th>Fecha</th><th>Insumo</th><th className="text-right">Cantidad</th><th>Notas</th></tr></thead>
               <tbody>
                 {usos.map((u) => (
-                  <tr key={u.id} className={u.anulado ? 'text-neutral-400 line-through' : ''}>
+                  <tr key={u.id} className={u.anulado ? 'text-muted-foreground line-through' : ''}>
                     <td>{u.numero}</td><td>{fecha(u.fecha)}</td>
-                    <td>{u.insumo_nombre}{u.movimiento_id && <span className="ml-1 text-xs text-neutral-500">(tratamiento)</span>}</td>
+                    <td>{u.insumo_nombre}{u.movimiento_id && <span className="ml-1 text-xs text-muted-foreground">(tratamiento)</span>}</td>
                     <td className="text-right tabular-nums">{Number(u.cantidad).toLocaleString('es-AR', { maximumFractionDigits: 3 })} {u.unidad}</td>
                     <td className="text-xs">{u.notas}</td>
                   </tr>
@@ -470,15 +470,15 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               {movs.map((m) => {
                 const anulado = m.estado === 'anulado' || !!m.anulado_por_mov;
                 return (
-                  <tr key={m.id} className={anulado ? 'text-neutral-400 line-through' : ''}>
+                  <tr key={m.id} className={anulado ? 'text-muted-foreground line-through' : ''}>
                     <td><Link href={`/bodega/movimientos?n=${m.numero}`} className="link">{m.numero}</Link></td>
                     <td>{fecha(m.fecha_efecto)}</td>
                     <td>{et(m.tipo)}</td>
                     <td className="text-xs tabular-nums">
                       {enMov(m.id).map((i) => `${vasija.get(i.vasija_id)?.codigo ?? '?'} ${Number(i.litros) > 0 ? '+' : ''}${Number(i.litros).toLocaleString('es-AR')}`).join(', ')}
                     </td>
-                    <td className="text-xs text-neutral-600">{m.motivo}</td>
-                    <td className="text-xs text-neutral-500">{m.creado_por_nombre}</td>
+                    <td className="text-xs text-muted-foreground">{m.motivo}</td>
+                    <td className="text-xs text-muted-foreground">{m.creado_por_nombre}</td>
                     <td><Badge estado={anulado ? 'anulado' : m.estado}>{anulado ? 'Anulado' : et(m.estado)}</Badge></td>
                   </tr>
                 );
@@ -509,10 +509,10 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
 
 function LoteChip({ id, codigo, detalle, color }: { id: string; codigo?: string; detalle: string; color?: string | null }) {
   return (
-    <Link href={`/bodega/lotes/${id}`} className="block rounded-lg border border-neutral-200 px-3 py-2 text-sm hover:border-vino/40">
+    <Link href={`/bodega/lotes/${id}`} className="block rounded-lg border border-border px-3 py-2 text-sm hover:border-primary/40">
       <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ background: colorVino(color) }} />
       <span className="font-medium">{codigo ?? '…'}</span>
-      <div className="truncate text-xs text-neutral-500">{detalle}</div>
+      <div className="truncate text-xs text-muted-foreground">{detalle}</div>
     </Link>
   );
 }

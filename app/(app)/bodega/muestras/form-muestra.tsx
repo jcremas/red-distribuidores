@@ -31,8 +31,8 @@ export function FormMuestra({ m, proveedores, conPrecio }: { m?: Muestra; provee
         <Campo label="Notas" className="lg:col-span-2"><input name="notas" defaultValue={m?.notas ?? ''} className="input w-full" /></Campo>
       </div>
       {conPrecio && (
-        <fieldset className="rounded-lg border border-neutral-200 p-3">
-          <legend className="px-1 text-xs font-medium text-neutral-600">Precio ofrecido (lo ven solo los administradores, no el enólogo)</legend>
+        <fieldset className="rounded-lg border border-border p-3">
+          <legend className="px-1 text-xs font-medium text-muted-foreground">Precio ofrecido (lo ven solo los administradores, no el enólogo)</legend>
           <div className="grid gap-3 md:grid-cols-[10rem_7rem_1fr]">
             <Campo label="Precio por litro"><input name="precio_litro" inputMode="decimal" className="input w-full tabular-nums" /></Campo>
             <Campo label="Moneda"><select name="moneda" className="input w-full"><option value="ARS">$ (ARS)</option><option value="USD">US$</option></select></Campo>

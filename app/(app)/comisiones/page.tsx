@@ -99,7 +99,7 @@ export default async function Comisiones({ searchParams }: { searchParams: Promi
                     {admin ? <Link href={`/comisiones?vendedor=${r.vendedor_id}`} className="link">{r.vendedor}</Link> : r.vendedor}
                     {r.proveedor_id && <div className="text-xs"><Link href={`/proveedores/${r.proveedor_id}`} className="link">Cuenta como proveedor</Link></div>}
                   </td>
-                  <td className="num">{r.pct_actual == null ? <span className="text-neutral-400">sin %</span> : `${Number(r.pct_actual)}%`}</td>
+                  <td className="num">{r.pct_actual == null ? <span className="text-muted-foreground">sin %</span> : `${Number(r.pct_actual)}%`}</td>
                   <td className="num">{pesos(r.facturado)}</td>
                   <td className="num">{pesos(r.cobrado)}</td>
                   <td className="num">{pesos(r.devengada)}</td>
@@ -118,7 +118,7 @@ export default async function Comisiones({ searchParams }: { searchParams: Promi
                           <Enviar variante="secundario" confirmar={`¿Liquidar ${pesos(r.a_liquidar)} de comisiones a ${r.vendedor}? Queda como factura a pagar.`}>Liquidar</Enviar>
                         </form>
                       ) : (
-                        <span className="text-xs text-neutral-500">Nada a liquidar</span>
+                        <span className="text-xs text-muted-foreground">Nada a liquidar</span>
                       )}
                     </td>
                   )}
@@ -129,7 +129,7 @@ export default async function Comisiones({ searchParams }: { searchParams: Promi
         ) : (
           <Vacio>{admin ? 'Todavía no hay vendedores con comisión. Cargá el % de cada uno abajo y asignales distribuidores.' : 'No tenés comisiones cargadas.'}</Vacio>
         )}
-        <p className="mt-2 text-xs text-neutral-500">
+        <p className="mt-2 text-xs text-muted-foreground">
           Cada factura es del vendedor asignado al distribuidor cuando se facturó. Lo cobrado de cada factura se calcula como en la cuenta corriente (por vencimiento): primero las notas de crédito y ajustes, que achican la venta, y después los pagos. Si no ponés número de factura, la liquidación se numera COM-00001, COM-00002…
         </p>
       </Card>
@@ -145,7 +145,7 @@ export default async function Comisiones({ searchParams }: { searchParams: Promi
             </thead>
             <tbody>
               {liquidaciones.map((l) => (
-                <tr key={l.id} className={l.anulada ? 'text-neutral-400' : ''}>
+                <tr key={l.id} className={l.anulada ? 'text-muted-foreground' : ''}>
                   <td>#{l.numero}</td>
                   <td>{fecha(l.fecha)}</td>
                   {!sel && <td>{l.vendedor}</td>}
@@ -174,7 +174,7 @@ export default async function Comisiones({ searchParams }: { searchParams: Promi
           <Vacio>No hay liquidaciones.</Vacio>
         )}
         {admin && (
-          <p className="mt-2 text-xs text-neutral-500">
+          <p className="mt-2 text-xs text-muted-foreground">
             Para pagar una liquidación: <Link href="/pagos/nuevo" className="link">registrá un pago</Link> al proveedor del vendedor y aplicalo a la factura. Queda en la cuenta del proveedor y en el cashflow.
           </p>
         )}
@@ -197,7 +197,7 @@ export default async function Comisiones({ searchParams }: { searchParams: Promi
                     <td>{f.distribuidor}</td>
                     <td>{f.comprobante ?? (f.tipo === 'consumo_consignacion' ? 'Consignación vendida' : '—')}</td>
                     <td className="num">{pesos(f.importe)}</td>
-                    <td className="num">{Number(f.cobrado) >= Number(f.importe) ? pesos(f.cobrado) : <>{pesos(f.cobrado)} <span className="text-xs text-neutral-500">de {pesos(f.importe)}</span></>}</td>
+                    <td className="num">{Number(f.cobrado) >= Number(f.importe) ? pesos(f.cobrado) : <>{pesos(f.cobrado)} <span className="text-xs text-muted-foreground">de {pesos(f.importe)}</span></>}</td>
                     <td className="num">{Number(f.pct)}%</td>
                     <td className="num">{pesos(f.devengada)}</td>
                     <td className="num">{pesos(f.liquidado)}</td>
@@ -267,7 +267,7 @@ export default async function Comisiones({ searchParams }: { searchParams: Promi
         ) : (
           <Vacio>No hay porcentajes cargados.</Vacio>
         )}
-        <p className="mt-2 text-xs text-neutral-500">
+        <p className="mt-2 text-xs text-muted-foreground">
           Para que una factura tenga comisión, el distribuidor tiene que tener vendedor asignado (en su ficha) y el vendedor un % vigente a la fecha de la factura. Si cambiás el %, lo ya facturado conserva el anterior.
         </p>
       </Card>

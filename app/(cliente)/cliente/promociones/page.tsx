@@ -19,12 +19,12 @@ export default async function Promociones() {
               <div className="text-base font-semibold">{p.nombre}</div>
               <Badge tono={p.desde <= h ? 'verde' : 'azul'}>{p.desde <= h ? 'Vigente' : 'Próximamente'}</Badge>
             </div>
-            <div className="mt-2 text-2xl font-semibold text-vino">{beneficio(p)}</div>
-            {p.descripcion && <p className="mt-2 text-sm text-neutral-600">{p.descripcion}</p>}
+            <div className="mt-2 text-2xl font-semibold text-primary">{beneficio(p)}</div>
+            {p.descripcion && <p className="mt-2 text-sm text-muted-foreground">{p.descripcion}</p>}
             <dl className="mt-3 space-y-1 text-sm">
-              <div><dt className="inline text-neutral-500">Productos: </dt><dd className="inline">{p.productos ?? 'Todos'}</dd></div>
-              {p.minimo_unidades > 0 && <div><dt className="inline text-neutral-500">Mínimo: </dt><dd className="inline">{p.minimo_unidades} unidades por producto</dd></div>}
-              <div><dt className="inline text-neutral-500">Vigencia: </dt><dd className="inline">{fecha(p.desde)} al {fecha(p.hasta)}</dd></div>
+              <div><dt className="inline text-muted-foreground">Productos: </dt><dd className="inline">{p.productos ?? 'Todos'}</dd></div>
+              {p.minimo_unidades > 0 && <div><dt className="inline text-muted-foreground">Mínimo: </dt><dd className="inline">{p.minimo_unidades} unidades por producto</dd></div>}
+              <div><dt className="inline text-muted-foreground">Vigencia: </dt><dd className="inline">{fecha(p.desde)} al {fecha(p.hasta)}</dd></div>
             </dl>
           </Card>
         ))}

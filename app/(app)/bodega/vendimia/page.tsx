@@ -49,7 +49,7 @@ export default async function Vendimia({ searchParams }: { searchParams: Promise
       {anios.length > 1 && (
         <div className="mb-4 flex flex-wrap gap-2 text-sm">
           {anios.map((a) => (
-            <Link key={a} href={`/bodega/vendimia?c=${a}`} className={`rounded-full border px-3 py-1 ${a === c ? 'border-vino bg-vino text-white' : 'border-neutral-200 hover:border-vino/40'}`}>{a}</Link>
+            <Link key={a} href={`/bodega/vendimia?c=${a}`} className={`rounded-full border px-3 py-1 ${a === c ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:border-primary/40'}`}>{a}</Link>
           ))}
         </div>
       )}
@@ -98,7 +98,7 @@ export default async function Vendimia({ searchParams }: { searchParams: Promise
           <Vacio>No hay uva esperando: todo lo recibido ya está en vasija.</Vacio>
         ) : (
           <form action="/bodega/vendimia/encubar" method="get">
-            <p className="mb-3 text-sm text-neutral-600">Tildá las pesadas que van juntas a la misma pileta. La uva de un productor que elaboramos a su nombre va sola.</p>
+            <p className="mb-3 text-sm text-muted-foreground">Tildá las pesadas que van juntas a la misma pileta. La uva de un productor que elaboramos a su nombre va sola.</p>
             <Tabla>
               <thead><tr><th></th><th>Nº</th><th>Fecha</th><th>Uva</th><th>Varietal</th><th className="text-right">Neto</th><th className="text-right">°Brix</th><th>Sanidad</th></tr></thead>
               <tbody>
@@ -108,7 +108,7 @@ export default async function Vendimia({ searchParams }: { searchParams: Promise
                     <td className="font-medium">{p.numero}</td>
                     <td>{fecha(p.fecha)}</td>
                     <td>{p.regimen === 'propio' ? 'Propia' : <>{p.productor} <Badge tono={p.regimen === 'terceros' ? 'azul' : 'gris'}>{et(p.regimen)}</Badge></>}</td>
-                    <td>{p.varietal}{p.origen && <span className="text-xs text-neutral-500"> · {p.origen}</span>}</td>
+                    <td>{p.varietal}{p.origen && <span className="text-xs text-muted-foreground"> · {p.origen}</span>}</td>
                     <td className="text-right tabular-nums">{kg(p.neto_kg)}</td>
                     <td className="text-right tabular-nums">{p.brix ?? '—'}</td>
                     <td>{p.sanidad ? et(p.sanidad) : '—'}</td>

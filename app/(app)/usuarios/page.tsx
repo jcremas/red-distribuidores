@@ -28,22 +28,22 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
       <Aviso sp={sp} />
       {!!registros?.length && (
         <Card titulo={`Solicitudes de acceso desde el login (${registros.length})`} className="mb-6">
-          <p className="mb-3 text-sm text-neutral-600">
+          <p className="mb-3 text-sm text-muted-foreground">
             Personas sin usuario que pidieron acceso desde la pantalla de ingreso. Para aprobar, elegí el rol y a qué distribuidor o cliente
             pertenece, y poné una contraseña inicial: se crea el usuario y la solicitud queda aprobada. Si un cliente todavía no está cargado,
             primero cargalo en Clientes.
           </p>
-          <div className="divide-y divide-neutral-100">
+          <div className="divide-y divide-border">
             {registros.map((x) => (
               <div key={x.id} className="space-y-2 py-3">
                 <div className="text-sm">
                   <span className="font-medium">{x.nombre}</span> · {x.email}{x.telefono && ` · ${x.telefono}`}
-                  <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-600">{TIPO_REGISTRO[x.tipo] ?? x.tipo}</span>
-                  <div className="text-xs text-neutral-500">
+                  <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{TIPO_REGISTRO[x.tipo] ?? x.tipo}</span>
+                  <div className="text-xs text-muted-foreground">
                     {[x.empresa, x.cuit && `CUIT ${x.cuit}`, x.localidad, x.distribuidor_mencionado && `Distribuidor: ${x.distribuidor_mencionado}`,
                       new Date(x.created_at).toLocaleDateString('es-AR')].filter(Boolean).join(' · ')}
                   </div>
-                  {x.mensaje && <div className="mt-1 text-xs italic text-neutral-600">“{x.mensaje}”</div>}
+                  {x.mensaje && <div className="mt-1 text-xs italic text-muted-foreground">“{x.mensaje}”</div>}
                 </div>
                 <div className="flex flex-wrap items-end gap-3">
                   <form action={crearUsuario} className="flex flex-wrap items-end gap-2">
@@ -83,16 +83,16 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
       )}
       {!!solicitudes?.length && (
         <Card titulo={`Solicitudes de acceso de clientes (${solicitudes.length})`} className="mb-6">
-          <p className="mb-3 text-sm text-neutral-600">
+          <p className="mb-3 text-sm text-muted-foreground">
             Los distribuidores piden acceso al portal para sus clientes. Al aprobar se crea el usuario con rol Cliente: el cliente ve el catálogo con precios
             sugeridos, las promociones para clientes y sus compras; nunca el precio de compra del distribuidor.
           </p>
-          <div className="divide-y divide-neutral-100">
+          <div className="divide-y divide-border">
             {solicitudes.map((x) => (
               <div key={x.id} className="flex flex-wrap items-end gap-3 py-3">
                 <div className="w-64 text-sm">
                   <div className="font-medium">{x.clientes?.razon_social}</div>
-                  <div className="text-xs text-neutral-500">Pedido por {x.distribuidores?.razon_social}</div>
+                  <div className="text-xs text-muted-foreground">Pedido por {x.distribuidores?.razon_social}</div>
                 </div>
                 <form action={crearUsuario} className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="rol" value="cliente" />
@@ -124,7 +124,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                     <input type="hidden" name="id" value={p.id} />
                     <div className="w-64">
                       <input name="nombre" defaultValue={p.nombre} className="input w-full py-1" />
-                      <div className="mt-0.5 text-xs text-neutral-400">{p.email}</div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">{p.email}</div>
                     </div>
                     <select name="rol" defaultValue={p.rol} className="input py-1">
                       {['pendiente', 'admin', 'vendedor', 'distribuidor', 'cliente', 'enologo', 'operario_bodega'].map((r) => <option key={r} value={r}>{r === 'pendiente' ? 'Pendiente (sin acceso)' : et(r)}</option>)}
@@ -148,7 +148,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
         </Tabla>
       </Card>
       <Card titulo="Cambiar la contraseña de un usuario" className="mt-6">
-        <p className="mb-3 text-sm text-neutral-600">
+        <p className="mb-3 text-sm text-muted-foreground">
           Para cuando alguien se olvidó la clave y no puede recuperarla por email. Le ponés una nueva, se la pasás y después la cambia en "Mi usuario".
         </p>
         <form action={cambiarClaveUsuario} className="flex flex-wrap items-end gap-3">

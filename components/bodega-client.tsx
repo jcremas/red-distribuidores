@@ -21,9 +21,9 @@ export function ComposicionEditor({ inicial = [], nombre = 'composicion' }: { in
             <input value={f.anada} onChange={(e) => set(i, { anada: e.target.value })} placeholder="Añada" type="number" className="input w-24 py-1" />
             <input value={f.origen} onChange={(e) => set(i, { origen: e.target.value })} placeholder="Origen (zona, IG, finca)" className="input w-56 py-1" />
             <input value={f.pct} onChange={(e) => set(i, { pct: e.target.value })} placeholder="%" type="number" step="0.1" className="input w-20 py-1" />
-            <span className="text-xs text-neutral-500">%</span>
+            <span className="text-xs text-muted-foreground">%</span>
             {filas.length > 1 && (
-              <button type="button" className="text-xs text-red-700" onClick={() => setFilas((fs) => fs.filter((_, j) => j !== i))}>Quitar</button>
+              <button type="button" className="text-xs text-destructive" onClick={() => setFilas((fs) => fs.filter((_, j) => j !== i))}>Quitar</button>
             )}
           </div>
         ))}
@@ -33,7 +33,7 @@ export function ComposicionEditor({ inicial = [], nombre = 'composicion' }: { in
       </datalist>
       <div className="mt-2 flex items-center gap-3 text-xs">
         <button type="button" className="link" onClick={() => setFilas((fs) => [...fs, { varietal: '', anada: fs[0]?.anada ?? '', origen: '', pct: '' }])}>+ Agregar varietal</button>
-        <span className={Math.abs(suma - 100) > 0.5 && suma > 0 ? 'font-medium text-red-700' : 'text-neutral-500'}>Suma: {Math.round(suma * 10) / 10}%</span>
+        <span className={Math.abs(suma - 100) > 0.5 && suma > 0 ? 'font-medium text-destructive' : 'text-muted-foreground'}>Suma: {Math.round(suma * 10) / 10}%</span>
       </div>
     </div>
   );
@@ -107,7 +107,7 @@ export function RenglonesVino({
 
       {conSalidas && (
         <div>
-          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">
+          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {tipo === 'tratamiento' ? 'Qué vino se trata' : tipo === 'ajuste' ? 'Qué se ajusta (+ suma, − resta)' : 'De dónde sale el vino'}
           </div>
           <div className="space-y-2">
@@ -139,8 +139,8 @@ export function RenglonesVino({
                       )}
                     </>
                   )}
-                  {pasa && <span className="text-xs font-medium text-red-700">Más de lo disponible</span>}
-                  {sale.length > 1 && <button type="button" className="text-xs text-red-700" onClick={() => setSale((xs) => xs.filter((_, j) => j !== i))}>Quitar</button>}
+                  {pasa && <span className="text-xs font-medium text-destructive">Más de lo disponible</span>}
+                  {sale.length > 1 && <button type="button" className="text-xs text-destructive" onClick={() => setSale((xs) => xs.filter((_, j) => j !== i))}>Quitar</button>}
                 </div>
               );
             })}
@@ -153,7 +153,7 @@ export function RenglonesVino({
 
       {conEntradas && (
         <div>
-          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">{loteNuevo ? 'A qué vasijas entra el lote nuevo' : 'A dónde va'}</div>
+          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{loteNuevo ? 'A qué vasijas entra el lote nuevo' : 'A dónde va'}</div>
           <div className="space-y-2">
             {entra.map((e, i) => {
               const v = vasPorId.get(e.vasija_id);
@@ -172,8 +172,8 @@ export function RenglonesVino({
                       Completar
                     </button>
                   )}
-                  {pasa && <span className="text-xs font-medium text-red-700">No entra (libre {fmt(v!.libre)} L)</span>}
-                  {entra.length > 1 && <button type="button" className="text-xs text-red-700" onClick={() => setEntra((xs) => xs.filter((_, j) => j !== i))}>Quitar</button>}
+                  {pasa && <span className="text-xs font-medium text-destructive">No entra (libre {fmt(v!.libre)} L)</span>}
+                  {entra.length > 1 && <button type="button" className="text-xs text-destructive" onClick={() => setEntra((xs) => xs.filter((_, j) => j !== i))}>Quitar</button>}
                 </div>
               );
             })}
@@ -182,11 +182,11 @@ export function RenglonesVino({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-4 rounded-lg bg-neutral-50 px-3 py-2 text-sm tabular-nums">
+      <div className="flex flex-wrap gap-4 rounded-lg bg-muted/50 px-3 py-2 text-sm tabular-nums">
         {conSalidas && !sinLitros && <span>Salen: <b>{fmt(totalSale)} L</b></span>}
         {conEntradas && <span>Entran: <b>{fmt(totalEntra)} L</b></span>}
-        {!cuadra && <span className="font-medium text-red-700">Lo que sale y lo que entra tiene que coincidir (las pérdidas se cargan aparte como merma)</span>}
-        {avisoTrasiego && <span className="font-medium text-red-700">Un trasiego mueve un solo lote: para juntar lotes usá Corte</span>}
+        {!cuadra && <span className="font-medium text-destructive">Lo que sale y lo que entra tiene que coincidir (las pérdidas se cargan aparte como merma)</span>}
+        {avisoTrasiego && <span className="font-medium text-destructive">Un trasiego mueve un solo lote: para juntar lotes usá Corte</span>}
       </div>
     </div>
   );
@@ -208,7 +208,7 @@ export function DatosPesada({ productores, acuerdos }: { productores: { id: stri
   return (
     <>
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-neutral-600">De quién es la uva</span>
+        <span className="mb-1 block text-xs font-medium text-muted-foreground">De quién es la uva</span>
         <select name="regimen" value={regimen} onChange={(e) => setRegimen(e.target.value)} className="input w-full">
           <option value="propio">Propia (nuestros viñedos)</option>
           <option value="compra">Comprada (pasa a ser nuestra)</option>
@@ -218,14 +218,14 @@ export function DatosPesada({ productores, acuerdos }: { productores: { id: stri
       {regimen !== 'propio' && (
         <>
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-neutral-600">Productor</span>
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">Productor</span>
             <select name="proveedor_id" required value={prov} onChange={(e) => setProv(e.target.value)} className="input w-full">
               <option value="">— Elegí —</option>
               {productores.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-neutral-600">Acuerdo (opcional)</span>
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">Acuerdo (opcional)</span>
             <select name="acuerdo_id" className="input w-full" disabled={!acs.length}>
               <option value="">{acs.length ? '— Sin acuerdo —' : 'No hay acuerdos de este productor'}</option>
               {acs.map((a) => <option key={a.id} value={a.id}>{a.etiqueta}</option>)}
@@ -234,16 +234,16 @@ export function DatosPesada({ productores, acuerdos }: { productores: { id: stri
         </>
       )}
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-neutral-600">Peso bruto (kg)</span>
+        <span className="mb-1 block text-xs font-medium text-muted-foreground">Peso bruto (kg)</span>
         <input name="bruto_kg" required inputMode="decimal" value={bruto} onChange={(e) => setBruto(e.target.value)} className="input w-full" />
       </label>
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-neutral-600">Tara (kg)</span>
+        <span className="mb-1 block text-xs font-medium text-muted-foreground">Tara (kg)</span>
         <input name="tara_kg" inputMode="decimal" value={tara} onChange={(e) => setTara(e.target.value)} placeholder="0 si la báscula da el neto" className="input w-full" />
       </label>
       <div className="flex flex-col justify-end">
-        <span className="mb-1 block text-xs font-medium text-neutral-600">Neto</span>
-        <span className={`py-2 text-lg font-semibold tabular-nums ${neto <= 0 && bruto ? 'text-red-700' : ''}`}>{bruto ? `${fmt(neto)} kg` : '—'}</span>
+        <span className="mb-1 block text-xs font-medium text-muted-foreground">Neto</span>
+        <span className={`py-2 text-lg font-semibold tabular-nums ${neto <= 0 && bruto ? 'text-destructive' : ''}`}>{bruto ? `${fmt(neto)} kg` : '—'}</span>
       </div>
     </>
   );
@@ -273,8 +273,8 @@ export function VasijasEncubado({ vasijas, kg }: { vasijas: VasijaOpcion[]; kg: 
               {vasijas.filter((v) => v.operativa).map((v) => <option key={v.id} value={v.id}>{v.etiqueta}</option>)}
             </select>
             <input type="number" step="0.01" min="0" value={x.litros} onChange={(e) => setFilas((xs) => xs.map((y, j) => (j === i ? { ...y, litros: e.target.value } : y)))} placeholder="Litros de mosto" className="input w-36 py-1" />
-            {v && <span className={`text-xs ${pasa ? 'text-red-700' : 'text-neutral-500'}`}>{pasa ? 'No entra: ' : 'Libre: '}{fmt(v.libre)} L</span>}
-            {filas.length > 1 && <button type="button" className="text-xs text-red-700" onClick={() => setFilas((xs) => xs.filter((_, j) => j !== i))}>Quitar</button>}
+            {v && <span className={`text-xs ${pasa ? 'text-destructive' : 'text-muted-foreground'}`}>{pasa ? 'No entra: ' : 'Libre: '}{fmt(v.libre)} L</span>}
+            {filas.length > 1 && <button type="button" className="text-xs text-destructive" onClick={() => setFilas((xs) => xs.filter((_, j) => j !== i))}>Quitar</button>}
           </div>
         );
       })}
@@ -282,8 +282,8 @@ export function VasijasEncubado({ vasijas, kg }: { vasijas: VasijaOpcion[]; kg: 
       <div className="flex flex-wrap gap-6 pt-2 text-sm">
         <span>Total: <b className="tabular-nums">{fmt(total)} L</b></span>
         <span>
-          Rendimiento: <b className={`tabular-nums ${rend > 85 ? 'text-red-700' : ''}`}>{total ? `${fmt(rend)} L cada 100 kg` : '—'}</b>
-          <span className="ml-1 text-xs text-neutral-500">(lo habitual en tintos es 65 a 75)</span>
+          Rendimiento: <b className={`tabular-nums ${rend > 85 ? 'text-destructive' : ''}`}>{total ? `${fmt(rend)} L cada 100 kg` : '—'}</b>
+          <span className="ml-1 text-xs text-muted-foreground">(lo habitual en tintos es 65 a 75)</span>
         </span>
       </div>
     </div>

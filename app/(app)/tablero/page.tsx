@@ -26,10 +26,10 @@ function TablaDeuda({ filas, enlace }: { filas: Deuda[]; enlace: (id: string) =>
             <td><Link href={enlace(f.id)} className="link">{f.nombre}</Link></td>
             <td className="num font-medium">{pesos(f.saldo)}</td>
             <td className="num">{f.a_vencer ? pesos(f.a_vencer) : ''}</td>
-            <td className={`num ${f.d0_30 ? 'text-red-700' : ''}`}>{f.d0_30 ? pesos(f.d0_30) : ''}</td>
-            <td className={`num ${f.d31_60 ? 'text-red-700' : ''}`}>{f.d31_60 ? pesos(f.d31_60) : ''}</td>
-            <td className={`num ${f.d61_90 ? 'text-red-700' : ''}`}>{f.d61_90 ? pesos(f.d61_90) : ''}</td>
-            <td className={`num ${f.mas_90 ? 'font-medium text-red-700' : ''}`}>{f.mas_90 ? pesos(f.mas_90) : ''}</td>
+            <td className={`num ${f.d0_30 ? 'text-destructive' : ''}`}>{f.d0_30 ? pesos(f.d0_30) : ''}</td>
+            <td className={`num ${f.d31_60 ? 'text-destructive' : ''}`}>{f.d31_60 ? pesos(f.d31_60) : ''}</td>
+            <td className={`num ${f.d61_90 ? 'text-destructive' : ''}`}>{f.d61_90 ? pesos(f.d61_90) : ''}</td>
+            <td className={`num ${f.mas_90 ? 'font-medium text-destructive' : ''}`}>{f.mas_90 ? pesos(f.mas_90) : ''}</td>
             <td>{fecha(f.factura_mas_vieja)}</td>
           </tr>
         ))}
@@ -103,12 +103,12 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
         acciones={<ExportarCSV nombre={`ventas-mensuales-${anio}`} filas={meses.map((m) => ({ Mes: `${MESES[m - 1]} ${anio}`, Unidades: mes(anio, m).unidades, Valor: mes(anio, m).importe, 'Unidades año anterior': mes(anio - 1, m).unidades, 'Valor año anterior': mes(anio - 1, m).importe }))} />}
       />
       <div className="mb-6 flex flex-wrap items-center gap-2 text-sm print:hidden">
-        <span className="text-xs text-neutral-500">Año:</span>
+        <span className="text-xs text-muted-foreground">Año:</span>
         {anios.map((y) => <Link key={y} href={q({ anio: y === anioActual ? undefined : String(y) })} className={y === anio ? 'btn !py-1' : 'btn-sec !py-1'}>{y}</Link>)}
-        <span className="ml-4 text-xs text-neutral-500">Ver en:</span>
+        <span className="ml-4 text-xs text-muted-foreground">Ver en:</span>
         <Link href={q({ medida: undefined })} className={!enUnidades ? 'btn !py-1' : 'btn-sec !py-1'}>Valor ($)</Link>
         <Link href={q({ medida: 'unidades' })} className={enUnidades ? 'btn !py-1' : 'btn-sec !py-1'}>Unidades</Link>
-        <span className="ml-4 text-xs text-neutral-500">Canal:</span>
+        <span className="ml-4 text-xs text-muted-foreground">Canal:</span>
         <Link href={q({ tipo: undefined })} className={!tipo ? 'btn !py-1' : 'btn-sec !py-1'}>Todos</Link>
         <Link href={q({ tipo: 'distribuidor' })} className={tipo === 'distribuidor' ? 'btn !py-1' : 'btn-sec !py-1'}>Distribuidores</Link>
         <Link href={q({ tipo: 'revendedor_directo' })} className={tipo === 'revendedor_directo' ? 'btn !py-1' : 'btn-sec !py-1'}>Revendedores directos</Link>
@@ -125,7 +125,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
         <Card titulo={`Venta mensual ${anio}`} className="xl:col-span-2">
           <Barras datos={meses.map((m) => ({ etiqueta: MESES[m - 1], valor: valor(mes(anio, m)), detalle: `${anio - 1}: ${fmt(valor(mes(anio - 1, m)))}` }))} formato={fmt} alto={200} />
           <details className="mt-2 text-sm">
-            <summary className="cursor-pointer text-xs text-neutral-500">Ver tabla con el año anterior</summary>
+            <summary className="cursor-pointer text-xs text-muted-foreground">Ver tabla con el año anterior</summary>
             <Tabla>
               <thead><tr><th>Mes</th><th className="num">{anio}</th><th className="num">{anio - 1}</th><th className="num">Variación</th></tr></thead>
               <tbody>
@@ -139,7 +139,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
         </Card>
         <Card titulo="Venta anual">
           <Barras datos={anios.map((y) => ({ etiqueta: y === anioActual ? `${y}*` : String(y), valor: valor(sumaAnio(y)), detalle: y === anioActual ? 'a la fecha' : undefined }))} formato={fmt} alto={200} />
-          <p className="mt-1 text-xs text-neutral-500">* {anioActual} a la fecha.</p>
+          <p className="mt-1 text-xs text-muted-foreground">* {anioActual} a la fecha.</p>
         </Card>
       </div>
 
@@ -153,7 +153,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
               detalle: [`${numero(f.unidades)} u. · ${pesos(f.importe)}`, totDist ? `${((100 * valor(f)) / totDist).toFixed(0)}% del total` : ''].filter(Boolean),
             }))}
           />
-          <p className="mt-2 text-xs text-neutral-500">Lo que les facturamos: pedidos en firme y consignación vendida, en la fecha de la factura, menos devoluciones.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Lo que les facturamos: pedidos en firme y consignación vendida, en la fecha de la factura, menos devoluciones.</p>
         </Card>
         <Card titulo={`Venta por cliente ${anio} (top 15)`} acciones={<Link href={`/estadisticas?tab=sellout&desde=${desdeAnio}&hasta=${hastaAnio}`} className="link text-xs">Sell-out completo →</Link>}>
           <BarrasH
@@ -164,7 +164,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
               detalle: [`${numero(f.unidades)} u. · ${pesos(f.importe)}`, totCli ? `${((100 * valor(f)) / totCli).toFixed(0)}% del sell-out` : ''].filter(Boolean),
             }))}
           />
-          <p className="mt-2 text-xs text-neutral-500">Lo que los distribuidores le vendieron a cada cliente (sell-out), a su precio de venta. {clientes.length > 15 && `${clientes.length} clientes en total.`}</p>
+          <p className="mt-2 text-xs text-muted-foreground">Lo que los distribuidores le vendieron a cada cliente (sell-out), a su precio de venta. {clientes.length > 15 && `${clientes.length} clientes en total.`}</p>
         </Card>
       </div>
 

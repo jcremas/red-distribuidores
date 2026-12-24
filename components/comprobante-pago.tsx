@@ -65,22 +65,22 @@ export function ComprobantePago({ usuario }: { usuario: string }) {
   }
 
   return (
-    <div className="rounded-lg border border-dashed border-neutral-300 p-3">
+    <div className="rounded-lg border border-dashed border-border p-3">
       <input type="hidden" name="comprobante_archivo" value={path} />
       {estado === 'listo' ? (
         <div className="flex items-center gap-3">
           {vista ? <img src={vista} alt="Comprobante" className="h-16 w-16 rounded object-cover" /> : <span className="text-2xl">📄</span>}
           <div className="text-sm">
-            <div className="text-emerald-700">Comprobante adjunto</div>
-            <div className="text-xs text-neutral-500">{nombre}</div>
+            <div className="text-success">Comprobante adjunto</div>
+            <div className="text-xs text-muted-foreground">{nombre}</div>
           </div>
-          <button type="button" onClick={quitar} className="ml-auto text-xs text-neutral-500 hover:underline">Quitar</button>
+          <button type="button" onClick={quitar} className="ml-auto text-xs text-muted-foreground hover:underline">Quitar</button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <input ref={archivoRef} type="file" accept={TIPOS.join(',')} onChange={(e) => e.target.files?.[0] && subir(e.target.files[0])} className="text-sm" />
-          <span className="text-xs text-neutral-500">o pegá la imagen con Ctrl+V (opcional)</span>
-          {mensaje && <span className={`w-full text-xs ${estado === 'error' ? 'text-red-700' : 'text-neutral-500'}`}>{mensaje}</span>}
+          <span className="text-xs text-muted-foreground">o pegá la imagen con Ctrl+V (opcional)</span>
+          {mensaje && <span className={`w-full text-xs ${estado === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}>{mensaje}</span>}
         </div>
       )}
     </div>

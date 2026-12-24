@@ -104,7 +104,7 @@ export function Importador({
             }}
           />
         </label>
-        <span className="text-xs text-neutral-500">o copiá las celdas en Excel (con la fila de títulos) y pegalas acá abajo</span>
+        <span className="text-xs text-muted-foreground">o copiá las celdas en Excel (con la fila de títulos) y pegalas acá abajo</span>
       </div>
       <textarea
         value={texto}
@@ -114,7 +114,7 @@ export function Importador({
         placeholder={columnas.map((c) => c.titulo).join('\t')}
       />
 
-      <details className="text-xs text-neutral-600">
+      <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">Qué va en cada columna</summary>
         <ul className="mt-2 grid gap-1 md:grid-cols-2">
           {columnas.map((c) => (
@@ -123,18 +123,18 @@ export function Importador({
         </ul>
       </details>
 
-      {!!faltan.length && <p className="text-sm font-medium text-red-700">Faltan columnas: {faltan.join(', ')}</p>}
-      {!!desconocidas.length && <p className="text-xs text-amber-800">Columnas que no se usan: {desconocidas.join(', ')}</p>}
+      {!!faltan.length && <p className="text-sm font-medium text-destructive">Faltan columnas: {faltan.join(', ')}</p>}
+      {!!desconocidas.length && <p className="text-xs text-warning-foreground">Columnas que no se usan: {desconocidas.join(', ')}</p>}
 
       {!!filas.length && (
         <div>
-          <div className="mb-2 text-sm text-neutral-600">{filas.length} filas leídas{filas.length > 30 && ' (se muestran las primeras 30)'}</div>
+          <div className="mb-2 text-sm text-muted-foreground">{filas.length} filas leídas{filas.length > 30 && ' (se muestran las primeras 30)'}</div>
           <div className="-mx-4 max-h-80 overflow-auto">
             <table className="tabla min-w-full text-xs">
               <thead><tr><th>#</th>{columnas.map((c) => <th key={c.clave}>{c.titulo}</th>)}</tr></thead>
               <tbody>
                 {filas.slice(0, 30).map((f, i) => (
-                  <tr key={i}><td className="text-neutral-400">{i + 1}</td>{columnas.map((c) => <td key={c.clave}>{f[c.clave] ?? ''}</td>)}</tr>
+                  <tr key={i}><td className="text-muted-foreground">{i + 1}</td>{columnas.map((c) => <td key={c.clave}>{f[c.clave] ?? ''}</td>)}</tr>
                 ))}
               </tbody>
             </table>
@@ -145,13 +145,13 @@ export function Importador({
       <div className="flex flex-wrap items-end gap-3">
         {conFecha && (
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-neutral-600">Fecha del saldo inicial</span>
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">Fecha del saldo inicial</span>
             <input type="date" name="fecha" className="input" defaultValue={new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10)} />
           </label>
         )}
         <Boton nombre="modo" valor="probar" variante="secundario">Revisar sin guardar</Boton>
         <Boton nombre="modo" valor="importar" variante="primario">Importar</Boton>
-        <span className="text-xs text-neutral-500">Si una fila tiene un error no se importa nada y te decimos cuál es.</span>
+        <span className="text-xs text-muted-foreground">Si una fila tiene un error no se importa nada y te decimos cuál es.</span>
       </div>
     </form>
   );

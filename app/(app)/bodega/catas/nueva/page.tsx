@@ -18,7 +18,7 @@ export default async function NuevaCata({ searchParams }: { searchParams: Promis
       <Aviso sp={sp} />
       <Card>
         {!operaBodega ? (
-          <p className="text-sm text-neutral-500">Tu usuario puede ver la bodega pero no cargar catas.</p>
+          <p className="text-sm text-muted-foreground">Tu usuario puede ver la bodega pero no cargar catas.</p>
         ) : (
           <FormCata loteId={lote?.id} lotes={d.lotes} vasijas={d.vasijas} volver={lote ? `/bodega/lotes/${lote.id}` : '/bodega/catas'} />
         )}

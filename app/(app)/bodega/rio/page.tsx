@@ -62,7 +62,7 @@ export default async function RioVino({ searchParams }: { searchParams: Promise<
           <button className="btn-sec">Ver</button>
           <span className="flex flex-wrap gap-2">
             {rapidos.map((r) => (
-              <Link key={r.t} href={q({ desde: r.d, hasta: h, periodo: r.p })} className={`rounded-full border px-3 py-1 ${r.d === desde && hasta === h && r.p === periodo ? 'border-vino bg-vino text-white' : 'border-neutral-300 bg-white'}`}>{r.t}</Link>
+              <Link key={r.t} href={q({ desde: r.d, hasta: h, periodo: r.p })} className={`rounded-full border px-3 py-1 ${r.d === desde && hasta === h && r.p === periodo ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card'}`}>{r.t}</Link>
             ))}
           </span>
         </form>
@@ -73,7 +73,7 @@ export default async function RioVino({ searchParams }: { searchParams: Promise<
       ) : (
         <>
           <Card className="mb-6">
-            <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-neutral-600">
+            <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
               {colores.map((c) => (
                 <span key={c} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-4 rounded-sm" style={{ background: COLOR_VINO[c] ?? '#8a7a5c' }} />{c ? `Vino ${c}` : 'Sin color'}</span>
               ))}
@@ -82,7 +82,7 @@ export default async function RioVino({ searchParams }: { searchParams: Promise<
               ))}
             </div>
             <Rio datos={datos} resaltar={lote ?? undefined} />
-            <p className="mt-2 text-xs text-neutral-500">Pasá el mouse por un cauce para ver los litros. Los trasiegos y tratamientos no cambian los cauces. Lo pendiente y lo anulado no cuenta.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Pasá el mouse por un cauce para ver los litros. Los trasiegos y tratamientos no cambian los cauces. Lo pendiente y lo anulado no cuenta.</p>
           </Card>
 
           <Card titulo="Por lote">
@@ -92,7 +92,7 @@ export default async function RioVino({ searchParams }: { searchParams: Promise<
                 <tbody>
                   {filas.map((l) => (
                     <tr key={l.id}>
-                      <td><Link href={`/bodega/lotes/${l.id}`} className="link font-medium">{l.codigo}</Link>{l.nombre && <span className="text-xs text-neutral-500"> · {l.nombre}</span>}</td>
+                      <td><Link href={`/bodega/lotes/${l.id}`} className="link font-medium">{l.codigo}</Link>{l.nombre && <span className="text-xs text-muted-foreground"> · {l.nombre}</span>}</td>
                       <td className="text-xs">{l.estado.replace(/_/g, ' ')}</td>
                       <td className="text-right tabular-nums">{litros(l.inicio)}</td>
                       <td className="text-right tabular-nums">{l.afluentes ? litros(l.afluentes) : '—'}</td>

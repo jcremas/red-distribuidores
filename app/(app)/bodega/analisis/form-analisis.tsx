@@ -58,12 +58,12 @@ export function FormAnalisis({
       <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-4 lg:grid-cols-6">
         {parametros.map((p) => (
           <label key={p.id} className="flex flex-col">
-            <span className="mb-1 flex min-h-8 flex-col justify-end text-xs font-medium leading-tight text-neutral-600">
+            <span className="mb-1 flex min-h-8 flex-col justify-end text-xs font-medium leading-tight text-muted-foreground">
               <span>{p.nombre}</span>
-              {p.unidad && <span className="font-normal text-neutral-400">{p.unidad}</span>}
+              {p.unidad && <span className="font-normal text-muted-foreground">{p.unidad}</span>}
             </span>
             <input name={`v_${p.id}`} inputMode="decimal" className="input w-full tabular-nums" />
-            {rango(p) && <span className="mt-1 text-xs text-neutral-400">{rango(p)}</span>}
+            {rango(p) && <span className="mt-1 text-xs text-muted-foreground">{rango(p)}</span>}
           </label>
         ))}
       </div>

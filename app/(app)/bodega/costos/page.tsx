@@ -51,7 +51,7 @@ export default async function CostosBodega({ searchParams }: { searchParams: Pro
         {tabs}
         <div className="grid gap-6 xl:grid-cols-2">
           <Card titulo="Tarifas de elaboración, guarda y costo financiero">
-            <p className="mb-3 text-sm text-neutral-600">
+            <p className="mb-3 text-sm text-muted-foreground">
               Cada tarifa rige desde su fecha hasta la siguiente. La elaboración se cobra por kg de uva encubada; la guarda, por litro por mes según
               la vasija (la de barrica incluye su amortización); el costo financiero es la tasa anual sobre el costo acumulado del lote mientras está guardado.
             </p>
@@ -89,7 +89,7 @@ export default async function CostosBodega({ searchParams }: { searchParams: Pro
 
           <div className="space-y-6">
             <Card titulo="Precio de la uva propia">
-              <p className="mb-3 text-sm text-neutral-600">
+              <p className="mb-3 text-sm text-muted-foreground">
                 Por kg y por campaña. Sin varietal vale para todos; con varietal, solo para ese. La uva comprada toma el precio de la liquidación
                 (o, mientras no se liquida, el del acuerdo).
               </p>
@@ -133,7 +133,7 @@ export default async function CostosBodega({ searchParams }: { searchParams: Pro
                 </Campo>
                 <Enviar>Guardar</Enviar>
               </form>
-              <p className="mt-2 text-xs text-neutral-500">
+              <p className="mt-2 text-xs text-muted-foreground">
                 Los insumos enológicos se dan de alta en <Link href="/insumos?ambito=bodega" className="link">Insumos</Link> con una categoría de bodega; su costo
                 es el que tienen cargado ahí.
               </p>
@@ -152,11 +152,11 @@ export default async function CostosBodega({ searchParams }: { searchParams: Pro
         {header}
         <Aviso sp={sp} />
         {tabs}
-        {error && <p className="mb-4 text-sm text-red-700">{error.message}</p>}
+        {error && <p className="mb-4 text-sm text-destructive">{error.message}</p>}
         <Card titulo="Costo del vino de cada embotellado" acciones={
           <ExportarCSV nombre="costo-vino-embotellado" filas={filas.map((e) => ({ Codigo: e.codigo, Fecha: e.fecha, Lote: e.lote_codigo, Producto: e.producto_nombre, Botellas: e.botellas, Litros: e.litros, Costo_vino: e.costo_vino, Costo_litro: e.costo_litro ?? '', Costo_botella: e.costo_botella ?? '' }))} />
         }>
-          <p className="mb-3 text-sm text-neutral-600">
+          <p className="mb-3 text-sm text-muted-foreground">
             Es el costo del vino que salió del lote al embotellar, sin insumos secos ni fraccionamiento. En <Link href="/costos" className="link">Costos</Link> de la Red
             aparece como sugerencia para el renglón “Vino” del producto: el costo del producto lo actualizás vos.
           </p>
@@ -194,7 +194,7 @@ export default async function CostosBodega({ searchParams }: { searchParams: Pro
       {header}
       <Aviso sp={sp} />
       {tabs}
-      {error && <p className="mb-4 text-sm text-red-700">{error.message}</p>}
+      {error && <p className="mb-4 text-sm text-destructive">{error.message}</p>}
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Vino propio en bodega" valor={litros(tot('litros'))} detalle={`${filas.length} lotes`} />
         <Stat label="Costo acumulado" valor={pesos(tot('total'))} detalle={`al ${fecha(hasta)}`} />
@@ -225,7 +225,7 @@ export default async function CostosBodega({ searchParams }: { searchParams: Pro
             <tbody>
               {filas.map((f) => (
                 <tr key={f.lote_id}>
-                  <td><Link href={`/bodega/lotes/${f.lote_id}#costo`} className="link font-medium">{f.codigo}</Link>{f.nombre && <span className="ml-1 text-xs text-neutral-500">{f.nombre}</span>}</td>
+                  <td><Link href={`/bodega/lotes/${f.lote_id}#costo`} className="link font-medium">{f.codigo}</Link>{f.nombre && <span className="ml-1 text-xs text-muted-foreground">{f.nombre}</span>}</td>
                   <td><Badge estado={f.estado}>{et(f.estado)}</Badge></td>
                   <td className="text-right tabular-nums">{litros(f.litros)}</td>
                   {CONCEPTOS.map((c) => <td key={c} className="text-right tabular-nums">{Number(f[c]) ? pesos(f[c]) : '—'}</td>)}
@@ -236,7 +236,7 @@ export default async function CostosBodega({ searchParams }: { searchParams: Pro
             </tbody>
           </Tabla>
         )}
-        <p className="mt-3 text-xs text-neutral-500">
+        <p className="mt-3 text-xs text-muted-foreground">
           “Incompleto”: entró vino sin precio de origen (cargalo en la ficha del lote), uva sin precio (Tarifas y precios o el acuerdo) o un insumo sin costo.
           Las mermas no bajan el costo: suben el costo por litro.
         </p>

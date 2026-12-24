@@ -24,7 +24,7 @@ type SP = {
   [k: string]: string | undefined;
 };
 
-const COLOR_NIVEL = { bloqueo: 'border-red-300 bg-red-50 text-red-800', alerta: 'border-amber-300 bg-amber-50 text-amber-900' };
+const COLOR_NIVEL = { bloqueo: 'border-destructive/30 bg-destructive/10 text-destructive', alerta: 'border-warning/40 bg-warning/15 text-warning-foreground' };
 const METODO: Record<string, string> = {
   ponderado: 'Promedio por litros',
   aproximado: 'Promedio por litros (aproximado: la mezcla puede precipitar o reaccionar)',
@@ -138,12 +138,12 @@ export default async function Corte({ params, searchParams }: { params: Promise<
               <Campo label="Fecha prevista"><input type="date" name="fecha_plan" defaultValue={c.fecha_plan ?? ''} className="input w-full" /></Campo>
             </div>
 
-            <fieldset className="rounded-lg border border-neutral-200 p-3">
-              <legend className="px-1 text-xs font-medium text-neutral-600">Lotes candidatos: litros de cada uno, o un total y el % de cada uno</legend>
+            <fieldset className="rounded-lg border border-border p-3">
+              <legend className="px-1 text-xs font-medium text-muted-foreground">Lotes candidatos: litros de cada uno, o un total y el % de cada uno</legend>
               <div className="mb-2 flex items-end gap-2 text-sm">
                 <Campo label="Total (si cargás %)"><input name="total" inputMode="decimal" className="input w-32 text-right" placeholder={String(total || '')} /></Campo>
               </div>
-              {!comps.length ? <p className="text-sm text-neutral-500">Sumá al menos dos lotes.</p> : (
+              {!comps.length ? <p className="text-sm text-muted-foreground">Sumá al menos dos lotes.</p> : (
                 <Tabla>
                   <thead>
                     <tr>
@@ -159,7 +159,7 @@ export default async function Corte({ params, searchParams }: { params: Promise<
                         <tr key={x.lote_id}>
                           <td className="whitespace-nowrap"><input type="hidden" name="lote_id" value={x.lote_id} />
                             <Link href={`/bodega/lotes/${x.lote_id}`} className="link font-medium">{l?.codigo}</Link>
-                            {l?.nombre && <div className="text-xs text-neutral-500">{l.nombre} · {et(l.estado)}</div>}
+                            {l?.nombre && <div className="text-xs text-muted-foreground">{l.nombre} · {et(l.estado)}</div>}
                           </td>
                           <td className="text-xs">{l?.composicion ?? '—'}</td>
                           <td className="whitespace-nowrap text-right tabular-nums">{litros(Number(l?.litros ?? 0) - Number(l?.reservado ?? 0))}</td>
@@ -185,11 +185,11 @@ export default async function Corte({ params, searchParams }: { params: Promise<
                   </select>
                 </Campo>
               </div>
-              <p className="mt-2 text-xs text-neutral-500">Mín / Máx %: límites para el optimizador (y alerta si el corte queda afuera). Si cargás el % de un lote junto con el total, manda el %.</p>
+              <p className="mt-2 text-xs text-muted-foreground">Mín / Máx %: límites para el optimizador (y alerta si el corte queda afuera). Si cargás el % de un lote junto con el total, manda el %.</p>
             </fieldset>
 
-            <fieldset className="rounded-lg border border-neutral-200 p-3">
-              <legend className="px-1 text-xs font-medium text-neutral-600">Vasijas de destino (con una sola, recibe todo)</legend>
+            <fieldset className="rounded-lg border border-border p-3">
+              <legend className="px-1 text-xs font-medium text-muted-foreground">Vasijas de destino (con una sola, recibe todo)</legend>
               {(cd ?? []).length > 0 && (
                 <Tabla>
                   <thead><tr><th>Vasija</th><th className="text-right">Capacidad</th><th>Hoy tiene</th><th className="text-right">Recibe</th><th>Quitar</th></tr></thead>
@@ -237,8 +237,8 @@ export default async function Corte({ params, searchParams }: { params: Promise<
               ))}
             </tbody>
           </Tabla>
-          <p className="mt-2 text-sm text-neutral-600">Destino: {(cd ?? []).map((d) => `${vas.get(d.vasija_id)?.codigo ?? '—'} (${litros(d.litros)})`).join(' · ') || '—'}</p>
-          {c.notas && <p className="mt-1 text-sm text-neutral-600">{c.notas}</p>}
+          <p className="mt-2 text-sm text-muted-foreground">Destino: {(cd ?? []).map((d) => `${vas.get(d.vasija_id)?.codigo ?? '—'} (${litros(d.litros)})`).join(' · ') || '—'}</p>
+          {c.notas && <p className="mt-1 text-sm text-muted-foreground">{c.notas}</p>}
         </Card>
       )}
 
@@ -257,10 +257,10 @@ export default async function Corte({ params, searchParams }: { params: Promise<
         </Card>
         <Card titulo="Etiqueta">
           <p className="text-lg font-semibold">{etiqueta.nombre ?? 'No se puede nombrar la variedad'}</p>
-          <p className="mb-2 text-sm text-neutral-600">{et(etiqueta.tipo)}</p>
-          {etiqueta.avisos?.length > 0 && <ul className="mb-2 list-disc pl-5 text-sm text-amber-900">{etiqueta.avisos.map((a, i) => <li key={i}>{a}</li>)}</ul>}
+          <p className="mb-2 text-sm text-muted-foreground">{et(etiqueta.tipo)}</p>
+          {etiqueta.avisos?.length > 0 && <ul className="mb-2 list-disc pl-5 text-sm text-warning-foreground">{etiqueta.avisos.map((a, i) => <li key={i}>{a}</li>)}</ul>}
           {etiqueta.regla && (
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-muted-foreground">
               Regla: {numero(etiqueta.regla.pct_varietal)} % para nombrar una variedad (o hasta {etiqueta.regla.max_variedades} en orden decreciente que sumen ese %),
               {' '}{numero(etiqueta.regla.pct_anada)} % para la añada; se indica el % de una variedad nombrada con menos de {numero(etiqueta.regla.pct_indicar)} %.
               {etiqueta.regla.fuente ? ` Fuente: ${etiqueta.regla.fuente}.` : ''} Es orientativo: confirmá con la norma vigente antes de imprimir.
@@ -277,20 +277,20 @@ export default async function Corte({ params, searchParams }: { params: Promise<
               <tbody>
                 {estimados.map((e) => (
                   <tr key={e.codigo}>
-                    <td>{e.nombre}{e.unidad ? <span className="text-xs text-neutral-500"> ({e.unidad})</span> : null}</td>
-                    <td className="text-xs text-neutral-600">{METODO[e.metodo] ?? e.metodo}</td>
-                    <td className="text-right tabular-nums">{e.valor != null ? <>{fmt(e.valor, e.decimales)} <span className="text-xs text-neutral-500">estimado</span></> : '—'}</td>
+                    <td>{e.nombre}{e.unidad ? <span className="text-xs text-muted-foreground"> ({e.unidad})</span> : null}</td>
+                    <td className="text-xs text-muted-foreground">{METODO[e.metodo] ?? e.metodo}</td>
+                    <td className="text-right tabular-nums">{e.valor != null ? <>{fmt(e.valor, e.decimales)} <span className="text-xs text-muted-foreground">estimado</span></> : '—'}</td>
                     <td className="text-right tabular-nums">{fmt(e.minimo, e.decimales)} – {fmt(e.maximo, e.decimales)}</td>
-                    <td className="text-right tabular-nums">{Number(e.cubre_pct) < 100 ? <span className="text-amber-700">{fmt(e.cubre_pct, 0)} % del vino</span> : 'completo'}</td>
+                    <td className="text-right tabular-nums">{Number(e.cubre_pct) < 100 ? <span className="text-warning-foreground">{fmt(e.cubre_pct, 0)} % del vino</span> : 'completo'}</td>
                     <td className="text-right tabular-nums">
-                      {e.prueba != null ? <>{fmt(e.prueba, e.decimales)}{e.valor != null && <span className="text-xs text-neutral-500"> ({Number(e.prueba) - Number(e.valor) >= 0 ? '+' : ''}{fmt(Number(e.prueba) - Number(e.valor), e.decimales)})</span>}</> : '—'}
+                      {e.prueba != null ? <>{fmt(e.prueba, e.decimales)}{e.valor != null && <span className="text-xs text-muted-foreground"> ({Number(e.prueba) - Number(e.valor) >= 0 ? '+' : ''}{fmt(Number(e.prueba) - Number(e.valor), e.decimales)})</span>}</> : '—'}
                     </td>
                     <td>{e.fuera && <Badge tono="rojo">{e.fuera}</Badge>}</td>
                   </tr>
                 ))}
               </tbody>
             </Tabla>
-            <p className="mt-2 text-xs text-neutral-500">
+            <p className="mt-2 text-xs text-muted-foreground">
               Se usa el último análisis de cada lote. Lo estimado es orientativo y nunca habilita una operación: para pH, color y SO₂ libre solo se muestra el rango, porque no se mezclan en forma lineal (el SO₂ libre se combina, el pH depende de la capacidad buffer). Medilo en el corte de prueba.
             </p>
           </>
@@ -299,7 +299,7 @@ export default async function Corte({ params, searchParams }: { params: Promise<
 
       {borrador && (
         <Card titulo="Controles" className="mb-6">
-          {!controles.length ? <p className="text-sm text-emerald-700">Sin observaciones.</p> : (
+          {!controles.length ? <p className="text-sm text-success">Sin observaciones.</p> : (
             <ul className="space-y-2">
               {controles.map((x, i) => <li key={i} className={`rounded-lg border px-3 py-2 text-sm ${COLOR_NIVEL[x.nivel]}`}><span className="font-semibold">{x.control}:</span> {x.detalle}</li>)}
             </ul>
@@ -333,14 +333,14 @@ export default async function Corte({ params, searchParams }: { params: Promise<
               </Campo>
               <Campo label="… con al menos (%)"><input name="anada_min" inputMode="decimal" defaultValue={sp.anada_min ?? '85'} className="input w-full" /></Campo>
             </div>
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-muted-foreground">
               Prueba todas las proporciones (de a 1 % con hasta 3 lotes, de a 2 % con 4, de a 5 % con 5, de a 10 % con 6) dentro de los Mín / Máx % y del disponible de cada lote,
               y ordena por cercanía a los objetivos (la diferencia relativa de cada parámetro al cuadrado). Es cálculo, no IA. Para que lo vea en la composición, los lotes del borrador tienen que estar sumados (aunque sea con 0 L).
             </p>
             <button className="btn-sec">Buscar proporciones</button>
           </form>
-          {errorOpt && <p className="mt-3 text-sm text-red-700">{errorOpt}</p>}
-          {sp.opt && !errorOpt && !sugerencias.length && <p className="mt-3 text-sm text-neutral-600">Ninguna combinación cumple las condiciones: aflojá los mínimos o los límites por lote.</p>}
+          {errorOpt && <p className="mt-3 text-sm text-destructive">{errorOpt}</p>}
+          {sp.opt && !errorOpt && !sugerencias.length && <p className="mt-3 text-sm text-muted-foreground">Ninguna combinación cumple las condiciones: aflojá los mínimos o los límites por lote.</p>}
           {sugerencias.length > 0 && (
             <div className="mt-4">
               <Tabla>
@@ -373,7 +373,7 @@ export default async function Corte({ params, searchParams }: { params: Promise<
         <Card titulo="Corte de prueba" className="mb-6" id="prueba">
           <form action={guardarPruebaCorte} className="space-y-3">
             <input type="hidden" name="id" value={c.id} />
-            <p className="text-xs text-neutral-500">La muestra armada en el laboratorio con estas proporciones: cargá lo medido para compararlo con lo estimado.</p>
+            <p className="text-xs text-muted-foreground">La muestra armada en el laboratorio con estas proporciones: cargá lo medido para compararlo con lo estimado.</p>
             <div className="grid gap-3 md:grid-cols-6">
               <Campo label="Fecha"><input type="date" name="fecha" defaultValue={c.prueba_fecha ?? hoy()} className="input w-full" /></Campo>
               <Campo label="Puntaje (0–100)"><input name="puntaje" inputMode="decimal" defaultValue={c.prueba_puntaje ?? ''} className="input w-full" /></Campo>
@@ -393,17 +393,17 @@ export default async function Corte({ params, searchParams }: { params: Promise<
       {borrador && (
         <Card titulo="Aprobación" className="mb-6">
           {jefeEnologia ? (
-            bloqueos.length ? <p className="text-sm text-red-700">No se puede aprobar todavía: resolvé los bloqueos de arriba.</p> : (
+            bloqueos.length ? <p className="text-sm text-destructive">No se puede aprobar todavía: resolvé los bloqueos de arriba.</p> : (
               <form action={aprobarCorte} className="space-y-2">
                 <input type="hidden" name="id" value={c.id} />
-                <p className="text-sm text-neutral-600">
+                <p className="text-sm text-muted-foreground">
                   Al aprobar se registra el movimiento de corte como pendiente: los litros quedan reservados y nace el lote {c.nombre_lote || etiqueta.nombre ? `«${c.nombre_lote ?? etiqueta.nombre}»` : 'nuevo'} (sin vino hasta que se ejecute).
                   {controles.length > 0 && ` Hay ${controles.length} alerta(s) arriba.`}
                 </p>
                 <Enviar confirmar="¿Aprobar el corte y reservar los litros?">Aprobar corte</Enviar>
               </form>
             )
-          ) : <p className="text-sm text-neutral-500">Lo aprueba el jefe de enología. Hasta entonces el borrador no reserva vino.</p>}
+          ) : <p className="text-sm text-muted-foreground">Lo aprueba el jefe de enología. Hasta entonces el borrador no reserva vino.</p>}
         </Card>
       )}
 
@@ -412,10 +412,10 @@ export default async function Corte({ params, searchParams }: { params: Promise<
           {enologo ? (
             <form action={ejecutarCorte} className="space-y-2">
               <input type="hidden" name="id" value={c.id} />
-              <p className="text-sm text-neutral-600">Cuando el vino ya está en la vasija de destino, confirmá: el movimiento pasa a confirmado y el lote {c.lote_codigo} queda con el vino. Si un componente se queda sin vino, pasa a agotado.</p>
+              <p className="text-sm text-muted-foreground">Cuando el vino ya está en la vasija de destino, confirmá: el movimiento pasa a confirmado y el lote {c.lote_codigo} queda con el vino. Si un componente se queda sin vino, pasa a agotado.</p>
               <Enviar confirmar="¿Confirmar que el corte se hizo?">Registrar corte hecho</Enviar>
             </form>
-          ) : <p className="text-sm text-neutral-500">Aprobado: falta que el enólogo registre que se hizo.</p>}
+          ) : <p className="text-sm text-muted-foreground">Aprobado: falta que el enólogo registre que se hizo.</p>}
         </Card>
       )}
 
@@ -428,7 +428,7 @@ export default async function Corte({ params, searchParams }: { params: Promise<
           </form>
         </Card>
       )}
-      {c.estado === 'descartado' && <Card className="mb-6"><p className="text-sm text-red-700">Descartado el {fecha(c.descartado_en)}: {c.motivo_descarte}</p></Card>}
+      {c.estado === 'descartado' && <Card className="mb-6"><p className="text-sm text-destructive">Descartado el {fecha(c.descartado_en)}: {c.motivo_descarte}</p></Card>}
     </>
   );
 }

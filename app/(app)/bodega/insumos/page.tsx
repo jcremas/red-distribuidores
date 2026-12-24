@@ -33,7 +33,7 @@ export default async function InsumosBodega({ searchParams }: { searchParams: Pr
       />
       <Aviso sp={sp} />
       {sinStock && (
-        <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="mb-4 rounded-lg border border-warning/40 bg-warning/15 px-4 py-3 text-sm text-warning-foreground">
           No hay un depósito de insumos de bodega elegido: los usos se registran pero no descuentan stock.
           {interno && <> Elegilo en <Link href="/bodega/costos?tab=config" className="link">Costos → Configuración</Link>.</>}
         </p>
@@ -49,10 +49,10 @@ export default async function InsumosBodega({ searchParams }: { searchParams: Pr
               <tbody>
                 {insumos.map((i) => (
                   <tr key={i.id}>
-                    <td className="text-xs text-neutral-500">{i.codigo}</td>
+                    <td className="text-xs text-muted-foreground">{i.codigo}</td>
                     <td>{i.nombre}</td>
                     <td>{i.categoria}</td>
-                    <td className={`text-right tabular-nums ${i.stock != null && Number(i.stock) <= 0 ? 'text-red-600' : ''}`}>{i.stock == null ? '—' : `${cant(i.stock)} ${i.unidad}`}</td>
+                    <td className={`text-right tabular-nums ${i.stock != null && Number(i.stock) <= 0 ? 'text-destructive' : ''}`}>{i.stock == null ? '—' : `${cant(i.stock)} ${i.unidad}`}</td>
                   </tr>
                 ))}
               </tbody>
@@ -82,7 +82,7 @@ export default async function InsumosBodega({ searchParams }: { searchParams: Pr
               </div>
               <Campo label="Notas"><input name="notas" className="input w-full" placeholder="Dosis, motivo…" /></Campo>
               <Enviar>Registrar uso</Enviar>
-              <p className="text-xs text-neutral-500">Si el insumo va con un tratamiento, cargalo directamente en el movimiento de tratamiento.</p>
+              <p className="text-xs text-muted-foreground">Si el insumo va con un tratamiento, cargalo directamente en el movimiento de tratamiento.</p>
             </form>
           </Card>
         )}
@@ -96,11 +96,11 @@ export default async function InsumosBodega({ searchParams }: { searchParams: Pr
               {usos.map((u) => {
                 const l = lote.get(u.lote_id);
                 return (
-                  <tr key={u.id} className={u.anulado ? 'text-neutral-400 line-through' : ''}>
+                  <tr key={u.id} className={u.anulado ? 'text-muted-foreground line-through' : ''}>
                     <td>{u.numero}</td>
                     <td>{fecha(u.fecha)}</td>
                     <td>{l ? <Link href={`/bodega/lotes/${u.lote_id}`} className="link">{l.codigo}</Link> : '—'}</td>
-                    <td>{u.insumo_nombre}{u.movimiento_id && <span className="ml-1 text-xs text-neutral-500">(tratamiento)</span>}</td>
+                    <td>{u.insumo_nombre}{u.movimiento_id && <span className="ml-1 text-xs text-muted-foreground">(tratamiento)</span>}</td>
                     <td className="text-right tabular-nums">{cant(u.cantidad)} {u.unidad}</td>
                     <td className="text-xs">{u.anulado ? `Anulado: ${u.motivo_anulacion}` : u.notas}</td>
                     <td>

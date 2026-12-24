@@ -96,7 +96,7 @@ export function ListaSolicitudes({ solicitudes, base, conQuien = false }: { soli
               {conQuien && (
                 <td className="text-sm">
                   {s.clientes?.razon_social ?? s.distribuidores?.razon_social}
-                  <div className="text-xs text-neutral-400">
+                  <div className="text-xs text-muted-foreground">
                     {s.solicitado_por === 'cliente' ? `cliente de ${s.distribuidores?.razon_social}` : s.solicitado_por === 'bodega' ? 'cargada por la bodega' : s.clientes ? `pedida por ${s.distribuidores?.razon_social}` : 'distribuidor'}
                   </div>
                 </td>
@@ -118,15 +118,15 @@ export function DetalleSolicitud({ s }: { s: Solicitud }) {
   return (
     <Card>
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
-        <div><dt className="text-xs text-neutral-500">Tipo</dt><dd>{et(s.tipo)}</dd></div>
-        <div><dt className="text-xs text-neutral-500">Estado</dt><dd><Badge estado={s.estado}>{et(s.estado)}</Badge>{s.resuelto_en && <span className="ml-2 text-xs text-neutral-500">{fechaHora(s.resuelto_en)}</span>}</dd></div>
-        <div><dt className="text-xs text-neutral-500">Pedida</dt><dd>{fechaHora(s.created_at)}</dd></div>
-        <div><dt className="text-xs text-neutral-500">Para el</dt><dd>{s.fecha_deseada ? fecha(s.fecha_deseada) : '—'}</dd></div>
-        {s.clientes && <div><dt className="text-xs text-neutral-500">Cliente</dt><dd>{s.clientes.razon_social}</dd></div>}
-        <div className="sm:col-span-2"><dt className="text-xs text-neutral-500">Detalle</dt><dd className="whitespace-pre-line">{s.descripcion}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Tipo</dt><dd>{et(s.tipo)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Estado</dt><dd><Badge estado={s.estado}>{et(s.estado)}</Badge>{s.resuelto_en && <span className="ml-2 text-xs text-muted-foreground">{fechaHora(s.resuelto_en)}</span>}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Pedida</dt><dd>{fechaHora(s.created_at)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Para el</dt><dd>{s.fecha_deseada ? fecha(s.fecha_deseada) : '—'}</dd></div>
+        {s.clientes && <div><dt className="text-xs text-muted-foreground">Cliente</dt><dd>{s.clientes.razon_social}</dd></div>}
+        <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">Detalle</dt><dd className="whitespace-pre-line">{s.descripcion}</dd></div>
         <div className="sm:col-span-2">
-          <dt className="text-xs text-neutral-500">Respuesta de la bodega</dt>
-          <dd className="whitespace-pre-line">{s.respuesta ?? <span className="text-neutral-400">Todavía sin respuesta</span>}</dd>
+          <dt className="text-xs text-muted-foreground">Respuesta de la bodega</dt>
+          <dd className="whitespace-pre-line">{s.respuesta ?? <span className="text-muted-foreground">Todavía sin respuesta</span>}</dd>
         </div>
       </dl>
     </Card>

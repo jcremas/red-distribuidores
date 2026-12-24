@@ -51,17 +51,17 @@ export function Timeline({ actividades, volver, mostrarCuenta = false }: { activ
     a.pendiente !== b.pendiente ? (a.pendiente ? -1 : 1) : a.pendiente ? a.fecha.localeCompare(b.fecha) : b.fecha.localeCompare(a.fecha) || b.created_at.localeCompare(a.created_at),
   );
   return (
-    <ul className="divide-y divide-neutral-100 text-sm">
+    <ul className="divide-y divide-border text-sm">
       {orden.map((a) => (
         <li key={a.id} className="flex gap-3 py-2">
-          <div className="w-20 shrink-0 text-xs text-neutral-500">
-            <div className={a.pendiente && a.fecha < hoyStr ? 'font-medium text-red-700' : ''}>{fecha(a.fecha)}</div>
+          <div className="w-20 shrink-0 text-xs text-muted-foreground">
+            <div className={a.pendiente && a.fecha < hoyStr ? 'font-medium text-destructive' : ''}>{fecha(a.fecha)}</div>
             <div>{et(a.tipo)}</div>
           </div>
           <div className="min-w-0 flex-1">
             {a.pendiente && <Badge tono={a.fecha < hoyStr ? 'rojo' : 'ambar'}>{a.fecha < hoyStr ? 'Tarea vencida' : 'Tarea'}</Badge>}{' '}
             <span className="whitespace-pre-line">{a.descripcion}</span>
-            <div className="text-xs text-neutral-400">
+            <div className="text-xs text-muted-foreground">
               {[mostrarCuenta && a.cuenta, a.oportunidad, a.contacto && `con ${a.contacto}`, a.responsable].filter(Boolean).join(' · ')}
             </div>
           </div>
@@ -82,10 +82,10 @@ export function TareaFila({ t, volver }: { t: any; volver: string }) {
   return (
     <li className="flex items-start justify-between gap-2 py-2 text-sm">
       <div className="min-w-0">
-        <span className={t.vencida ? 'font-medium text-red-700' : 'text-neutral-600'}>{fecha(t.fecha)}</span> · {et(t.tipo)} ·{' '}
+        <span className={t.vencida ? 'font-medium text-destructive' : 'text-muted-foreground'}>{fecha(t.fecha)}</span> · {et(t.tipo)} ·{' '}
         <Link href={t.oportunidad_id ? `/crm/oportunidades/${t.oportunidad_id}` : `/crm/cuentas/${t.cuenta_id}`} className="link">{t.cuenta}</Link>
-        <div className="truncate text-neutral-700">{t.descripcion}</div>
-        <div className="text-xs text-neutral-400">{[t.oportunidad, t.contacto && `con ${t.contacto}`, t.responsable].filter(Boolean).join(' · ')}</div>
+        <div className="truncate text-foreground/80">{t.descripcion}</div>
+        <div className="text-xs text-muted-foreground">{[t.oportunidad, t.contacto && `con ${t.contacto}`, t.responsable].filter(Boolean).join(' · ')}</div>
       </div>
       <form action={completarActividad}>
         <input type="hidden" name="id" value={t.id} />

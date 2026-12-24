@@ -65,13 +65,13 @@ export default async function Crm({
       <Aviso sp={sp} />
 
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-xs text-neutral-500">Responsable:</span>
+        <span className="text-xs text-muted-foreground">Responsable:</span>
         <Link href={filtro({ r: undefined })} className={!sp.r ? 'btn !py-1' : 'btn-sec !py-1'}>Mías</Link>
         <Link href={filtro({ r: 'todos' })} className={sp.r === 'todos' ? 'btn !py-1' : 'btn-sec !py-1'}>Todo el equipo</Link>
         {responsables.filter((r) => r.id !== user.id).map((r) => (
           <Link key={r.id} href={filtro({ r: r.id })} className={sp.r === r.id ? 'btn !py-1' : 'btn-sec !py-1'}>{r.nombre}</Link>
         ))}
-        <span className="ml-4 text-xs text-neutral-500">Tipo:</span>
+        <span className="ml-4 text-xs text-muted-foreground">Tipo:</span>
         <Link href={filtro({ tipo: undefined })} className={!sp.tipo ? 'font-semibold' : 'link text-xs'}>Todos</Link>
         {TIPOS_CUENTA.map((t) => <Link key={t} href={filtro({ tipo: t })} className={sp.tipo === t ? 'text-xs font-semibold' : 'link text-xs'}>{et(t)}</Link>)}
       </div>
@@ -87,23 +87,23 @@ export default async function Crm({
         {columnas.map((e) => {
           const items = abiertas.filter((o) => o.etapa_id === e.id);
           return (
-            <div key={e.id} className="w-64 shrink-0 rounded-xl border border-neutral-200 bg-neutral-100/60 p-2">
+            <div key={e.id} className="w-64 shrink-0 rounded-xl border border-border bg-muted p-2">
               <div className="mb-2 flex items-baseline justify-between px-1">
-                <span className="text-xs font-semibold uppercase tracking-wide text-neutral-600">{e.nombre}</span>
-                <span className="text-xs text-neutral-500">{items.length} · {pesos(suma(items, 'monto_estimado'))}</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-foreground">{e.nombre}</span>
+                <span className="text-xs text-muted-foreground">{items.length} · {pesos(suma(items, 'monto_estimado'))}</span>
               </div>
               <div className="space-y-2">
                 {items.map((o) => {
                   const sinMovimiento = !o.proxima_tarea;
                   return (
-                    <Link key={o.id} href={`/crm/oportunidades/${o.id}`} className="block rounded-lg border border-neutral-200 bg-white p-2 text-sm shadow-sm transition hover:border-neutral-400">
-                      <div className="font-medium text-tinta">{o.titulo}</div>
-                      <div className="text-xs text-neutral-500">{o.cuenta}</div>
+                    <Link key={o.id} href={`/crm/oportunidades/${o.id}`} className="block rounded-lg border border-border bg-card p-2 text-sm shadow-sm transition hover:border-primary/40">
+                      <div className="font-medium text-foreground">{o.titulo}</div>
+                      <div className="text-xs text-muted-foreground">{o.cuenta}</div>
                       <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
                         {o.monto_estimado != null && <span className="font-medium">{pesos(o.monto_estimado)}</span>}
-                        {o.fecha_cierre_estimada && <span className={o.fecha_cierre_estimada < hoyStr ? 'text-red-700' : 'text-neutral-500'}>· cierre {fecha(o.fecha_cierre_estimada)}</span>}
+                        {o.fecha_cierre_estimada && <span className={o.fecha_cierre_estimada < hoyStr ? 'text-destructive' : 'text-muted-foreground'}>· cierre {fecha(o.fecha_cierre_estimada)}</span>}
                       </div>
-                      <div className="mt-1 text-xs text-neutral-400">
+                      <div className="mt-1 text-xs text-muted-foreground">
                         {o.responsable} · {o.dias_en_etapa} días en la etapa
                         {o.proxima_tarea && <> · tarea {fecha(o.proxima_tarea)}</>}
                       </div>
@@ -111,7 +111,7 @@ export default async function Crm({
                     </Link>
                   );
                 })}
-                {!items.length && <p className="px-1 py-4 text-center text-xs text-neutral-400">—</p>}
+                {!items.length && <p className="px-1 py-4 text-center text-xs text-muted-foreground">—</p>}
               </div>
             </div>
           );
@@ -122,9 +122,9 @@ export default async function Crm({
         <Card titulo={`Tareas${responsable ? '' : ' del equipo'}`}>
           {vencidas.length + deHoy.length + proximas.length ? (
             <>
-              {!!vencidas.length && <><h3 className="mt-1 text-xs font-semibold uppercase text-red-700">Vencidas</h3><ul className="divide-y divide-neutral-100">{vencidas.map((t) => <TareaFila key={t.id} t={t} volver={`/crm${filtro({})}`} />)}</ul></>}
-              {!!deHoy.length && <><h3 className="mt-3 text-xs font-semibold uppercase text-neutral-600">Hoy</h3><ul className="divide-y divide-neutral-100">{deHoy.map((t) => <TareaFila key={t.id} t={t} volver={`/crm${filtro({})}`} />)}</ul></>}
-              {!!proximas.length && <><h3 className="mt-3 text-xs font-semibold uppercase text-neutral-600">Próximas</h3><ul className="divide-y divide-neutral-100">{proximas.map((t) => <TareaFila key={t.id} t={t} volver={`/crm${filtro({})}`} />)}</ul></>}
+              {!!vencidas.length && <><h3 className="mt-1 text-xs font-semibold uppercase text-destructive">Vencidas</h3><ul className="divide-y divide-border">{vencidas.map((t) => <TareaFila key={t.id} t={t} volver={`/crm${filtro({})}`} />)}</ul></>}
+              {!!deHoy.length && <><h3 className="mt-3 text-xs font-semibold uppercase text-muted-foreground">Hoy</h3><ul className="divide-y divide-border">{deHoy.map((t) => <TareaFila key={t.id} t={t} volver={`/crm${filtro({})}`} />)}</ul></>}
+              {!!proximas.length && <><h3 className="mt-3 text-xs font-semibold uppercase text-muted-foreground">Próximas</h3><ul className="divide-y divide-border">{proximas.map((t) => <TareaFila key={t.id} t={t} volver={`/crm${filtro({})}`} />)}</ul></>}
             </>
           ) : <Vacio>No hay tareas pendientes.</Vacio>}
         </Card>

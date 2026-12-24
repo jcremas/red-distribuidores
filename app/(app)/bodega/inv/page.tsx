@@ -84,7 +84,7 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
           <button className="btn-sec">Ver</button>
           <span className="flex flex-wrap gap-2">
             {rapidos.map((r) => (
-              <Link key={r.t} href={`/bodega/inv?desde=${r.d}&hasta=${r.a}`} className={`rounded-full border px-3 py-1 ${r.d === desde && r.a === hasta ? 'border-vino bg-vino text-white' : 'border-neutral-300 bg-white'}`}>{r.t}</Link>
+              <Link key={r.t} href={`/bodega/inv?desde=${r.d}&hasta=${r.a}`} className={`rounded-full border px-3 py-1 ${r.d === desde && r.a === hasta ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card'}`}>{r.t}</Link>
             ))}
           </span>
         </form>
@@ -95,7 +95,7 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
       ) : (
         <>
           {sinInscripcion.length > 0 && (
-            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <div className="mb-4 rounded-lg border border-warning/40 bg-warning/15 px-4 py-3 text-sm text-warning-foreground">
               Sin número de inscripción INV: {sinInscripcion.join(', ')}. Cargalo en <Link href="/bodega/establecimientos" className="link">Establecimientos</Link>.
             </div>
           )}
@@ -116,13 +116,13 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
                   <tbody>
                     {grupos.map((g) => (
                       <tr key={`${g.establecimiento_id}-${g.color}-${g.propietario}`}>
-                        <td><span className="font-medium">{g.establecimiento}</span>{g.inscripcion_inv && <span className="text-neutral-500"> · INV {g.inscripcion_inv}</span>}</td>
+                        <td><span className="font-medium">{g.establecimiento}</span>{g.inscripcion_inv && <span className="text-muted-foreground"> · INV {g.inscripcion_inv}</span>}</td>
                         <td>{g.color === 'sin_color' ? 'Sin color' : et(g.color)}</td>
                         <td>{g.tenedor === 'propio' ? 'Propio' : <>Terceros: {g.propietario}</>}</td>
                         <td className="text-right tabular-nums">{numero(g.inicial)}</td>
                         {usadas.map((c) => {
                           const n = valor(g, c.c);
-                          return <td key={c.k} className={`text-right tabular-nums ${n > 0 ? 'text-emerald-700' : n < 0 ? 'text-red-700' : 'text-neutral-400'}`}>{firmado(n)}</td>;
+                          return <td key={c.k} className={`text-right tabular-nums ${n > 0 ? 'text-success' : n < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>{firmado(n)}</td>;
                         })}
                         <td className="text-right font-medium tabular-nums">{numero(g.final)}</td>
                       </tr>
@@ -137,7 +137,7 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
                 </Tabla>
               </div>
             )}
-            <ul className="mt-3 list-disc space-y-0.5 pl-5 text-xs text-neutral-500">
+            <ul className="mt-3 list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
               <li>Solo movimientos confirmados; los anulados no cuentan. Existencia inicial + movimientos = existencia final en cada renglón.</li>
               <li>Elaboración = uva encubada (propia, comprada o de terceros). Ingresos = vino comprado a granel y saldos iniciales cargados en el período.</li>
               <li>Traslados = vino que pasó a otro establecimiento; cambio de dueño = vino que pasó de la bodega a un tercero o al revés; cortes entre colores = vino de un color que entró a un corte de otro.</li>
@@ -159,7 +159,7 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
                         <td>{fecha(d.fecha)}</td>
                         <td><Link href={`/bodega/movimientos?n=${d.numero}`} className="link">{d.numero}</Link></td>
                         <td>{d.establecimiento}</td><td>{d.lotes}</td><td>{d.color ? et(d.color) : '—'}</td><td>{d.propietario}</td>
-                        <td className="text-neutral-600">{d.motivo ?? '—'}</td>
+                        <td className="text-muted-foreground">{d.motivo ?? '—'}</td>
                         <td className="text-right tabular-nums">{litros(d.litros)}</td>
                       </tr>
                     ))}
@@ -180,7 +180,7 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
                   <tbody>
                     {inf.fraccionamientos.map((b) => (
                       <tr key={b.codigo}>
-                        <td>{fecha(b.fecha)}</td><td>{b.codigo}{b.lote_etiqueta && <span className="text-neutral-500"> · {b.lote_etiqueta}</span>}</td>
+                        <td>{fecha(b.fecha)}</td><td>{b.codigo}{b.lote_etiqueta && <span className="text-muted-foreground"> · {b.lote_etiqueta}</span>}</td>
                         <td>{b.lote}</td><td>{b.producto}</td>
                         <td className="text-right tabular-nums">{numero(b.botellas)}</td><td className="text-right tabular-nums">{b.formato_ml} ml</td>
                         <td className="text-right tabular-nums">{litros(b.litros_envasados)}</td><td className="text-right tabular-nums">{litros(b.litros_usados)}</td>

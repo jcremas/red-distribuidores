@@ -26,10 +26,10 @@ export function AvisarCambios({ accion, listaId, cambios, avisadoHasta, destinat
     <Card titulo="Avisar cambios de precios por email" className="mt-6 print:hidden">
       <div className="p-4">
         {!cambios.length ? (
-          <p className="text-sm text-neutral-500">No hay cambios de precios {desde} para avisar.</p>
+          <p className="text-sm text-muted-foreground">No hay cambios de precios {desde} para avisar.</p>
         ) : (
           <>
-            <p className="mb-3 text-sm text-neutral-700">
+            <p className="mb-3 text-sm text-foreground/80">
               {cambios.length === 1 ? 'Hay 1 producto que cambió' : `Hay ${cambios.length} productos que cambiaron`} {desde}. El email lo reciben {destinatarios}, con todos los cambios juntos.
             </p>
             <Tabla>

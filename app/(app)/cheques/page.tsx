@@ -67,7 +67,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
 
       <div className="mb-4 flex flex-wrap gap-1 print:hidden">
         {Object.entries(VISTAS).map(([k, v]) => (
-          <Link key={k} href={k === 'cartera' ? '/cheques' : `/cheques?v=${k}`} className={`rounded-md px-3 py-1.5 text-sm ${vista === k ? 'bg-vino text-white' : 'text-neutral-600 hover:bg-neutral-100'}`}>{v.titulo}</Link>
+          <Link key={k} href={k === 'cartera' ? '/cheques' : `/cheques?v=${k}`} className={`rounded-md px-3 py-1.5 text-sm ${vista === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{v.titulo}</Link>
         ))}
       </div>
 
@@ -77,16 +77,16 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
           <tbody>
             {cheques.map((c) => (
               <tr key={c.id}>
-                <td className={c.dias < 0 && ['en_cartera', 'emitido'].includes(c.estado) ? 'text-amber-700' : ''}>
+                <td className={c.dias < 0 && ['en_cartera', 'emitido'].includes(c.estado) ? 'text-warning-foreground' : ''}>
                   {fecha(c.fecha_pago)}
-                  {['en_cartera', 'emitido', 'depositado'].includes(c.estado) && <div className="text-xs text-neutral-500">{c.dias > 0 ? `en ${c.dias} días` : c.dias === 0 ? 'hoy' : `hace ${-c.dias} días`}</div>}
+                  {['en_cartera', 'emitido', 'depositado'].includes(c.estado) && <div className="text-xs text-muted-foreground">{c.dias > 0 ? `en ${c.dias} días` : c.dias === 0 ? 'hoy' : `hace ${-c.dias} días`}</div>}
                 </td>
                 <td className="text-xs">{c.numero} {c.echeq && <Badge tono="azul">eCheq</Badge>}</td>
                 <td className="text-xs">{c.banco ?? '—'}</td>
                 <td>{cfg.tipo === 'tercero' ? c.distribuidor ?? c.librador ?? '—' : c.pago_emitido_id ? <Link href={`/pagos/${c.pago_emitido_id}`} className="link">{c.entregado_a}</Link> : '—'}</td>
                 {cfg.tipo === 'tercero' && <td>{c.pago_emitido_id ? <Link href={`/pagos/${c.pago_emitido_id}`} className="link">{c.entregado_a}</Link> : ''}</td>}
                 <td className="num">{pesos(c.importe)}</td>
-                <td><Badge estado={c.estado}>{et(c.estado)}</Badge>{c.fecha_estado && c.estado !== 'en_cartera' && c.estado !== 'emitido' && <div className="text-xs text-neutral-500">{fecha(c.fecha_estado)}</div>}</td>
+                <td><Badge estado={c.estado}>{et(c.estado)}</Badge>{c.fecha_estado && c.estado !== 'en_cartera' && c.estado !== 'emitido' && <div className="text-xs text-muted-foreground">{fecha(c.fecha_estado)}</div>}</td>
                 <td className="whitespace-nowrap text-right print:hidden">
                   <div className="flex justify-end gap-2">
                     {c.estado === 'en_cartera' && <>{accion(c, 'depositado', 'Depositar')}{accion(c, 'rechazado', 'Rechazado', true)}</>}
@@ -101,7 +101,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
           </tbody>
         </Tabla>
         {!cheques.length && <Vacio>No hay cheques en esta lista.</Vacio>}
-        <p className="mt-2 text-xs text-neutral-500">
+        <p className="mt-2 text-xs text-muted-foreground">
           Los cheques y eCheqs que pagan los distribuidores entran solos en cartera al confirmar el pago. Un cheque rechazado no cambia la cuenta corriente: registrá el ajuste en la cuenta del distribuidor (o del proveedor, si te lo devolvió).
         </p>
       </Card>
@@ -121,7 +121,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
           </form>
         </Card>
         <Card titulo="Cheques recibidos antes de esta versión">
-          <p className="mb-3 text-sm text-neutral-600">
+          <p className="mb-3 text-sm text-muted-foreground">
             Trae a la cartera los cheques y eCheqs de pagos de distribuidores ya confirmados. Los que todavía no llegaron a su fecha de cobro entran en cartera; los anteriores se marcan como acreditados.
           </p>
           <form action={incorporarCheques}><Enviar variante="secundario">Incorporar cheques recibidos</Enviar></form>

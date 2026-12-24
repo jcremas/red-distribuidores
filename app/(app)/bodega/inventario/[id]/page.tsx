@@ -71,14 +71,14 @@ export default async function Inventario({ params, searchParams }: { params: Pro
       </div>
 
       {abierto && movidas.length > 0 && (
-        <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <p className="mb-4 rounded-lg border border-warning/40 bg-warning/15 px-3 py-2 text-sm text-warning-foreground">
           Se movió vino después de medir en {movidas.join(', ')}: volvé a medirlas antes de cerrar.
         </p>
       )}
 
       <div className="mb-3 flex flex-wrap gap-2 text-sm">
         {(['todas', 'pendientes', 'diferencias'] as const).map((f) => (
-          <Link key={f} href={`/bodega/inventario/${id}${f === 'todas' ? '' : `?f=${f}`}`} className={`rounded-full border px-3 py-1 ${filtro === f ? 'border-vino bg-vino text-white' : 'border-neutral-300 bg-white'}`}>
+          <Link key={f} href={`/bodega/inventario/${id}${f === 'todas' ? '' : `?f=${f}`}`} className={`rounded-full border px-3 py-1 ${filtro === f ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card'}`}>
             {f === 'todas' ? 'Todas' : f === 'pendientes' ? 'Sin medir' : 'Con diferencia'}
           </Link>
         ))}
@@ -103,15 +103,15 @@ export default async function Inventario({ params, searchParams }: { params: Pro
                   <tr key={i.vasija_id}>
                     <td>
                       <Link href={`/bodega/vasijas/${i.vasija_id}`} className="link font-medium">{i.codigo}</Link>
-                      <div className="text-xs text-neutral-500">{i.sector} · {litros(i.capacidad_l)}</div>
+                      <div className="text-xs text-muted-foreground">{i.sector} · {litros(i.capacidad_l)}</div>
                     </td>
-                    <td>{i.lote_codigo ?? (i.lote_hallado ? <span>{i.lote_hallado} <span className="text-xs text-neutral-500">(hallado)</span></span> : <span className="text-neutral-400">vacía</span>)}{Number(i.lotes) > 1 && <span className="text-xs text-neutral-500"> +{Number(i.lotes) - 1}</span>}</td>
+                    <td>{i.lote_codigo ?? (i.lote_hallado ? <span>{i.lote_hallado} <span className="text-xs text-muted-foreground">(hallado)</span></span> : <span className="text-muted-foreground">vacía</span>)}{Number(i.lotes) > 1 && <span className="text-xs text-muted-foreground"> +{Number(i.lotes) - 1}</span>}</td>
                     <td className="text-right tabular-nums">
                       {litros(sistema)}
-                      {abierto && Number(i.litros_sistema) !== sistema && <div className="text-xs text-neutral-500">al abrir {litros(i.litros_sistema)}</div>}
+                      {abierto && Number(i.litros_sistema) !== sistema && <div className="text-xs text-muted-foreground">al abrir {litros(i.litros_sistema)}</div>}
                     </td>
                     <td className="text-right tabular-nums">{i.litros_medidos == null ? '—' : litros(i.litros_medidos)}{i.movida_despues && <div><Badge tono="ambar">Volver a medir</Badge></div>}</td>
-                    <td className={`text-right tabular-nums ${dif ? (dif > 0 ? 'text-emerald-700' : 'text-red-700') : ''}`}>
+                    <td className={`text-right tabular-nums ${dif ? (dif > 0 ? 'text-success' : 'text-destructive') : ''}`}>
                       {dif === null ? '—' : `${dif > 0 ? '+' : ''}${litros(dif)}`}
                       {dif !== null && sistema > 0 && dif !== 0 && <div className="text-xs">{((dif * 100) / sistema).toFixed(1)}%</div>}
                     </td>
@@ -123,9 +123,9 @@ export default async function Inventario({ params, searchParams }: { params: Pro
                           lotes={lotes ?? []} volver={ruta} compacto aforo={aforadas.has(i.vasija_id)}
                         />
                       ) : (
-                        <span className="text-sm text-neutral-600">
+                        <span className="text-sm text-muted-foreground">
                           {i.metodo ? et(i.metodo) : '—'}{i.nota ? ` · ${i.nota}` : ''}
-                          {i.medido_por_nombre && <span className="block text-xs text-neutral-400">{i.medido_por_nombre}</span>}
+                          {i.medido_por_nombre && <span className="block text-xs text-muted-foreground">{i.medido_por_nombre}</span>}
                         </span>
                       )}
                     </td>
@@ -140,7 +140,7 @@ export default async function Inventario({ params, searchParams }: { params: Pro
       {abierto && enologo && (
         <div className="grid gap-6 md:grid-cols-2">
           <Card titulo="Cerrar el inventario">
-            <p className="mb-3 text-sm text-neutral-600">
+            <p className="mb-3 text-sm text-muted-foreground">
               Se compara lo medido con el saldo de ahora. Las diferencias entran como un solo movimiento de <b>ajuste</b> confirmado
               (en una vasija con varios lotes, se reparten según sus litros). Las vasijas sin medir quedan como están.
             </p>
@@ -159,11 +159,11 @@ export default async function Inventario({ params, searchParams }: { params: Pro
         </div>
       )}
       {!abierto && inv.estado === 'cerrado' && (
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-muted-foreground">
           Cerrado {inv.cerrado_por_nombre ? `por ${inv.cerrado_por_nombre}` : ''}{inv.ajuste_numero ? <> · <Link href={`/bodega/movimientos?n=${inv.ajuste_numero}`} className="link">ajuste Nº {inv.ajuste_numero}</Link> (si hubo un error, se anula desde Movimientos)</> : ' sin diferencias'}.
         </p>
       )}
-      {inv.estado === 'anulado' && <p className="text-sm text-neutral-500">Anulado: {inv.motivo_anulacion}</p>}
+      {inv.estado === 'anulado' && <p className="text-sm text-muted-foreground">Anulado: {inv.motivo_anulacion}</p>}
       {abierto && <div className="mt-6"><BotonLink href="/bodega/vasijas/etiquetas" variante="secundario">Imprimir etiquetas QR</BotonLink></div>}
     </>
   );

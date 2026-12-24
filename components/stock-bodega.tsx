@@ -29,7 +29,7 @@ export function StockBodega({ filas, depositos, interno, pedirHref }: { filas: F
             titulo={d.nombre}
             acciones={pedirHref ? <Link href={`${pedirHref}?dep=${d.id}`} className="btn-sec text-xs">Pedir de este depósito</Link> : undefined}
           >
-            {d.direccion && <p className="mb-2 text-xs text-neutral-500">Retiro en: {d.direccion}</p>}
+            {d.direccion && <p className="mb-2 text-xs text-muted-foreground">Retiro en: {d.direccion}</p>}
             <Tabla>
               <thead>
                 <tr>
@@ -46,7 +46,7 @@ export function StockBodega({ filas, depositos, interno, pedirHref }: { filas: F
                     <td className="font-mono text-xs">{f.sku}</td>
                     {interno && <><td className="num">{cant(f.stock)}</td><td className="num">{cant(f.reservado)}</td></>}
                     <td className="num font-medium">
-                      {f.disponible > 0 ? <>{cant(f.disponible)} u.<div className="text-xs font-normal text-neutral-400">{cajas(f.disponible, f.unidades_por_caja)}</div></> : <Badge tono="gris">Sin stock</Badge>}
+                      {f.disponible > 0 ? <>{cant(f.disponible)} u.<div className="text-xs font-normal text-muted-foreground">{cajas(f.disponible, f.unidades_por_caja)}</div></> : <Badge tono="gris">Sin stock</Badge>}
                     </td>
                   </tr>
                 ))}
@@ -56,7 +56,7 @@ export function StockBodega({ filas, depositos, interno, pedirHref }: { filas: F
           </Card>
         );
       })}
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-muted-foreground">
         Disponible = stock menos lo reservado por pedidos ya hechos. Si necesitás más de lo disponible igual podés pedirlo: la parte que falta va a un pedido sin stock con la fecha en que lo necesitás y la bodega te responde.
       </p>
     </div>

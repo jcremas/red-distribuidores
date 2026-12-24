@@ -59,12 +59,12 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
             {cuentas?.map((c) => (
               <tr key={c.id}>
                 <td><Link href={`/crm/cuentas/${c.id}`} className="link">{c.nombre}</Link>{!c.activo && <> <Badge>Inactiva</Badge></>}</td>
-                <td className="text-xs">{et(c.tipo)}{c.canal && <div className="text-neutral-400">{et(c.canal)}</div>}</td>
+                <td className="text-xs">{et(c.tipo)}{c.canal && <div className="text-muted-foreground">{et(c.canal)}</div>}</td>
                 <td className="text-xs">{[c.localidad, c.provincia].filter(Boolean).join(', ')}</td>
-                <td className="text-xs">{c.contacto_principal}{c.contactos > 1 && <span className="text-neutral-400"> +{c.contactos - 1}</span>}</td>
-                <td className="num">{c.oportunidades_abiertas || ''}{c.monto_abierto > 0 && <div className="text-xs text-neutral-400">{pesos(c.monto_abierto)}</div>}</td>
+                <td className="text-xs">{c.contacto_principal}{c.contactos > 1 && <span className="text-muted-foreground"> +{c.contactos - 1}</span>}</td>
+                <td className="num">{c.oportunidades_abiertas || ''}{c.monto_abierto > 0 && <div className="text-xs text-muted-foreground">{pesos(c.monto_abierto)}</div>}</td>
                 <td>{fecha(c.ultima_actividad)}</td>
-                <td className={c.proxima_tarea && c.proxima_tarea < hoyStr ? 'text-red-700' : ''}>{fecha(c.proxima_tarea)}</td>
+                <td className={c.proxima_tarea && c.proxima_tarea < hoyStr ? 'text-destructive' : ''}>{fecha(c.proxima_tarea)}</td>
                 <td className="text-xs">{c.responsable}</td>
               </tr>
             ))}
@@ -89,7 +89,7 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
             </Campo>
             <Enviar variante="secundario">Crear cuenta</Enviar>
           </form>
-          <p className="mt-2 text-xs text-neutral-500">Copia sus datos y su contacto, y queda vinculada al cliente.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Copia sus datos y su contacto, y queda vinculada al cliente.</p>
         </Card>
         <Card titulo="Traer un distribuidor">
           <form action={cuentaDesde} className="flex flex-wrap items-end gap-2">
@@ -101,7 +101,7 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
             </Campo>
             <Enviar variante="secundario">Crear cuenta</Enviar>
           </form>
-          <p className="mt-2 text-xs text-neutral-500">Para llevar contactos y oportunidades con un distribuidor oficial (ampliar zona, nuevos productos…).</p>
+          <p className="mt-2 text-xs text-muted-foreground">Para llevar contactos y oportunidades con un distribuidor oficial (ampliar zona, nuevos productos…).</p>
         </Card>
       </div>
     </>

@@ -65,14 +65,14 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
                   const falta = (s?.firme ?? 0) + (s?.consignacion ?? 0) < i.cantidad;
                   return (
                     <tr key={i.id}>
-                      <td>{i.producto}<div className="text-xs text-neutral-400">{i.sku}</div></td>
+                      <td>{i.producto}<div className="text-xs text-muted-foreground">{i.sku}</div></td>
                       <td className="num">
                         {editable ? <input name={`cant_${i.producto_id}`} type="number" min={0} defaultValue={i.cantidad} className="input w-24 py-1 text-right" /> : numero(i.cantidad)}
                       </td>
                       <td className="num">{i.precio_referencia == null ? '—' : pesos(i.precio_referencia)}</td>
                       <td className="num">{i.precio_final == null ? '—' : pesos(i.precio_final)}</td>
                       <td className="num">{precioItem(i) ? pesos(i.cantidad * precioItem(i)) : '—'}</td>
-                      <td className={`num ${falta && !['entregado', 'rechazado', 'cancelado'].includes(p.estado) ? 'text-red-700' : ''}`}>
+                      <td className={`num ${falta && !['entregado', 'rechazado', 'cancelado'].includes(p.estado) ? 'text-destructive' : ''}`}>
                         {numero(s?.firme ?? 0)} firme{s?.consignacion ? ` + ${numero(s.consignacion)} consig.` : ''}
                       </td>
                     </tr>
@@ -82,7 +82,7 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
               </tbody>
             </Tabla>
             {editable && (
-              <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-neutral-100 pt-3">
+              <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-3">
                 <Campo label="Agregar producto">
                   <select name="nuevo_producto" className="input">
                     <option value="">—</option>
@@ -91,13 +91,13 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
                 </Campo>
                 <Campo label="Unidades"><input name="nuevo_cantidad" type="number" min={1} className="input w-24" /></Campo>
                 <Enviar variante="secundario">Guardar cambios</Enviar>
-                <span className="text-xs text-neutral-500">Cantidad 0 = quitar el producto</span>
+                <span className="text-xs text-muted-foreground">Cantidad 0 = quitar el producto</span>
               </div>
             )}
           </form>
-          {p.observaciones && <p className="mt-3 text-sm text-neutral-600"><b>Observaciones del cliente:</b> {p.observaciones}</p>}
-          {p.nota_bodega && <p className="mt-1 text-sm text-neutral-600"><b>Nota de la bodega:</b> {p.nota_bodega}</p>}
-          {p.venta_id && <p className="mt-2 text-sm text-emerald-700">La venta al cliente quedó registrada en Ventas{interno ? ' de distribuidores' : ''} y descontó el stock.</p>}
+          {p.observaciones && <p className="mt-3 text-sm text-muted-foreground"><b>Observaciones del cliente:</b> {p.observaciones}</p>}
+          {p.nota_bodega && <p className="mt-1 text-sm text-muted-foreground"><b>Nota de la bodega:</b> {p.nota_bodega}</p>}
+          {p.venta_id && <p className="mt-2 text-sm text-success">La venta al cliente quedó registrada en Ventas{interno ? ' de distribuidores' : ''} y descontó el stock.</p>}
         </Card>
 
         <div className="space-y-6">
@@ -125,7 +125,7 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
             <Card titulo="Confirmar">
               <form action={confirmarPedidoCliente} className="space-y-3">
                 <input type="hidden" name="id" value={p.id} />
-                <p className="text-xs text-neutral-500">Precio final por unidad que le cobrás al cliente. Vacío = el sugerido.</p>
+                <p className="text-xs text-muted-foreground">Precio final por unidad que le cobrás al cliente. Vacío = el sugerido.</p>
                 {items.map((i) => (
                   <Campo key={i.id} label={`${i.producto} (${i.cantidad} u.)`}>
                     <input name={`precio_${i.id}`} type="number" min={0} step="0.01" placeholder={i.precio_referencia == null ? 'Precio' : String(i.precio_referencia)} className="input w-full" />
@@ -142,7 +142,7 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
                 <input type="hidden" name="id" value={p.id} />
                 <Campo label="Fecha de entrega"><input type="date" name="fecha" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
                 <Campo label="Comprobante" ayuda="Tu factura o remito al cliente"><input name="comprobante" className="input w-full" /></Campo>
-                <p className="text-xs text-neutral-500">Se registra la venta al cliente y se descuenta el stock: primero lo que tenés en firme y el resto de consignación.</p>
+                <p className="text-xs text-muted-foreground">Se registra la venta al cliente y se descuenta el stock: primero lo que tenés en firme y el resto de consignación.</p>
                 <Enviar confirmar="¿Marcar como entregado y registrar la venta?">Marcar entregado</Enviar>
               </form>
             </Card>

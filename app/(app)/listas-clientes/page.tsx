@@ -51,7 +51,7 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
             {L.map((l) => (
               <tr key={l.id}>
                 {interno && <td>{l.distribuidores?.razon_social}</td>}
-                <td><Link className="link" href={`/listas-clientes/${l.id}`}>{l.nombre}</Link> {!l.activa && <Badge>Inactiva</Badge>}{l.notas && <div className="text-xs text-neutral-400">{l.notas}</div>}</td>
+                <td><Link className="link" href={`/listas-clientes/${l.id}`}>{l.nombre}</Link> {!l.activa && <Badge>Inactiva</Badge>}{l.notas && <div className="text-xs text-muted-foreground">{l.notas}</div>}</td>
                 <td className="num">{cant(l.id)}</td>
                 <td className="num">{usan(l.id) || '—'}</td>
                 <td><Link className="link text-xs" href={`/listas-clientes/${l.id}`}>Ver y editar</Link></td>
@@ -91,7 +91,7 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
 
       <Card titulo="Modelos de la bodega" className="mt-6">
         <div className="p-4">
-          <p className="mb-3 text-sm text-neutral-600">
+          <p className="mb-3 text-sm text-muted-foreground">
             {interno
               ? 'Reglas para armar listas rápido y con el mismo criterio en toda la red (p. ej. Vinotecas = sugerido mayorista +5%). Cada distribuidor crea su lista desde un modelo y después la ajusta; si cambia la lista de la bodega, vuelve a aplicar el modelo desde la lista.'
               : 'Criterios que propone la bodega. Elegí uno en "Arrancar con" al crear una lista; después podés ajustar los precios a mano o volver a aplicarlo desde la lista.'}
@@ -120,13 +120,13 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
             </Tabla>
           ) : (
             <ul className="space-y-1 text-sm">
-              {Ma.map((m) => <li key={m.id}><b>{m.nombre}</b>: {reglaModelo(m)}{m.descripcion && <span className="text-neutral-500"> · {m.descripcion}</span>}</li>)}
-              {!Ma.length && <li className="text-neutral-500">La bodega todavía no cargó modelos.</li>}
+              {Ma.map((m) => <li key={m.id}><b>{m.nombre}</b>: {reglaModelo(m)}{m.descripcion && <span className="text-muted-foreground"> · {m.descripcion}</span>}</li>)}
+              {!Ma.length && <li className="text-muted-foreground">La bodega todavía no cargó modelos.</li>}
             </ul>
           )}
           {interno && !M.length && <Vacio>Todavía no hay modelos.</Vacio>}
           {interno && (
-            <form action={guardarModeloLista} className="mt-4 flex flex-wrap items-end gap-3 border-t border-neutral-100 pt-4">
+            <form action={guardarModeloLista} className="mt-4 flex flex-wrap items-end gap-3 border-t border-border pt-4">
               <Campo label="Nuevo modelo *"><input name="nombre" required className="input w-40" placeholder="Vinotecas" /></Campo>
               <Campo label="Base">
                 <select name="base" defaultValue="mayorista" className="input w-44"><option value="mayorista">Sugerido mayorista</option><option value="publico">Sugerido público</option></select>

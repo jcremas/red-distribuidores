@@ -22,7 +22,7 @@ export default async function NuevoCorte({ searchParams }: { searchParams: Promi
             <input name="nombre" className="input w-full" required />
           </Campo>
           <Campo label="Fecha prevista"><input type="date" name="fecha_plan" className="input" /></Campo>
-          {lote && <p className="text-sm text-neutral-600">Arranca con el lote <b>{lote.codigo}</b>{lote.nombre ? ` (${lote.nombre})` : ''}. Después sumás los demás.</p>}
+          {lote && <p className="text-sm text-muted-foreground">Arranca con el lote <b>{lote.codigo}</b>{lote.nombre ? ` (${lote.nombre})` : ''}. Después sumás los demás.</p>}
           <Enviar>Crear borrador</Enviar>
         </form>
       </Card>

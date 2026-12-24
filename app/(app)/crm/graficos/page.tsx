@@ -142,7 +142,7 @@ export default async function Graficos({ searchParams }: { searchParams: Promise
           }))}
         />
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-xs text-neutral-500">Ver como tabla</summary>
+          <summary className="cursor-pointer text-xs text-muted-foreground">Ver como tabla</summary>
           <Tabla>
             <thead><tr><th>Etapa</th><th className="num">Oportunidades</th><th className="num">% de abiertas</th><th className="num">Monto</th><th className="num">Prob.</th><th className="num">Ponderado</th></tr></thead>
             <tbody>
@@ -156,7 +156,7 @@ export default async function Graficos({ searchParams }: { searchParams: Promise
             </tbody>
           </Tabla>
         </details>
-        <p className="mt-2 text-xs text-neutral-500">Foto de hoy: cuántas oportunidades hay en cada etapa. Pasá el mouse por una barra para ver el detalle.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Foto de hoy: cuántas oportunidades hay en cada etapa. Pasá el mouse por una barra para ver el detalle.</p>
       </Card>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">

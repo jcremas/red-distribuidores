@@ -32,7 +32,7 @@ export default async function NuevoPago({
       />
       <Aviso sp={sp} />
       {(pend || fac) && (
-        <p className="mb-4 rounded-md bg-sky-50 px-4 py-2 text-sm text-sky-800">
+        <p className="mb-4 rounded-md bg-info/10 px-4 py-2 text-sm text-info">
           Para: <strong>{pend ? `${pend.concepto}${pend.cuota ? ` (cuota ${pend.cuota}/${pend.cuotas})` : ''}` : `Factura ${fac!.comprobante} · ${fac!.proveedor}`}</strong> — saldo {pesos(importe)}, vence {fecha(pend?.vencimiento ?? fac?.vencimiento)}. Al registrar el pago se propone aplicarlo ahí.
         </p>
       )}
@@ -76,7 +76,7 @@ export default async function NuevoPago({
                 {cartera.map((c) => (
                   <tr key={c.id}>
                     <td><input type="checkbox" name="cheque" value={c.id} aria-label={`Endosar cheque ${c.numero}`} /></td>
-                    <td>{fecha(c.fecha_pago)} <span className="text-xs text-neutral-500">{c.dias >= 0 ? `en ${c.dias} días` : 'ya se puede cobrar'}</span></td>
+                    <td>{fecha(c.fecha_pago)} <span className="text-xs text-muted-foreground">{c.dias >= 0 ? `en ${c.dias} días` : 'ya se puede cobrar'}</span></td>
                     <td className="text-xs">{c.numero} {c.echeq && <Badge tono="azul">eCheq</Badge>}</td>
                     <td className="text-xs">{c.banco ?? '—'}</td>
                     <td className="text-xs">{c.distribuidor ?? c.librador ?? '—'}</td>
@@ -88,7 +88,7 @@ export default async function NuevoPago({
           ) : (
             <Vacio>No hay cheques de terceros en cartera.</Vacio>
           )}
-          <p className="mt-2 text-xs text-neutral-500">Si marcás cheques, el pago es el endoso de esos cheques: el importe es la suma de los marcados y se ignoran el tipo, importe y número de arriba.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Si marcás cheques, el pago es el endoso de esos cheques: el importe es la suma de los marcados y se ignoran el tipo, importe y número de arriba.</p>
         </Card>
         <div><Enviar confirmar="¿Registrar el pago? Un pago no se puede editar; sus aplicaciones sí.">Registrar pago</Enviar></div>
       </form>

@@ -43,7 +43,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
                 <td><Link href={`/proveedores/${s.proveedor_id}`} className="link">{s.proveedor}</Link></td>
                 <td>{s.rubro}</td>
                 <td className="num font-medium">{pesos(s.saldo)}</td>
-                <td className={`num ${s.vencido > 0 ? 'font-medium text-red-700' : ''}`}>{pesos(s.vencido)}</td>
+                <td className={`num ${s.vencido > 0 ? 'font-medium text-destructive' : ''}`}>{pesos(s.vencido)}</td>
                 <td className="num">{s.dias_pago} días</td>
                 <td>{fecha(s.ultimo_pago)}</td>
                 <td>{!s.activo && <Badge>Inactivo</Badge>}</td>
@@ -61,7 +61,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
               <tbody>
                 {vencimientos.map((f) => (
                   <tr key={f.id}>
-                    <td className={f.estado === 'vencida' ? 'text-red-700' : ''}>{fecha(f.vencimiento)}</td>
+                    <td className={f.estado === 'vencida' ? 'text-destructive' : ''}>{fecha(f.vencimiento)}</td>
                     <td><Link href={`/proveedores/${f.proveedor_id}`} className="link">{f.proveedor}</Link></td>
                     <td className="text-xs">{et(f.tipo)} {f.comprobante}</td>
                     <td className="num font-medium">{pesos(f.pendiente)}</td>
@@ -87,7 +87,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
       </div>
       <Card titulo="Nuevo proveedor" className="mt-6">
         <FormProveedor />
-        <p className="mt-2 text-xs text-neutral-500">Al crearlo se crea también su depósito, para registrar el stock nuestro (productos e insumos) que tiene.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Al crearlo se crea también su depósito, para registrar el stock nuestro (productos e insumos) que tiene.</p>
       </Card>
     </>
   );

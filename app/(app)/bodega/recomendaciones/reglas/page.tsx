@@ -58,13 +58,13 @@ export default async function Reglas({ searchParams }: { searchParams: Promise<{
       <Aviso sp={sp} />
       {enologo && (
         <Card titulo="Cómo se escriben las condiciones" className="mb-6">
-          <div className="grid gap-4 text-xs text-neutral-600 md:grid-cols-2">
+          <div className="grid gap-4 text-xs text-muted-foreground md:grid-cols-2">
             <ul className="space-y-1 font-mono">
-              <li>acidez_volatil alto <span className="font-sans text-neutral-400">— fuera del límite de alerta (alto o bajo)</span></li>
-              <li>azucar &gt; 2 <span className="font-sans text-neutral-400">— compara con un número (&gt; &gt;= &lt; &lt;=)</span></li>
-              <li>sin malico <span className="font-sans text-neutral-400">— no hay valor cargado</span></li>
-              <li>defecto brett <span className="font-sans text-neutral-400">— en la última cata</span></li>
-              <li>dictamen corregir <span className="font-sans text-neutral-400">— de la última cata</span></li>
+              <li>acidez_volatil alto <span className="font-sans text-muted-foreground">— fuera del límite de alerta (alto o bajo)</span></li>
+              <li>azucar &gt; 2 <span className="font-sans text-muted-foreground">— compara con un número (&gt; &gt;= &lt; &lt;=)</span></li>
+              <li>sin malico <span className="font-sans text-muted-foreground">— no hay valor cargado</span></li>
+              <li>defecto brett <span className="font-sans text-muted-foreground">— en la última cata</span></li>
+              <li>dictamen corregir <span className="font-sans text-muted-foreground">— de la última cata</span></li>
               <li>estado vino_nuevo, en_crianza</li>
             </ul>
             <div>
@@ -76,7 +76,7 @@ export default async function Reglas({ searchParams }: { searchParams: Promise<{
         </Card>
       )}
       <Card className="mb-6">
-        <ul className="divide-y divide-neutral-100">
+        <ul className="divide-y divide-border">
           {R.map((r) => (
             <li key={r.id} className={`py-3 ${r.activo ? '' : 'opacity-60'}`}>
               {enologo && sp.editar === r.id ? (
@@ -94,9 +94,9 @@ export default async function Reglas({ searchParams }: { searchParams: Promise<{
                       {r.color && <Badge>{et(r.color)}</Badge>}
                       {!r.activo && <Badge>Inactiva</Badge>}
                     </div>
-                    <pre className="mt-1 whitespace-pre-wrap font-mono text-xs text-neutral-500">{escribirCondiciones(r.condiciones)}</pre>
-                    <p className="mt-1 text-sm text-neutral-700">{r.recomendacion}</p>
-                    {r.fuente && <p className="mt-1 text-xs italic text-neutral-500">{r.fuente}</p>}
+                    <pre className="mt-1 whitespace-pre-wrap font-mono text-xs text-muted-foreground">{escribirCondiciones(r.condiciones)}</pre>
+                    <p className="mt-1 text-sm text-foreground/80">{r.recomendacion}</p>
+                    {r.fuente && <p className="mt-1 text-xs italic text-muted-foreground">{r.fuente}</p>}
                   </div>
                   {enologo && (
                     <div className="flex gap-2">

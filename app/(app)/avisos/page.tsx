@@ -105,19 +105,19 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
         </Card>
 
         <Card titulo="Probar y reintentar">
-          <p className="mb-3 text-sm text-neutral-600">Te manda un email de prueba a tu casilla (aunque los avisos estén desactivados). Llega en menos de un minuto; si no, mirá el error en la lista de abajo.</p>
+          <p className="mb-3 text-sm text-muted-foreground">Te manda un email de prueba a tu casilla (aunque los avisos estén desactivados). Llega en menos de un minuto; si no, mirá el error en la lista de abajo.</p>
           <form action={probarAvisos} className="mb-6">
             <Enviar variante="secundario">Enviarme un email de prueba</Enviar>
           </form>
           {!!e.errores && (
             <>
-              <p className="mb-3 text-sm text-neutral-600">Los que fallaron 5 veces quedan con error. Después de corregir la configuración, podés volver a mandarlos.</p>
+              <p className="mb-3 text-sm text-muted-foreground">Los que fallaron 5 veces quedan con error. Después de corregir la configuración, podés volver a mandarlos.</p>
               <form action={reintentarAvisos} className="mb-6">
                 <Enviar variante="secundario">Reintentar los {e.errores} con error</Enviar>
               </form>
             </>
           )}
-          <div className="space-y-1 text-xs text-neutral-500">
+          <div className="space-y-1 text-xs text-muted-foreground">
             <p>Quién recibe qué:</p>
             <ul className="list-disc space-y-1 pl-4">
               <li>Admins y el vendedor del distribuidor: pedidos de clientes nuevos, rechazados o cancelados; pedidos y pagos de distribuidores; solicitudes de apoyo; pedidos de acceso (solo admins).</li>
@@ -125,7 +125,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
               <li>Cliente: su pedido derivado, confirmado (con el total), entregado o rechazado, y la respuesta a sus solicitudes de apoyo.</li>
               <li>Nunca se avisa a quien hizo la acción. Cada usuario puede darse de baja desde Mi usuario.</li>
             </ul>
-            {!e.envio_programado && <p className="text-red-700">El envío programado (pg_cron + pg_net) no está instalado en esta base.</p>}
+            {!e.envio_programado && <p className="text-destructive">El envío programado (pg_cron + pg_net) no está instalado en esta base.</p>}
           </div>
         </Card>
       </div>
@@ -152,11 +152,11 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                   <td>{a.email}</td>
                   <td>
                     {a.asunto}
-                    {a.error && <div className="mt-1 max-w-md break-words text-xs text-red-700">{a.error}</div>}
+                    {a.error && <div className="mt-1 max-w-md break-words text-xs text-destructive">{a.error}</div>}
                   </td>
                   <td className="whitespace-nowrap">
                     <Badge tono={ESTADOS[a.estado]?.tono ?? 'gris'}>{ESTADOS[a.estado]?.label ?? a.estado}</Badge>
-                    {a.intentos > 1 && <span className="ml-1 text-xs text-neutral-500">{a.intentos} intentos</span>}
+                    {a.intentos > 1 && <span className="ml-1 text-xs text-muted-foreground">{a.intentos} intentos</span>}
                   </td>
                 </tr>
               ))}

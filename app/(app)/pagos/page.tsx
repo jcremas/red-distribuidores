@@ -36,7 +36,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
   const sinAplicar = (pagos ?? []).filter((p) => !p.proveedor_id && Number(p.sin_aplicar) > 0);
 
   const tab = (v: string, t: string) => (
-    <Link href={v === 'pendientes' ? '/pagos' : `/pagos?v=${v}`} className={`rounded-md px-3 py-1.5 text-sm ${vista === v ? 'bg-vino text-white' : 'text-neutral-600 hover:bg-neutral-100'}`}>{t}</Link>
+    <Link href={v === 'pendientes' ? '/pagos' : `/pagos?v=${v}`} className={`rounded-md px-3 py-1.5 text-sm ${vista === v ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{t}</Link>
   );
 
   return (
@@ -89,14 +89,14 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
               <tbody>
                 {pendientes?.map((p) => (
                   <tr key={p.id}>
-                    <td className={p.estado === 'vencido' ? 'text-red-700' : ''}>{fecha(p.vencimiento)}{p.dias_vencido ? <div className="text-xs">hace {p.dias_vencido} días</div> : null}</td>
+                    <td className={p.estado === 'vencido' ? 'text-destructive' : ''}>{fecha(p.vencimiento)}{p.dias_vencido ? <div className="text-xs">hace {p.dias_vencido} días</div> : null}</td>
                     <td>
-                      {p.concepto}{p.cuota && <span className="ml-1 text-xs text-neutral-500">cuota {p.cuota}/{p.cuotas}</span>}
-                      {(p.beneficiario || p.notas) && <div className="max-w-xs truncate text-xs text-neutral-400">{[p.beneficiario, p.notas].filter(Boolean).join(' · ')}</div>}
+                      {p.concepto}{p.cuota && <span className="ml-1 text-xs text-muted-foreground">cuota {p.cuota}/{p.cuotas}</span>}
+                      {(p.beneficiario || p.notas) && <div className="max-w-xs truncate text-xs text-muted-foreground">{[p.beneficiario, p.notas].filter(Boolean).join(' · ')}</div>}
                     </td>
                     <td>{et(p.categoria)}</td>
                     <td className="num">{pesos(p.importe)}</td>
-                    <td className="num text-emerald-700">{Number(p.pagado) > 0 ? pesos(p.pagado) : ''}</td>
+                    <td className="num text-success">{Number(p.pagado) > 0 ? pesos(p.pagado) : ''}</td>
                     <td className="num font-medium">{Number(p.saldo) > 0 ? pesos(p.saldo) : ''}</td>
                     <td><Badge estado={p.estado}>{et(p.estado)}</Badge></td>
                     <td className="whitespace-nowrap text-right print:hidden">
@@ -108,7 +108,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
                         {p.anulado ? (
                           <><input type="hidden" name="anular" value="no" /><button className="link text-xs">Reactivar</button></>
                         ) : (
-                          <button className="text-xs text-red-700 hover:underline" disabled={Number(p.saldo) <= 0}>Anular</button>
+                          <button className="text-xs text-destructive hover:underline" disabled={Number(p.saldo) <= 0}>Anular</button>
                         )}
                       </form>
                       {!p.anulado && p.serie_id && p.cuotas && p.cuota < p.cuotas && Number(p.pagado) === 0 && (
@@ -125,7 +125,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
               </tbody>
             </Tabla>
             {!pendientes?.length && <Vacio>{todos ? 'Todavía no cargaste pendientes.' : 'No hay nada pendiente de pago.'}</Vacio>}
-            <p className="mt-2 text-xs text-neutral-500">Las facturas de proveedores no van acá: se cargan en cada proveedor. Anular deja el saldo en cero (lo ya pagado queda registrado).</p>
+            <p className="mt-2 text-xs text-muted-foreground">Las facturas de proveedores no van acá: se cargan en cada proveedor. Anular deja el saldo en cero (lo ya pagado queda registrado).</p>
           </Card>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2 print:hidden">
@@ -171,16 +171,16 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
                   <td>{fecha(p.fecha)}</td>
                   <td>
                     {p.proveedor_id ? <Link href={`/proveedores/${p.proveedor_id}`} className="link">{p.destinatario}</Link> : p.destinatario}
-                    {p.notas && <div className="max-w-xs truncate text-xs text-neutral-400">{p.notas}</div>}
+                    {p.notas && <div className="max-w-xs truncate text-xs text-muted-foreground">{p.notas}</div>}
                   </td>
                   <td>
                     {et(p.medio)}{p.cheques_terceros && <span className="ml-1"><Badge>de terceros</Badge></span>}
-                    <div className="text-xs text-neutral-500">{[p.numero, p.fecha_acreditacion && `vence ${fecha(p.fecha_acreditacion)}`].filter(Boolean).join(' · ')}</div>
+                    <div className="text-xs text-muted-foreground">{[p.numero, p.fecha_acreditacion && `vence ${fecha(p.fecha_acreditacion)}`].filter(Boolean).join(' · ')}</div>
                   </td>
                   <td className="num">{pesos(p.importe)}</td>
-                  <td className="num text-emerald-700">{Number(p.aplicado) > 0 ? pesos(p.aplicado) : ''}</td>
+                  <td className="num text-success">{Number(p.aplicado) > 0 ? pesos(p.aplicado) : ''}</td>
                   <td className="num">
-                    {Number(p.sin_aplicar) > 0 && (p.proveedor_id ? <span className="text-neutral-500">{pesos(p.sin_aplicar)}<div className="text-xs">a cuenta</div></span> : <span className="font-medium text-amber-700">{pesos(p.sin_aplicar)}</span>)}
+                    {Number(p.sin_aplicar) > 0 && (p.proveedor_id ? <span className="text-muted-foreground">{pesos(p.sin_aplicar)}<div className="text-xs">a cuenta</div></span> : <span className="font-medium text-warning-foreground">{pesos(p.sin_aplicar)}</span>)}
                   </td>
                   <td className="text-right"><Link href={`/pagos/${p.id}`} className="link text-xs">{Number(p.sin_aplicar) > 0 ? 'Aplicar →' : 'Ver →'}</Link></td>
                 </tr>
@@ -188,7 +188,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
             </tbody>
           </Tabla>
           {!pagos?.length && <Vacio>Todavía no hay pagos registrados.</Vacio>}
-          <p className="mt-2 text-xs text-neutral-500">Lo no aplicado de un pago a un proveedor queda a cuenta y cancela sus facturas por vencimiento. Lo no aplicado de un pago sin proveedor queda pendiente de asignar.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Lo no aplicado de un pago a un proveedor queda a cuenta y cancela sus facturas por vencimiento. Lo no aplicado de un pago sin proveedor queda pendiente de asignar.</p>
         </Card>
       )}
     </>

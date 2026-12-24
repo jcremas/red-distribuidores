@@ -67,7 +67,7 @@ export default async function Listas({ searchParams }: { searchParams: Promise<{
                 <td><Link className="link" href={`/listas/${l.id}`}>{l.nombre}</Link> {l.es_base && <Badge tono="vino">Base</Badge>} {!l.activa && <Badge>Inactiva</Badge>}</td>
                 <td>{fecha(l.vigente_desde)}</td>
                 <td className="num">{cant?.filter((c) => c.lista_id === l.id).length}</td>
-                <td className="whitespace-normal text-xs text-neutral-600">{ds?.filter((d) => d.lista_precio_id === l.id).map((d) => d.razon_social).join(', ') || '—'}</td>
+                <td className="whitespace-normal text-xs text-muted-foreground">{ds?.filter((d) => d.lista_precio_id === l.id).map((d) => d.razon_social).join(', ') || '—'}</td>
                 <td><Link className="link text-xs" href={`/listas/${l.id}`}>Editar precios</Link></td>
               </tr>
             ))}

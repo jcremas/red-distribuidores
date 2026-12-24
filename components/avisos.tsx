@@ -6,7 +6,7 @@ import { cambiarRecibeAvisos } from '@/app/(app)/acciones';
 export function PreferenciaAvisos({ recibe, email, volver, que }: { recibe: boolean; email: string | null; volver: string; que: string }) {
   return (
     <Card titulo="Avisos por email" className="mt-6 max-w-md">
-      <p className="mb-3 text-sm text-neutral-600">
+      <p className="mb-3 text-sm text-muted-foreground">
         {recibe ? (
           <>Te avisamos a <b>{email ?? 'tu email'}</b> {que}.</>
         ) : (

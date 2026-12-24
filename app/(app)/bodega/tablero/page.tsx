@@ -93,7 +93,7 @@ export default async function TableroBodega({ searchParams }: { searchParams: Pr
           <button className="btn-sec">Ver</button>
           <span className="flex flex-wrap gap-2">
             {rapidos.map((q) => (
-              <Link key={q.t} href={`/bodega/tablero?desde=${q.d}&hasta=${q.h}`} className={`rounded-full border px-3 py-1 ${q.d === desde && q.h === hasta ? 'border-vino bg-vino text-white' : 'border-neutral-300 bg-white'}`}>{q.t}</Link>
+              <Link key={q.t} href={`/bodega/tablero?desde=${q.d}&hasta=${q.h}`} className={`rounded-full border px-3 py-1 ${q.d === desde && q.h === hasta ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card'}`}>{q.t}</Link>
             ))}
           </span>
         </form>
@@ -114,7 +114,7 @@ export default async function TableroBodega({ searchParams }: { searchParams: Pr
 
           <Card titulo="Flujo del vino" className="mb-6">
             <Sankey nodos={nodos} links={flujo.map((f) => ({ de: f.origen, a: f.destino, valor: Number(f.litros) }))} titulo={`Flujo del vino entre ${fecha(desde)} y ${fecha(hasta)}`} />
-            <p className="mt-2 text-xs text-neutral-500">
+            <p className="mt-2 text-xs text-muted-foreground">
               Existencia al inicio + entradas = salidas + mermas + ajustes + existencia al final. Trasiegos, cortes, divisiones y cambios de dueño no cambian el total;
               los movimientos anulados no cuentan. Pasá el mouse por una banda para ver los litros.
             </p>
@@ -150,7 +150,7 @@ export default async function TableroBodega({ searchParams }: { searchParams: Pr
               </Card>
               <Card titulo="Para atender">
                 {!alertas.length ? (
-                  <p className="text-sm text-emerald-700">Todo en orden.</p>
+                  <p className="text-sm text-success">Todo en orden.</p>
                 ) : (
                   <ul className="space-y-2 text-sm">
                     {alertas.map((a) => (
@@ -162,14 +162,14 @@ export default async function TableroBodega({ searchParams }: { searchParams: Pr
                   </ul>
                 )}
                 {r && r.fermentaciones_sin_control.length > 0 && (
-                  <p className="mt-2 text-xs text-neutral-500">
+                  <p className="mt-2 text-xs text-muted-foreground">
                     {r.fermentaciones_sin_control.slice(0, 8).map((l, i) => (
                       <span key={l.id}>{i > 0 && ', '}<Link href={`/bodega/lotes/${l.id}`} className="link">{l.codigo}</Link></span>
                     ))}
                   </p>
                 )}
                 {r?.ultimo_inventario && (
-                  <p className="mt-3 border-t border-neutral-100 pt-3 text-sm text-neutral-600">
+                  <p className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground">
                     Último inventario: <Link href={`/bodega/inventario/${r.ultimo_inventario.id}`} className="link">#{r.ultimo_inventario.numero}</Link> del {fecha(r.ultimo_inventario.cerrado_en)},{' '}
                     {numero(r.ultimo_inventario.con_diferencia)} de {numero(r.ultimo_inventario.vasijas)} vasijas con diferencia, neta {litros(r.ultimo_inventario.diferencia)}
                     {Number(r.ultimo_inventario.litros_sistema) > 0 && ` (${((Number(r.ultimo_inventario.diferencia) * 100) / Number(r.ultimo_inventario.litros_sistema)).toFixed(2)}%)`}.

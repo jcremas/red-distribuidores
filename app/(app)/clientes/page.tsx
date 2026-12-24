@@ -80,14 +80,14 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
           <tbody>
             {filas.map((c) => (
               <tr key={c.id} className={c.activo ? '' : 'opacity-50'}>
-                <td><Link href={`/clientes/${c.id}`} className="link">{c.razon_social}</Link><div className="text-xs text-neutral-400">{c.cuit}</div></td>
+                <td><Link href={`/clientes/${c.id}`} className="link">{c.razon_social}</Link><div className="text-xs text-muted-foreground">{c.cuit}</div></td>
                 <td>{et(c.canal)}</td>
                 <td>{c.localidad}</td>
                 {interno && <td>{c.distribuidores?.razon_social}</td>}
-                <td className="text-xs">{c.contacto}<div className="text-neutral-400">{c.telefono} {c.email}</div></td>
+                <td className="text-xs">{c.contacto}<div className="text-muted-foreground">{c.telefono} {c.email}</div></td>
                 <td className="num">{numero(c.unidades)}</td>
                 <td className="num">{pesos(c.importe)}</td>
-                <td className={c.ultima ? '' : 'text-amber-700'}>{c.ultima ? fecha(c.ultima) : 'Sin compras'}</td>
+                <td className={c.ultima ? '' : 'text-warning-foreground'}>{c.ultima ? fecha(c.ultima) : 'Sin compras'}</td>
                 <td>{portal(c.id)}</td>
                 <td className="whitespace-nowrap">
                   {c.origen === 'referido' && <><Badge tono="vino">Referido</Badge> </>}
@@ -101,7 +101,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
       </Card>
       {esDistribuidor && !!filas.length && (
         <Card titulo="Dar acceso al portal a un cliente" className="mt-6">
-          <p className="mb-3 text-sm text-neutral-600">
+          <p className="mb-3 text-sm text-muted-foreground">
             Tu cliente entra con su usuario y ve el catálogo con los precios sugeridos de tu lista, las promociones de la bodega y lo que le vendiste.
             Nunca ve tu precio de compra ni tu cuenta con la bodega. La bodega revisa el pedido y crea el usuario.
           </p>

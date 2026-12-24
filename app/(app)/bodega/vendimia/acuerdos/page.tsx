@@ -49,7 +49,7 @@ export default async function Acuerdos({ searchParams }: { searchParams: Promise
       />
       <Aviso sp={sp} />
       {!prods.length && (
-        <Card className="mb-6"><p className="text-sm text-neutral-600">Los productores son proveedores de la app. Pedile al administrador que los cargue en Proveedores.</p></Card>
+        <Card className="mb-6"><p className="text-sm text-muted-foreground">Los productores son proveedores de la app. Pedile al administrador que los cargue en Proveedores.</p></Card>
       )}
 
       {enologo && prods.length > 0 && (
@@ -74,17 +74,17 @@ export default async function Acuerdos({ searchParams }: { searchParams: Promise
               {lista.map((a) => {
                 const pct = a.kg_estimados ? Math.min(100, (Number(a.kg_recibidos) * 100) / Number(a.kg_estimados)) : null;
                 return (
-                  <tr key={a.id} className={a.activo ? '' : 'text-neutral-400'}>
+                  <tr key={a.id} className={a.activo ? '' : 'text-muted-foreground'}>
                     <td className="font-medium">{a.productor}{!a.activo && <span className="ml-2"><Badge>Inactivo</Badge></span>}</td>
                     <td><Badge tono={a.tipo === 'elaboracion' ? 'azul' : 'vino'}>{et(a.tipo)}</Badge></td>
-                    <td>{[a.varietal, a.origen].filter(Boolean).join(' · ') || '—'}{a.notas && <div className="text-xs text-neutral-500">{a.notas}</div>}</td>
+                    <td>{[a.varietal, a.origen].filter(Boolean).join(' · ') || '—'}{a.notas && <div className="text-xs text-muted-foreground">{a.notas}</div>}</td>
                     <td className="text-right tabular-nums">{a.kg_estimados ? kg(a.kg_estimados) : '—'}</td>
-                    <td className="text-right tabular-nums">{kg(a.kg_recibidos)} <span className="text-xs text-neutral-500">({a.recepciones})</span></td>
+                    <td className="text-right tabular-nums">{kg(a.kg_recibidos)} <span className="text-xs text-muted-foreground">({a.recepciones})</span></td>
                     <td>
                       {pct != null && (
                         <span className="inline-flex items-center gap-2">
-                          <span className="inline-block h-2 w-24 rounded-full bg-neutral-100"><span className="block h-2 rounded-full bg-vino" style={{ width: `${pct}%` }} /></span>
-                          <span className="text-xs tabular-nums text-neutral-600">{Math.round(pct)}%</span>
+                          <span className="inline-block h-2 w-24 rounded-full bg-muted"><span className="block h-2 rounded-full bg-primary" style={{ width: `${pct}%` }} /></span>
+                          <span className="text-xs tabular-nums text-muted-foreground">{Math.round(pct)}%</span>
                         </span>
                       )}
                     </td>

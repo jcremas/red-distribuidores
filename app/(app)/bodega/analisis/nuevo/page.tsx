@@ -21,7 +21,7 @@ export default async function NuevoAnalisis({ searchParams }: { searchParams: Pr
       <Aviso sp={sp} />
       <Card>
         {!operaBodega ? (
-          <p className="text-sm text-neutral-500">Tu usuario puede ver la bodega pero no cargar análisis.</p>
+          <p className="text-sm text-muted-foreground">Tu usuario puede ver la bodega pero no cargar análisis.</p>
         ) : (
           <FormAnalisis
             loteId={lote?.id}

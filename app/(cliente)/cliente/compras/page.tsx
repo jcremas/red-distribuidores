@@ -32,8 +32,8 @@ export default async function MisCompras({ searchParams }: { searchParams: Promi
         acciones={<ExportarCSV nombre="mis-compras" filas={C.map((c) => ({ Fecha: c.fecha, Comprobante: c.comprobante ?? '', Producto: c.producto, SKU: c.sku, Cantidad: c.cantidad, Precio: c.precio_venta ?? '', Importe: importe(c) }))} />}
       />
       <Filtros>
-        <label className="text-xs text-neutral-600">Desde<input type="date" name="desde" defaultValue={desde} className="input block" /></label>
-        <label className="text-xs text-neutral-600">Hasta<input type="date" name="hasta" defaultValue={hasta} className="input block" /></label>
+        <label className="text-xs text-muted-foreground">Desde<input type="date" name="desde" defaultValue={desde} className="input block" /></label>
+        <label className="text-xs text-muted-foreground">Hasta<input type="date" name="hasta" defaultValue={hasta} className="input block" /></label>
         <button className="btn-sec">Ver</button>
       </Filtros>
       <div className="grid gap-3 sm:grid-cols-3">

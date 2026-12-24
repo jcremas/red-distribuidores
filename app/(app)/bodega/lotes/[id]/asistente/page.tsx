@@ -33,7 +33,7 @@ function Respuesta({ c, loteId, enologo }: { c: Consulta; loteId: string; enolog
             {r.diagnostico.map((d, i) => (
               <li key={i}>
                 <Badge tono={TONO_GRAVEDAD[d.gravedad]}>{et(d.gravedad)}</Badge> <span className="font-medium">{d.problema}</span>
-                {d.evidencia && <div className="text-xs text-neutral-500">{d.evidencia}</div>}
+                {d.evidencia && <div className="text-xs text-muted-foreground">{d.evidencia}</div>}
               </li>
             ))}
           </ul>
@@ -44,11 +44,11 @@ function Respuesta({ c, loteId, enologo }: { c: Consulta; loteId: string; enolog
           <h3 className="mb-2 font-semibold">Acciones sugeridas</h3>
           <ol className="space-y-3">
             {r.acciones.map((a, i) => (
-              <li key={i} className="rounded-lg border border-neutral-200 p-3">
+              <li key={i} className="rounded-lg border border-border p-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <span className="font-medium">{i + 1}. {a.titulo}</span> <Badge estado={a.prioridad}>{et(a.prioridad)}</Badge>{' '}
-                    <span className="text-xs text-neutral-500">{et(a.tipo_orden)}</span>
+                    <span className="text-xs text-muted-foreground">{et(a.tipo_orden)}</span>
                   </div>
                   {enologo && (
                     <form action={crearOrdenAsistente}>
@@ -76,7 +76,7 @@ function Respuesta({ c, loteId, enologo }: { c: Consulta; loteId: string; enolog
         )}
         {r.no_hacer.length > 0 && (
           <section>
-            <h3 className="mb-1 font-semibold text-red-800">Qué no hacer</h3>
+            <h3 className="mb-1 font-semibold text-destructive">Qué no hacer</h3>
             <ul className="list-disc space-y-1 pl-5">{r.no_hacer.map((x, i) => <li key={i}>{x}</li>)}</ul>
           </section>
         )}
@@ -87,9 +87,9 @@ function Respuesta({ c, loteId, enologo }: { c: Consulta; loteId: string; enolog
           </section>
         )}
       </div>
-      <p className="text-xs text-neutral-500">Confianza del asistente: {et(r.confianza)}. Orientativo: lo decide el enólogo; las dosis son rangos para ensayar y las prácticas se confirman con la normativa del INV.</p>
+      <p className="text-xs text-muted-foreground">Confianza del asistente: {et(r.confianza)}. Orientativo: lo decide el enólogo; las dosis son rangos para ensayar y las prácticas se confirman con la normativa del INV.</p>
       {enologo ? (
-        <form action={decidirConsultaIA} className="flex flex-wrap items-end gap-2 border-t border-neutral-100 pt-3">
+        <form action={decidirConsultaIA} className="flex flex-wrap items-end gap-2 border-t border-border pt-3">
           <input type="hidden" name="id" value={c.id} />
           <input type="hidden" name="lote_id" value={loteId} />
           <Campo label="¿Sirvió? (ayuda a evaluar el asistente)" className="min-w-64 flex-1">
@@ -131,14 +131,14 @@ export default async function AsistenteLote({ params, searchParams }: { params: 
 
       <Card titulo="Nueva consulta" className="mb-4">
         {!configurada ? (
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-muted-foreground">
             Falta configurar la clave de la API de Claude. Un administrador la crea en platform.claude.com (API Keys) y la carga en Vercel →
             Settings → Environment Variables como <code>ANTHROPIC_API_KEY</code> (Production y Preview); después hay que volver a desplegar.
           </p>
         ) : !cfg?.activo ? (
-          <p className="text-sm text-neutral-600">El asistente está desactivado.</p>
+          <p className="text-sm text-muted-foreground">El asistente está desactivado.</p>
         ) : !enologo ? (
-          <p className="text-sm text-neutral-500">Al asistente lo consulta el enólogo. Acá podés ver sus consultas.</p>
+          <p className="text-sm text-muted-foreground">Al asistente lo consulta el enólogo. Acá podés ver sus consultas.</p>
         ) : (
           <form action={consultarAsistenteLote} className="space-y-3">
             <input type="hidden" name="lote_id" value={l.id} />
@@ -147,7 +147,7 @@ export default async function AsistenteLote({ params, searchParams }: { params: 
             </Campo>
             <div className="flex flex-wrap items-center gap-3">
               <Enviar>Consultar al asistente</Enviar>
-              <span className="text-xs text-neutral-500">Tarda uno o dos minutos. Quedan {numero(quedan)} de {numero(cfg.consultas_por_dia)} consultas en las últimas 24 h. Se envían solo datos técnicos del lote (sin nombres ni precios).</span>
+              <span className="text-xs text-muted-foreground">Tarda uno o dos minutos. Quedan {numero(quedan)} de {numero(cfg.consultas_por_dia)} consultas en las últimas 24 h. Se envían solo datos técnicos del lote (sin nombres ni precios).</span>
             </div>
           </form>
         )}
@@ -160,20 +160,20 @@ export default async function AsistenteLote({ params, searchParams }: { params: 
           <Card key={c.id} className="mb-4"
             titulo={<>Consulta Nº {c.numero} · {hora(c.created_at)}{c.pedido_por_nombre ? ` · ${c.pedido_por_nombre}` : ''}</>}
             acciones={c.estado === 'error' ? <Badge tono="rojo">Error</Badge> : c.estado === 'en_curso' ? <Badge tono="ambar">Sin terminar</Badge> : c.decision !== 'pendiente' ? <Badge tono={c.decision === 'util' ? 'verde' : 'gris'}>{c.decision === 'util' ? 'Sirvió' : 'No sirvió'}</Badge> : undefined}>
-            {c.pregunta && <p className="mb-3 rounded-lg bg-neutral-50 p-3 text-sm italic">“{c.pregunta}”</p>}
+            {c.pregunta && <p className="mb-3 rounded-lg bg-muted/50 p-3 text-sm italic">“{c.pregunta}”</p>}
             {c.estado === 'error' ? (
-              <p className="text-sm text-red-700">{c.error}</p>
+              <p className="text-sm text-destructive">{c.error}</p>
             ) : c.estado === 'en_curso' ? (
-              <p className="text-sm text-neutral-500">La consulta no terminó (se cortó la conexión o se pasó el tiempo).</p>
+              <p className="text-sm text-muted-foreground">La consulta no terminó (se cortó la conexión o se pasó el tiempo).</p>
             ) : i === 0 ? (
               <Respuesta c={c} loteId={l.id} enologo={enologo} />
             ) : (
               <details>
-                <summary className="cursor-pointer text-sm text-vino">{c.respuesta?.resumen.slice(0, 160)}…</summary>
+                <summary className="cursor-pointer text-sm text-primary">{c.respuesta?.resumen.slice(0, 160)}…</summary>
                 <div className="mt-3"><Respuesta c={c} loteId={l.id} enologo={enologo} /></div>
               </details>
             )}
-            {c.tokens_entrada != null && <p className="mt-2 text-right text-xs text-neutral-400">{c.modelo} · {numero(c.tokens_entrada)} + {numero(c.tokens_salida)} tokens</p>}
+            {c.tokens_entrada != null && <p className="mt-2 text-right text-xs text-muted-foreground">{c.modelo} · {numero(c.tokens_entrada)} + {numero(c.tokens_salida)} tokens</p>}
           </Card>
         ))
       )}

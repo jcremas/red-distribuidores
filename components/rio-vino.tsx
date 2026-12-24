@@ -46,7 +46,7 @@ type Enlace = { de: Nodo; a: Nodo; valor: number; color: string; titulo: string 
 
 export function Rio({ datos, resaltar }: { datos: RioDatos; resaltar?: string }) {
   const N = datos.periodos.length;
-  if (!N || (!datos.flujos.length && !datos.saldos.length)) return <p className="py-6 text-center text-sm text-neutral-500">No hay vino en el período elegido.</p>;
+  if (!N || (!datos.flujos.length && !datos.saldos.length)) return <p className="py-6 text-center text-sm text-muted-foreground">No hay vino en el período elegido.</p>;
   const lotes = new Map(datos.lotes.map((l) => [l.id, l]));
   const saldo = new Map(datos.saldos.map((s) => [`${s.lote}:${s.b}`, Number(s.litros)]));
   const sal = (l: string, b: number) => Math.max(0, saldo.get(`${l}:${b}`) ?? 0);

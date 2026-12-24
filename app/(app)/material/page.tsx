@@ -68,7 +68,7 @@ export default async function Material({ searchParams }: { searchParams: Promise
                   <form action={activarRecurso}>
                     <input type="hidden" name="id" value={r.id} />
                     <input type="hidden" name="activo" value={String(!r.activo)} />
-                    <button className="text-xs text-neutral-500 hover:underline">{r.activo ? 'Ocultar' : 'Mostrar'}</button>
+                    <button className="text-xs text-muted-foreground hover:underline">{r.activo ? 'Ocultar' : 'Mostrar'}</button>
                   </form>
                   <form action={borrarRecurso}>
                     <input type="hidden" name="id" value={r.id} />

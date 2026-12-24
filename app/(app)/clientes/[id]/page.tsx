@@ -73,14 +73,14 @@ export default async function EditarCliente({ params, searchParams }: { params: 
               {historialListas.map((h) => (
                 <tr key={h.id}>
                   <td>{fecha(h.fecha)}</td>
-                  <td>{h.lista_anterior ? h.nombre_anterior ?? 'Lista' : <span className="text-neutral-400">Sin lista</span>}</td>
-                  <td>{h.lista_nueva ? h.nombre_nuevo ?? 'Lista' : <span className="text-neutral-400">Sin lista</span>}</td>
+                  <td>{h.lista_anterior ? h.nombre_anterior ?? 'Lista' : <span className="text-muted-foreground">Sin lista</span>}</td>
+                  <td>{h.lista_nueva ? h.nombre_nuevo ?? 'Lista' : <span className="text-muted-foreground">Sin lista</span>}</td>
                 </tr>
               ))}
             </tbody>
           </Tabla>
-        ) : <p className="text-sm text-neutral-500">Todavía no se le asignó ninguna lista.</p>}
-        <p className="mt-2 text-xs text-neutral-500">Si el cliente pasa a otro distribuidor, pierde la lista (era del anterior) y hay que asignarle una del nuevo.</p>
+        ) : <p className="text-sm text-muted-foreground">Todavía no se le asignó ninguna lista.</p>}
+        <p className="mt-2 text-xs text-muted-foreground">Si el cliente pasa a otro distribuidor, pierde la lista (era del anterior) y hay que asignarle una del nuevo.</p>
       </Card>
     </>
   );
