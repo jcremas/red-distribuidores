@@ -1,20 +1,28 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, litros, numero } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Card, PageHeader, Stat, Vacio } from '@/components/ui';
-import { Barras, LeyendaColores, VasijaTarjeta, colorVino, type VasijaMapa } from '@/components/bodega';
+import { Plus } from 'lucide-react';
+import { Aviso, Badge, Card, Stat, Vacio } from '@/components/ui';
+import { Barras, colorVino, type VasijaMapa } from '@/components/bodega';
+import { BOTON, Encabezado, Vacio as VacioSvi } from '@/components/svi/pagina';
+import { Chip } from '@/components/svi/lista';
+import { LeyendaVino, MapaEstablecimientos, pctOcupado } from '@/components/svi/mapa-nave';
+import { agruparMapa, type VasijaMapaFila } from '@/lib/mapa-vasijas';
 
-type V = VasijaMapa & { establecimiento_id: string; establecimiento: string; sector_id: string; sector: string; sector_orden: number; orden: number; activo: boolean };
+type V = VasijaMapa & VasijaMapaFila & { sector_orden: number; orden: number; activo: boolean };
+
 
 export default async function MapaBodega({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; e?: string }> }) {
   const sp = await searchParams;
   const { supabase, operaBodega } = await sesionBodega();
-  const [{ data: vs }, { data: lotes }, { data: pend }, { data: ultimos }] = await Promise.all([
+  const [{ data: vs }, { data: lotes }, { data: pend }, { data: ultimos }, { data: ests }] = await Promise.all([
     supabase.from('v_vasijas').select('*').eq('activo', true).order('establecimiento').order('sector_orden').order('sector').order('orden').order('codigo'),
     supabase.from('v_lotes').select('id,codigo,nombre,estado,color,regimen,propietario,litros').gt('litros', 0),
     supabase.from('movimientos_vino').select('id', { count: 'exact', head: false }).eq('estado', 'pendiente'),
     supabase.from('v_movimientos_vino').select('id,numero,tipo,estado,fecha_efecto,resumen,lotes,anulado_por_mov').order('numero', { ascending: false }).limit(8),
+    supabase.from('establecimientos').select('id,localidad'),
   ]);
+  const localidad = new Map((ests ?? []).map((e) => [e.id as string, e.localidad as string | null]));
   const todas = (vs ?? []) as V[];
   const establecimientos = [...new Map(todas.map((v) => [v.establecimiento_id, v.establecimiento])).entries()];
   const filtro = sp.e && establecimientos.some(([id]) => id === sp.e) ? sp.e : null;
@@ -27,16 +35,8 @@ export default async function MapaBodega({ searchParams }: { searchParams: Promi
   const noOperativas = V_.filter((v) => v.estado !== 'operativa').length;
   const pendientes = pend?.length ?? 0;
 
-  // agrupado por establecimiento y sector
-  const grupos: { est: string; sectores: { sector: string; vasijas: V[] }[] }[] = [];
-  for (const v of V_) {
-    let g = grupos.find((x) => x.est === v.establecimiento);
-    if (!g) grupos.push((g = { est: v.establecimiento, sectores: [] }));
-    let s = g.sectores.find((x) => x.sector === v.sector);
-    if (!s) g.sectores.push((s = { sector: v.sector, vasijas: [] }));
-    s.vasijas.push(v);
-  }
-
+  // agrupado por ID de establecimiento y de nave (lib/mapa-vasijas): dos naves pueden llamarse igual
+  const mapa = agruparMapa(V_);
   const suma = <K extends string>(clave: (x: (typeof L)[number]) => K) => {
     const m = new Map<K, number>();
     for (const l of L) m.set(clave(l), (m.get(clave(l)) ?? 0) + Number(l.litros));
@@ -45,27 +45,19 @@ export default async function MapaBodega({ searchParams }: { searchParams: Promi
   const porEstado = suma((l) => l.estado as string);
   const porColor = suma((l) => (l.color ?? 'sin_color') as string);
   const porDueno = suma((l) => (l.propietario ?? 'Bodega') as string);
-  const porSector = grupos.flatMap((g) =>
-    g.sectores.map((s) => ({
-      etiqueta: grupos.length > 1 ? `${g.est} · ${s.sector}` : s.sector,
-      litros: s.vasijas.reduce((a, v) => a + Number(v.litros), 0),
-      cap: s.vasijas.reduce((a, v) => a + Number(v.capacidad_l), 0),
-    })),
+  const porSector = mapa.flatMap((g) =>
+    g.naves.map((s) => ({ etiqueta: mapa.length > 1 ? `${g.nombre} · ${s.nombre}` : s.nombre, litros: s.litros, cap: s.capacidad })),
   );
 
   return (
-    <>
-      <PageHeader
-        titulo="Mapa de la bodega"
-        sub="Cada vasija con su nivel de vino, en vivo. Tocá una para ver su contenido e historial."
-        acciones={
-          <>
-            {operaBodega && <BotonLink href="/bodega/movimientos/nuevo">Registrar movimiento</BotonLink>}
-            <BotonLink href="/bodega/tablero" variante="secundario">Tablero</BotonLink>
-            <BotonLink href="/bodega/lotes" variante="secundario">Lotes</BotonLink>
-          </>
-        }
-      />
+    <div className="font-svi">
+      <Encabezado sobre="Bodega · Mapa" titulo="Vasijas"
+        bajada={V_.length ? `${litros(totalL)} en ${numero(V_.length)} ${V_.length === 1 ? 'vasija' : 'vasijas'} · ${pctOcupado(totalL, capacidad)}` : 'Cada vasija con su nivel de vino. Tocá una para ver su contenido e historial.'}
+        acciones={<>
+          <Link href="/bodega/tablero" className={BOTON.borde}>Tablero</Link>
+          <Link href="/bodega/lotes" className={BOTON.borde}>Lotes</Link>
+          {operaBodega && <Link href="/bodega/movimientos/nuevo" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Registrar movimiento</Link>}
+        </>} />
       <Aviso sp={sp} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
@@ -77,49 +69,22 @@ export default async function MapaBodega({ searchParams }: { searchParams: Promi
         <Stat label="Pendientes" valor={numero(pendientes)} detalle="movimientos por confirmar" tono={pendientes ? 'alerta' : 'ok'} href="/bodega/movimientos?estado=pendiente" />
       </div>
 
-      {establecimientos.length > 1 && (
-        <div className="mb-4 flex flex-wrap gap-2 text-sm">
-          <Link href="/bodega" className={!filtro ? 'btn' : 'btn-sec'}>Todos</Link>
-          {establecimientos.map(([id, n]) => (
-            <Link key={id} href={`/bodega?e=${id}`} className={filtro === id ? 'btn' : 'btn-sec'}>{n}</Link>
-          ))}
-        </div>
-      )}
-
-      <Card titulo="Vasijas" acciones={<LeyendaColores />} className="mb-6">
-        {!V_.length ? (
-          <Vacio>
-            Todavía no hay vasijas. Empezá por <Link href="/bodega/establecimientos" className="link">Establecimientos</Link> (establecimiento y sectores) y después
-            cargá las <Link href="/bodega/vasijas" className="link">vasijas</Link>, o traé todo de una vez desde planillas en{' '}
-            <Link href="/bodega/importar" className="link">Importar planillas</Link>.
-          </Vacio>
-        ) : (
-          <div className="space-y-6">
-            {grupos.map((g) => (
-              <div key={g.est}>
-                {grupos.length > 1 && <h3 className="mb-2 text-sm font-semibold text-tinta">{g.est}</h3>}
-                <div className="space-y-4">
-                  {g.sectores.map((s) => {
-                    const l = s.vasijas.reduce((a, v) => a + Number(v.litros), 0);
-                    const c = s.vasijas.reduce((a, v) => a + Number(v.capacidad_l), 0);
-                    return (
-                      <div key={s.sector}>
-                        <div className="mb-2 flex items-baseline gap-2 text-xs text-neutral-500">
-                          <span className="font-medium uppercase tracking-wide text-neutral-600">{s.sector}</span>
-                          <span>{litros(l)} de {litros(c)}</span>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {s.vasijas.map((v) => <VasijaTarjeta key={v.id} v={v} />)}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        {establecimientos.length > 1 ? (
+          <div className="flex flex-wrap gap-1.5">
+            <Chip href="/bodega" activo={!filtro}>Todos</Chip>
+            {establecimientos.map(([id, n]) => <Chip key={id} href={`/bodega?e=${id}`} activo={filtro === id}>{n}</Chip>)}
           </div>
-        )}
-      </Card>
+        ) : <span />}
+        <LeyendaVino borde={false} />
+      </div>
+
+      {!V_.length ? (
+        <VacioSvi titulo="Todavía no hay vasijas"
+          texto={<>Empezá por <Link href="/bodega/establecimientos" className="font-medium text-primary hover:underline">Establecimientos</Link> (establecimiento y naves) y después cargá las <Link href="/bodega/vasijas" className="font-medium text-primary hover:underline">vasijas</Link>, o traé todo de una vez desde <Link href="/bodega/importar" className="font-medium text-primary hover:underline">Importar planillas</Link>.</>} />
+      ) : (
+        <MapaEstablecimientos mapa={mapa} localidad={localidad} />
+      )}
 
       <div className="mb-6 grid gap-6 lg:grid-cols-3">
         <Card titulo="Vino por estado del lote">
@@ -162,6 +127,6 @@ export default async function MapaBodega({ searchParams }: { searchParams: Promi
           )}
         </Card>
       </div>
-    </>
+    </div>
   );
 }

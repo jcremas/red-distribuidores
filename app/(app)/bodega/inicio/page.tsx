@@ -34,7 +34,7 @@ export default async function InicioBodega({ searchParams }: { searchParams: Pro
   const h = hoy();
 
   const [{ data: vs }, { data: flujo }, { alarmas, F, frenadas, R, O, vencidas }] = await Promise.all([
-    supabase.from('v_vasijas').select('id,codigo,capacidad_l,litros,ocupacion_pct,estado,lote_codigo,lote_color,sector_id,sector,sector_orden,establecimiento,orden').eq('activo', true)
+    supabase.from('v_vasijas').select('id,codigo,tipo,lotes,capacidad_l,litros,ocupacion_pct,estado,lote_codigo,lote_color,sector_id,sector,sector_orden,establecimiento,orden').eq('activo', true)
       .order('establecimiento').order('sector_orden').order('orden').order('codigo'),
     supabase.rpc('flujo_vino', { p_desde: restarDias(h, 30), p_hasta: h }),
     alarmasBodega(supabase),
@@ -126,7 +126,7 @@ export default async function InicioBodega({ searchParams }: { searchParams: Pro
               ) : (
                 <>
                   <div className="mb-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                    {naveV.slice(0, 24).map((v) => <FichaVasija key={v.id} v={v} />)}
+                    {naveV.slice(0, 24).map((v, i) => <FichaVasija key={v.id} v={v} orden={i} />)}
                   </div>
                   {naveV.length > 24 && <p className="mb-3 text-xs text-muted-foreground">Y {naveV.length - 24} vasijas más en el mapa completo.</p>}
                   <LeyendaVino />

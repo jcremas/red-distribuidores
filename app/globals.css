@@ -103,4 +103,8 @@
 @keyframes svi-panel { from { transform: translateX(24px); opacity: 0.4; } to { transform: none; opacity: 1; } }
 .svi-panel { animation: svi-panel 0.22s ease-out both; }
 @keyframes svi-aparecer { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .svi-aparecer, .svi-panel { animation: none; } }
+/* Nivel de una vasija: el vino sube desde el fondo una sola vez, hasta su altura real (skill migracion-svi, graficos.md). */
+@keyframes svi-nivel { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.svi-nivel { transform-origin: bottom; animation: svi-nivel 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .svi-aparecer, .svi-panel, .svi-nivel { animation: none; } }
+@media print { .svi-nivel { animation: none; } }
