@@ -45,9 +45,9 @@ export function Barras({
               <rect x={m.l + i * paso} y={m.t} width={paso} height={H - m.t - m.b} fill="transparent">
                 <title>{`${d.etiqueta}: ${formato(d.valor)}${d.detalle ? ` · ${d.detalle}` : ''}`}</title>
               </rect>
-              <rect x={x} y={top} width={ancho} height={h} rx={4} fill={d.valor < 0 ? 'oklch(var(--warning))' : 'oklch(var(--primary))'} pointerEvents="none" />
+              <rect x={x} y={top} width={ancho} height={h} rx={4} className="svi-barra-v" style={{ animationDelay: `${Math.min(i * 40, 600)}ms`, transformOrigin: d.valor < 0 ? 'top' : 'bottom' }} fill={d.valor < 0 ? 'oklch(var(--warning))' : 'oklch(var(--primary))'} pointerEvents="none" />
               {etiquetar && (
-                <text x={x + ancho / 2} y={top - 5} textAnchor="middle" fontSize={11} fill="oklch(var(--foreground))">
+                <text x={x + ancho / 2} y={top - 5} textAnchor="middle" fontSize={11} className="svi-punto" fill="oklch(var(--foreground))">
                   {formato(d.valor)}
                 </text>
               )}
@@ -70,7 +70,7 @@ export function Participacion({ valor, total }: { valor: number; total: number }
   return (
     <div className="flex items-center gap-2">
       <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+        <div className="svi-barra-h h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
       </div>
       <span className="w-10 text-right text-xs tabular-nums text-muted-foreground">{pct.toFixed(0)}%</span>
     </div>
@@ -96,7 +96,7 @@ export function BarrasH({
     <figure>
       {titulo && <figcaption className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{titulo}</figcaption>}
       <ul className="space-y-1" role="list" aria-label={titulo}>
-        {datos.map((d) => (
+        {datos.map((d, i) => (
           <li
             key={d.etiqueta}
             tabIndex={0}
@@ -106,8 +106,8 @@ export function BarrasH({
             <span className="truncate text-sm text-foreground/80">{d.etiqueta}</span>
             <span className="flex items-center gap-2">
               <span
-                className="h-5 max-w-full rounded-r bg-primary/80"
-                style={{ width: `${(Math.max(0, d.valor) / max) * 85}%`, minWidth: d.valor > 0 ? 2 : 0 }}
+                className="svi-barra-h h-5 max-w-full rounded-r bg-primary/80"
+                style={{ width: `${(Math.max(0, d.valor) / max) * 85}%`, minWidth: d.valor > 0 ? 2 : 0, animationDelay: `${Math.min(i * 45, 600)}ms` }}
               />
               <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{formato(d.valor)}</span>
             </span>

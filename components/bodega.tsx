@@ -44,7 +44,7 @@ export function VasijaDibujo({ v, ancho = 64 }: { v: VasijaMapa; ancho?: number 
           <clipPath id={id}><ellipse cx="50" cy="36" rx="46" ry="32" /></clipPath>
         </defs>
         <ellipse cx="50" cy="36" rx="46" ry="32" fill="oklch(var(--muted))" />
-        <rect x="0" y={68 - (64 * pct) / 100} width="100" height={(64 * pct) / 100 + 4} fill={fill} clipPath={`url(#${id})`} opacity={fuera ? 0.35 : 1} />
+        <rect x="0" y={68 - (64 * pct) / 100} width="100" height={(64 * pct) / 100 + 4} className="svi-nivel-svg" fill={fill} clipPath={`url(#${id})`} opacity={fuera ? 0.35 : 1} />
         <ellipse cx="50" cy="36" rx="46" ry="32" fill="none" stroke="oklch(var(--muted-foreground))" strokeWidth="2" />
         <line x1="28" y1="7" x2="28" y2="65" stroke="oklch(var(--muted-foreground))" strokeWidth="1.5" opacity="0.6" />
         <line x1="72" y1="7" x2="72" y2="65" stroke="oklch(var(--muted-foreground))" strokeWidth="1.5" opacity="0.6" />
@@ -63,7 +63,7 @@ export function VasijaDibujo({ v, ancho = 64 }: { v: VasijaMapa; ancho?: number 
         </pattern>
       </defs>
       <path d={cuerpo} fill="oklch(var(--muted))" />
-      <rect x="0" y={132 - (128 * pct) / 100} width="100" height={(128 * pct) / 100 + 4} fill={fill} clipPath={`url(#${id})`} opacity={fuera ? 0.35 : 1} />
+      <rect x="0" y={132 - (128 * pct) / 100} width="100" height={(128 * pct) / 100 + 4} className="svi-nivel-svg" fill={fill} clipPath={`url(#${id})`} opacity={fuera ? 0.35 : 1} />
       {fuera && <rect x="0" y="0" width="100" height="136" fill={`url(#r-${v.id})`} clipPath={`url(#${id})`} opacity="0.5" />}
       <path d={cuerpo} fill="none" stroke="oklch(var(--muted-foreground))" strokeWidth="2" />
     </svg>
@@ -205,10 +205,10 @@ export function LineaTiempo({
         ))}
         <text x={L} y={H - 6} fontSize={14} fill="oklch(var(--muted-foreground))">{ddmm(t0)}</text>
         {t1 !== t0 && <text x={W - R} y={H - 6} textAnchor="end" fontSize={14} fill="oklch(var(--muted-foreground))">{ddmm(t1)}</text>}
-        <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={d} pathLength={1} className="svi-linea" fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {ps.map((p, i) => (
           <g key={i}>
-            <circle cx={x(p.t)} cy={y(p.y)} r={4} fill={color} stroke="oklch(var(--card))" strokeWidth={2} />
+            <circle cx={x(p.t)} cy={y(p.y)} r={4} className="svi-punto" fill={color} stroke="oklch(var(--card))" strokeWidth={2} />
             <circle cx={x(p.t)} cy={y(p.y)} r={12} fill="transparent">
               <title>{`${ddmm(p.t)} ${new Date(p.t - 3 * 3600 * 1000).toISOString().slice(11, 16)} · ${fmtN(p.y, decimales)}${unidad}${p.detalle ? ` · ${p.detalle}` : ''}`}</title>
             </circle>
@@ -229,8 +229,8 @@ export function Sparkline({ valores, color = 'oklch(var(--primary))', ancho = 12
   return (
     <svg width={ancho} height={alto} viewBox={`0 0 ${ancho} ${alto}`} role="img" aria-label={titulo}>
       <title>{titulo}</title>
-      <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={px(valores.length - 1)} cy={py(valores[valores.length - 1])} r={3} fill={color} />
+      <path d={d} pathLength={1} className="svi-linea" fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={px(valores.length - 1)} cy={py(valores[valores.length - 1])} r={3} className="svi-punto" fill={color} />
     </svg>
   );
 }
@@ -255,6 +255,8 @@ export function Columnas({ datos, formato = (n: number) => fmtN(n), color = 'okl
             <path
               d={`M${cx - ancho / 2},${H - B} V${H - B - h + Math.min(4, h)} q0,-${Math.min(4, h)} ${Math.min(4, ancho / 2)},-${Math.min(4, h)} H${cx + ancho / 2 - Math.min(4, ancho / 2)} q${Math.min(4, ancho / 2)},0 ${Math.min(4, ancho / 2)},${Math.min(4, h)} V${H - B} Z`}
               fill={color}
+              className="svi-barra-v"
+              style={{ animationDelay: `${Math.min(i * 40, 600)}ms` }}
             />
             <rect x={cx - paso / 2} y={T} width={paso} height={H - T - B} fill="transparent">
               <title>{`${d.etiqueta}: ${formato(d.valor)}${d.detalle ? ` · ${d.detalle}` : ''}`}</title>
