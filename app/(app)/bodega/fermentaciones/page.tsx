@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
-import { et, fecha, kg, litros } from '@/lib/format';
+import { et, fecha, kg, litros, nf } from '@/lib/format';
 import { Aviso, Card } from '@/components/ui';
 import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
 import { Grape } from 'lucide-react';
 import { Sparkline, colorVino } from '@/components/bodega';
 import { FormControl } from './form-control';
 
-const dens = (n: number | string | null) => (n == null ? '—' : Number(n).toLocaleString('es-AR', { minimumFractionDigits: 3, maximumFractionDigits: 4 }));
+const dens = (n: number | string | null) => (n == null ? '—' : nf(Number(n), { minimumFractionDigits: 3, maximumFractionDigits: 4 }));
 const horasDesde = (t: string | null) => (t ? Math.round((Date.now() - new Date(t).getTime()) / 3600000) : null);
 
 export default async function Fermentaciones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -67,7 +67,7 @@ export default async function Fermentaciones({ searchParams }: { searchParams: P
                   </div>
                   <div>
                     <div className="text-xs text-muted-foreground">Temperatura</div>
-                    <div className="flex items-center gap-3"><span className="text-lg font-semibold tabular-nums">{f.temperatura != null ? `${Number(f.temperatura).toLocaleString('es-AR')} °C` : '—'}</span><Sparkline valores={t} color="oklch(var(--warning))" titulo={`Temperatura de ${f.codigo}: ${t.length} mediciones`} /></div>
+                    <div className="flex items-center gap-3"><span className="text-lg font-semibold tabular-nums">{f.temperatura != null ? `${nf(Number(f.temperatura))} °C` : '—'}</span><Sparkline valores={t} color="oklch(var(--warning))" titulo={`Temperatura de ${f.codigo}: ${t.length} mediciones`} /></div>
                   </div>
                 </div>
                 {operaBodega && (

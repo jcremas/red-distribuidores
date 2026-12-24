@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Boxes, HandCoins, Package, Receipt, Target, TrendingUp, TriangleAlert, Wallet } from 'lucide-react';
-import { pesos, numero, fecha } from '@/lib/format';
+import { pesos, numero, fecha, nf } from '@/lib/format';
 import { Kpi } from '@/components/svi/kpi';
 import { AlarmaTarjeta, type Alarma } from '@/components/svi/alarma';
 import { Insignia, type Prioridad } from '@/components/svi/insignias';
@@ -21,8 +21,8 @@ const enlace = 'text-xs font-medium text-primary hover:underline';
 // Importe corto para los indicadores: entra en la tarjeta del celular ($ 26,3 M).
 const corto = (n: number) => {
   const a = Math.abs(n);
-  if (a >= 1e6) return `$ ${(n / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 })} M`;
-  if (a >= 1e4) return `$ ${(n / 1e3).toLocaleString('es-AR', { maximumFractionDigits: 0 })} mil`;
+  if (a >= 1e6) return `$ ${nf((n / 1e6), { maximumFractionDigits: 1 })} M`;
+  if (a >= 1e4) return `$ ${nf((n / 1e3), { maximumFractionDigits: 0 })} mil`;
   return pesos(n);
 };
 // Área legible de cada alerta de la red (en vez del código interno) y adónde lleva.

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
-import { et, fecha, kg, litros, pesos } from '@/lib/format';
+import { et, fecha, kg, litros, pesos, nf } from '@/lib/format';
 import { Aviso, Badge, BotonLink, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { anularLiquidacionUva } from '../acciones';
@@ -110,7 +110,7 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
                   <td><Link href={`/proveedores/${l.proveedor_id}`} className="link">{l.productor}</Link></td>
                   <td>{l.tipo === 'compra' ? 'Compra de uva' : 'Elaboración'}</td>
                   <td className="text-xs">{l.recepciones}</td>
-                  <td className="text-right tabular-nums">{Number(l.cantidad).toLocaleString('es-AR')} {l.unidad === 'kg' ? 'kg' : 'L'}</td>
+                  <td className="text-right tabular-nums">{nf(Number(l.cantidad))} {l.unidad === 'kg' ? 'kg' : 'L'}</td>
                   <td className="text-right tabular-nums">{pesos(l.precio)}</td>
                   <td className="text-right tabular-nums">{pesos(l.importe)}</td>
                   <td className="text-right tabular-nums text-xs">{l.vino_litros ? <>{litros(l.vino_litros)}<div>{pesos(l.vino_importe)}</div></> : '—'}</td>

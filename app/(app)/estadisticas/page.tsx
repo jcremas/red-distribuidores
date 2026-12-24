@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { sesion } from '@/lib/auth';
-import { et, fecha, hoy, numero, pesos } from '@/lib/format';
+import { et, fecha, hoy, numero, pesos, nf } from '@/lib/format';
 import { Badge, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
 import { Barras, Participacion } from '@/components/Barras';
@@ -10,7 +10,7 @@ const TIPOS: Record<string, string> = { distribuidor: 'Distribuidores', revended
 type Fact = { clave: string; etiqueta: string; unidades: number; bonificadas: number; importe: number; descuento: number; costo: number | null };
 type Sell = { clave: string; etiqueta: string; unidades: number; importe: number; clientes: number; operaciones: number };
 
-const pct = (n: number | null | undefined) => (n == null ? '—' : `${Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1 })}%`);
+const pct = (n: number | null | undefined) => (n == null ? '—' : `${nf(Number(n), { maximumFractionDigits: 1 })}%`);
 const mesCorto = (yyyymm: string) => `${yyyymm.slice(5, 7)}/${yyyymm.slice(2, 4)}`;
 const CLASES: Record<string, { label: string; tono: 'rojo' | 'ambar' | 'verde' | 'azul' | 'gris' }> = {
   inmovilizado: { label: 'Inmovilizado', tono: 'rojo' },

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
-import { COLORES_VINO, ESTADOS_LOTE, et, fecha, hoy, kg, litros, pesos } from '@/lib/format';
+import { COLORES_VINO, ESTADOS_LOTE, et, fecha, hoy, kg, litros, pesos, nf } from '@/lib/format';
 import { Aviso, Badge, BotonLink, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { ComposicionEditor } from '@/components/bodega-client';
@@ -133,7 +133,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                 {comp.map((c, i) => (
                   <li key={i} className="flex justify-between gap-3">
                     <span>{c.varietal}{c.anada && ` ${c.anada}`}{c.origen && <span className="text-muted-foreground"> · {c.origen}</span>}</span>
-                    <span className="tabular-nums">{Number(c.pct).toLocaleString('es-AR', { maximumFractionDigits: 1 })}%</span>
+                    <span className="tabular-nums">{nf(Number(c.pct), { maximumFractionDigits: 1 })}%</span>
                   </li>
                 ))}
               </ul>
@@ -167,7 +167,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                       <td className="text-xs">{e.recepciones_numeros}</td>
                       <td className="text-right tabular-nums">{kg(e.kg)}</td>
                       <td className="text-right tabular-nums">{litros(e.litros)}</td>
-                      <td className="text-right tabular-nums">{Number(e.rendimiento).toLocaleString('es-AR')} L/100 kg</td>
+                      <td className="text-right tabular-nums">{nf(Number(e.rendimiento))} L/100 kg</td>
                       <td><Badge estado={e.vigente ? e.movimiento_estado : 'anulado'}>{e.vigente ? et(e.movimiento_estado) : 'Anulado'}</Badge></td>
                     </tr>
                   ))}
@@ -204,7 +204,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                   <tr key={c.id}>
                     <td className="whitespace-nowrap">{fecha(c.fecha)} {new Date(new Date(c.fecha).getTime() - 3 * 3600 * 1000).toISOString().slice(11, 16)}</td>
                     <td>{c.vasija_id ? vasija.get(c.vasija_id)?.codigo : '—'}</td>
-                    <td className="text-right tabular-nums">{c.densidad != null ? Number(c.densidad).toLocaleString('es-AR', { minimumFractionDigits: 3 }) : ''}</td>
+                    <td className="text-right tabular-nums">{c.densidad != null ? nf(Number(c.densidad), { minimumFractionDigits: 3 }) : ''}</td>
                     <td className="text-right tabular-nums">{c.temperatura ?? ''}</td>
                     <td className="text-right tabular-nums">{c.brix ?? ''}</td>
                     <td>{c.labor ? et(c.labor) : ''}{c.producto && <span className="text-xs text-muted-foreground"> · {c.producto} {c.dosis}</span>}</td>
@@ -343,7 +343,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                   <td><Link href={`/bodega/embotellados/${b.id}`} className="link font-medium">{b.codigo}</Link></td>
                   <td>{fecha(b.fecha ?? b.fecha_plan)}</td>
                   <td>{b.producto_nombre}</td>
-                  <td className="text-right tabular-nums">{(b.botellas ?? b.botellas_plan).toLocaleString('es-AR')}</td>
+                  <td className="text-right tabular-nums">{nf((b.botellas ?? b.botellas_plan))}</td>
                   <td className="text-right tabular-nums">{litros(b.litros_usados)}</td>
                   <td>{b.deposito_nombre}</td>
                   <td><Badge estado={b.estado}>{et(b.estado)}</Badge></td>
@@ -430,9 +430,9 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                   <td><Link href={`/bodega/embotellados/${r.embotellado_id}`} className="link font-medium">{r.lote_botella}</Link></td>
                   <td>{fecha(r.fecha_embotellado)}</td>
                   <td>{r.producto}</td>
-                  <td className="text-right tabular-nums">{Number(r.botellas ?? 0).toLocaleString('es-AR')}</td>
-                  <td className="text-right tabular-nums">{Number(r.en_depositos).toLocaleString('es-AR')}</td>
-                  <td className="text-right tabular-nums">{Number(r.botellas_entregadas).toLocaleString('es-AR')}</td>
+                  <td className="text-right tabular-nums">{nf(Number(r.botellas ?? 0))}</td>
+                  <td className="text-right tabular-nums">{nf(Number(r.en_depositos))}</td>
+                  <td className="text-right tabular-nums">{nf(Number(r.botellas_entregadas))}</td>
                   <td className="text-right tabular-nums">{r.distribuidores}</td>
                 </tr>
               ))}
@@ -452,7 +452,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                   <tr key={u.id} className={u.anulado ? 'text-muted-foreground line-through' : ''}>
                     <td>{u.numero}</td><td>{fecha(u.fecha)}</td>
                     <td>{u.insumo_nombre}{u.movimiento_id && <span className="ml-1 text-xs text-muted-foreground">(tratamiento)</span>}</td>
-                    <td className="text-right tabular-nums">{Number(u.cantidad).toLocaleString('es-AR', { maximumFractionDigits: 3 })} {u.unidad}</td>
+                    <td className="text-right tabular-nums">{nf(Number(u.cantidad), { maximumFractionDigits: 3 })} {u.unidad}</td>
                     <td className="text-xs">{u.notas}</td>
                   </tr>
                 ))}
@@ -475,7 +475,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                     <td>{fecha(m.fecha_efecto)}</td>
                     <td>{et(m.tipo)}</td>
                     <td className="text-xs tabular-nums">
-                      {enMov(m.id).map((i) => `${vasija.get(i.vasija_id)?.codigo ?? '?'} ${Number(i.litros) > 0 ? '+' : ''}${Number(i.litros).toLocaleString('es-AR')}`).join(', ')}
+                      {enMov(m.id).map((i) => `${vasija.get(i.vasija_id)?.codigo ?? '?'} ${Number(i.litros) > 0 ? '+' : ''}${nf(Number(i.litros))}`).join(', ')}
                     </td>
                     <td className="text-xs text-muted-foreground">{m.motivo}</td>
                     <td className="text-xs text-muted-foreground">{m.creado_por_nombre}</td>

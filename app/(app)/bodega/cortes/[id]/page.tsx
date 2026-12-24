@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
-import { et, fecha, hoy, litros, numero } from '@/lib/format';
+import { et, fecha, hoy, litros, numero, nf } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { aplicarMezclaCorte, aprobarCorte, descartarCorte, ejecutarCorte, guardarCorte, guardarPruebaCorte } from '../../acciones';
@@ -36,7 +36,7 @@ const num = (s: string | undefined) => {
   const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
   return Number.isFinite(n) ? n : null;
 };
-const fmt = (n: number | null | undefined, d = 2) => (n == null ? '—' : Number(n).toLocaleString('es-AR', { maximumFractionDigits: d }));
+const fmt = (n: number | null | undefined, d = 2) => (n == null ? '—' : nf(Number(n), { maximumFractionDigits: d }));
 
 export default async function Corte({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
   const { id } = await params;

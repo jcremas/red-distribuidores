@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
-import { et, fecha, numero } from '@/lib/format';
+import { et, fecha, fechaLocal, numero } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { iaConfigurada } from '@/lib/ia/asistente';
@@ -19,7 +19,7 @@ type Consulta = {
 };
 
 const TONO_GRAVEDAD = { alta: 'rojo', media: 'ambar', baja: 'gris' } as const;
-const hora = (t: string) => new Date(t).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const hora = (t: string) => fechaLocal(t, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 function Respuesta({ c, loteId, enologo }: { c: Consulta; loteId: string; enologo: boolean }) {
   const r = c.respuesta!;

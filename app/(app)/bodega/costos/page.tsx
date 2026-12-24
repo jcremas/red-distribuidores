@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
-import { et, fecha, hoy, litros, pesos } from '@/lib/format';
+import { et, fecha, hoy, litros, pesos, nf } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import type { CostoLote } from '@/lib/costos-bodega';
@@ -75,7 +75,7 @@ export default async function CostosBodega({ searchParams }: { searchParams: Pro
                         <td className="text-right tabular-nums">{pesos(t.elaboracion_kg)}</td>
                         <td className="text-right tabular-nums">{pesos(t.guarda_litro_mes)}</td>
                         <td className="text-right tabular-nums">{pesos(t.guarda_barrica_litro_mes)}</td>
-                        <td className="text-right tabular-nums">{Number(t.tasa_anual).toLocaleString('es-AR')} %</td>
+                        <td className="text-right tabular-nums">{nf(Number(t.tasa_anual))} %</td>
                         <td>
                           <form action={borrarTarifaCosto}><input type="hidden" name="id" value={t.id} /><Enviar variante="secundario" confirmar="¿Borrar esta tarifa? Los costos se recalculan con las demás.">Borrar</Enviar></form>
                         </td>
@@ -170,7 +170,7 @@ export default async function CostosBodega({ searchParams }: { searchParams: Pro
                     <td>{fecha(e.fecha)}</td>
                     <td><Link href={`/bodega/lotes/${e.lote_id}`} className="link">{e.lote_codigo}</Link></td>
                     <td>{e.producto_nombre}</td>
-                    <td className="text-right tabular-nums">{Number(e.botellas).toLocaleString('es-AR')}</td>
+                    <td className="text-right tabular-nums">{nf(Number(e.botellas))}</td>
                     <td className="text-right tabular-nums">{litros(e.litros)}</td>
                     <td className="text-right tabular-nums">{pesos(e.costo_vino)}</td>
                     <td className="text-right tabular-nums">{pl(e.costo_litro)}</td>

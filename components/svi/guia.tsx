@@ -1,3 +1,4 @@
+import { nf } from '@/lib/format';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { Encabezado, Panel, Vacio, BOTON } from './pagina';
@@ -89,8 +90,8 @@ export function GuiaEstilos({ ruta, sp }: { ruta: string; sp: { hoja?: string; q
       <div className="mb-6">
         <ListaAdaptable
           tabla={<table className="tabla w-full text-sm"><thead><tr><th>Código</th><th>Detalle</th><th>Estado</th><th className="num">Importe</th></tr></thead>
-            <tbody>{['P-0012', 'P-0013', 'P-0014'].map((c, i) => <tr key={c}><td className="font-medium">{c}</td><td>Distribuidor de muestra {i + 1}</td><td><Insignia tono={i ? 'info' : 'alerta'}>{i ? 'Confirmado' : 'Solicitado'}</Insignia></td><td className="num">$ {(123456 * (i + 1)).toLocaleString('es-AR')}</td></tr>)}</tbody></table>}
-          tarjetas={['P-0012', 'P-0013', 'P-0014'].map((c, i) => <li key={c}><FilaTarjeta href={url({ hoja: 'ficha' })} titulo={c} detalle={`Distribuidor de muestra ${i + 1}`} estado={<Insignia tono={i ? 'info' : 'alerta'}>{i ? 'Confirmado' : 'Solicitado'}</Insignia>} cifra={`$ ${(123456 * (i + 1)).toLocaleString('es-AR')}`} /></li>)} />
+            <tbody>{['P-0012', 'P-0013', 'P-0014'].map((c, i) => <tr key={c}><td className="font-medium">{c}</td><td>Distribuidor de muestra {i + 1}</td><td><Insignia tono={i ? 'info' : 'alerta'}>{i ? 'Confirmado' : 'Solicitado'}</Insignia></td><td className="num">$ {nf((123456 * (i + 1)))}</td></tr>)}</tbody></table>}
+          tarjetas={['P-0012', 'P-0013', 'P-0014'].map((c, i) => <li key={c}><FilaTarjeta href={url({ hoja: 'ficha' })} titulo={c} detalle={`Distribuidor de muestra ${i + 1}`} estado={<Insignia tono={i ? 'info' : 'alerta'}>{i ? 'Confirmado' : 'Solicitado'}</Insignia>} cifra={`$ ${nf((123456 * (i + 1)))}`} /></li>)} />
       </div>
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <Panel titulo="Vacío"><Vacio titulo="Ningún pedido coincide" texto="Sacá un filtro o limpiá la búsqueda." /></Panel>

@@ -1,4 +1,5 @@
 'use server';
+import { nf } from '@/lib/format';
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -247,7 +248,7 @@ export async function importarSaldos(f: FormData) {
   const { data, error } = await supabase.rpc('importar_saldos_iniciales', { p_filas: filas, p_fecha: txt(f, 'fecha'), p_probar: probar });
   if (error) volver(ruta, { error: err(error) });
   const r = data as { filas: number; lotes: number; litros: number };
-  const resumen = `${r.filas} filas: ${r.lotes} lotes, ${Number(r.litros).toLocaleString('es-AR')} L`;
+  const resumen = `${r.filas} filas: ${r.lotes} lotes, ${nf(Number(r.litros))} L`;
   volver(probar ? ruta : '/bodega', { ok: probar ? `Revisado, está todo bien (no se guardó nada). ${resumen}.` : `Importado. ${resumen}.` });
 }
 
@@ -513,7 +514,7 @@ async function medicionCore(f: FormData): Promise<Res> {
     const { data, error } = await supabase.rpc('litros_aforo', { p_vasija: txt(f, 'vasija_id'), p_cm: cm });
     if (error) return { ruta, error: err(error) };
     lt = Number(data);
-    nota = [`Varilla ${cm.toLocaleString('es-AR')} cm (aforo)`, nota].filter(Boolean).join(' · ');
+    nota = [`Varilla ${nf(cm)} cm (aforo)`, nota].filter(Boolean).join(' · ');
   }
   const { error } = await supabase.rpc('medir_vasija_inventario', {
     p_inv: inv,
@@ -523,7 +524,7 @@ async function medicionCore(f: FormData): Promise<Res> {
     p_nota: nota,
     p_lote: txt(f, 'lote_id'),
   });
-  return { ruta, error: err(error), ok: lt === null ? 'Medición borrada' : `Medición guardada: ${lt.toLocaleString('es-AR')} L` };
+  return { ruta, error: err(error), ok: lt === null ? 'Medición borrada' : `Medición guardada: ${nf(lt)} L` };
 }
 
 // ---------------------------------------------------------------------
@@ -578,7 +579,7 @@ export async function cerrarInventario(f: FormData) {
   const r = data as { numero: number; vasijas: number; diferencia: number; movimiento: number | null };
   volver(`/bodega/inventario/${id}`, {
     ok: r.movimiento
-      ? `Inventario cerrado: diferencia neta ${Number(r.diferencia).toLocaleString('es-AR')} L, ajuste N° ${r.movimiento}`
+      ? `Inventario cerrado: diferencia neta ${nf(Number(r.diferencia))} L, ajuste N° ${r.movimiento}`
       : 'Inventario cerrado sin diferencias',
   });
 }
@@ -611,7 +612,7 @@ async function rellenoCore(f: FormData): Promise<Res> {
   if (r.repetido) return { ruta, ok: `El relleno Nº ${r.numero} ya estaba registrado` };
   return {
     ruta,
-    ok: `Relleno Nº ${r.numero}: ${Number(r.litros).toLocaleString('es-AR')} L en ${r.barricas} barricas${r.estado === 'pendiente' ? ' (queda pendiente de confirmar)' : ''}`,
+    ok: `Relleno Nº ${r.numero}: ${nf(Number(r.litros))} L en ${r.barricas} barricas${r.estado === 'pendiente' ? ' (queda pendiente de confirmar)' : ''}`,
   };
 }
 export async function rellenarBarricas(f: FormData) {
@@ -1176,7 +1177,7 @@ export async function registrarEmbotellado(f: FormData) {
   });
   if (error) volver(ruta, { error: errEmbotellado(error) });
   const r = data as { movimiento_numero: number; produccion_numero: number; merma_l: number };
-  volver(ruta, { ok: `Embotellado registrado: salida de vino #${r.movimiento_numero}, producción #${r.produccion_numero}, merma ${Number(r.merma_l).toLocaleString('es-AR')} L` });
+  volver(ruta, { ok: `Embotellado registrado: salida de vino #${r.movimiento_numero}, producción #${r.produccion_numero}, merma ${nf(Number(r.merma_l))} L` });
 }
 
 export async function anularEmbotellado(f: FormData) {

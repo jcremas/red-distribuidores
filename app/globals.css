@@ -63,19 +63,6 @@
   --ring: 0.795 0.104 87.1;
 }
 
-/* Pantallas anteriores al estilo 3.0 (clases neutral-*, bg-white…): en modo oscuro se leen con los tokens. */
-.dark .bg-white, .dark .bg-neutral-50, .dark .bg-neutral-100 { background-color: oklch(var(--card)) !important; }
-.dark .hover\:bg-neutral-50:hover, .dark .hover\:bg-neutral-100:hover, .dark .hover\:bg-vino-claro:hover, .dark .bg-vino-claro { background-color: oklch(var(--accent)) !important; }
-.dark .text-neutral-900, .dark .text-neutral-800, .dark .text-neutral-700, .dark .text-tinta { color: oklch(var(--foreground)) !important; }
-.dark .text-neutral-600, .dark .text-neutral-500, .dark .text-neutral-400 { color: oklch(var(--muted-foreground)) !important; }
-.dark .border-neutral-100, .dark .border-neutral-200, .dark .border-neutral-300, .dark .divide-neutral-100 > * + *, .dark .divide-neutral-200 > * + * { border-color: oklch(var(--border)) !important; }
-.dark .text-vino { color: oklch(var(--primary)) !important; }
-.dark .bg-red-50, .dark .bg-amber-50, .dark .bg-green-50, .dark .bg-emerald-50, .dark .bg-blue-50, .dark .bg-sky-50 { background-color: oklch(var(--muted)) !important; }
-.dark .text-red-700, .dark .text-red-800 { color: oklch(var(--destructive)) !important; }
-.dark .text-amber-700, .dark .text-amber-800 { color: oklch(var(--warning-foreground)) !important; }
-.dark .text-green-700, .dark .text-green-800, .dark .text-emerald-700 { color: oklch(var(--success)) !important; }
-.dark svg text { fill: currentColor; }
-
 @layer base {
   body { @apply bg-background font-svi text-foreground antialiased; font-feature-settings: 'tnum' 1; }
 }

@@ -1,6 +1,7 @@
+import { nf } from '@/lib/format';
 /** Gráficos livianos del estilo 3.0, en SVG y renderizados en el servidor (sin librerías). */
 
-const fmt = (n: number, d = 2) => n.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: d });
+const fmt = (n: number, d = 2) => nf(n, { minimumFractionDigits: 0, maximumFractionDigits: d });
 
 /**
  * Línea de un parámetro en el tiempo, con el límite como línea punteada roja.

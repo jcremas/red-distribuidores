@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
-import { et, fecha, hoy, kg, litros, numero } from '@/lib/format';
+import { et, fecha, hoy, kg, litros, numero, nf } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { anularEmbotellado, registrarEmbotellado } from '../../acciones';
@@ -185,7 +185,7 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
             <div>
               <div className="mb-1 text-xs font-medium text-muted-foreground">En depósitos</div>
               {!stockLote?.length ? <p className="text-sm text-muted-foreground">No queda stock de este lote.</p> : (
-                <ul className="text-sm">{stockLote.map((x) => <li key={x.deposito} className="flex justify-between"><span>{x.deposito}</span><span className="tabular-nums">{Number(x.cantidad).toLocaleString('es-AR')}</span></li>)}</ul>
+                <ul className="text-sm">{stockLote.map((x) => <li key={x.deposito} className="flex justify-between"><span>{x.deposito}</span><span className="tabular-nums">{nf(Number(x.cantidad))}</span></li>)}</ul>
               )}
             </div>
             <div className="lg:col-span-2">
@@ -199,7 +199,7 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
                         <td><Link href={`/pedidos/${d.pedido_id}`} className="link">#{d.pedido_numero}</Link></td>
                         <td>{fecha(d.fecha)}</td>
                         <td><Link href={`/distribuidores/${d.distribuidor_id}`} className="link">{d.distribuidor}</Link></td>
-                        <td className="text-right tabular-nums">{Number(d.botellas).toLocaleString('es-AR')}</td>
+                        <td className="text-right tabular-nums">{nf(Number(d.botellas))}</td>
                       </tr>
                     ))}
                   </tbody>

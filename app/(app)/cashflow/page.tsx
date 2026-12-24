@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { sesionInterna } from '@/lib/auth';
-import { et, fecha, hoy, pesos } from '@/lib/format';
+import { et, fecha, hoy, nf, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { Barras } from '@/components/Barras';
@@ -25,7 +25,7 @@ const sumarMeses = (d: string, n: number) => {
 };
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const corto = (d: string, mes: boolean) => (mes ? `${MESES[Number(d.slice(5, 7)) - 1]} ${d.slice(2, 4)}` : `${d.slice(8, 10)}/${d.slice(5, 7)}`);
-const enMiles = (n: number) => `${Math.round(n / 1000).toLocaleString('es-AR')} mil`;
+const enMiles = (n: number) => `${nf(Math.round(n / 1000))} mil`;
 const ORIGENES = ['cobros', 'cheques_terceros', 'otros_ingresos', 'proveedores', 'pendientes', 'cheques_propios'] as const;
 
 export default async function Cashflow({ searchParams }: { searchParams: Promise<SP> }) {

@@ -319,3 +319,10 @@ export const DICTAMENES = ['apto', 'seguir', 'corregir', 'descartar'];
 export const LABORES = ['remontaje', 'delestage', 'bazuqueo', 'pigeage', 'inoculacion', 'agregado', 'descube', 'prensado', 'otro'];
 export const kg = (n: number | string | null | undefined) => (n == null || n === '' ? '—' : `${num.format(Number(n))} kg`);
 export const litros = (n: number | string | null | undefined) => (n == null || n === '' ? '—' : `${num.format(Number(n))} L`);
+
+// Número con formato es-AR y opciones propias (decimales, moneda). Para los casos comunes usar numero, pesos, litros, kg.
+export const nf = (n: number | string | null | undefined, opciones?: Intl.NumberFormatOptions) =>
+  n == null || n === '' ? '—' : Number(n).toLocaleString('es-AR', opciones);
+// Fecha y hora con formato es-AR (hora de Argentina).
+export const fechaLocal = (d: Date | string | number, opciones?: Intl.DateTimeFormatOptions) =>
+  new Date(d).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', ...opciones });
