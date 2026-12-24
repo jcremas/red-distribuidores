@@ -73,7 +73,7 @@ export default async function InicioAdministracion({ searchParams }: { searchPar
   const deRed: Alarma[] = ((red.data ?? []) as AlertaRed[]).filter((a) => FINANZAS.test(a.tipo)).map((a, i) => ({
     id: `red:${i}`, prioridad: SEV[a.severidad] ?? 'Media', area: 'Cobranza',
     titulo: a.distribuidor ? `${a.distribuidor}: ${et(a.tipo)}` : et(a.tipo), porque: a.mensaje,
-    enlaces: [{ href: a.enlace ?? (a.distribuidor_id ? `/distribuidores/${a.distribuidor_id}` : '/cuenta-corriente'), texto: 'Ver', icono: 'ver' as const, principal: true }],
+    enlaces: [{ href: a.enlace ?? (a.tipo.startsWith('pedido_cliente') ? (interno && a.distribuidor_id ? `/pedidos-clientes?d=${a.distribuidor_id}` : '/pedidos-clientes') : a.distribuidor_id ? `/distribuidores/${a.distribuidor_id}` : '/cuenta-corriente'), texto: 'Ver', icono: 'ver' as const, principal: true }],
   }));
   const extra: Alarma[] = [];
   if ((avisosErr.count ?? 0) > 0) extra.push({ id: 'avisos', prioridad: 'Media', area: 'Avisos', titulo: `${avisosErr.count} emails sin enviar`, porque: 'Hay avisos por email que fallaron. Revisá la configuración y reintentá.', enlaces: [{ href: '/avisos', texto: 'Revisar', icono: 'ver', principal: true }] });
