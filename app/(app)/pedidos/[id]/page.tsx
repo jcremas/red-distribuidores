@@ -20,6 +20,8 @@ export default async function Pedido({ params, searchParams }: { params: Promise
     interno ? supabase.from('depositos').select('id,nombre').eq('activo', true).order('tipo').order('nombre') : Promise.resolve({ data: [] as { id: string; nombre: string }[] }),
     supabase.rpc('depositos_red'),
   ]);
+  const { data: lotesBot } = p.estado === 'entregado' && p.deposito_id ? await supabase.rpc('lotes_botella_pedido', { p_pedido: id }) : { data: null };
+  const lotesBotella = (lotesBot ?? []) as { producto: string; lote_botella: string | null; lote_etiqueta: string | null; fecha_embotellado: string | null; botellas: number }[];
   const depNombre = (depositos ?? []).concat((depsRed ?? []) as { id: string; nombre: string }[]).find((d) => d.id === p.deposito_id)?.nombre;
   const abierto = ['solicitado', 'borrador', 'confirmado'].includes(p.estado);
   // un pedido sin stock se confirma o entrega recién cuando quedó aceptado con fecha
@@ -81,6 +83,24 @@ export default async function Pedido({ params, searchParams }: { params: Promise
           <p className="mt-3 text-sm text-amber-700">Entregado y todavía sin facturar: no genera deuda hasta que se facture.</p>
         )}
       </Card>
+
+      {!!lotesBotella.length && (
+        <Card titulo="Lotes de botella entregados" className="mt-6">
+          <Tabla>
+            <thead><tr><th>Producto</th><th>Lote</th><th>Embotellado</th><th className="text-right">Botellas</th></tr></thead>
+            <tbody>
+              {lotesBotella.map((l, i) => (
+                <tr key={i}>
+                  <td>{l.producto}</td>
+                  <td className="font-medium">{l.lote_etiqueta ?? l.lote_botella ?? <span className="text-neutral-500">Sin lote registrado</span>}</td>
+                  <td>{l.fecha_embotellado ? fecha(l.fecha_embotellado) : '—'}</td>
+                  <td className="text-right tabular-nums">{Number(l.botellas).toLocaleString('es-AR')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Tabla>
+        </Card>
+      )}
 
       {(p.deposito_id || p.sin_stock || p.origen_numero || p.sin_stock_id) && (
         <Card titulo={p.sin_stock ? 'Pedido sin stock' : 'Entrega'} className="mt-6">

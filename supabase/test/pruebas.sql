@@ -3144,3 +3144,89 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select (select count(*) from usos_insumo_bodega) as usos_dist, (select count(*) from tarifas_costo_bodega) as tarifas_dist,
        (select count(*) from costos_uva_propia) as uva_dist;
 rollback;
+
+\echo '== 61. Lote de botella hasta el distribuidor (FIFO, traslados, anulación, recall)'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000611', 'enologo61@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000611';
+insert into depositos (nombre, tipo) values ('Depósito 61', 'propio'), ('Depósito 61 B', 'propio');
+select id as dep61 from depositos where nombre = 'Depósito 61' \gset
+select id as dep61b from depositos where nombre = 'Depósito 61 B' \gset
+select id as prod61 from productos where sku = 'TN-SB' \gset
+select id as dist61 from distribuidores where cuit = '30-72222222-2' \gset
+insert into insumos (codigo, nombre, categoria, unidad) values ('BT61', 'Botella 61', 'botella', 'u');
+insert into recetas (producto_id, insumo_id, cantidad) select :'prod61', id, 1 from insumos where codigo = 'BT61';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+\echo '-- 50 botellas compradas hechas (quedan sin lote) y botellas vacías'
+select mover_deposito(:'dep61', 'ingreso', current_date - 30, jsonb_build_array(
+  jsonb_build_object('producto_id', :'prod61', 'cantidad', 50), jsonb_build_object('insumo_id', (select id from insumos where codigo = 'BT61'), 'cantidad', 2000)));
+select mover_deposito(:'dep61b', 'ingreso', current_date - 30, jsonb_build_array(jsonb_build_object('insumo_id', (select id from insumos where codigo = 'BT61'), 'cantidad', 500)));
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000611';
+select importar_vasijas('[{"establecimiento":"Bodega 61","sector":"Nave","codigo":"V61-1","tipo":"tanque","capacidad_l":"3000"},
+                          {"establecimiento":"Bodega 61","sector":"Nave","codigo":"V61-2","tipo":"tanque","capacidad_l":"3000"}]'::jsonb, false) is not null as vasijas_ok;
+select id as v611 from vasijas where codigo = 'V61-1' \gset
+select id as v612 from vasijas where codigo = 'V61-2' \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto', current_date - 40,
+  'nuevo_lote', jsonb_build_object('nombre','SB 61','color','blanco','estado','listo'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v611','litros',2000))), true)->>'lote_id' as l61 \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','division','fecha_efecto', current_date - 35, 'nuevo_lote', jsonb_build_object('nombre','SB 61 parte'),
+  'items', jsonb_build_array(jsonb_build_object('lote_id', :'l61', 'vasija_id', :'v611', 'litros', -500),
+                             jsonb_build_object('lote','nuevo', 'vasija_id', :'v612', 'litros', 500))), true)->>'lote_id' as l61b \gset
+\echo '-- dos embotellados del lote (100 botellas hace 20 días, 100 hace 10) y uno del sublote'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select planificar_embotellado(jsonb_build_object('lote_id', :'l61', 'producto_id', :'prod61', 'deposito_id', :'dep61',
+  'botellas_plan', 100, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v611', 'litros', 75)))) as e1 \gset
+select planificar_embotellado(jsonb_build_object('lote_id', :'l61', 'producto_id', :'prod61', 'deposito_id', :'dep61',
+  'botellas_plan', 100, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v611', 'litros', 75)))) as e2 \gset
+select planificar_embotellado(jsonb_build_object('lote_id', :'l61b', 'producto_id', :'prod61', 'deposito_id', :'dep61b',
+  'botellas_plan', 100, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v612', 'litros', 75)))) as e3 \gset
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000611';
+select registrar_embotellado(:'e1', jsonb_build_object('fecha', current_date - 20, 'botellas', 100, 'aceptar_alertas', true,
+  'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v611', 'litros', 75)))) is not null as e1_ok;
+select registrar_embotellado(:'e2', jsonb_build_object('fecha', current_date - 10, 'botellas', 100, 'aceptar_alertas', true,
+  'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v611', 'litros', 75)))) is not null as e2_ok;
+select registrar_embotellado(:'e3', jsonb_build_object('fecha', current_date - 5, 'botellas', 100, 'aceptar_alertas', true,
+  'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v612', 'litros', 75)))) is not null as e3_ok;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select coalesce(lote_botella, 'sin lote') as lote, cantidad from v_stock_lotes_botella where producto_id = :'prod61' and deposito_id = :'dep61' order by fecha_embotellado nulls first;
+\echo '-- pedido de 120: salen primero las 50 sin lote y 70 del lote más viejo'
+insert into pedidos (distribuidor_id, modalidad, estado) values (:'dist61', 'firme', 'confirmado') returning id as ped61 \gset
+insert into pedido_items (pedido_id, producto_id, cantidad) values (:'ped61', :'prod61', 120);
+select entregar_pedido_desde(:'ped61', current_date, null, :'dep61');
+select coalesce(lote_botella, 'sin lote') as lote, botellas from lotes_botella_pedido(:'ped61');
+\echo '-- traslado de 40 al depósito B: 30 del primero y 10 del segundo; un pedido de 35 desde B'
+select trasladar(:'dep61', :'dep61b', current_date, jsonb_build_array(jsonb_build_object('producto_id', :'prod61', 'cantidad', 40))) is not null as traslado;
+select deposito, coalesce(lote_botella, 'sin lote') as lote, cantidad from v_stock_lotes_botella where producto_id = :'prod61' order by deposito, fecha_embotellado;
+insert into pedidos (distribuidor_id, modalidad, estado) values (:'dist61', 'firme', 'confirmado') returning id as ped61b \gset
+insert into pedido_items (pedido_id, producto_id, cantidad) values (:'ped61b', :'prod61', 35);
+select entregar_pedido_desde(:'ped61b', current_date, null, :'dep61b');
+select coalesce(lote_botella, 'sin lote') as lote, botellas from lotes_botella_pedido(:'ped61b');
+\echo '-- destinos de los embotellados y recall desde el lote de vino (incluye el sublote)'
+select lote_botella, pedido_numero is not null as con_pedido, distribuidor is not null as con_dist, botellas
+  from destinos_lote_botella(array[:'e1', :'e2']::uuid[]) order by lote_botella, botellas;
+select nivel, lote_botella, botellas, en_depositos, distribuidores, botellas_entregadas from recall_lote_vino(:'l61') where lote_botella is not null order by nivel, lote_botella;
+\echo '-- se anula el tercer embotellado: salen sus propias botellas'
+select anular_embotellado(:'e3', 'Etiqueta mal impresa');
+select coalesce(lote_botella, 'sin lote') as lote, cantidad from v_stock_lotes_botella where producto_id = :'prod61' and deposito_id = :'dep61b' order by fecha_embotellado;
+\echo '-- la suma por lotes coincide con el stock de cada depósito'
+select count(*) as depositos_distintos from (
+  select deposito_id, sum(cantidad) c from movimientos_deposito where producto_id = :'prod61' and deposito_id in (:'dep61', :'dep61b') group by deposito_id) a
+  join (select deposito_id, sum(cantidad) c from lotes_botella_movimientos where producto_id = :'prod61' group by deposito_id) b using (deposito_id)
+ where a.c <> b.c;
+\echo '-- el distribuidor ve los lotes de su pedido pero no la tabla ni el recall'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from lotes_botella_movimientos) as filas_dist;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- (debe fallar) recall como enólogo'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000611';
+select * from recall_lote_vino(:'l61');
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) el procesamiento interno no se ejecuta'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select _lote_botella_procesar(gen_random_uuid());
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+rollback;
