@@ -3577,3 +3577,40 @@ rollback to savepoint s67;
 \set ON_ERROR_STOP 1
 reset role;
 rollback;
+
+\echo '== 68. Derivar un pedido de cliente a otro distribuidor (0052) =='
+begin;
+update clientes set activo = true where id = :'cli';
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000068', 'otro@vinotecapalermo.com.ar');
+update perfiles set rol = 'cliente', cliente_id = :'cli', activo = true where id = '00000000-0000-0000-0000-000000000068';
+select distribuidor_id as otro_dist from perfiles where id = :'otro_user' \gset
+update distribuidores set activo = true, tipo = 'distribuidor' where id = :'otro_dist';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select ajustar_stock(:'otro_dist', :'p1', 'firme', 5, 'Prueba 68');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000068';
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id', :'p1', 'cantidad', 2))) as pc68 \gset
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+savepoint s68;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: derivar a un distribuidor inexistente'
+select derivar_pedido_cliente(:'pc68', null, gen_random_uuid());
+rollback to savepoint s68;
+\set ON_ERROR_STOP 1
+select derivar_pedido_cliente(:'pc68', 'Lo lleva otro', :'otro_dist');
+select distribuidor_id = :'otro_dist' as va_al_otro, distribuidor_original_id = :'cli_dist' as guarda_el_original, estado = 'derivado' as derivado
+from pedidos_cliente where id = :'pc68';
+select (select distribuidor_id from clientes where id = :'cli') = :'cli_dist' as el_cliente_no_cambia;
+-- el distribuidor del cliente ya no lo ve; el elegido sí, con el contacto del cliente
+set local request.jwt.claim.sub = :'dist_user';
+select count(*) = 0 as original_no_lo_ve from pedidos_cliente where id = :'pc68';
+select count(*) = 0 as original_sin_contacto from clientes_de_pedidos(array[:'pc68'::uuid]);
+set local request.jwt.claim.sub = :'otro_user';
+select count(*) = 1 as elegido_lo_ve from pedidos_cliente where id = :'pc68';
+select razon_social = 'Vinoteca Palermo' as elegido_ve_el_cliente from clientes_de_pedidos(array[:'pc68'::uuid]);
+select confirmar_pedido_cliente(:'pc68');
+select entregar_pedido_cliente(:'pc68', current_date, 'R-68') as venta68 \gset
+select distribuidor_id = :'otro_dist' as venta_del_elegido from ventas where id = :'venta68';
+reset role;
+select cliente_id = :'cli' as venta_con_el_cliente from ventas where id = :'venta68';
+rollback;

@@ -30,6 +30,10 @@ export default async function PedidosClientes({ searchParams }: { searchParams: 
     interno ? supabase.from('distribuidores').select('id,razon_social').eq('tipo', 'distribuidor').order('razon_social') : Promise.resolve({ data: [] }),
   ]);
   const P = (data ?? []) as Fila[];
+  // pedidos derivados a este distribuidor de clientes de otro: el nombre viene de clientes_de_pedidos (0052)
+  const sinCli = P.filter((p) => !p.clientes).map((p) => p.id);
+  const { data: extra } = sinCli.length ? await supabase.rpc('clientes_de_pedidos', { p_pedidos: sinCli }) : { data: [] };
+  const cliDe = (p: Fila) => p.clientes ?? ((extra ?? []) as { pedido_id: string; razon_social: string; localidad: string | null }[]).find((x) => x.pedido_id === p.id) ?? null;
 
   return (
     <>
@@ -69,7 +73,7 @@ export default async function PedidosClientes({ searchParams }: { searchParams: 
                 <tr key={p.id}>
                   <td><Link className="link" href={`/pedidos-clientes/${p.id}`}>#{p.numero}</Link></td>
                   <td>{fechaHora(p.enviado_en)}</td>
-                  <td>{p.clientes?.razon_social}<div className="text-xs text-muted-foreground">{p.clientes?.localidad}</div></td>
+                  <td>{cliDe(p)?.razon_social}<div className="text-xs text-muted-foreground">{cliDe(p)?.localidad}</div></td>
                   {interno && <td>{p.distribuidores?.razon_social}</td>}
                   <td>{p.fecha_deseada ? fecha(p.fecha_deseada) : '—'}</td>
                   <td><Badge estado={p.estado}>{et(p.estado)}</Badge></td>

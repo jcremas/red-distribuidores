@@ -1498,7 +1498,7 @@ export async function editarPedidoCliente(f: FormData) {
 export async function derivarPedidoCliente(f: FormData) {
   const { supabase } = await sesion();
   const id = txt(f, 'id')!;
-  const { error } = await supabase.rpc('derivar_pedido_cliente', { p_pedido: id, p_nota: txt(f, 'nota') });
+  const { error } = await supabase.rpc('derivar_pedido_cliente', { p_pedido: id, p_nota: txt(f, 'nota'), p_distribuidor: txt(f, 'distribuidor_id') });
   volver(`/pedidos-clientes/${id}`, { error: err(error), ok: 'Pedido derivado al distribuidor' });
 }
 
