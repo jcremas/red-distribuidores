@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { X } from 'lucide-react';
 import { Suspense, type ReactNode } from 'react';
 import { AvisoHoja } from './aviso-hoja';
+import { FocoHoja } from './foco-hoja';
 
 /**
  * Panel lateral del estilo 3.0 (el `Sheet` del prototipo), abierto por URL: la lista de atrás no se pierde,
@@ -18,9 +19,10 @@ export function Hoja({ cerrar, sobre, titulo, bajada, insignias, pie, ancho = 'm
       <Link href={cerrar} scroll={false} aria-label="Cerrar" className="absolute inset-0 bg-[rgb(20_10_14/0.45)] backdrop-blur-[2px]" />
       <aside role="dialog" aria-modal="true" aria-label={typeof titulo === 'string' ? titulo : undefined}
         className={`svi-panel absolute inset-y-0 right-0 flex w-full ${w} flex-col border-l border-border bg-background shadow-lift`}>
-        <Link href={cerrar} scroll={false} aria-label="Cerrar" className="absolute right-4 top-4 z-10 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+        <Link href={cerrar} scroll={false} aria-label="Cerrar" className="absolute right-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
           <X className="h-4 w-4" />
         </Link>
+        <FocoHoja cerrar={cerrar} />
         <header className="border-b border-border px-6 py-5 pr-12">
           {insignias && <div className="mb-1 flex flex-wrap items-center gap-2">{insignias}</div>}
           {sobre && <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{sobre}</p>}
@@ -29,7 +31,7 @@ export function Hoja({ cerrar, sobre, titulo, bajada, insignias, pie, ancho = 'm
         </header>
         <Suspense><AvisoHoja /></Suspense>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">{children}</div>
-        {pie && <footer className="flex gap-2 border-t border-border px-6 py-4">{pie}</footer>}
+        {pie && <footer className="flex gap-2 border-t border-border px-6 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">{pie}</footer>}
       </aside>
     </div>
   );
@@ -87,8 +89,8 @@ export function ChipsEstado({ opciones, activo, href }: { opciones: { id: string
     <div className="mb-4 flex flex-wrap gap-1.5">
       {opciones.map((o) => (
         <Link key={o.id} href={href(o.id)} scroll={false} aria-current={o.id === activo ? 'page' : undefined}
-          className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${o.id === activo ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-accent'}`}>
-          {o.texto} · {o.n}
+          className={`relative inline-flex min-h-[36px] items-center rounded-full border px-3 py-1.5 text-xs font-medium transition after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${o.id === activo ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-accent'}`}>
+          {o.texto}<span className="ml-1.5 tabular-nums opacity-75">{o.n}</span>
         </Link>
       ))}
     </div>

@@ -35,7 +35,8 @@ const MENU_CLIENTE: Grupo[] = [
   },
 ];
 
-const ESPACIOS: Espacio[] = [{ id: 'cliente', titulo: 'Portal de clientes', corto: 'Portal', inicio: '/cliente', grupos: MENU_CLIENTE, registrar: [{ href: '/cliente/pedidos/nuevo', label: 'Pedido' }] }];
+const ESPACIOS: Espacio[] = [{ id: 'cliente', titulo: 'Portal de clientes', corto: 'Portal', inicio: '/cliente', grupos: MENU_CLIENTE, registrar: [{ href: '/cliente/pedidos/nuevo', label: 'Pedido' }],
+  abajo: [{ href: '/cliente', label: 'Inicio' }, { href: '/cliente/catalogo', label: 'Catálogo y precios', corto: 'Catálogo' }, { href: '/cliente/pedidos', label: 'Mis pedidos', corto: 'Pedidos' }] }];
 
 export default async function ClienteLayout({ children }: { children: React.ReactNode }) {
   const { perfil, cliente } = await sesionCliente();

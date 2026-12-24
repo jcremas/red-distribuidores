@@ -197,10 +197,13 @@ const REGISTRAR_BODEGA = (enologo: boolean): Item[] => [
 ];
 const ABAJO_BODEGA: Item[] = [
   { href: '/bodega/inicio', label: 'Inicio' },
-  { href: '/bodega/lotes', label: 'Lotes de vino' },
-  { href: '/bodega/ordenes', label: 'Órdenes de trabajo' },
-  { href: '/bodega', label: 'Mapa' },
+  { href: '/bodega/lotes', label: 'Lotes de vino', corto: 'Lotes' },
+  { href: '/bodega/ordenes', label: 'Órdenes de trabajo', corto: 'Órdenes' },
 ];
+// Celular: tres accesos por espacio + «Más» (todas las secciones).
+const ABAJO_RED: Item[] = [{ href: '/', label: 'Panel', corto: 'Inicio' }, { href: '/pedidos', label: 'Pedidos' }, { href: '/cuenta-corriente', label: 'Cuenta corriente', corto: 'Cta. cte.' }];
+const ABAJO_ADMIN: Item[] = [{ href: '/compras', label: 'Tablero de compras', corto: 'Compras' }, { href: '/compras/ordenes', label: 'Órdenes de compra', corto: 'Órdenes' }, { href: '/pagos', label: 'Pagos y pendientes', corto: 'Pagos' }];
+const ABAJO_DIST: Item[] = [{ href: '/', label: 'Inicio' }, { href: '/pedidos', label: 'Mis pedidos', corto: 'Pedidos' }, { href: '/cuenta-corriente', label: 'Mi cuenta corriente', corto: 'Mi cuenta' }];
 const espacioBodega = (interno: boolean, enologo: boolean): Espacio => ({
   id: 'bodega', titulo: 'Bodega', corto: 'Bodega', inicio: '/bodega/inicio', prefijo: '/bodega', grupos: menuBodega(interno),
   registrar: REGISTRAR_BODEGA(enologo), abajo: ABAJO_BODEGA,
@@ -257,18 +260,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {
           id: 'red', titulo: 'Red de Distribuidores', corto: 'Red', inicio: '/',
           grupos: MENU_INTERNO.map((g) => (g.titulo === 'Configuración' && admin ? { ...g, items: [...g.items, ...SOLO_ADMIN] } : g)),
-          registrar: [{ href: '/pedidos/nuevo', label: 'Pedido' }, { href: '/pagos/nuevo', label: 'Pago' }],
+          registrar: [{ href: '/pedidos/nuevo', label: 'Pedido' }, { href: '/pagos/nuevo', label: 'Pago' }], abajo: ABAJO_RED,
         },
         {
           id: 'admin', titulo: 'Administración', corto: 'Admin', inicio: '/compras', prefijos: PREFIJOS_ADMIN, grupos: menuAdministracion(admin),
           registrar: [{ href: '/compras/solicitudes?nuevo=1', label: 'Solicitud de compra' }, { href: '/compras/ordenes?nuevo=1', label: 'Orden de compra' }, { href: '/pagos/nuevo', label: 'Pago' }],
+          abajo: ABAJO_ADMIN,
         },
         espacioBodega(true, enologo),
       ]
     : soloBodega
     ? [espacioBodega(false, enologo)]
     : [{ id: 'red', titulo: 'Red de Distribuidores', corto: 'Red', inicio: '/', grupos: esDirecto ? MENU_DIRECTO : MENU_DISTRIBUIDOR,
-        registrar: [{ href: '/pedidos/nuevo', label: 'Pedido' }, { href: '/pagos/nuevo', label: 'Informar un pago' }] }];
+        registrar: [{ href: '/pedidos/nuevo', label: 'Pedido' }, { href: '/pagos/nuevo', label: 'Informar un pago' }], abajo: ABAJO_DIST }];
 
   // Campana: alarmas de la red (v_alertas) y de la bodega (recomendaciones sin orden y órdenes vencidas)
   const [{ count: cRed }, { count: cRec }, { count: cOrd }, compras] = await Promise.all([
