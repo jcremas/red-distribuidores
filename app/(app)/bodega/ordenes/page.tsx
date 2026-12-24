@@ -1,163 +1,230 @@
 import Link from 'next/link';
+import { CalendarClock, Columns3, List, Plus } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, PRIORIDADES, TIPOS_ORDEN } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
-import { Enviar } from '@/components/client';
+import { Aviso } from '@/components/ui';
+import { EnviarSvi } from '@/components/svi/enviar';
+import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
+import { Insignia } from '@/components/svi/insignias';
+import type { Tono } from '@/components/svi/tonos';
+import { CAMPO, Campo, Dato, Hoja, PieRegistrar } from '@/components/svi/hoja';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
 import { avanzarOrden, guardarOrden } from '../acciones';
 
-type Sp = { ok?: string; error?: string; ver?: string; editar?: string; nueva?: string };
-const VISTAS = [
-  ['abiertas', 'Abiertas'],
-  ['mias', 'Mías'],
-  ['hechas', 'Hechas'],
-  ['todas', 'Todas'],
-] as const;
+// Órdenes de trabajo (estilo Administración): tablero por estado (Pendientes / En curso) o lista,
+// chips con conteo (Abiertas, Mías, Vencidas, Hechas, Todas), ficha lateral ?ver= con todas las acciones
+// y alta/edición en panel (?nueva=1 / ?editar=id). Las acciones son las mismas de siempre.
+type Sp = { ok?: string; error?: string; ver?: string; editar?: string; nueva?: string; f?: string; q?: string; vista?: string };
+type O = {
+  id: string; numero: number; titulo: string; tipo: string; prioridad: string; estado: string; descripcion: string | null;
+  fecha_programada: string | null; vencida: boolean; asignado_a: string | null; asignado_nombre: string | null;
+  lote_id: string | null; lote_codigo: string | null; vasijas: string | null; vasijas_ids: string[] | null;
+  nota_cierre: string | null; hecha_por_nombre: string | null; hecha_en: string | null; movimiento_numero: number | null;
+};
+const ABIERTA = (o: O) => o.estado === 'pendiente' || o.estado === 'en_curso';
+const VISTAS: { id: string; texto: string; f: (o: O, uid: string) => boolean }[] = [
+  { id: 'abiertas', texto: 'Abiertas', f: ABIERTA },
+  { id: 'mias', texto: 'Mías', f: (o, uid) => ABIERTA(o) && o.asignado_a === uid },
+  { id: 'vencidas', texto: 'Vencidas', f: (o) => ABIERTA(o) && o.vencida },
+  { id: 'hechas', texto: 'Hechas o canceladas', f: (o) => !ABIERTA(o) },
+  { id: 'todas', texto: 'Todas', f: () => true },
+];
+const TONO_ESTADO: Record<string, Tono> = { pendiente: 'alerta', en_curso: 'info', hecha: 'ok', cancelada: 'neutro' };
+const prio = (p: string) => (p === 'alta' ? 0 : p === 'normal' ? 1 : 2);
+const AREA = 'w-full rounded-lg border border-border bg-card px-3 py-2 text-[15px] text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
+
+const Estado = ({ o }: { o: O }) => <Insignia tono={TONO_ESTADO[o.estado] ?? 'neutro'} punto>{et(o.estado)}</Insignia>;
+const Marcas = ({ o }: { o: O }) => (
+  <>
+    {o.prioridad === 'alta' && <Insignia tono="peligro">Alta</Insignia>}
+    {o.vencida && ABIERTA(o) && <Insignia tono="peligro">Vencida</Insignia>}
+  </>
+);
 
 export default async function Ordenes({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, perfil, enologo, operaBodega } = await sesionBodega();
-  const ver = VISTAS.some(([v]) => v === sp.ver) ? sp.ver! : 'abiertas';
-  let q = supabase.from('v_ordenes_trabajo').select('*');
-  if (ver === 'abiertas') q = q.in('estado', ['pendiente', 'en_curso']);
-  if (ver === 'mias') q = q.eq('asignado_a', perfil.id).in('estado', ['pendiente', 'en_curso']);
-  if (ver === 'hechas') q = q.in('estado', ['hecha', 'cancelada']);
-  const [{ data: ords }, { data: personal }, { data: vasijas }, { data: lotes }, { data: editar }] = await Promise.all([
-    q.order('estado', { ascending: false }).order('fecha_programada', { ascending: true, nullsFirst: false }).order('numero', { ascending: false }).limit(200),
+  const [{ data: ords }, { data: personal }, { data: vasijas }, { data: lotes }] = await Promise.all([
+    supabase.from('v_ordenes_trabajo').select('*').order('fecha_programada', { ascending: true, nullsFirst: false }).order('numero', { ascending: false }).limit(500),
     enologo ? supabase.rpc('personal_bodega') : Promise.resolve({ data: [] as { id: string; nombre: string; rol: string }[] }),
     enologo ? supabase.from('v_vasijas').select('id,codigo,lote_codigo').eq('activo', true).order('codigo') : Promise.resolve({ data: [] as { id: string; codigo: string; lote_codigo: string | null }[] }),
     enologo ? supabase.from('v_lotes').select('id,codigo,nombre').gt('litros', 0).order('codigo') : Promise.resolve({ data: [] as { id: string; codigo: string; nombre: string | null }[] }),
-    enologo && sp.editar ? supabase.from('v_ordenes_trabajo').select('*').eq('id', sp.editar).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  const prio = (p: string) => (p === 'alta' ? 0 : p === 'normal' ? 1 : 2);
-  const filas = [...(ords ?? [])].sort((a, b) =>
-    ver === 'hechas' ? 0 : Number(b.vencida) - Number(a.vencida) || prio(a.prioridad) - prio(b.prioridad),
+  const todas = (ords ?? []) as O[];
+  const texto = (sp.q ?? '').trim().toLowerCase();
+  const buscadas = todas.filter((o) => !texto || String(o.numero) === texto || [o.titulo, o.vasijas, o.lote_codigo, o.asignado_nombre, et(o.tipo)].some((x) => x?.toLowerCase().includes(texto)));
+  const vista = VISTAS.find((v) => v.id === sp.f) ?? VISTAS[0];
+  const filas = buscadas.filter((o) => vista.f(o, perfil.id)).sort((a, b) =>
+    ABIERTA(a) && ABIERTA(b) ? Number(b.vencida) - Number(a.vencida) || prio(a.prioridad) - prio(b.prioridad) : 0);
+  const conTablero = !['hechas', 'todas'].includes(vista.id);
+  const tablero = conTablero && sp.vista !== 'lista';
+  const base = { f: sp.f, q: sp.q, vista: sp.vista, ver: sp.ver };
+  const url = armarUrl('/bodega/ordenes', base);
+  const lista = url({ ver: undefined, nueva: undefined, editar: undefined });
+  const sel = sp.ver ? todas.find((o) => o.id === sp.ver) : undefined;
+  const editar = enologo && sp.editar ? todas.find((o) => o.id === sp.editar) ?? null : null;
+  const vencidas = todas.filter((o) => ABIERTA(o) && o.vencida).length;
+  const boton = (activo: boolean) => `inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-3 text-sm ${activo ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`;
+
+  const tarjeta = (o: O) => (
+    <li key={o.id}>
+      <FilaTarjeta href={url({ ver: o.id })} activa={sel?.id === o.id}
+        titulo={<><span className="font-normal text-muted-foreground">Nº {o.numero} · </span>{o.titulo}</>}
+        detalle={[et(o.tipo), o.vasijas, o.lote_codigo, o.asignado_nombre ?? 'Sin asignar'].filter(Boolean).join(' · ')}
+        estado={<><Estado o={o} /><Marcas o={o} /></>}
+        cifra={o.fecha_programada ? fecha(o.fecha_programada) : '—'} subcifra={o.fecha_programada ? 'para el día' : undefined} />
+    </li>
   );
-  const ruta = `/bodega/ordenes${ver !== 'abiertas' ? `?ver=${ver}` : ''}`;
-  const e = editar as (typeof filas)[number] | null;
-  const vasSel = new Set<string>((e?.vasijas_ids as string[] | undefined) ?? []);
 
   return (
-    <>
-      <PageHeader titulo="Órdenes de trabajo" sub="Las tareas de la bodega: quién hace qué y para cuándo. A quien se le asigna le llega un aviso por email." />
+    <div className="font-svi">
+      <Encabezado sobre="Bodega" titulo="Órdenes de trabajo"
+        bajada="Las tareas de la bodega: quién hace qué y para cuándo. A quien se le asigna le llega un aviso por email."
+        acciones={enologo ? <Link href={url({ nueva: '1', ver: undefined })} scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Nueva orden</Link> : undefined} />
       <Aviso sp={sp} />
+      <BarraLista ruta="/bodega/ordenes" params={base} q={sp.q} placeholder="Buscá por número, tarea, vasija, lote o persona…"
+        total={<>{filas.length} {filas.length === 1 ? 'orden' : 'órdenes'}{vencidas > 0 && <> · <span className="text-destructive">{vencidas} vencidas</span></>}</>}
+        acciones={conTablero ? (
+          <div className="flex rounded-lg border border-border bg-card p-0.5" role="group" aria-label="Cómo mostrar">
+            <Link href={url({ vista: undefined, ver: undefined })} scroll={false} aria-current={tablero ? 'true' : undefined} className={boton(tablero)}><Columns3 className="h-4 w-4" aria-hidden />Tablero</Link>
+            <Link href={url({ vista: 'lista', ver: undefined })} scroll={false} aria-current={!tablero ? 'true' : undefined} className={boton(!tablero)}><List className="h-4 w-4" aria-hidden />Lista</Link>
+          </div>
+        ) : undefined}
+        chips={VISTAS.map((v) => (
+          <Chip key={v.id} href={url({ f: v.id === 'abiertas' || vista.id === v.id ? undefined : v.id, ver: undefined })} activo={vista.id === v.id && v.id !== 'abiertas'}>
+            {v.texto} <span className="tabular-nums opacity-70">{buscadas.filter((o) => v.f(o, perfil.id)).length}</span>
+          </Chip>
+        ))} />
 
-      {enologo && (
-        <details className="mb-6 rounded-xl border border-neutral-200 bg-white p-4" open={!!e || sp.nueva === '1'}>
-          <summary className="cursor-pointer font-medium">{e ? `Editar la orden Nº ${e.numero}` : 'Nueva orden de trabajo'}</summary>
-          <form action={guardarOrden} className="mt-4 grid gap-3 md:grid-cols-4">
-            {e && <input type="hidden" name="id" value={e.id} />}
-            <Campo label="Qué hay que hacer" className="md:col-span-2"><input name="titulo" required defaultValue={e?.titulo ?? ''} className="input w-full" placeholder="Trasegar T-12 a T-15, rellenar grupo…" /></Campo>
-            <Campo label="Tipo">
-              <select name="tipo" defaultValue={e?.tipo ?? 'otro'} className="input w-full">{TIPOS_ORDEN.map((t) => <option key={t} value={t}>{et(t)}</option>)}</select>
-            </Campo>
-            <Campo label="Prioridad">
-              <select name="prioridad" defaultValue={e?.prioridad ?? 'normal'} className="input w-full">{PRIORIDADES.map((p) => <option key={p} value={p}>{et(p)}</option>)}</select>
-            </Campo>
-            <Campo label="Para el día"><input type="date" name="fecha_programada" defaultValue={e?.fecha_programada ?? hoy()} className="input w-full" /></Campo>
-            <Campo label="Asignada a">
-              <select name="asignado_a" defaultValue={e?.asignado_a ?? ''} className="input w-full">
+      {!filas.length ? (
+        <section className="card-soft p-5"><Vacio titulo={vista.id === 'mias' ? 'No tenés tareas pendientes' : 'No hay órdenes'} texto={texto ? 'Probá con otra búsqueda.' : undefined} /></section>
+      ) : tablero ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          {(['pendiente', 'en_curso'] as const).map((e) => {
+            const col = filas.filter((o) => o.estado === e);
+            return (
+              <section key={e} className="card-soft overflow-hidden" aria-label={et(e)}>
+                <header className="flex items-center justify-between border-b border-border px-4 py-3">
+                  <h2 className="text-sm font-semibold text-foreground">{e === 'pendiente' ? 'Pendientes' : 'En curso'}</h2>
+                  <span className="text-xs tabular-nums text-muted-foreground">{col.length}</span>
+                </header>
+                {col.length ? <ul className="divide-y divide-border">{col.map(tarjeta)}</ul> : <p className="px-4 py-6 text-sm text-muted-foreground">Nada {e === 'pendiente' ? 'pendiente' : 'en curso'}.</p>}
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <ListaAdaptable
+          tabla={
+            <table className="w-full text-sm">
+              <thead className="text-left text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+                <tr className="border-b border-border"><th className="px-4 py-3">Nº</th><th className="px-4 py-3">Tarea</th><th className="px-4 py-3">Para el día</th><th className="px-4 py-3">Asignada</th><th className="px-4 py-3">Estado</th></tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filas.map((o) => (
+                  <tr key={o.id} className={`hover:bg-accent/40 ${sel?.id === o.id ? 'bg-primary/5' : ''} ${o.estado === 'cancelada' ? 'text-muted-foreground' : ''}`}>
+                    <td className="px-4 py-3 tabular-nums">{o.numero}</td>
+                    <td className="px-4 py-3">
+                      <Link href={url({ ver: o.id })} scroll={false} className="font-medium text-primary hover:underline">{o.titulo}</Link>
+                      <div className="text-xs text-muted-foreground">{[et(o.tipo), o.vasijas, o.lote_codigo].filter(Boolean).join(' · ')}</div>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums">{o.fecha_programada ? fecha(o.fecha_programada) : '—'}</td>
+                    <td className="px-4 py-3">{o.asignado_nombre ?? <span className="text-muted-foreground">Sin asignar</span>}</td>
+                    <td className="px-4 py-3"><div className="flex flex-wrap gap-1"><Estado o={o} /><Marcas o={o} /></div></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          }
+          tarjetas={filas.map(tarjeta)} />
+      )}
+
+      {sel && <FichaOrden o={sel} volver={url({})} cerrar={lista} uid={perfil.id} enologo={enologo} operaBodega={operaBodega} />}
+
+      {enologo && (sp.nueva === '1' || editar) && (
+        <Hoja cerrar={lista} sobre="Órdenes de trabajo" titulo={editar ? `Editar la orden Nº ${editar.numero}` : 'Nueva orden de trabajo'} ancho="lg"
+          bajada={editar ? undefined : 'A quien se la asignes le llega un aviso por email.'}
+          pie={<PieRegistrar cerrar={lista} form="form-orden" guardar={editar ? 'Guardar cambios' : 'Crear orden'} />}>
+          <form id="form-orden" action={guardarOrden} className="space-y-4">
+            {editar && <input type="hidden" name="id" value={editar.id} />}
+            <Campo etiqueta="Qué hay que hacer"><input name="titulo" required defaultValue={editar?.titulo ?? ''} className={CAMPO} placeholder="Trasegar T-12 a T-15, rellenar grupo…" /></Campo>
+            <div className="grid grid-cols-2 gap-3">
+              <Campo etiqueta="Tipo"><select name="tipo" defaultValue={editar?.tipo ?? 'otro'} className={CAMPO}>{TIPOS_ORDEN.map((t) => <option key={t} value={t}>{et(t)}</option>)}</select></Campo>
+              <Campo etiqueta="Prioridad"><select name="prioridad" defaultValue={editar?.prioridad ?? 'normal'} className={CAMPO}>{PRIORIDADES.map((p) => <option key={p} value={p}>{et(p)}</option>)}</select></Campo>
+            </div>
+            <Campo etiqueta="Para el día"><input type="date" name="fecha_programada" defaultValue={editar?.fecha_programada ?? hoy()} className={CAMPO} /></Campo>
+            <Campo etiqueta="Asignada a">
+              <select name="asignado_a" defaultValue={editar?.asignado_a ?? ''} className={CAMPO}>
                 <option value="">— Sin asignar (la toma quien la empiece) —</option>
                 {((personal ?? []) as { id: string; nombre: string; rol: string }[]).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {et(p.rol)}</option>)}
               </select>
             </Campo>
-            <Campo label="Lote">
-              <select name="lote_id" defaultValue={e?.lote_id ?? ''} className="input w-full">
+            <Campo etiqueta="Lote">
+              <select name="lote_id" defaultValue={editar?.lote_id ?? ''} className={CAMPO}>
                 <option value="">—</option>
                 {(lotes ?? []).map((l) => <option key={l.id} value={l.id}>{l.codigo}{l.nombre ? ` · ${l.nombre}` : ''}</option>)}
               </select>
             </Campo>
-            <Campo label="Vasijas" ayuda="Ctrl/⌘ + clic para elegir varias">
-              <select name="vasijas" multiple defaultValue={[...vasSel]} className="input h-24 w-full">
+            <Campo etiqueta="Vasijas" ayuda="En PC: Ctrl/⌘ + clic para elegir varias.">
+              <select name="vasijas" multiple defaultValue={editar?.vasijas_ids ?? []} className={`${AREA} h-32`}>
                 {(vasijas ?? []).map((v) => <option key={v.id} value={v.id}>{v.codigo}{v.lote_codigo ? ` · ${v.lote_codigo}` : ''}</option>)}
               </select>
             </Campo>
-            <Campo label="Detalle" className="md:col-span-3"><textarea name="descripcion" rows={2} defaultValue={e?.descripcion ?? ''} className="input w-full" /></Campo>
-            <div className="flex items-end gap-2">
-              <Enviar>{e ? 'Guardar cambios' : 'Crear orden'}</Enviar>
-              {e && <Link href="/bodega/ordenes" className="btn-sec">Cancelar</Link>}
-            </div>
+            <Campo etiqueta="Detalle"><textarea name="descripcion" rows={3} defaultValue={editar?.descripcion ?? ''} className={AREA} /></Campo>
           </form>
-        </details>
+        </Hoja>
+      )}
+    </div>
+  );
+}
+
+function FichaOrden({ o, volver, cerrar, uid, enologo, operaBodega }: { o: O; volver: string; cerrar: string; uid: string; enologo: boolean; operaBodega: boolean }) {
+  const abierta = ABIERTA(o);
+  const mia = !o.asignado_a || o.asignado_a === uid;
+  const opera = abierta && operaBodega && (enologo || mia);
+  const oculto = (estado: string) => (<><input type="hidden" name="id" value={o.id} /><input type="hidden" name="estado" value={estado} /><input type="hidden" name="volver" value={volver} /></>);
+  return (
+    <Hoja cerrar={cerrar} sobre={`Orden Nº ${o.numero} · ${et(o.tipo)}`} titulo={o.titulo} ancho="lg" insignias={<><Estado o={o} /><Marcas o={o} /></>}>
+      <dl className="grid grid-cols-2 gap-4">
+        <Dato etiqueta="Para el día"><span className="inline-flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />{o.fecha_programada ? fecha(o.fecha_programada) : '—'}</span></Dato>
+        <Dato etiqueta="Asignada a">{o.asignado_nombre ?? 'Sin asignar'}</Dato>
+        <Dato etiqueta="Prioridad">{et(o.prioridad)}</Dato>
+        <Dato etiqueta="Lote">{o.lote_id ? <Link href={`/bodega/lotes/${o.lote_id}`} className="text-primary hover:underline">{o.lote_codigo}</Link> : '—'}</Dato>
+        <div className="col-span-2"><Dato etiqueta="Vasijas">{o.vasijas ?? '—'}</Dato></div>
+      </dl>
+      {o.descripcion && <p className="whitespace-pre-line rounded-lg bg-muted/50 p-3 text-sm text-foreground">{o.descripcion}</p>}
+      {o.nota_cierre && <p className="text-sm text-muted-foreground">↳ {o.nota_cierre}{o.hecha_por_nombre ? ` (${o.hecha_por_nombre}, ${fecha(o.hecha_en)})` : ''}</p>}
+      {o.movimiento_numero && <Link href={`/bodega/movimientos?n=${o.movimiento_numero}`} className="text-sm text-primary hover:underline">Movimiento Nº {o.movimiento_numero}</Link>}
+
+      {opera && (
+        <section className="space-y-3 rounded-xl border border-border p-4">
+          {o.estado === 'pendiente' && <form action={avanzarOrden}>{oculto('en_curso')}<EnviarSvi variante="borde">Empezar</EnviarSvi></form>}
+          <form action={avanzarOrden} className="space-y-3">
+            {oculto('hecha')}
+            <p className="text-sm font-semibold text-foreground">Marcar como hecha</p>
+            <Campo etiqueta="Cómo quedó"><input name="nota" className={CAMPO} placeholder="Opcional" /></Campo>
+            <Campo etiqueta="Número de movimiento" ayuda="Si lo registraste en Movimientos, queda vinculado."><input name="movimiento" type="number" min="1" inputMode="numeric" className={CAMPO} /></Campo>
+            <EnviarSvi>Hecha</EnviarSvi>
+          </form>
+          <div className="flex flex-col gap-1.5 text-sm">
+            {o.tipo === 'relleno' && <Link href="/bodega/barricas" className="text-primary hover:underline">Registrar el relleno →</Link>}
+            {['trasiego', 'tratamiento'].includes(o.tipo) && <Link href={`/bodega/movimientos/nuevo?tipo=${o.tipo}`} className="text-primary hover:underline">Registrar el movimiento →</Link>}
+            <Link href={`/compras/solicitudes?nuevo=1&ot=${o.id}`} className="text-primary hover:underline">Pedir insumos a compras →</Link>
+          </div>
+        </section>
       )}
 
-      <div className="mb-3 flex flex-wrap gap-2 text-sm">
-        {VISTAS.map(([v, t]) => (
-          <Link key={v} href={`/bodega/ordenes${v === 'abiertas' ? '' : `?ver=${v}`}`} className={`rounded-full border px-3 py-1 ${ver === v ? 'border-vino bg-vino text-white' : 'border-neutral-300 bg-white'}`}>{t}</Link>
-        ))}
-      </div>
-
-      <Card>
-        {!filas.length ? (
-          <Vacio>{ver === 'mias' ? 'No tenés tareas pendientes.' : 'No hay órdenes.'}</Vacio>
-        ) : (
-          <Tabla>
-            <thead><tr><th>Nº</th><th>Tarea</th><th>Para</th><th>Asignada</th><th>Estado</th><th></th></tr></thead>
-            <tbody>
-              {filas.map((o) => {
-                const abierta = o.estado === 'pendiente' || o.estado === 'en_curso';
-                const mia = !o.asignado_a || o.asignado_a === perfil.id;
-                return (
-                  <tr key={o.id} className={o.estado === 'cancelada' ? 'text-neutral-400' : ''}>
-                    <td className="align-top">{o.numero}</td>
-                    <td className="align-top">
-                      <div className="font-medium">{o.titulo} {o.prioridad === 'alta' && <Badge tono="rojo">Alta</Badge>}</div>
-                      <div className="text-xs text-neutral-500">
-                        {et(o.tipo)}{o.vasijas ? ` · ${o.vasijas}` : ''}{o.lote_codigo ? ' · ' : ''}
-                        {o.lote_id && <Link href={`/bodega/lotes/${o.lote_id}`} className="link">{o.lote_codigo}</Link>}
-                      </div>
-                      {o.descripcion && <div className="mt-1 whitespace-pre-line text-sm text-neutral-600">{o.descripcion}</div>}
-                      {o.nota_cierre && <div className="mt-1 text-sm text-neutral-600">↳ {o.nota_cierre}{o.hecha_por_nombre ? ` (${o.hecha_por_nombre}, ${fecha(o.hecha_en)})` : ''}</div>}
-                      {o.movimiento_numero && <div className="text-xs"><Link href={`/bodega/movimientos?n=${o.movimiento_numero}`} className="link">Movimiento Nº {o.movimiento_numero}</Link></div>}
-                    </td>
-                    <td className="align-top whitespace-nowrap">{o.fecha_programada ? fecha(o.fecha_programada) : '—'} {o.vencida && <Badge tono="rojo">Vencida</Badge>}</td>
-                    <td className="align-top">{o.asignado_nombre ?? <span className="text-neutral-400">Sin asignar</span>}</td>
-                    <td className="align-top"><Badge estado={o.estado}>{et(o.estado)}</Badge></td>
-                    <td className="align-top">
-                      <div className="flex flex-col gap-2">
-                        {abierta && operaBodega && (enologo || mia) && (
-                          <>
-                            {o.estado === 'pendiente' && (
-                              <form action={avanzarOrden}>
-                                <input type="hidden" name="id" value={o.id} /><input type="hidden" name="estado" value="en_curso" /><input type="hidden" name="volver" value={ruta} />
-                                <Enviar variante="secundario">Empezar</Enviar>
-                              </form>
-                            )}
-                            <form action={avanzarOrden} className="flex flex-wrap items-end gap-2">
-                              <input type="hidden" name="id" value={o.id} /><input type="hidden" name="estado" value="hecha" /><input type="hidden" name="volver" value={ruta} />
-                              <input name="nota" placeholder="Cómo quedó" className="input w-40" aria-label="Nota de cierre" />
-                              <input name="movimiento" type="number" min="1" placeholder="Mov. Nº" className="input w-24" aria-label="Número de movimiento" />
-                              <Enviar>Hecha</Enviar>
-                            </form>
-                            {o.tipo === 'relleno' && <Link href="/bodega/barricas" className="link text-sm">Registrar el relleno →</Link>}
-                            {['trasiego', 'tratamiento'].includes(o.tipo) && <Link href={`/bodega/movimientos/nuevo?tipo=${o.tipo}`} className="link text-sm">Registrar el movimiento →</Link>}
-                            <Link href={`/compras/solicitudes?nuevo=1&ot=${o.id}`} className="link text-sm">Pedir insumos a compras →</Link>
-                          </>
-                        )}
-                        {enologo && abierta && (
-                          <div className="flex flex-wrap gap-2">
-                            <Link href={`/bodega/ordenes?editar=${o.id}`} className="link text-sm">Editar</Link>
-                            <form action={avanzarOrden} className="flex gap-2">
-                              <input type="hidden" name="id" value={o.id} /><input type="hidden" name="estado" value="cancelada" /><input type="hidden" name="volver" value={ruta} />
-                              <input name="nota" required placeholder="Motivo" className="input w-28" aria-label="Motivo de la cancelación" />
-                              <Enviar variante="peligro">Cancelar</Enviar>
-                            </form>
-                          </div>
-                        )}
-                        {enologo && !abierta && (
-                          <form action={avanzarOrden}>
-                            <input type="hidden" name="id" value={o.id} /><input type="hidden" name="estado" value="pendiente" /><input type="hidden" name="volver" value={ruta} />
-                            <Enviar variante="secundario">Reabrir</Enviar>
-                          </form>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Tabla>
-        )}
-      </Card>
-    </>
+      {enologo && abierta && (
+        <section className="space-y-3 rounded-xl border border-border p-4">
+          <Link href={`/bodega/ordenes?editar=${o.id}`} scroll={false} className={BOTON.borde}>Editar la orden</Link>
+          <form action={avanzarOrden} className="space-y-2">
+            {oculto('cancelada')}
+            <Campo etiqueta="Motivo de la cancelación"><input name="nota" required className={CAMPO} /></Campo>
+            <button className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-destructive/40 px-3 text-sm font-medium text-destructive hover:bg-destructive/10">Cancelar la orden</button>
+          </form>
+        </section>
+      )}
+      {enologo && !abierta && <form action={avanzarOrden}>{oculto('pendiente')}<EnviarSvi variante="borde">Reabrir</EnviarSvi></form>}
+    </Hoja>
   );
 }
