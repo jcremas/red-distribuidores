@@ -377,7 +377,7 @@ export async function crearPedido(f: FormData) {
     p_observaciones: txt(f, 'observaciones'),
     p_items: items(f),
   });
-  if (error) volver('/pedidos/nuevo', { error: err(error) });
+  if (error) volver('/pedidos?nuevo=1', { error: err(error) });
   volver(`/pedidos/${data}`, { ok: 'Pedido creado' });
 }
 
@@ -385,7 +385,7 @@ export async function crearPedido(f: FormData) {
 export async function enviarPedido(f: FormData) {
   const { supabase } = await sesion();
   const dep = txt(f, 'deposito_id');
-  const vuelta = `/pedidos/nuevo${dep ? `?dep=${dep}` : ''}`;
+  const vuelta = `/pedidos?nuevo=1${dep ? `&dep=${dep}` : ''}`;
   const lista = items(f);
   if (!lista.length) volver(vuelta, { error: 'Agregá al menos un producto' });
   const { data, error } = await supabase.rpc('enviar_pedido', {

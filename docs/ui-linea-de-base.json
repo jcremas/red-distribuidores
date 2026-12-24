@@ -1,15 +1,15 @@
 {
  "resumen": {
-  "archivos": 189,
+  "archivos": 190,
   "pantallas": 123,
-  "pantallasLimpias": 36,
+  "pantallasLimpias": 37,
   "pantallasSinSvi": 95,
-  "crudo": 926,
+  "crudo": 917,
   "fijo": 47,
-  "anterior": 60,
+  "anterior": 57,
   "hex": 120,
   "formato": 60,
-  "total": 1153
+  "total": 1141
  },
  "filas": [
   {
@@ -362,19 +362,6 @@
    "usaSvi": false,
    "esPantalla": true,
    "cliente": false
-  },
-  {
-   "archivo": "components/client.tsx",
-   "lineas": 242,
-   "crudo": 14,
-   "fijo": 0,
-   "anterior": 0,
-   "hex": 0,
-   "formato": 0,
-   "total": 14,
-   "usaSvi": false,
-   "esPantalla": false,
-   "cliente": true
   },
   {
    "archivo": "app/(app)/listas/[id]/page.tsx",
@@ -806,6 +793,19 @@
    "cliente": false
   },
   {
+   "archivo": "components/client.tsx",
+   "lineas": 242,
+   "crudo": 7,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 7,
+   "usaSvi": false,
+   "esPantalla": false,
+   "cliente": true
+  },
+  {
    "archivo": "components/comprobante-pago.tsx",
    "lineas": 89,
    "crudo": 7,
@@ -941,19 +941,6 @@
    "crudo": 5,
    "fijo": 0,
    "anterior": 0,
-   "hex": 0,
-   "formato": 0,
-   "total": 5,
-   "usaSvi": false,
-   "esPantalla": true,
-   "cliente": false
-  },
-  {
-   "archivo": "app/(app)/pedidos/nuevo/page.tsx",
-   "lineas": 108,
-   "crudo": 2,
-   "fijo": 0,
-   "anterior": 3,
    "hex": 0,
    "formato": 0,
    "total": 5,
@@ -2028,8 +2015,34 @@
    "cliente": false
   },
   {
+   "archivo": "app/(app)/pedidos/form-pedido.tsx",
+   "lineas": 114,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": true,
+   "esPantalla": false,
+   "cliente": false
+  },
+  {
+   "archivo": "app/(app)/pedidos/nuevo/page.tsx",
+   "lineas": 10,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": false,
+   "esPantalla": true,
+   "cliente": false
+  },
+  {
    "archivo": "app/(app)/pedidos/page.tsx",
-   "lineas": 175,
+   "lineas": 177,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,

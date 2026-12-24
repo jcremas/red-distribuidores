@@ -87,9 +87,9 @@ export function InicioRed({ interno, nombre, esDirecto, saldos, stock, alertas, 
       <div className="font-svi">
         <Encabezado sobre={s?.distribuidor} titulo={`Hola, ${nombre.split(' ')[0]}`}
           acciones={<>
-            {esDirecto ? <Link href="/pedidos/nuevo" className={BOTON.primario}>Hacer pedido</Link> : <>
+            {esDirecto ? <Link href="/pedidos?nuevo=1" className={BOTON.primario}>Hacer pedido</Link> : <>
               <Link href="/ventas/nueva" className={BOTON.primario}>Registrar venta</Link>
-              <Link href="/pedidos/nuevo" className={BOTON.borde}>Hacer pedido</Link>
+              <Link href="/pedidos?nuevo=1" className={BOTON.borde}>Hacer pedido</Link>
             </>}
             <Link href="/cuenta-corriente" className={BOTON.borde}>Informar pago</Link>
           </>} />
@@ -128,7 +128,7 @@ export function InicioRed({ interno, nombre, esDirecto, saldos, stock, alertas, 
   return (
     <div className="font-svi">
       <Encabezado sobre="Red de Distribuidores" titulo="Inicio" bajada="Deuda, stock y actividad de tus distribuidores"
-        acciones={<Link href="/pedidos/nuevo" className={BOTON.primario}>Nuevo pedido</Link>} />
+        acciones={<Link href="/pedidos?nuevo=1" className={BOTON.primario}>Nuevo pedido</Link>} />
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Kpi orden={0} etiqueta="Te deben" icono={Wallet} valor={corto(Number(sum(S, (s) => s.saldo)))} detalle={pesos(sum(S, (s) => s.saldo))} href="/cuenta-corriente" />
         <Kpi orden={1} etiqueta="Vencido" icono={TriangleAlert} valor={corto(Number(vencido))} href="/cuenta-corriente?f=vencido" tono={vencido > 0 ? 'peligro' : 'neutro'} />

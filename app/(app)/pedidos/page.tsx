@@ -8,11 +8,12 @@ import { Aparecer, BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
 import { Insignia } from '@/components/svi/insignias';
 import type { Tono } from '@/components/svi/tonos';
 import { Dato, Hoja, NumeroGrande } from '@/components/svi/hoja';
+import { HojaNuevoPedido } from './form-pedido';
 import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
 
 // Pedidos (estilo Administración): lista con chips por etapa, búsqueda y ficha lateral (?ver=).
 // Las acciones (confirmar, entregar, facturar, responder sin stock) siguen en /pedidos/[id].
-type Sp = { ok?: string; error?: string; d?: string; estado?: string; v?: string; q?: string; ver?: string };
+type Sp = { ok?: string; error?: string; d?: string; estado?: string; v?: string; q?: string; ver?: string; nuevo?: string; dep?: string };
 type Pedido = {
   id: string; numero: number; fecha: string; distribuidor: string; distribuidor_id: string; modalidad: string; estado: string;
   sin_stock: boolean; estado_stock: string | null; entrega: string | null; fecha_retiro: string | null; fecha_necesidad: string | null;
@@ -61,8 +62,8 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
     <div className="font-svi">
       <Encabezado sobre={interno ? 'Red de Distribuidores' : 'Mi cuenta'} titulo={interno ? 'Pedidos' : 'Mis pedidos'}
         bajada={interno ? 'Lo que le vendés en firme o enviás en consignación a cada distribuidor' : 'Tus pedidos a la bodega'}
-        acciones={<Link href="/pedidos/nuevo" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> {interno ? 'Nuevo pedido' : 'Hacer un pedido'}</Link>} />
-      <Aviso sp={sp} />
+        acciones={<Link href={url({ nuevo: '1', ver: undefined })} scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> {interno ? 'Nuevo pedido' : 'Hacer un pedido'}</Link>} />
+      {!sp.nuevo && <Aviso sp={sp} />}
 
       {!!aResponder?.length && (
         <Aparecer><section className="mb-5 rounded-xl border border-l-4 border-border border-l-warning bg-card p-4 shadow-soft">
@@ -127,7 +128,8 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
         ))}
       />
 
-      {sp.ver && <FichaPedido id={sp.ver} cerrar={url({ ver: undefined })} interno={interno} />}
+      {sp.nuevo && <HojaNuevoPedido sp={sp} cerrar={url({})} />}
+      {sp.ver && !sp.nuevo && <FichaPedido id={sp.ver} cerrar={url({ ver: undefined })} interno={interno} />}
     </div>
   );
 }

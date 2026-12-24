@@ -76,7 +76,7 @@ export function ItemsEditor({
         const disp = p ? (l.modalidad === 'firme' ? p.firme : p.consignacion) : undefined;
         const excede = mostrarStock && disp !== undefined && Number(l.cantidad) > disp;
         return (
-          <div key={i} className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 p-2">
+          <div key={i} className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/60 p-2">
             <select className="input min-w-56 flex-1" value={l.producto_id} onChange={(e) => set(i, { producto_id: e.target.value })}>
               <option value="">Producto…</option>
               {productos.map((p) => (
@@ -92,7 +92,7 @@ export function ItemsEditor({
               </select>
             )}
             <input
-              className={`input w-28 ${excede ? 'border-red-400' : ''}`}
+              className={`input w-28 ${excede ? 'border-destructive' : ''}`}
               type="number"
               min={1}
               placeholder="Unidades"
@@ -111,11 +111,11 @@ export function ItemsEditor({
               />
             )}
             {mostrarStock && p && (
-              <span className={`text-xs ${excede ? 'text-red-600' : 'text-neutral-500'}`}>
+              <span className={`text-xs ${excede ? 'text-destructive' : 'text-muted-foreground'}`}>
                 Disponible: {disp ?? 0}
               </span>
             )}
-            <button type="button" className="ml-auto text-xs text-neutral-400 hover:text-red-600" onClick={() => setLineas((ls) => ls.filter((_, j) => j !== i))}>
+            <button type="button" className="ml-auto inline-flex min-h-[44px] items-center px-2 text-xs text-muted-foreground hover:text-destructive" onClick={() => setLineas((ls) => ls.filter((_, j) => j !== i))}>
               Quitar
             </button>
           </div>
@@ -125,7 +125,7 @@ export function ItemsEditor({
         <button type="button" className="btn-sec" onClick={() => setLineas((ls) => [...ls, { producto_id: '', cantidad: '', modalidad: 'firme', precio: '' }])}>
           + Agregar producto
         </button>
-        <span className="text-sm text-neutral-600">
+        <span className="text-sm text-muted-foreground">
           {validas.reduce((s, l) => s + Number(l.cantidad), 0)} unidades
           {total > 0 && <> · {new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(total)} (estimado)</>}
         </span>
