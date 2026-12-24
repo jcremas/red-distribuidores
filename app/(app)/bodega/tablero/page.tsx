@@ -15,22 +15,22 @@ type Resumen = {
 
 // Colores por papel en el flujo (cada nodo además lleva su nombre escrito)
 const NODOS: Record<string, { etiqueta: string; col: number; color: string }> = {
-  inicial: { etiqueta: 'Existencia al inicio', col: 0, color: '#8a7a5c' },
-  saldo_inicial: { etiqueta: 'Saldos iniciales', col: 0, color: '#a89a7c' },
-  uva: { etiqueta: 'Uva encubada', col: 0, color: '#6b1f2a' },
-  uva_terceros: { etiqueta: 'Uva de terceros', col: 0, color: '#2f5d8a' },
-  ingreso: { etiqueta: 'Ingresos de vino', col: 0, color: '#b0563b' },
-  ajuste_mas: { etiqueta: 'Ajustes (+)', col: 0, color: '#7d7d88' },
-  inventario_mas: { etiqueta: 'Inventario (sobrante)', col: 0, color: '#5f6b7a' },
-  bodega: { etiqueta: 'Bodega', col: 1, color: '#2b2b33' },
-  salida: { etiqueta: 'Salidas', col: 2, color: '#2e7d4f' },
-  embotellado: { etiqueta: 'Embotellado', col: 2, color: '#1f5f6b' },
-  ajuste_menos: { etiqueta: 'Ajustes (−)', col: 2, color: '#7d7d88' },
-  inventario_menos: { etiqueta: 'Inventario (faltante)', col: 2, color: '#5f6b7a' },
-  final: { etiqueta: 'Existencia al final', col: 2, color: '#8a7a5c' },
+  inicial: { etiqueta: 'Existencia al inicio', col: 0, color: 'oklch(var(--gold))' },
+  saldo_inicial: { etiqueta: 'Saldos iniciales', col: 0, color: 'oklch(var(--gold) / 0.7)' },
+  uva: { etiqueta: 'Uva encubada', col: 0, color: 'oklch(var(--primary))' },
+  uva_terceros: { etiqueta: 'Uva de terceros', col: 0, color: 'oklch(var(--info))' },
+  ingreso: { etiqueta: 'Ingresos de vino', col: 0, color: 'oklch(var(--warning))' },
+  ajuste_mas: { etiqueta: 'Ajustes (+)', col: 0, color: 'oklch(var(--muted-foreground) / 0.7)' },
+  inventario_mas: { etiqueta: 'Inventario (sobrante)', col: 0, color: 'oklch(var(--muted-foreground))' },
+  bodega: { etiqueta: 'Bodega', col: 1, color: 'oklch(var(--foreground))' },
+  salida: { etiqueta: 'Salidas', col: 2, color: 'oklch(var(--success) / 0.75)' },
+  embotellado: { etiqueta: 'Embotellado', col: 2, color: 'oklch(var(--info) / 0.65)' },
+  ajuste_menos: { etiqueta: 'Ajustes (−)', col: 2, color: 'oklch(var(--muted-foreground) / 0.7)' },
+  inventario_menos: { etiqueta: 'Inventario (faltante)', col: 2, color: 'oklch(var(--muted-foreground))' },
+  final: { etiqueta: 'Existencia al final', col: 2, color: 'oklch(var(--gold))' },
 };
 const nodo = (id: string): SankeyNodo =>
-  NODOS[id] ? { id, ...NODOS[id] } : { id, etiqueta: `Merma · ${et(id.slice(6))}`, col: 2, color: '#b3261e' };
+  NODOS[id] ? { id, ...NODOS[id] } : { id, etiqueta: `Merma · ${et(id.slice(6))}`, col: 2, color: 'oklch(var(--destructive))' };
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const nombreMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`;
@@ -146,7 +146,7 @@ export default async function TableroBodega({ searchParams }: { searchParams: Pr
             </Card>
             <div className="space-y-6">
               <Card titulo="Mermas por tipo">
-                <Barras filas={flujo.filter((f) => f.destino.startsWith('merma:')).map((f) => ({ etiqueta: et(f.destino.slice(6)), valor: Number(f.litros), color: '#b3261e' }))} />
+                <Barras filas={flujo.filter((f) => f.destino.startsWith('merma:')).map((f) => ({ etiqueta: et(f.destino.slice(6)), valor: Number(f.litros), color: 'oklch(var(--destructive))' }))} />
               </Card>
               <Card titulo="Para atender">
                 {!alertas.length ? (

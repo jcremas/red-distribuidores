@@ -14,7 +14,7 @@ type Resumen = {
 };
 
 // Régimen de la uva: identidad (no rango). Propia = vino de la casa, comprada = neutro, terceros = azul.
-const COLOR_REGIMEN: Record<string, string> = { propio: '#6b1f2a', compra: '#8a7a5c', terceros: '#2f5d8a' };
+const COLOR_REGIMEN: Record<string, string> = { propio: 'oklch(var(--primary))', compra: 'oklch(var(--gold))', terceros: 'oklch(var(--info))' };
 const kgN = (n: number) => kg(n);
 
 export default async function Vendimia({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; c?: string }> }) {

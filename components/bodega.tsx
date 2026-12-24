@@ -3,12 +3,12 @@ import { et, litros } from '@/lib/format';
 
 // Color del vino (identidad, no rango): tinto, blanco, rosado, naranjo; sin dato = gris
 export const COLOR_VINO: Record<string, string> = {
-  tinto: '#7a2333',
-  blanco: '#c9a227',
-  rosado: '#d9788c',
-  naranjo: '#c8762f',
+  tinto: 'oklch(var(--wine-tinto))',
+  blanco: 'oklch(var(--wine-blanco))',
+  rosado: 'oklch(var(--wine-rosado))',
+  naranjo: 'oklch(var(--wine-naranjo))',
 };
-export const colorVino = (c: string | null | undefined) => (c && COLOR_VINO[c]) || '#7d7d88';
+export const colorVino = (c: string | null | undefined) => (c && COLOR_VINO[c]) || 'oklch(var(--muted-foreground) / 0.7)';
 
 export type VasijaMapa = {
   id: string;
@@ -43,11 +43,11 @@ export function VasijaDibujo({ v, ancho = 64 }: { v: VasijaMapa; ancho?: number 
         <defs>
           <clipPath id={id}><ellipse cx="50" cy="36" rx="46" ry="32" /></clipPath>
         </defs>
-        <ellipse cx="50" cy="36" rx="46" ry="32" fill="#f4efe9" />
+        <ellipse cx="50" cy="36" rx="46" ry="32" fill="oklch(var(--muted))" />
         <rect x="0" y={68 - (64 * pct) / 100} width="100" height={(64 * pct) / 100 + 4} fill={fill} clipPath={`url(#${id})`} opacity={fuera ? 0.35 : 1} />
-        <ellipse cx="50" cy="36" rx="46" ry="32" fill="none" stroke="#8a6a4a" strokeWidth="2" />
-        <line x1="28" y1="7" x2="28" y2="65" stroke="#8a6a4a" strokeWidth="1.5" opacity="0.6" />
-        <line x1="72" y1="7" x2="72" y2="65" stroke="#8a6a4a" strokeWidth="1.5" opacity="0.6" />
+        <ellipse cx="50" cy="36" rx="46" ry="32" fill="none" stroke="oklch(var(--muted-foreground))" strokeWidth="2" />
+        <line x1="28" y1="7" x2="28" y2="65" stroke="oklch(var(--muted-foreground))" strokeWidth="1.5" opacity="0.6" />
+        <line x1="72" y1="7" x2="72" y2="65" stroke="oklch(var(--muted-foreground))" strokeWidth="1.5" opacity="0.6" />
       </svg>
     );
   }
@@ -59,13 +59,13 @@ export function VasijaDibujo({ v, ancho = 64 }: { v: VasijaMapa; ancho?: number 
       <defs>
         <clipPath id={id}><path d={cuerpo} /></clipPath>
         <pattern id={`r-${v.id}`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="8" stroke="#a3a3a3" strokeWidth="2" />
+          <line x1="0" y1="0" x2="0" y2="8" stroke="oklch(var(--muted-foreground))" strokeWidth="2" />
         </pattern>
       </defs>
-      <path d={cuerpo} fill="#f3f4f6" />
+      <path d={cuerpo} fill="oklch(var(--muted))" />
       <rect x="0" y={132 - (128 * pct) / 100} width="100" height={(128 * pct) / 100 + 4} fill={fill} clipPath={`url(#${id})`} opacity={fuera ? 0.35 : 1} />
       {fuera && <rect x="0" y="0" width="100" height="136" fill={`url(#r-${v.id})`} clipPath={`url(#${id})`} opacity="0.5" />}
-      <path d={cuerpo} fill="none" stroke="#9ca3af" strokeWidth="2" />
+      <path d={cuerpo} fill="none" stroke="oklch(var(--muted-foreground))" strokeWidth="2" />
     </svg>
   );
 }
@@ -110,7 +110,7 @@ export function LeyendaColores() {
         <span className="inline-block h-3 w-3 rounded-sm border border-border bg-muted" /> Vacía
       </span>
       <span className="inline-flex items-center gap-1">
-        <span className="inline-block h-3 w-3 rounded-sm" style={{ background: 'repeating-linear-gradient(45deg,#d4d4d4 0 2px,#f5f5f5 2px 5px)' }} /> No operativa
+        <span className="inline-block h-3 w-3 rounded-sm" style={{ background: 'repeating-linear-gradient(45deg,oklch(var(--border)) 0 2px,oklch(var(--muted)) 2px 5px)' }} /> No operativa
       </span>
     </div>
   );
@@ -128,7 +128,7 @@ export function Barras({ filas, total, formato = litros }: { filas: { etiqueta: 
           <div className="grid grid-cols-[8rem_1fr_6rem] items-center gap-3 text-sm">
             <span className="truncate text-foreground/80" title={f.etiqueta}>{f.etiqueta}</span>
             <span className="h-3 rounded-r bg-muted">
-              <span className="block h-3 rounded-r" style={{ width: ancho, background: f.color ?? '#6b1f2a' }} />
+              <span className="block h-3 rounded-r" style={{ width: ancho, background: f.color ?? 'oklch(var(--primary))' }} />
             </span>
             <span className="text-right tabular-nums text-foreground/80">{formato(f.valor)}</span>
           </div>
@@ -167,7 +167,7 @@ export function LineaTiempo({
   puntos,
   unidad = '',
   decimales = 1,
-  color = '#6b1f2a',
+  color = 'oklch(var(--primary))',
   alto = 170,
   titulo,
 }: {
@@ -199,16 +199,16 @@ export function LineaTiempo({
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`${titulo}: ${ps.length} mediciones, la última ${fmtN(ult.y, decimales)}${unidad}`}>
         {ticks.map((v, i) => (
           <g key={i}>
-            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#e5e5e5" strokeWidth={1} />
-            <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize={14} fill="#737373">{fmtN(v, decimales)}</text>
+            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="oklch(var(--border))" strokeWidth={1} />
+            <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize={14} fill="oklch(var(--muted-foreground))">{fmtN(v, decimales)}</text>
           </g>
         ))}
-        <text x={L} y={H - 6} fontSize={14} fill="#737373">{ddmm(t0)}</text>
-        {t1 !== t0 && <text x={W - R} y={H - 6} textAnchor="end" fontSize={14} fill="#737373">{ddmm(t1)}</text>}
+        <text x={L} y={H - 6} fontSize={14} fill="oklch(var(--muted-foreground))">{ddmm(t0)}</text>
+        {t1 !== t0 && <text x={W - R} y={H - 6} textAnchor="end" fontSize={14} fill="oklch(var(--muted-foreground))">{ddmm(t1)}</text>}
         <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {ps.map((p, i) => (
           <g key={i}>
-            <circle cx={x(p.t)} cy={y(p.y)} r={4} fill={color} stroke="#fff" strokeWidth={2} />
+            <circle cx={x(p.t)} cy={y(p.y)} r={4} fill={color} stroke="oklch(var(--card))" strokeWidth={2} />
             <circle cx={x(p.t)} cy={y(p.y)} r={12} fill="transparent">
               <title>{`${ddmm(p.t)} ${new Date(p.t - 3 * 3600 * 1000).toISOString().slice(11, 16)} · ${fmtN(p.y, decimales)}${unidad}${p.detalle ? ` · ${p.detalle}` : ''}`}</title>
             </circle>
@@ -220,7 +220,7 @@ export function LineaTiempo({
 }
 
 /** Mini línea sin ejes para listas (p. ej. densidad de cada fermentación). */
-export function Sparkline({ valores, color = '#6b1f2a', ancho = 120, alto = 32, titulo }: { valores: number[]; color?: string; ancho?: number; alto?: number; titulo: string }) {
+export function Sparkline({ valores, color = 'oklch(var(--primary))', ancho = 120, alto = 32, titulo }: { valores: number[]; color?: string; ancho?: number; alto?: number; titulo: string }) {
   if (valores.length < 2) return <span className="text-xs text-muted-foreground">{valores.length ? '1 medición' : 'Sin datos'}</span>;
   const min = Math.min(...valores), max = Math.max(...valores), r = max - min || 1;
   const px = (i: number) => 3 + (i * (ancho - 6)) / (valores.length - 1);
@@ -236,7 +236,7 @@ export function Sparkline({ valores, color = '#6b1f2a', ancho = 120, alto = 32, 
 }
 
 /** Columnas verticales (una serie), p. ej. kg recibidos por día. */
-export function Columnas({ datos, formato = (n: number) => fmtN(n), color = '#6b1f2a', alto = 180, titulo }: { datos: { etiqueta: string; valor: number; detalle?: string }[]; formato?: (n: number) => string; color?: string; alto?: number; titulo: string }) {
+export function Columnas({ datos, formato = (n: number) => fmtN(n), color = 'oklch(var(--primary))', alto = 180, titulo }: { datos: { etiqueta: string; valor: number; detalle?: string }[]; formato?: (n: number) => string; color?: string; alto?: number; titulo: string }) {
   if (!datos.length) return <p className="py-6 text-center text-sm text-muted-foreground">Sin datos</p>;
   const W = 600, H = alto, L = 8, R = 8, T = 18, B = 22;
   const max = Math.max(1, ...datos.map((d) => d.valor));
@@ -246,7 +246,7 @@ export function Columnas({ datos, formato = (n: number) => fmtN(n), color = '#6b
   const iMax = datos.findIndex((d) => d.valor === max);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={titulo}>
-      <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="#d4d4d4" strokeWidth={1} />
+      <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="oklch(var(--border))" strokeWidth={1} />
       {datos.map((d, i) => {
         const h = ((H - T - B) * d.valor) / max;
         const cx = L + paso * i + paso / 2;
@@ -259,8 +259,8 @@ export function Columnas({ datos, formato = (n: number) => fmtN(n), color = '#6b
             <rect x={cx - paso / 2} y={T} width={paso} height={H - T - B} fill="transparent">
               <title>{`${d.etiqueta}: ${formato(d.valor)}${d.detalle ? ` · ${d.detalle}` : ''}`}</title>
             </rect>
-            {i % cadaN === 0 && <text x={cx} y={H - 6} textAnchor="middle" fontSize={11} fill="#737373">{d.etiqueta}</text>}
-            {i === iMax && <text x={cx} y={H - B - h - 5} textAnchor="middle" fontSize={11} fill="#404040">{formato(d.valor)}</text>}
+            {i % cadaN === 0 && <text x={cx} y={H - 6} textAnchor="middle" fontSize={11} fill="oklch(var(--muted-foreground))">{d.etiqueta}</text>}
+            {i === iMax && <text x={cx} y={H - B - h - 5} textAnchor="middle" fontSize={11} fill="oklch(var(--foreground))">{formato(d.valor)}</text>}
           </g>
         );
       })}
@@ -340,9 +340,9 @@ export function Sankey({ nodos, links, formato = litros, titulo, alto = 380 }: {
             <rect x={nx} y={y} width={NW} height={h} rx={3} fill={n.color}>
               <title>{`${n.etiqueta}: ${formato(v)}`}</title>
             </rect>
-            <text x={tx} y={ty} textAnchor={anchor} dominantBaseline={izq || der ? 'middle' : 'auto'} fontSize={13} fill="#262626">
+            <text x={tx} y={ty} textAnchor={anchor} dominantBaseline={izq || der ? 'middle' : 'auto'} fontSize={13} fill="oklch(var(--foreground))">
               <tspan fontWeight={600}>{n.etiqueta}</tspan>
-              <tspan fill="#525252">{` ${formato(v)}`}</tspan>
+              <tspan fill="oklch(var(--muted-foreground))">{` ${formato(v)}`}</tspan>
             </text>
           </g>
         );

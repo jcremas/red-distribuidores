@@ -22,22 +22,22 @@ export default async function NuevaClave({ searchParams }: { searchParams: Promi
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   return (
-    <main className="flex min-h-screen items-center justify-center bg-tinta p-6">
-      <div className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 shadow-xl">
+    <main className="flex min-h-screen items-center justify-center bg-sidebar p-6">
+      <div className="w-full max-w-sm space-y-4 rounded-2xl bg-card p-8 shadow-xl">
         <div className="flex flex-col items-center text-center">
           <Image src="/logo-descomunal.png" alt="Descomunal" width={56} height={56} priority />
-          <h1 className="mt-3 text-xl font-semibold text-tinta">Elegí tu nueva contraseña</h1>
-          {user && <p className="mt-1 text-sm text-neutral-500">{user.email}</p>}
+          <h1 className="mt-3 text-xl font-semibold text-foreground">Elegí tu nueva contraseña</h1>
+          {user && <p className="mt-1 text-sm text-muted-foreground">{user.email}</p>}
         </div>
         {user ? (
           <form action={guardar} className="space-y-3">
-            {sp.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{sp.error}</p>}
+            {sp.error && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{sp.error}</p>}
             <input name="password" type="password" required minLength={8} placeholder="Nueva contraseña (mínimo 8)" className="input w-full" autoComplete="new-password" />
             <input name="password2" type="password" required minLength={8} placeholder="Repetila" className="input w-full" autoComplete="new-password" />
             <div className="[&>button]:w-full"><Enviar>Guardar y entrar</Enviar></div>
           </form>
         ) : (
-          <p className="rounded-lg bg-amber-50 px-3 py-3 text-sm text-amber-800">
+          <p className="rounded-lg bg-warning/15 px-3 py-3 text-sm text-warning-foreground">
             El link venció o ya se usó. <Link href="/login/recuperar" className="font-medium underline">Pedí uno nuevo</Link>.
           </p>
         )}

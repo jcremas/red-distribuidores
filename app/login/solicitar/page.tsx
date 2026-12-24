@@ -34,23 +34,23 @@ async function solicitar(f: FormData) {
 export default async function Solicitar({ searchParams }: { searchParams: Promise<{ error?: string; enviada?: string }> }) {
   const sp = await searchParams;
   return (
-    <main className="flex min-h-screen items-center justify-center bg-tinta p-6">
-      <div className="w-full max-w-md space-y-4 rounded-2xl bg-white p-8 shadow-xl">
+    <main className="flex min-h-screen items-center justify-center bg-sidebar p-6">
+      <div className="w-full max-w-md space-y-4 rounded-2xl bg-card p-8 shadow-xl">
         <div className="flex flex-col items-center text-center">
           <Image src="/logo-descomunal.png" alt="Descomunal" width={56} height={56} priority />
-          <h1 className="mt-3 text-xl font-semibold text-tinta">Solicitar acceso</h1>
-          <p className="mt-1 text-sm text-neutral-500">Dejanos tus datos: el equipo de Descomunal revisa la solicitud y te contacta.</p>
+          <h1 className="mt-3 text-xl font-semibold text-foreground">Solicitar acceso</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Dejanos tus datos: el equipo de Descomunal revisa la solicitud y te contacta.</p>
         </div>
         {sp.enviada ? (
           <div className="space-y-4">
-            <p className="rounded-lg bg-green-50 px-3 py-3 text-sm text-green-800">
+            <p className="rounded-lg bg-success/10 px-3 py-3 text-sm text-success">
               ¡Listo! Recibimos tu solicitud. Cuando la aprobemos te vamos a mandar tu usuario y tu contraseña inicial.
             </p>
-            <Link href="/login" className="block text-center text-sm font-medium text-vino hover:underline">Volver al ingreso</Link>
+            <Link href="/login" className="block text-center text-sm font-medium text-primary hover:underline">Volver al ingreso</Link>
           </div>
         ) : (
           <form action={solicitar} className="space-y-3">
-            {sp.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{sp.error}</p>}
+            {sp.error && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{sp.error}</p>}
             <input type="hidden" name="t" value={Date.now()} />
             <input name="sitio_web" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
             <input name="nombre" required minLength={2} maxLength={120} placeholder="Nombre y apellido" className="input w-full" autoComplete="name" />
@@ -73,7 +73,7 @@ export default async function Solicitar({ searchParams }: { searchParams: Promis
             <div className="[&>button]:w-full">
               <Enviar>Enviar solicitud</Enviar>
             </div>
-            <Link href="/login" className="block text-center text-sm text-neutral-500 hover:underline">Ya tengo usuario</Link>
+            <Link href="/login" className="block text-center text-sm text-muted-foreground hover:underline">Ya tengo usuario</Link>
           </form>
         )}
       </div>

@@ -21,25 +21,25 @@ async function recuperar(f: FormData) {
 export default async function Recuperar({ searchParams }: { searchParams: Promise<{ error?: string; enviado?: string }> }) {
   const sp = await searchParams;
   return (
-    <main className="flex min-h-screen items-center justify-center bg-tinta p-6">
-      <div className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 shadow-xl">
+    <main className="flex min-h-screen items-center justify-center bg-sidebar p-6">
+      <div className="w-full max-w-sm space-y-4 rounded-2xl bg-card p-8 shadow-xl">
         <div className="flex flex-col items-center text-center">
           <Image src="/logo-descomunal.png" alt="Descomunal" width={56} height={56} priority />
-          <h1 className="mt-3 text-xl font-semibold text-tinta">Recuperar contraseña</h1>
-          <p className="mt-1 text-sm text-neutral-500">Te mandamos un link a tu email para que elijas una nueva.</p>
+          <h1 className="mt-3 text-xl font-semibold text-foreground">Recuperar contraseña</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Te mandamos un link a tu email para que elijas una nueva.</p>
         </div>
         {sp.enviado ? (
-          <p className="rounded-lg bg-green-50 px-3 py-3 text-sm text-green-800">
+          <p className="rounded-lg bg-success/10 px-3 py-3 text-sm text-success">
             Si el email tiene un usuario, en unos minutos te llega el link (revisá también el correo no deseado). El link vence en 1 hora.
           </p>
         ) : (
           <form action={recuperar} className="space-y-3">
-            {sp.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{sp.error}</p>}
+            {sp.error && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{sp.error}</p>}
             <input name="email" type="email" required placeholder="Tu email" className="input w-full" autoComplete="email" />
             <div className="[&>button]:w-full"><Enviar>Mandarme el link</Enviar></div>
           </form>
         )}
-        <Link href="/login" className="block text-center text-sm text-neutral-500 hover:underline">Volver al ingreso</Link>
+        <Link href="/login" className="block text-center text-sm text-muted-foreground hover:underline">Volver al ingreso</Link>
       </div>
     </main>
   );
