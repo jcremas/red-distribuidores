@@ -33,6 +33,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
     supabase.from('v_lotes').select('id,codigo,nombre,propietario').gt('litros', 0),
     supabase.rpc('propietarios_bodega'),
   ]);
+  const { data: insumosBodega } = tipo === 'tratamiento' ? await supabase.rpc('insumos_bodega') : { data: [] };
   const lote = new Map((lotes ?? []).map((l) => [l.id, l]));
   const vas = new Map((vs ?? []).map((v) => [v.id, v]));
   const existencias: ExistenciaOpcion[] = (ex ?? [])
@@ -125,6 +126,15 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
               <Campo label="Producto"><input name="producto" required className="input w-full" placeholder="Metabisulfito, bentonita…" /></Campo>
               <Campo label="Dosis"><input name="dosis" className="input w-full" placeholder="3" /></Campo>
               <Campo label="Unidad"><input name="unidad_dosis" className="input w-full" placeholder="g/hL" /></Campo>
+              <Campo label="Insumo de bodega usado" ayuda="Opcional: descuenta el stock y suma al costo del lote" className="md:col-span-2">
+                <select name="insumo_id" className="input w-full">
+                  <option value="">—</option>
+                  {((insumosBodega ?? []) as { id: string; nombre: string; unidad: string; stock: number | null }[]).map((i) => (
+                    <option key={i.id} value={i.id}>{i.nombre} ({i.unidad}){i.stock != null ? ` · stock ${Number(i.stock).toLocaleString('es-AR')}` : ''}</option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo label="Cantidad total usada"><input name="insumo_cantidad" type="number" step="any" min={0} className="input w-full" /></Campo>
             </div>
           )}
 

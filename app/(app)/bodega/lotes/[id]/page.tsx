@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
-import { COLORES_VINO, ESTADOS_LOTE, et, fecha, kg, litros } from '@/lib/format';
+import { COLORES_VINO, ESTADOS_LOTE, et, fecha, hoy, kg, litros, pesos } from '@/lib/format';
 import { Aviso, Badge, BotonLink, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { ComposicionEditor } from '@/components/bodega-client';
 import { LineaTiempo, colorVino } from '@/components/bodega';
-import { borrarAnalisis, borrarControl, guardarComposicion, guardarLote } from '../../acciones';
+import { agregarCargoLote, borrarAnalisis, borrarCargoLote, borrarControl, guardarComposicion, guardarLote, guardarOrigenLote } from '../../acciones';
+import type { CostoLote } from '@/lib/costos-bodega';
 import type { Parametro } from '../../analisis/form-analisis';
 import { flecha, gramosMetabisulfito, valorAnalisis } from '../../analisis/valor';
 import { TablaCatas, type Cata } from '../../catas/tabla-catas';
@@ -37,6 +38,17 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
   const { data: embs } = await supabase.from('v_embotellados').select('id,codigo,estado,fecha,fecha_plan,producto_nombre,botellas,botellas_plan,litros_usados,deposito_nombre')
     .eq('lote_id', id).neq('estado', 'anulado').order('created_at', { ascending: false });
   if (!l) notFound();
+  const { data: usos } = await supabase.from('usos_insumo_bodega').select('id,numero,fecha,insumo_nombre,unidad,cantidad,movimiento_id,anulado,notas')
+    .eq('lote_id', id).order('fecha', { ascending: false }).order('numero', { ascending: false });
+  const costear = interno && l.regimen !== 'terceros';
+  const [{ data: costoRows }, { data: origenLote }, { data: cargos }] = costear
+    ? await Promise.all([
+        supabase.rpc('costos_lotes', { p_hasta: hoy(), p_lote: id }),
+        supabase.from('costos_origen_lote').select('precio_litro,notas').eq('lote_id', id).maybeSingle(),
+        supabase.from('costos_lote_cargos').select('id,fecha,concepto,importe,descripcion').eq('lote_id', id).order('fecha', { ascending: false }),
+      ])
+    : [{ data: null }, { data: null }, { data: null }];
+  const costo = ((costoRows ?? []) as CostoLote[])[0];
   const otros = [...new Set([...(padres ?? []).map((p) => p.padre_id), ...(hijos ?? []).map((h) => h.lote_id), ...(l.lote_padre_id ? [l.lote_padre_id] : [])])];
   const vasIds = [...new Set([...(ex ?? []).map((e) => e.vasija_id), ...(items ?? []).map((i) => i.vasija_id), ...(controles ?? []).flatMap((c) => (c.vasija_id ? [c.vasija_id] : []))])];
   const movIds = [...new Set((items ?? []).map((i) => i.movimiento_id))];
@@ -333,6 +345,91 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               ))}
             </tbody>
           </Tabla>
+        </Card>
+      )}
+
+      {costear && (
+        <Card titulo="Costo del lote" className="mb-6 scroll-mt-4" id="costo"
+          acciones={<Link href="/bodega/costos" className="text-xs text-neutral-500 hover:underline">Todos los costos</Link>}>
+          {costo && (
+            <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-8">
+              {(['origen', 'insumos', 'elaboracion', 'guarda', 'financiero', 'otros'] as const).map((c) => (
+                <Stat key={c} label={et(`costo_${c}`)} valor={Number(costo[c]) ? pesos(costo[c]) : '—'} />
+              ))}
+              <Stat label="Total" valor={pesos(costo.total)} detalle={litros(costo.litros)} />
+              <Stat label="Por litro" valor={costo.costo_litro == null ? '—' : pesos(costo.costo_litro)} tono={costo.incompleto ? 'alerta' : 'neutro'}
+                detalle={costo.incompleto ? 'incompleto: falta algún precio' : 'a hoy'} />
+            </div>
+          )}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <form action={guardarOrigenLote} className="space-y-2">
+              <input type="hidden" name="lote_id" value={l.id} />
+              <div className="text-xs font-medium text-neutral-600">Precio de origen del vino que entró sin uva</div>
+              <p className="text-xs text-neutral-500">Saldo inicial, vino comprado a granel o recibido de un productor sin liquidación. La uva encubada se costea sola.</p>
+              <div className="flex flex-wrap items-end gap-2">
+                <Campo label="$ por litro"><input name="precio_litro" type="number" step="any" min={0} defaultValue={origenLote?.precio_litro ?? ''} className="input w-36" /></Campo>
+                <Campo label="Notas" className="flex-1"><input name="notas" defaultValue={origenLote?.notas ?? ''} className="input w-full" /></Campo>
+                <Enviar variante="secundario">Guardar</Enviar>
+              </div>
+            </form>
+            <form action={agregarCargoLote} className="space-y-2">
+              <input type="hidden" name="lote_id" value={l.id} />
+              <div className="text-xs font-medium text-neutral-600">Agregar un cargo a mano</div>
+              <div className="grid gap-2 md:grid-cols-4">
+                <Campo label="Fecha"><input name="fecha" type="date" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
+                <Campo label="Concepto">
+                  <select name="concepto" className="input w-full">
+                    {['otros', 'origen', 'insumos', 'elaboracion', 'guarda'].map((c) => <option key={c} value={c}>{et(`costo_${c}`)}</option>)}
+                  </select>
+                </Campo>
+                <Campo label="Importe $"><input name="importe" type="number" step="any" required className="input w-full" /></Campo>
+                <Campo label="Detalle"><input name="descripcion" required className="input w-full" placeholder="Flete, análisis…" /></Campo>
+              </div>
+              <Enviar variante="secundario">Agregar cargo</Enviar>
+            </form>
+          </div>
+          {!!cargos?.length && (
+            <div className="mt-4">
+              <Tabla>
+                <thead><tr><th>Fecha</th><th>Concepto</th><th>Detalle</th><th className="text-right">Importe</th><th></th></tr></thead>
+                <tbody>
+                  {cargos.map((c) => (
+                    <tr key={c.id}>
+                      <td>{fecha(c.fecha)}</td><td>{et(`costo_${c.concepto}`)}</td><td>{c.descripcion}</td>
+                      <td className="text-right tabular-nums">{pesos(c.importe)}</td>
+                      <td>
+                        <form action={borrarCargoLote}>
+                          <input type="hidden" name="id" value={c.id} /><input type="hidden" name="volver" value={`/bodega/lotes/${l.id}`} />
+                          <Enviar variante="secundario">Borrar</Enviar>
+                        </form>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Tabla>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {(!!usos?.length || operaBodega) && (
+        <Card titulo="Insumos usados" className="mb-6"
+          acciones={operaBodega && <BotonLink href={`/bodega/insumos?lote=${l.id}`} variante="secundario">Registrar uso</BotonLink>}>
+          {!usos?.length ? <Vacio>Sin insumos enológicos registrados.</Vacio> : (
+            <Tabla>
+              <thead><tr><th>Nº</th><th>Fecha</th><th>Insumo</th><th className="text-right">Cantidad</th><th>Notas</th></tr></thead>
+              <tbody>
+                {usos.map((u) => (
+                  <tr key={u.id} className={u.anulado ? 'text-neutral-400 line-through' : ''}>
+                    <td>{u.numero}</td><td>{fecha(u.fecha)}</td>
+                    <td>{u.insumo_nombre}{u.movimiento_id && <span className="ml-1 text-xs text-neutral-500">(tratamiento)</span>}</td>
+                    <td className="text-right tabular-nums">{Number(u.cantidad).toLocaleString('es-AR', { maximumFractionDigits: 3 })} {u.unidad}</td>
+                    <td className="text-xs">{u.notas}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tabla>
+          )}
         </Card>
       )}
 

@@ -7,17 +7,18 @@ import { Enviar, ExportarCSV } from '@/components/client';
 import { aplicarCostoReceta, guardarCategoriaInsumo, guardarInsumo, guardarReceta, quitarReceta } from '../acciones';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-function FormInsumo({ i, marcas, cats }: { i?: any; marcas: string[]; cats: CategoriaInsumo[] }) {
-  const otro = cats.find((c) => c.clave === 'otro')?.id;
+function FormInsumo({ i, marcas, cats, ambito }: { i?: any; marcas: string[]; cats: CategoriaInsumo[]; ambito?: string }) {
+  const otro = (ambito === 'bodega' ? cats.find((c) => c.ambito === 'bodega' && c.activa) : cats.find((c) => c.clave === 'otro'))?.id;
   return (
     <form action={guardarInsumo} className="grid gap-2 sm:grid-cols-4 lg:grid-cols-8">
       {i && <input type="hidden" name="id" value={i.insumo_id} />}
+      {ambito && <input type="hidden" name="ambito" value={ambito} />}
       {i && <input type="hidden" name="costo_anterior" value={i.costo ?? ''} />}
       <Campo label="Código *"><input name="codigo" required defaultValue={i?.codigo} className="input w-full" /></Campo>
       <Campo label="Nombre *" className="sm:col-span-2"><input name="nombre" required defaultValue={i?.nombre} className="input w-full" placeholder="Etiqueta Traje Negro Malbec" /></Campo>
       <Campo label="Categoría" ayuda={i ? undefined : 'Nuevas en la pestaña Categorías'}>
         <select name="categoria_id" defaultValue={i?.categoria_id ?? otro ?? ''} className="input w-full">
-          {cats.filter((c) => c.activa || c.id === i?.categoria_id).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          {cats.filter((c) => c.activa || c.id === i?.categoria_id).map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.ambito === 'bodega' ? ' (bodega)' : ''}</option>)}
         </select>
       </Campo>
       <Campo label="Marca"><input name="marca" defaultValue={i?.marca ?? ''} className="input w-full" list="marcas-ins" placeholder="Genérico" /></Campo>
@@ -36,7 +37,7 @@ function FormInsumo({ i, marcas, cats }: { i?: any; marcas: string[]; cats: Cate
   );
 }
 
-export default async function Insumos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; tab?: string; p?: string; editar?: string; cat?: string }> }) {
+export default async function Insumos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; tab?: string; p?: string; editar?: string; cat?: string; ambito?: string }> }) {
   const sp = await searchParams;
   const { supabase } = await sesionInterna();
   const recetasTab = sp.tab === 'recetas';
@@ -56,7 +57,10 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
   const marcas = [...new Set([...(marcasProd ?? []).map((m) => m.marca), ...(insumos ?? []).map((i) => i.marca).filter(Boolean)])] as string[];
   (insumos ?? []).sort((a, b) => ordenCat(a.categoria_id) - ordenCat(b.categoria_id) || a.nombre.localeCompare(b.nombre, 'es'));
   (recetas ?? []).sort((a, b) => ordenCat(a.categoria_id) - ordenCat(b.categoria_id) || a.insumo.localeCompare(b.insumo, 'es'));
-  const lista = (insumos ?? []).filter((i) => !sp.cat || i.categoria_id === sp.cat);
+  const ambito = sp.ambito === 'bodega' || sp.ambito === 'todos' ? sp.ambito : 'red';
+  const ambitoDe = (id: string | null) => cats.find((c) => c.id === id)?.ambito ?? 'red';
+  const lista = (insumos ?? []).filter((i) => (sp.cat ? i.categoria_id === sp.cat : ambito === 'todos' || ambitoDe(i.categoria_id) === ambito));
+  const qa = `ambito=${ambito}&`;
   const usados = (id: string) => (insumos ?? []).filter((i) => i.categoria_id === id).length;
   const bajos = (insumos ?? []).filter((i) => i.activo && i.bajo_minimo);
   const costoReceta = (p: string) => (recetas ?? []).filter((r) => r.producto_id === p).reduce((s, r) => s + Number(r.subtotal ?? 0), 0);
@@ -87,15 +91,16 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
               pero los que ya la tienen la conservan.
             </p>
             <Tabla>
-              <thead><tr><th>Nombre</th><th className="num">Orden</th><th>Activa</th><th className="num">Insumos</th><th></th></tr></thead>
+              <thead><tr><th>Nombre</th><th className="num">Orden</th><th>Ámbito</th><th>Activa</th><th className="num">Insumos</th><th></th></tr></thead>
               <tbody>
                 {cats.map((c) => (
                   <tr key={c.id}>
-                    <td colSpan={5}>
+                    <td colSpan={6}>
                       <form action={guardarCategoriaInsumo} className="flex flex-wrap items-center gap-3">
                         <input type="hidden" name="id" value={c.id} />
                         <input name="nombre" required defaultValue={c.nombre} className="input min-w-48 flex-1 py-1" />
                         <input name="orden" type="number" step={1} defaultValue={c.orden} className="input w-20 py-1 text-right" />
+                        <select name="ambito" defaultValue={c.ambito} className="input w-32 py-1"><option value="red">Red (secos)</option><option value="bodega">Bodega</option></select>
                         <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="activa" defaultChecked={c.activa} /> Activa</label>
                         <span className="w-16 text-right text-xs text-neutral-500">{usados(c.id)} insumos</span>
                         <Enviar variante="secundario">Guardar</Enviar>
@@ -110,6 +115,9 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
             <form action={guardarCategoriaInsumo} className="space-y-3">
               <Campo label="Nombre *"><input name="nombre" required className="input w-full" placeholder="Estuche" /></Campo>
               <Campo label="Orden" ayuda="Número más chico aparece primero"><input name="orden" type="number" step={1} defaultValue={100} className="input w-28" /></Campo>
+              <Campo label="Ámbito" ayuda="Bodega = insumos enológicos (se usan en los lotes de vino); Red = insumos secos de las recetas">
+                <select name="ambito" defaultValue="red" className="input w-48"><option value="red">Red (secos)</option><option value="bodega">Bodega (enológicos)</option></select>
+              </Campo>
               <Enviar>Agregar categoría</Enviar>
             </form>
           </Card>
@@ -121,10 +129,16 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
               <b>Bajo el mínimo:</b> {bajos.map((i) => `${i.nombre} (${cant(i.stock)} ${i.unidad})`).join(' · ')}
             </div>
           )}
-          <Card titulo="Nuevo insumo" className="mb-6"><FormInsumo marcas={marcas} cats={cats} /></Card>
+          <Card titulo="Nuevo insumo" className="mb-6"><FormInsumo marcas={marcas} cats={cats} ambito={ambito} /></Card>
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-neutral-500">Ámbito:</span>
+            <Link href="/insumos?ambito=red" className={ambito === 'red' ? 'btn' : 'btn-sec'}>Red (secos)</Link>
+            <Link href="/insumos?ambito=bodega" className={ambito === 'bodega' ? 'btn' : 'btn-sec'}>Bodega (enológicos)</Link>
+            <Link href="/insumos?ambito=todos" className={ambito === 'todos' ? 'btn' : 'btn-sec'}>Todos</Link>
+          </div>
           <div className="mb-3 flex flex-wrap gap-3 text-xs">
-            <Link href="/insumos" className={!sp.cat ? 'font-semibold' : 'link'}>Todas</Link>
-            {cats.filter((c) => c.activa || usados(c.id)).map((c) => <Link key={c.id} href={`?cat=${c.id}`} className={sp.cat === c.id ? 'font-semibold' : 'link'}>{c.nombre}</Link>)}
+            <Link href={`/insumos?ambito=${ambito}`} className={!sp.cat ? 'font-semibold' : 'link'}>Todas</Link>
+            {cats.filter((c) => (c.activa || usados(c.id)) && (ambito === 'todos' || c.ambito === ambito)).map((c) => <Link key={c.id} href={`?${qa}cat=${c.id}`} className={sp.cat === c.id ? 'font-semibold' : 'link'}>{c.nombre}</Link>)}
             <Link href="/insumos?tab=categorias" className="link text-neutral-500">Editar categorías</Link>
           </div>
           <Card>
@@ -135,7 +149,7 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                   sp.editar === i.insumo_id ? (
                     <tr key={i.insumo_id}>
                       <td colSpan={9}>
-                        <FormInsumo i={i} marcas={marcas} cats={cats} />
+                        <FormInsumo i={i} marcas={marcas} cats={cats} ambito={ambito} />
                         <div className="mt-3 rounded bg-neutral-50 p-3 text-xs">
                           <div className="mb-1 font-medium uppercase text-neutral-500">Historial de costos</div>
                           {cambiosCosto?.length ? (
@@ -167,7 +181,7 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                       <td className="num">{cant(i.stock_minimo)}</td>
                       <td className="num">{i.costo == null ? <span className="text-amber-700">Sin cargar</span> : pesos(i.costo)}</td>
                       <td className="num">{pesos(i.valor)}</td>
-                      <td><Link href={`?${sp.cat ? `cat=${sp.cat}&` : ''}editar=${i.insumo_id}`} className="link text-xs">Editar</Link></td>
+                      <td><Link href={`?${qa}${sp.cat ? `cat=${sp.cat}&` : ''}editar=${i.insumo_id}`} className="link text-xs">Editar</Link></td>
                     </tr>
                   ),
                 )}

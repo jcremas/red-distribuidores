@@ -1,0 +1,124 @@
+import Link from 'next/link';
+import { sesionBodega } from '@/lib/auth';
+import { fecha, hoy } from '@/lib/format';
+import { Aviso, BotonLink, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Enviar } from '@/components/client';
+import { anularUsoInsumo, registrarUsoInsumo } from '../acciones';
+
+type InsumoBodega = { id: string; codigo: string; nombre: string; unidad: string; categoria: string; stock: number | null };
+
+const cant = (n: number | string | null | undefined) => (n == null ? '—' : Number(n).toLocaleString('es-AR', { maximumFractionDigits: 3 }));
+
+export default async function InsumosBodega({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; lote?: string }> }) {
+  const sp = await searchParams;
+  const { supabase, operaBodega, enologo, interno } = await sesionBodega();
+  const [{ data: ins }, { data: usos }, { data: lotes }] = await Promise.all([
+    supabase.rpc('insumos_bodega'),
+    supabase.from('usos_insumo_bodega').select('id,numero,fecha,lote_id,movimiento_id,insumo_nombre,unidad,cantidad,notas,anulado,motivo_anulacion')
+      .order('fecha', { ascending: false }).order('numero', { ascending: false }).limit(200),
+    supabase.from('v_lotes').select('id,codigo,nombre,litros').gt('litros', 0).order('codigo'),
+  ]);
+  const insumos = (ins ?? []) as InsumoBodega[];
+  const loteIds = [...new Set((usos ?? []).map((u) => u.lote_id))];
+  const { data: lotesUsos } = loteIds.length ? await supabase.from('lotes_vino').select('id,codigo,nombre').in('id', loteIds) : { data: [] };
+  const lote = new Map((lotesUsos ?? []).map((l) => [l.id, l]));
+  const sinStock = insumos.length > 0 && insumos.every((i) => i.stock == null);
+
+  return (
+    <>
+      <PageHeader
+        titulo="Insumos de bodega"
+        sub="Insumos enológicos (levaduras, SO₂, taninos, clarificantes…). Cada uso se registra en un lote: descuenta el stock del depósito de bodega y suma al costo del lote. Los insumos secos (botella, tapón, etiqueta, caja) están en la Red."
+        acciones={interno && <BotonLink href="/insumos?ambito=bodega" variante="secundario">Alta y costos de insumos</BotonLink>}
+      />
+      <Aviso sp={sp} />
+      {sinStock && (
+        <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          No hay un depósito de insumos de bodega elegido: los usos se registran pero no descuentan stock.
+          {interno && <> Elegilo en <Link href="/bodega/costos?tab=config" className="link">Costos → Configuración</Link>.</>}
+        </p>
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-3">
+        <Card titulo="Insumos y stock" className="xl:col-span-2">
+          {!insumos.length ? (
+            <Vacio>No hay insumos de bodega. {interno ? 'Se dan de alta en Insumos con una categoría de bodega.' : 'Los da de alta la administración.'}</Vacio>
+          ) : (
+            <Tabla>
+              <thead><tr><th>Código</th><th>Insumo</th><th>Categoría</th><th className="text-right">Stock</th></tr></thead>
+              <tbody>
+                {insumos.map((i) => (
+                  <tr key={i.id}>
+                    <td className="text-xs text-neutral-500">{i.codigo}</td>
+                    <td>{i.nombre}</td>
+                    <td>{i.categoria}</td>
+                    <td className={`text-right tabular-nums ${i.stock != null && Number(i.stock) <= 0 ? 'text-red-600' : ''}`}>{i.stock == null ? '—' : `${cant(i.stock)} ${i.unidad}`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tabla>
+          )}
+        </Card>
+
+        {operaBodega && (
+          <Card titulo="Registrar un uso">
+            <form action={registrarUsoInsumo} className="space-y-3">
+              <input type="hidden" name="volver" value={sp.lote ? `/bodega/lotes/${sp.lote}` : '/bodega/insumos'} />
+              <Campo label="Lote *">
+                <select name="lote_id" required defaultValue={sp.lote ?? ''} className="input w-full">
+                  <option value="">Elegí…</option>
+                  {(lotes ?? []).map((l) => <option key={l.id} value={l.id}>{l.codigo}{l.nombre ? ` · ${l.nombre}` : ''}</option>)}
+                </select>
+              </Campo>
+              <Campo label="Insumo *">
+                <select name="insumo_id" required className="input w-full">
+                  <option value="">Elegí…</option>
+                  {insumos.map((i) => <option key={i.id} value={i.id}>{i.nombre} ({i.unidad})</option>)}
+                </select>
+              </Campo>
+              <div className="grid grid-cols-2 gap-3">
+                <Campo label="Cantidad *"><input name="cantidad" type="number" step="any" min={0} required className="input w-full" /></Campo>
+                <Campo label="Fecha"><input name="fecha" type="date" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
+              </div>
+              <Campo label="Notas"><input name="notas" className="input w-full" placeholder="Dosis, motivo…" /></Campo>
+              <Enviar>Registrar uso</Enviar>
+              <p className="text-xs text-neutral-500">Si el insumo va con un tratamiento, cargalo directamente en el movimiento de tratamiento.</p>
+            </form>
+          </Card>
+        )}
+      </div>
+
+      <Card titulo="Usos registrados" className="mt-6">
+        {!usos?.length ? <Vacio>Todavía no se registraron usos.</Vacio> : (
+          <Tabla>
+            <thead><tr><th>Nº</th><th>Fecha</th><th>Lote</th><th>Insumo</th><th className="text-right">Cantidad</th><th>Notas</th><th></th></tr></thead>
+            <tbody>
+              {usos.map((u) => {
+                const l = lote.get(u.lote_id);
+                return (
+                  <tr key={u.id} className={u.anulado ? 'text-neutral-400 line-through' : ''}>
+                    <td>{u.numero}</td>
+                    <td>{fecha(u.fecha)}</td>
+                    <td>{l ? <Link href={`/bodega/lotes/${u.lote_id}`} className="link">{l.codigo}</Link> : '—'}</td>
+                    <td>{u.insumo_nombre}{u.movimiento_id && <span className="ml-1 text-xs text-neutral-500">(tratamiento)</span>}</td>
+                    <td className="text-right tabular-nums">{cant(u.cantidad)} {u.unidad}</td>
+                    <td className="text-xs">{u.anulado ? `Anulado: ${u.motivo_anulacion}` : u.notas}</td>
+                    <td>
+                      {enologo && !u.anulado && (
+                        <form action={anularUsoInsumo} className="flex gap-1">
+                          <input type="hidden" name="id" value={u.id} />
+                          <input name="motivo" required placeholder="Motivo" className="input w-28 py-0.5 text-xs" />
+                          <Enviar variante="secundario">Anular</Enviar>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Tabla>
+        )}
+      </Card>
+    </>
+  );
+}

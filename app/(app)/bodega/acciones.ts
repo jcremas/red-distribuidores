@@ -188,11 +188,19 @@ async function movimientoCore(f: FormData): Promise<Res> {
   const { data, error } = await supabase.rpc('registrar_movimiento_vino', { p, p_confirmar: bool(f, 'confirmar') });
   if (error) return { ruta, error: err(error) };
   const r = data as { id: string; numero: number; estado: string; lote_id: string | null; repetido?: boolean };
-  const msg = r.repetido
+  // Tratamiento con un insumo de bodega: se registra el uso (descuenta stock y suma al costo del lote)
+  let extra = '';
+  if (tipo === 'tratamiento' && !r.repetido && txt(f, 'insumo_id') && nro(f, 'insumo_cantidad')) {
+    const { error: eu } = await supabase.rpc('registrar_uso_insumo', {
+      p: { movimiento_id: r.id, insumo_id: txt(f, 'insumo_id'), cantidad: nro(f, 'insumo_cantidad') },
+    });
+    extra = eu ? ` · El uso del insumo no se registró: ${err(eu)}` : ' · Uso del insumo registrado';
+  }
+  const msg = (r.repetido
     ? `El movimiento Nº ${r.numero} ya estaba registrado`
     : r.estado === 'confirmado'
       ? `Movimiento Nº ${r.numero} registrado y confirmado`
-      : `Movimiento Nº ${r.numero} registrado: queda pendiente de confirmación del enólogo`;
+      : `Movimiento Nº ${r.numero} registrado: queda pendiente de confirmación del enólogo`) + extra;
   return { ruta: r.lote_id ? `/bodega/lotes/${r.lote_id}` : '/bodega/movimientos', ok: msg };
 }
 export async function registrarMovimientoVino(f: FormData) {
@@ -1232,4 +1240,108 @@ export async function descartarCorte(f: FormData) {
   const id = txt(f, 'id')!;
   const { error } = await supabase.rpc('descartar_corte', { p_corte: id, p_motivo: txt(f, 'motivo') ?? '' });
   volver(`/bodega/cortes/${id}`, { error: err(error), ok: 'Corte descartado' });
+}
+
+// ---------------------------------------------------------------------
+// Costos de bodega (0043): insumos enológicos y costo por lote
+// ---------------------------------------------------------------------
+export async function registrarUsoInsumo(f: FormData) {
+  const { supabase, operaBodega } = await sesionBodega();
+  const ruta = volverA(f, '/bodega/insumos');
+  if (!operaBodega) volver(ruta, { error: 'Tu usuario no registra usos de insumos' });
+  const { data, error } = await supabase.rpc('registrar_uso_insumo', {
+    p: { lote_id: txt(f, 'lote_id'), insumo_id: txt(f, 'insumo_id'), cantidad: nro(f, 'cantidad'), fecha: txt(f, 'fecha'), notas: txt(f, 'notas') },
+  });
+  volver(ruta, { error: err(error), ok: `Uso de insumo Nº ${(data as { numeros?: string } | null)?.numeros ?? ''} registrado` });
+}
+
+export async function anularUsoInsumo(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const { error } = await supabase.rpc('anular_uso_insumo', { p_id: txt(f, 'id'), p_motivo: txt(f, 'motivo') ?? '' });
+  volver(volverA(f, '/bodega/insumos'), { error: err(error), ok: 'Uso anulado: el insumo vuelve al depósito' });
+}
+
+async function soloInterno(ruta: string) {
+  const s = await sesionBodega();
+  if (!s.interno) volver(ruta, { error: 'Los costos los carga la administración' });
+  return s.supabase;
+}
+
+export async function guardarTarifaCosto(f: FormData) {
+  const ruta = '/bodega/costos?tab=config';
+  const supabase = await soloInterno(ruta);
+  const fila = {
+    vigente_desde: txt(f, 'vigente_desde'),
+    elaboracion_kg: nro(f, 'elaboracion_kg') ?? 0,
+    guarda_litro_mes: nro(f, 'guarda_litro_mes') ?? 0,
+    guarda_barrica_litro_mes: nro(f, 'guarda_barrica_litro_mes') ?? 0,
+    tasa_anual: nro(f, 'tasa_anual') ?? 0,
+    notas: txt(f, 'notas'),
+  };
+  if (!fila.vigente_desde) volver(ruta, { error: 'Indicá desde qué fecha rige la tarifa' });
+  const { error } = await supabase.from('tarifas_costo_bodega').upsert(fila, { onConflict: 'vigente_desde' });
+  volver(ruta, { error: err(error), ok: 'Tarifas guardadas' });
+}
+
+export async function borrarTarifaCosto(f: FormData) {
+  const ruta = '/bodega/costos?tab=config';
+  const supabase = await soloInterno(ruta);
+  const { error } = await supabase.from('tarifas_costo_bodega').delete().eq('id', txt(f, 'id')!);
+  volver(ruta, { error: err(error), ok: 'Tarifa borrada' });
+}
+
+export async function guardarPrecioUvaPropia(f: FormData) {
+  const ruta = '/bodega/costos?tab=config';
+  const supabase = await soloInterno(ruta);
+  const campania = nro(f, 'campania');
+  const precio = nro(f, 'precio_kg');
+  if (!campania || precio == null) volver(ruta, { error: 'Indicá la campaña y el precio por kg' });
+  const { error } = await supabase.from('costos_uva_propia')
+    .upsert({ campania, varietal: txt(f, 'varietal') ?? '', precio_kg: precio, actualizado_en: new Date().toISOString() }, { onConflict: 'campania,varietal' });
+  volver(ruta, { error: err(error), ok: 'Precio de la uva propia guardado' });
+}
+
+export async function borrarPrecioUvaPropia(f: FormData) {
+  const ruta = '/bodega/costos?tab=config';
+  const supabase = await soloInterno(ruta);
+  const { error } = await supabase.from('costos_uva_propia').delete().eq('campania', nro(f, 'campania')!).eq('varietal', txt(f, 'varietal') ?? '');
+  volver(ruta, { error: err(error), ok: 'Precio borrado' });
+}
+
+export async function guardarDepositoInsumosBodega(f: FormData) {
+  const ruta = '/bodega/costos?tab=config';
+  const supabase = await soloInterno(ruta);
+  const { error } = await supabase.from('config_costos_bodega')
+    .update({ deposito_insumos_id: txt(f, 'deposito_id'), actualizado_en: new Date().toISOString() }).eq('id', true);
+  volver(ruta, { error: err(error), ok: 'Depósito de insumos de bodega guardado' });
+}
+
+export async function guardarOrigenLote(f: FormData) {
+  const lote = txt(f, 'lote_id')!;
+  const ruta = volverA(f, `/bodega/lotes/${lote}`);
+  const supabase = await soloInterno(ruta);
+  const precio = nro(f, 'precio_litro');
+  const { error } = precio == null
+    ? await supabase.from('costos_origen_lote').delete().eq('lote_id', lote)
+    : await supabase.from('costos_origen_lote')
+        .upsert({ lote_id: lote, precio_litro: precio, notas: txt(f, 'notas'), actualizado_en: new Date().toISOString() });
+  volver(ruta, { error: err(error), ok: precio == null ? 'Precio de origen borrado' : 'Precio de origen guardado' });
+}
+
+export async function agregarCargoLote(f: FormData) {
+  const lote = txt(f, 'lote_id')!;
+  const ruta = volverA(f, `/bodega/lotes/${lote}`);
+  const supabase = await soloInterno(ruta);
+  const { error } = await supabase.from('costos_lote_cargos').insert({
+    lote_id: lote, fecha: txt(f, 'fecha') ?? undefined, concepto: txt(f, 'concepto') ?? 'otros',
+    importe: nro(f, 'importe'), descripcion: txt(f, 'descripcion'),
+  });
+  volver(ruta, { error: err(error), ok: 'Cargo agregado al costo del lote' });
+}
+
+export async function borrarCargoLote(f: FormData) {
+  const ruta = volverA(f, '/bodega/costos');
+  const supabase = await soloInterno(ruta);
+  const { error } = await supabase.from('costos_lote_cargos').delete().eq('id', txt(f, 'id')!);
+  volver(ruta, { error: err(error), ok: 'Cargo borrado' });
 }
