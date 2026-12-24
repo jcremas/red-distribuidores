@@ -13,8 +13,8 @@ export default async function PedidosClientes({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const { supabase, interno, user } = await sesion();
   const c = interno ? await cartera(supabase, sp.v, user.id) : null;
-  // Por defecto, lo que espera una acción: la bodega revisa los enviados; el distribuidor confirma y entrega
-  const pendientes = interno ? ['enviado'] : ['derivado', 'confirmado'];
+  // Por defecto, lo abierto: la bodega ve lo que tiene que revisar y lo que ya derivó y sigue en curso; el distribuidor, lo que confirma y entrega
+  const pendientes = interno ? ['enviado', 'derivado', 'confirmado'] : ['derivado', 'confirmado'];
   const estado = sp.estado ?? 'pendientes';
   let q = supabase
     .from('pedidos_cliente')
@@ -44,7 +44,7 @@ export default async function PedidosClientes({ searchParams }: { searchParams: 
       <Aviso sp={sp} />
       <Filtros>
         <select name="estado" defaultValue={estado} className="input">
-          <option value="pendientes">{interno ? 'Por revisar' : 'Por confirmar o entregar'}</option>
+          <option value="pendientes">{interno ? 'Abiertos (por revisar y en curso)' : 'Por confirmar o entregar'}</option>
           <option value="">Todos</option>
           {ESTADOS.filter((e) => interno || e !== 'enviado').map((e) => <option key={e} value={e}>{et(e)}</option>)}
         </select>
@@ -80,7 +80,7 @@ export default async function PedidosClientes({ searchParams }: { searchParams: 
             })}
           </tbody>
         </Tabla>
-        {!P.length && <Vacio>{estado === 'pendientes' ? 'No hay pedidos pendientes.' : 'No hay pedidos.'}</Vacio>}
+        {!P.length && <Vacio>{estado === 'pendientes' ? 'No hay pedidos abiertos.' : 'No hay pedidos.'}</Vacio>}
       </Card>
     </>
   );
