@@ -2,7 +2,8 @@ import { ColaBodega, ContextoCola, RegistrarSW } from '@/components/sin-conexion
 import { redirect } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { Nav, type Espacio, type Grupo, type Item } from '@/components/Nav';
+import { Shell, type Espacio, type Grupo, type Item } from '@/components/svi/shell';
+import { buscarGlobal } from './buscar';
 import { et } from '@/lib/format';
 
 async function salir() {
@@ -155,7 +156,28 @@ function menuBodega(interno: boolean): Grupo[] {
     },
   ];
 }
-const espacioBodega = (interno: boolean): Espacio => ({ id: 'bodega', titulo: 'Bodega', corto: 'Bodega', inicio: '/bodega/inicio', prefijo: '/bodega', grupos: menuBodega(interno) });
+// Menú "+ Registrar" de cada espacio: lleva al formulario de siempre.
+const REGISTRAR_BODEGA = (enologo: boolean): Item[] => [
+  { href: '/bodega/movimientos/nuevo?tipo=trasiego', label: 'Trasiego' },
+  { href: '/bodega/movimientos/nuevo?tipo=merma', label: 'Merma' },
+  { href: '/bodega/analisis/nuevo', label: 'Análisis' },
+  { href: '/bodega/fermentaciones', label: 'Control de fermentación' },
+  { href: '/bodega/vendimia/recepciones', label: 'Pesada de uva' },
+  { href: '/bodega/barricas', label: 'Relleno de barricas' },
+  { href: '/bodega/insumos', label: 'Uso de insumo' },
+  { href: '/bodega/catas/nueva', label: 'Cata' },
+  ...(enologo ? [{ href: '/bodega/ordenes?nueva=1', label: 'Orden de trabajo' }] : []),
+];
+const ABAJO_BODEGA: Item[] = [
+  { href: '/bodega/inicio', label: 'Inicio' },
+  { href: '/bodega/lotes', label: 'Lotes de vino' },
+  { href: '/bodega/ordenes', label: 'Órdenes de trabajo' },
+  { href: '/bodega', label: 'Mapa' },
+];
+const espacioBodega = (interno: boolean, enologo: boolean): Espacio => ({
+  id: 'bodega', titulo: 'Bodega', corto: 'Bodega', inicio: '/bodega/inicio', prefijo: '/bodega', grupos: menuBodega(interno),
+  registrar: REGISTRAR_BODEGA(enologo), abajo: ABAJO_BODEGA,
+});
 
 // Revendedor directo (vinoteca, restaurante): compra para su propio comercio. No vende a clientes ni tiene stock en la red.
 const MENU_DIRECTO: Grupo[] = [
@@ -181,7 +203,7 @@ const MENU_DIRECTO: Grupo[] = [
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { perfil, interno, esDistribuidor, esDirecto, esCliente, distribuidor, admin, soloBodega, veBodega } = await sesion();
+  const { supabase, perfil, interno, esDistribuidor, esDirecto, esCliente, distribuidor, admin, soloBodega, veBodega, enologo } = await sesion();
   // Los clientes de la red tienen su propio portal
   if (esCliente) redirect('/cliente');
 
@@ -208,25 +230,32 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {
           id: 'red', titulo: 'Red de Distribuidores', corto: 'Red', inicio: '/',
           grupos: MENU_INTERNO.map((g) => (g.titulo === 'Configuración' && admin ? { ...g, items: [...g.items, ...SOLO_ADMIN] } : g)),
+          registrar: [{ href: '/pedidos/nuevo', label: 'Pedido' }, { href: '/pagos/nuevo', label: 'Pago' }],
         },
-        espacioBodega(true),
+        espacioBodega(true, enologo),
       ]
     : soloBodega
-    ? [espacioBodega(false)]
-    : [{ id: 'red', titulo: 'Red de Distribuidores', corto: 'Red', inicio: '/', grupos: esDirecto ? MENU_DIRECTO : MENU_DISTRIBUIDOR }];
+    ? [espacioBodega(false, enologo)]
+    : [{ id: 'red', titulo: 'Red de Distribuidores', corto: 'Red', inicio: '/', grupos: esDirecto ? MENU_DIRECTO : MENU_DISTRIBUIDOR,
+        registrar: [{ href: '/pedidos/nuevo', label: 'Pedido' }, { href: '/pagos/nuevo', label: 'Informar un pago' }] }];
+
+  // Campana: alarmas de la red (v_alertas) y de la bodega (recomendaciones sin orden y órdenes vencidas)
+  const [{ count: cRed }, { count: cRec }, { count: cOrd }] = await Promise.all([
+    interno || esDistribuidor ? supabase.from('v_alertas').select('*', { count: 'exact', head: true }) : Promise.resolve({ count: 0 }),
+    veBodega ? supabase.from('v_recomendaciones').select('*', { count: 'exact', head: true }).eq('vigente', true).is('orden_id', null) : Promise.resolve({ count: 0 }),
+    veBodega ? supabase.from('v_ordenes_trabajo').select('*', { count: 'exact', head: true }).eq('vencida', true).in('estado', ['pendiente', 'en_curso']) : Promise.resolve({ count: 0 }),
+  ]);
+  const alarmas = { cantidad: (cRed ?? 0) + (cRec ?? 0) + (cOrd ?? 0), href: '/alarmas' };
 
   return (
-    <div className="min-h-screen">
-      <Nav espacios={espacios} nombre={perfil.nombre} sub={sub} salir={salir} />
-      <main className="mx-auto min-w-0 max-w-screen-2xl p-4 sm:p-6 lg:p-8">
-        {veBodega ? <ContextoCola uid={perfil.id}>{children}</ContextoCola> : children}
-      </main>
+    <Shell espacios={espacios} nombre={perfil.nombre} sub={sub} salir={salir} buscar={buscarGlobal} alarmas={alarmas}>
+      {veBodega ? <ContextoCola uid={perfil.id}>{children}</ContextoCola> : children}
       {veBodega && (
         <>
           <ContextoCola uid={perfil.id}><ColaBodega uid={perfil.id} /></ContextoCola>
           <RegistrarSW />
         </>
       )}
-    </div>
+    </Shell>
   );
 }
