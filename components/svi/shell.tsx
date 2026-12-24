@@ -18,9 +18,10 @@ export type Espacio = { id: string; titulo: string; corto: string; inicio: strin
 /** Cáscara 3.0. PC (≥ 1024): barra lateral con etiquetas, colapsable. Tablet (768–1023): barra lateral compacta con iconos.
  *  Celular (< 768): barra inferior (accesos del espacio + Más con todas las secciones, el cambio de espacio y el tema)
  *  y Registrar flotante. Arriba siempre: buscador (Ctrl+K), alarmas y tema. */
-export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = '/cuenta', ruta, children }: {
+export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = '/cuenta', ruta, extra, children }: {
   espacios: Espacio[]; nombre: string; sub: string; salir: () => Promise<void>; buscar: (q: string) => Promise<Resultado[]>;
-  alarmas?: { cantidad: number; href: string }; cuenta?: string; /** Solo para la prueba visual: ruta a simular. */ ruta?: string; children: React.ReactNode;
+  alarmas?: { cantidad: number; href: string }; cuenta?: string; /** Solo para la prueba visual: ruta a simular. */ ruta?: string;
+  /** Algo fijo en el encabezado (p. ej. el carrito del portal). */ extra?: React.ReactNode; children: React.ReactNode;
 }) {
   const actual = usePathname();
   const path = ruta ?? actual;
@@ -58,7 +59,7 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
 
   const todos = espacio.grupos.flatMap((g) => g.items);
   const activoHref = todos
-    .filter((i) => (i.href === '/' ? path === '/' : path === i.href || path.startsWith(i.href + '/')))
+    .filter((i) => (i.href === '/' || i.href === '/cliente' ? path === i.href : path === i.href || path.startsWith(i.href + '/')))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const pantallas: Resultado[] = espacios.flatMap((e) => e.grupos.flatMap((g) => g.items.map((i) => ({ href: i.href, titulo: i.label, detalle: e.corto, grupo: 'Pantalla' }))));
 
@@ -187,6 +188,7 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
               {alarmas.cantidad > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-destructive px-1 text-center text-[10px] font-semibold leading-[18px] text-white">{alarmas.cantidad > 99 ? '99+' : alarmas.cantidad}</span>}
             </Link>
           )}
+          {extra}
           <InterruptorTema />
         </header>
         <main className="mx-auto min-w-0 max-w-[1500px] p-4 pb-[calc(9rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-6 lg:p-8">{children}</main>
@@ -215,7 +217,7 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur print:hidden md:hidden" aria-label="Accesos rápidos">
         {inferior.map((i) => {
           const I = iconoDe(i.href);
-          const activo = i.href === '/' ? path === '/' : path === i.href || path.startsWith(i.href + '/');
+          const activo = i.href === '/' || i.href === '/cliente' ? path === i.href : path === i.href || path.startsWith(i.href + '/');
           return (
             <Link key={i.href} href={i.href} aria-current={activo ? 'page' : undefined} className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[11px] ${activo ? 'font-medium text-primary' : 'text-muted-foreground'}`}>
               <I className="h-5 w-5" aria-hidden /><span className="max-w-full truncate">{i.corto ?? i.label}</span>

@@ -1,40 +1,78 @@
 import Link from 'next/link';
+import { ArrowRight, Plus } from 'lucide-react';
 import { sesionCliente } from '@/lib/auth';
-import { et, fecha, numero, pesos } from '@/lib/format';
+import { fecha, numero, pesos } from '@/lib/format';
 import { fechaHora, totalPedido, type PedidoCliente } from '@/lib/portal';
-import { Aviso, Badge, BotonLink, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { seguimientoCliente, siguientePaso } from '@/lib/seguimiento';
+import { Aviso } from '@/components/ui';
+import { Aparecer, BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
+import { Chip, armarUrl } from '@/components/svi/lista';
+import { RecorridoPedido } from '@/components/svi/seguimiento';
+import { VolverAPedir } from '@/components/tienda/confirmar';
 
-export default async function MisPedidos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+const FILTROS = [
+  { id: 'curso', texto: 'En curso', estados: ['enviado', 'derivado', 'confirmado'] },
+  { id: 'entregados', texto: 'Entregados', estados: ['entregado'] },
+  { id: 'cerrados', texto: 'Cancelados o rechazados', estados: ['cancelado', 'rechazado'] },
+];
+
+export default async function MisPedidos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; f?: string }> }) {
   const sp = await searchParams;
   const { supabase, cliente } = await sesionCliente();
   const { data } = await supabase.from('pedidos_cliente').select('*, pedido_cliente_items(*)').order('numero', { ascending: false }).limit(200);
-  const P = (data ?? []) as PedidoCliente[];
+  const todos = (data ?? []) as PedidoCliente[];
+  const filtro = FILTROS.find((x) => x.id === sp.f);
+  const P = filtro ? todos.filter((p) => filtro.estados.includes(p.estado)) : todos;
+  const url = armarUrl('/cliente/pedidos', { f: sp.f });
 
   return (
-    <>
-      <PageHeader titulo="Mis pedidos" sub={`Los pedidos que hiciste desde el portal a ${cliente.distribuidor}`} acciones={<BotonLink href="/cliente/pedidos/nuevo">Hacer pedido</BotonLink>} />
+    <div className="font-svi">
+      <Encabezado sobre="Portal de clientes" titulo="Mis pedidos" bajada={`Lo que pediste desde el portal y por dónde va. Te los confirma y entrega ${cliente.distribuidor}.`}
+        acciones={<Link href="/cliente" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Nuevo pedido</Link>} />
       <Aviso sp={sp} />
-      <Card>
-        <Tabla>
-          <thead><tr><th>Pedido</th><th>Enviado</th><th>Para el</th><th>Estado</th><th className="num">Unidades</th><th className="num">Importe</th></tr></thead>
-          <tbody>
-            {P.map((p) => {
-              const t = totalPedido(p.pedido_cliente_items);
-              return (
-                <tr key={p.id}>
-                  <td><Link className="link" href={`/cliente/pedidos/${p.id}`}>#{p.numero}</Link></td>
-                  <td>{fechaHora(p.enviado_en)}</td>
-                  <td>{p.fecha_deseada ? fecha(p.fecha_deseada) : '—'}</td>
-                  <td><Badge estado={p.estado}>{et(p.estado)}</Badge></td>
-                  <td className="num">{numero(t.unidades)}</td>
-                  <td className="num">{pesos(t.importe)}{!p.confirmado_en && <div className="text-xs text-neutral-400">estimado</div>}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </Tabla>
-        {!P.length && <Vacio>Todavía no hiciste pedidos.</Vacio>}
-      </Card>
-    </>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {FILTROS.map((x) => {
+          const n = todos.filter((p) => x.estados.includes(p.estado)).length;
+          return <Chip key={x.id} href={url({ f: sp.f === x.id ? undefined : x.id })} activo={sp.f === x.id}>{x.texto} <span className="ml-1 tabular-nums opacity-75">{n}</span></Chip>;
+        })}
+      </div>
+      {!P.length ? (
+        <Vacio titulo={todos.length ? 'No hay pedidos con ese filtro' : 'Todavía no hiciste pedidos'} texto={todos.length ? undefined : <Link href="/cliente" className="font-medium text-primary hover:underline">Elegí vinos en la tienda</Link>} />
+      ) : (
+        <ul className="grid gap-4 xl:grid-cols-2">
+          {P.map((p, i) => {
+            const t = totalPedido(p.pedido_cliente_items);
+            const s = seguimientoCliente(p, p.derivado_en ? cliente.distribuidor : null);
+            const sigue = siguientePaso(s, cliente.distribuidor);
+            const items = p.pedido_cliente_items ?? [];
+            return (
+              <li key={p.id}>
+                <Aparecer orden={i}>
+                  <article className="card-soft space-y-4 p-5">
+                    <header className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <h2 className="font-display text-2xl font-semibold text-foreground">Pedido #{p.numero}</h2>
+                        <p className="text-xs text-muted-foreground">Enviado {fechaHora(p.enviado_en)}{p.fecha_deseada ? ` · para el ${fecha(p.fecha_deseada)}` : ''}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-lg font-semibold tabular-nums text-foreground">{pesos(t.importe)}</p>
+                        <p className="text-xs text-muted-foreground">{numero(t.unidades)} botellas{!p.confirmado_en ? ' · estimado' : ''}</p>
+                      </div>
+                    </header>
+                    <RecorridoPedido s={s} compacto />
+                    {sigue && <p className="text-sm text-foreground"><span className="font-medium">Qué sigue:</span> {sigue}</p>}
+                    <p className="truncate text-xs text-muted-foreground">{items.map((x) => `${x.cantidad} × ${x.producto}`).join(' · ')}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link href={`/cliente/pedidos/${p.id}`} className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Ver detalle <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+                      {items.length > 0 && <VolverAPedir items={items.map((x) => ({ producto_id: x.producto_id, cantidad: x.cantidad }))} />}
+                    </div>
+                  </article>
+                </Aparecer>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }

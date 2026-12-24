@@ -1,0 +1,252 @@
+'use client';
+import Link from 'next/link';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { pesos } from '@/lib/format';
+import { botellas, claveCarrito, disponibles, enCajas, fijar, leer, sumar, total, type Carrito } from '@/lib/carrito';
+import { Botella } from './botella';
+
+/** Lo que la tienda muestra de un producto: sale de precios_cliente() (nunca el precio del distribuidor). */
+export type ProductoTienda = {
+  id: string; sku: string; nombre: string; marca: string; linea: string | null; varietal: string | null;
+  formato_ml: number; por_caja: number; precio: number | null; publico: number | null;
+};
+
+type Aviso = { clave: number; texto: string; antes?: Carrito };
+type Ctx = {
+  carrito: Carrito; productos: Map<string, ProductoTienda>; listo: boolean;
+  agregar: (p: ProductoTienda, unidades: number, origen?: HTMLElement | null) => void;
+  cambiar: (p: ProductoTienda, unidades: number) => void;
+  vaciar: () => void;
+  abierto: boolean; abrir: (v: boolean) => void;
+};
+const C = createContext<Ctx | null>(null);
+export const useCarrito = () => {
+  const c = useContext(C);
+  if (!c) throw new Error('useCarrito fuera de CarritoProvider');
+  return c;
+};
+
+const quieto = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function CarritoProvider({ clienteId, productos, children }: { clienteId: string; productos: ProductoTienda[]; children: ReactNode }) {
+  const clave = claveCarrito(clienteId);
+  const mapa = useMemo(() => new Map(productos.map((p) => [p.id, p])), [productos]);
+  const ids = useMemo(() => new Set(mapa.keys()), [mapa]);
+  const [carrito, setCarrito] = useState<Carrito>([]);
+  const ref = useRef<Carrito>([]); // lo último guardado, para encadenar varias sumas seguidas
+  const [listo, setListo] = useState(false);
+  const [abierto, abrir] = useState(false);
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const [vuelo, setVuelo] = useState<{ clave: number; x: number; y: number; dx: number; dy: number } | null>(null);
+
+  // Se lee del dispositivo al montar y se sigue lo que cambie en otra pestaña.
+  useEffect(() => {
+    ref.current = disponibles(leer(localStorage.getItem(clave)), ids);
+    setCarrito(ref.current);
+    setListo(true);
+    const otra = (e: StorageEvent) => { if (e.key === clave) { ref.current = disponibles(leer(e.newValue), ids); setCarrito(ref.current); } };
+    window.addEventListener('storage', otra);
+    return () => window.removeEventListener('storage', otra);
+  }, [clave, ids]);
+
+  const guardar = useCallback((c: Carrito) => {
+    ref.current = c;
+    setCarrito(c);
+    try { localStorage.setItem(clave, JSON.stringify(c)); } catch { /* sin espacio: queda en memoria */ }
+  }, [clave]);
+
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(null), 6000);
+    return () => clearTimeout(t);
+  }, [aviso]);
+
+  const agregar = useCallback((p: ProductoTienda, unidades: number, origen?: HTMLElement | null) => {
+    const antes = ref.current;
+    guardar(sumar(antes, p.id, unidades));
+    setAviso({ clave: Date.now(), texto: `Sumaste ${enCajas(unidades, p.por_caja)} de ${p.marca} ${p.nombre}`, antes });
+    const destino = [...document.querySelectorAll('[data-carrito-destino]')].map((e) => e.getBoundingClientRect()).find((r) => r.width > 0);
+    if (origen && destino && !quieto()) {
+      const r = origen.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      setVuelo({ clave: Date.now(), x, y, dx: destino.left + destino.width / 2 - x, dy: destino.top + destino.height / 2 - y });
+    }
+  }, [guardar]);
+
+  const cambiar = useCallback((p: ProductoTienda, unidades: number) => {
+    const antes = ref.current;
+    guardar(fijar(antes, p.id, unidades));
+    if (unidades <= 0) setAviso({ clave: Date.now(), texto: `Quitaste ${p.marca} ${p.nombre}`, antes });
+  }, [guardar]);
+
+  useEffect(() => {
+    if (!vuelo) return;
+    const t = setTimeout(() => setVuelo(null), 900); // por si el navegador no avisa el fin de la animación
+    return () => clearTimeout(t);
+  }, [vuelo]);
+
+  const vaciar = useCallback(() => guardar([]), [guardar]);
+
+  const valor = useMemo(() => ({ carrito, productos: mapa, listo, agregar, cambiar, vaciar, abierto, abrir }), [carrito, mapa, listo, agregar, cambiar, vaciar, abierto]);
+
+  return (
+    <C.Provider value={valor}>
+      {children}
+      {abierto && <PanelCarrito />}
+      {vuelo && (
+        <span key={vuelo.clave} aria-hidden onAnimationEnd={() => setVuelo(null)}
+          className="svi-vuelo pointer-events-none fixed z-[70] h-5 w-5 rounded-full bg-primary ring-2 ring-card"
+          style={{ left: vuelo.x - 10, top: vuelo.y - 10, ['--dx' as string]: `${vuelo.dx}px`, ['--dy' as string]: `${vuelo.dy}px` }} />
+      )}
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[65] flex justify-center px-4 md:bottom-6">
+        {aviso && (
+          <div key={aviso.clave} role="status" className="svi-aviso pointer-events-auto flex max-w-md items-center gap-3 rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground shadow-lift">
+            <span className="min-w-0 flex-1">{aviso.texto}</span>
+            {aviso.antes && (
+              <button type="button" onClick={() => { guardar(aviso.antes!); setAviso(null); }}
+                className="inline-flex min-h-[44px] items-center rounded-md px-2 font-semibold text-primary hover:underline">Deshacer</button>
+            )}
+            <button type="button" aria-label="Cerrar aviso" onClick={() => setAviso(null)} className="inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"><X className="h-4 w-4" /></button>
+          </div>
+        )}
+      </div>
+    </C.Provider>
+  );
+}
+
+/** Botón del carrito con contador de botellas, siempre visible en el encabezado (celular y PC). */
+export function BotonCarrito() {
+  const { carrito, abrir, listo } = useCarrito();
+  const n = botellas(carrito);
+  return (
+    <button type="button" onClick={() => abrir(true)} aria-label={`Tu pedido: ${n} ${n === 1 ? 'botella' : 'botellas'}`}
+      className="relative inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-sm font-medium text-foreground transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3">
+      <ShoppingBag className="h-[18px] w-[18px]" aria-hidden data-carrito-destino="" />
+      <span className="hidden sm:inline">Tu pedido</span>
+      {listo && n > 0 && (
+        <span key={n} className="svi-pop absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold tabular-nums text-primary-foreground">{n > 999 ? '999+' : n}</span>
+      )}
+    </button>
+  );
+}
+
+/** − cantidad +, en botellas, con botones de 44 px. */
+export function SelectorCantidad({ valor, alCambiar, etiqueta, max = 9999 }: { valor: number; alCambiar: (v: number) => void; etiqueta: string; max?: number }) {
+  const b = 'grid h-11 w-11 place-items-center text-foreground transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-40';
+  return (
+    <div role="group" aria-label={`Botellas de ${etiqueta}`} className="inline-flex items-center overflow-hidden rounded-lg border border-border bg-card">
+      <button type="button" className={b} aria-label={`Una botella menos de ${etiqueta}`} onClick={() => alCambiar(valor - 1)}><Minus className="h-4 w-4" /></button>
+      <input type="number" inputMode="numeric" min={0} max={max} value={valor} aria-label={`Botellas de ${etiqueta}`}
+        onChange={(e) => alCambiar(Number(e.target.value))}
+        className="h-11 w-14 border-x border-border bg-transparent text-center text-sm font-semibold tabular-nums text-foreground outline-none [appearance:textfield] focus:bg-accent/50 [&::-webkit-inner-spin-button]:appearance-none" />
+      <button type="button" className={b} aria-label={`Una botella más de ${etiqueta}`} disabled={valor >= max} onClick={() => alCambiar(valor + 1)}><Plus className="h-4 w-4" /></button>
+    </div>
+  );
+}
+
+/** Controles de la tarjeta: «Agregar una caja» y, ya en el pedido, la cantidad editable. */
+export function ControlProducto({ id }: { id: string }) {
+  const { carrito, productos, agregar, cambiar, listo } = useCarrito();
+  const p = productos.get(id);
+  const boton = useRef<HTMLButtonElement>(null);
+  if (!p) return null;
+  const u = carrito.find((r) => r.producto_id === id)?.unidades ?? 0;
+  const nombre = `${p.marca} ${p.nombre}`;
+  if (!listo || u === 0) {
+    return (
+      <button ref={boton} type="button" onClick={() => agregar(p, p.por_caja, boton.current)} aria-label={`Agregar una caja de ${nombre}`}
+        className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-card px-3 text-sm font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Plus className="h-4 w-4" aria-hidden /> {p.por_caja > 1 ? `Agregar caja x ${p.por_caja}` : 'Agregar'}
+      </button>
+    );
+  }
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-2">
+        <SelectorCantidad valor={u} alCambiar={(v) => cambiar(p, v)} etiqueta={nombre} />
+        {p.por_caja > 1 && (
+          <button ref={boton} type="button" onClick={() => agregar(p, p.por_caja, boton.current)} aria-label={`Sumar otra caja de ${nombre}`}
+            className="inline-flex h-11 flex-1 items-center justify-center rounded-lg border border-border bg-card px-2 text-xs font-medium text-foreground hover:bg-accent">+ caja</button>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">En tu pedido: {enCajas(u, p.por_caja)}</p>
+    </div>
+  );
+}
+
+/** Panel lateral «Tu pedido» (pantalla completa en el celular). */
+function PanelCarrito() {
+  const { carrito, productos, cambiar, abrir } = useCarrito();
+  const cerrarRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    cerrarRef.current?.focus();
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') abrir(false); };
+    document.addEventListener('keydown', esc);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', esc); document.body.style.overflow = prev; };
+  }, [abrir]);
+  const precio = (id: string) => productos.get(id)?.precio ?? null;
+  const t = total(carrito, precio);
+  const n = botellas(carrito);
+  return (
+    <div className="fixed inset-0 z-[60] font-svi">
+      <button type="button" aria-label="Cerrar" tabIndex={-1} onClick={() => abrir(false)} className="absolute inset-0 bg-[rgb(20_10_14/0.45)] backdrop-blur-[2px]" />
+      <aside role="dialog" aria-modal="true" aria-label="Tu pedido" className="svi-panel absolute inset-y-0 right-0 flex w-full flex-col border-l border-border bg-background shadow-lift sm:max-w-md">
+        <header className="flex items-start gap-3 border-b border-border px-6 py-5">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-3xl font-semibold text-foreground">Tu pedido</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{n === 0 ? 'Todavía no sumaste vinos.' : `${n} ${n === 1 ? 'botella' : 'botellas'} · cambiá las cantidades acá mismo.`}</p>
+          </div>
+          <button ref={cerrarRef} type="button" onClick={() => abrir(false)} aria-label="Cerrar tu pedido" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"><X className="h-4 w-4" /></button>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-2">
+          {carrito.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 py-12 text-center">
+              <ShoppingBag className="h-10 w-10 text-muted-foreground" aria-hidden />
+              <p className="font-display text-2xl text-foreground">Tu pedido está vacío</p>
+              <p className="max-w-xs text-sm text-muted-foreground">Elegí vinos del catálogo y sumá las cajas que necesites.</p>
+              <Link href="/cliente" onClick={() => abrir(false)} className="mt-2 inline-flex h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Ir al catálogo</Link>
+            </div>
+          ) : (
+            <ul className="divide-y divide-border">
+              {carrito.map((r) => {
+                const p = productos.get(r.producto_id)!;
+                const nombre = `${p.marca} ${p.nombre}`;
+                return (
+                  <li key={r.producto_id} className="svi-aparecer grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 py-4">
+                    <Botella marca={p.marca} detalle={p.varietal} className="row-span-2 h-20" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-foreground">{nombre}</p>
+                      <p className="text-xs text-muted-foreground">{p.precio == null ? 'Precio a confirmar' : `${pesos(p.precio)} la botella`} · {enCajas(r.unidades, p.por_caja)}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex items-center gap-1">
+                        <SelectorCantidad valor={r.unidades} alCambiar={(v) => cambiar(p, v)} etiqueta={nombre} />
+                        <button type="button" onClick={() => cambiar(p, 0)} aria-label={`Quitar ${nombre}`} className="inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+                      </span>
+                      <span className="text-sm font-semibold tabular-nums text-foreground">{p.precio == null ? '—' : pesos(p.precio * r.unidades)}</span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+        {carrito.length > 0 && (
+          <footer className="space-y-3 border-t border-border px-6 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <div className="flex items-end justify-between gap-3">
+              <span className="text-sm text-muted-foreground">Total de referencia</span>
+              <span className="font-display text-3xl font-semibold tabular-nums text-foreground">{t == null ? 'A confirmar' : pesos(t)}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">No se paga en línea: tu distribuidor confirma el precio final y la entrega.</p>
+            <Link href="/cliente/pedidos/nuevo" onClick={() => abrir(false)} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-base font-medium text-primary-foreground hover:bg-primary/90">
+              Revisar y confirmar <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          </footer>
+        )}
+      </aside>
+    </div>
+  );
+}

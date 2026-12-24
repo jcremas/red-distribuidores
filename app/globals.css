@@ -21,6 +21,9 @@
   --warning-foreground: 0.42 0.1 60;
   --info: 0.592 0.124 249.3;
   --gold: 0.795 0.104 87.1;
+  --sidebar: 0.2 0.032 352;
+  --sidebar-foreground: 0.95 0.012 80;
+  --sidebar-muted: 0.85 0.016 40;
   --wine-tinto: 0.44 0.131 15.4;
   --wine-blanco: 0.897 0.089 100.2;
   --wine-rosado: 0.772 0.093 2.1;
@@ -47,6 +50,9 @@
   --warning-foreground: 0.86 0.12 78;
   --info: 0.713 0.097 247.1;
   --gold: 0.795 0.104 87.1;
+  --sidebar: 0.2 0.032 352;
+  --sidebar-foreground: 0.95 0.012 80;
+  --sidebar-muted: 0.85 0.016 40;
   --wine-tinto: 0.56 0.15 14;
   --wine-blanco: 0.897 0.089 100.2;
   --wine-rosado: 0.772 0.093 2.1;
@@ -108,3 +114,15 @@
 .svi-nivel { transform-origin: bottom; animation: svi-nivel 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) { .svi-aparecer, .svi-panel, .svi-nivel { animation: none; } }
 @media print { .svi-nivel { animation: none; } }
+
+/* Tienda del portal: botella ilustrada, contador del carrito y vuelo al carrito */
+.svi-vidrio { fill: oklch(0.3 0.075 10); }
+.dark .svi-vidrio { fill: oklch(0.36 0.08 10); stroke: oklch(var(--sidebar-muted) / 0.35); stroke-width: 0.8; }
+.svi-brillo { stroke: oklch(1 0 0 / 0.16); }
+@keyframes svi-pop { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
+.svi-pop { animation: svi-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes svi-vuelo { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.35); opacity: 0.35; } }
+.svi-vuelo { animation: svi-vuelo 0.55s cubic-bezier(0.3, 0, 0.2, 1) both; }
+@keyframes svi-aviso { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+.svi-aviso { animation: svi-aviso 0.2s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .svi-pop, .svi-vuelo, .svi-aviso { animation: none; } .svi-vuelo { display: none; } }

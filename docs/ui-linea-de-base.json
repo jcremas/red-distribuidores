@@ -1,15 +1,15 @@
 {
  "resumen": {
-  "archivos": 190,
-  "pantallas": 123,
-  "pantallasLimpias": 37,
-  "pantallasSinSvi": 95,
-  "crudo": 917,
+  "archivos": 195,
+  "pantallas": 124,
+  "pantallasLimpias": 42,
+  "pantallasSinSvi": 92,
+  "crudo": 908,
   "fijo": 47,
   "anterior": 57,
   "hex": 120,
   "formato": 60,
-  "total": 1141
+  "total": 1132
  },
  "filas": [
   {
@@ -27,7 +27,7 @@
   },
   {
    "archivo": "components/svi/shell.tsx",
-   "lineas": 233,
+   "lineas": 235,
    "crudo": 2,
    "fijo": 21,
    "anterior": 0,
@@ -962,19 +962,6 @@
    "cliente": false
   },
   {
-   "archivo": "app/(cliente)/cliente/pedidos/[id]/page.tsx",
-   "lineas": 54,
-   "crudo": 5,
-   "fijo": 0,
-   "anterior": 0,
-   "hex": 0,
-   "formato": 0,
-   "total": 5,
-   "usaSvi": false,
-   "esPantalla": true,
-   "cliente": false
-  },
-  {
    "archivo": "app/(cliente)/cliente/promociones/page.tsx",
    "lineas": 36,
    "crudo": 4,
@@ -1222,19 +1209,6 @@
    "cliente": false
   },
   {
-   "archivo": "app/(cliente)/cliente/catalogo/page.tsx",
-   "lineas": 64,
-   "crudo": 2,
-   "fijo": 0,
-   "anterior": 0,
-   "hex": 0,
-   "formato": 0,
-   "total": 2,
-   "usaSvi": false,
-   "esPantalla": true,
-   "cliente": false
-  },
-  {
    "archivo": "app/(cliente)/cliente/compras/page.tsx",
    "lineas": 78,
    "crudo": 2,
@@ -1248,7 +1222,7 @@
    "cliente": false
   },
   {
-   "archivo": "app/(cliente)/cliente/page.tsx",
+   "archivo": "app/(cliente)/cliente/resumen/page.tsx",
    "lineas": 93,
    "crudo": 2,
    "fijo": 0,
@@ -1432,32 +1406,6 @@
   {
    "archivo": "app/(app)/ventas/nueva/page.tsx",
    "lineas": 61,
-   "crudo": 1,
-   "fijo": 0,
-   "anterior": 0,
-   "hex": 0,
-   "formato": 0,
-   "total": 1,
-   "usaSvi": false,
-   "esPantalla": true,
-   "cliente": false
-  },
-  {
-   "archivo": "app/(cliente)/cliente/pedidos/nuevo/page.tsx",
-   "lineas": 38,
-   "crudo": 1,
-   "fijo": 0,
-   "anterior": 0,
-   "hex": 0,
-   "formato": 0,
-   "total": 1,
-   "usaSvi": false,
-   "esPantalla": true,
-   "cliente": false
-  },
-  {
-   "archivo": "app/(cliente)/cliente/pedidos/page.tsx",
-   "lineas": 41,
    "crudo": 1,
    "fijo": 0,
    "anterior": 0,
@@ -2119,6 +2067,19 @@
    "cliente": false
   },
   {
+   "archivo": "app/(cliente)/cliente/catalogo/page.tsx",
+   "lineas": 10,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": false,
+   "esPantalla": true,
+   "cliente": false
+  },
+  {
    "archivo": "app/(cliente)/cliente/cuenta/page.tsx",
    "lineas": 26,
    "crudo": 0,
@@ -2145,6 +2106,58 @@
    "cliente": false
   },
   {
+   "archivo": "app/(cliente)/cliente/page.tsx",
+   "lineas": 155,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": true,
+   "esPantalla": true,
+   "cliente": false
+  },
+  {
+   "archivo": "app/(cliente)/cliente/pedidos/[id]/page.tsx",
+   "lineas": 67,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": true,
+   "esPantalla": true,
+   "cliente": false
+  },
+  {
+   "archivo": "app/(cliente)/cliente/pedidos/nuevo/page.tsx",
+   "lineas": 21,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": true,
+   "esPantalla": true,
+   "cliente": false
+  },
+  {
+   "archivo": "app/(cliente)/cliente/pedidos/page.tsx",
+   "lineas": 79,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": true,
+   "esPantalla": true,
+   "cliente": false
+  },
+  {
    "archivo": "app/(cliente)/cliente/stock/page.tsx",
    "lineas": 15,
    "crudo": 0,
@@ -2159,7 +2172,7 @@
   },
   {
    "archivo": "app/(cliente)/layout.tsx",
-   "lineas": 49,
+   "lineas": 53,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2315,7 +2328,7 @@
   },
   {
    "archivo": "components/svi/guia.tsx",
-   "lineas": 128,
+   "lineas": 143,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2341,7 +2354,7 @@
   },
   {
    "archivo": "components/svi/iconos.ts",
-   "lineas": 126,
+   "lineas": 127,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2444,6 +2457,19 @@
    "cliente": true
   },
   {
+   "archivo": "components/svi/seguimiento.tsx",
+   "lineas": 46,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": true,
+   "esPantalla": false,
+   "cliente": false
+  },
+  {
    "archivo": "components/svi/tema-script.ts",
    "lineas": 3,
    "crudo": 0,
@@ -2481,6 +2507,45 @@
    "usaSvi": true,
    "esPantalla": false,
    "cliente": false
+  },
+  {
+   "archivo": "components/tienda/botella.tsx",
+   "lineas": 26,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": false,
+   "esPantalla": false,
+   "cliente": false
+  },
+  {
+   "archivo": "components/tienda/carrito.tsx",
+   "lineas": 253,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": false,
+   "esPantalla": false,
+   "cliente": true
+  },
+  {
+   "archivo": "components/tienda/confirmar.tsx",
+   "lineas": 157,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": false,
+   "esPantalla": false,
+   "cliente": true
   }
  ]
 }

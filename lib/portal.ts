@@ -82,3 +82,10 @@ export const totalPedido = (items: ItemPedidoCliente[] = []) => ({
 /** Fecha y hora en Argentina de un timestamptz */
 export const fechaHora = (ts: string | null | undefined) =>
   ts ? new Date(ts).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+
+/** Producto de la tienda del portal a partir de precios_cliente(): precio de su lista, si no el sugerido mayorista. */
+export const productoTienda = (p: PrecioCliente) => ({
+  id: p.producto_id, sku: p.sku, nombre: p.nombre, marca: p.marca, linea: p.linea, varietal: p.varietal,
+  formato_ml: p.formato_ml, por_caja: p.unidades_por_caja,
+  precio: p.precio_lista ?? p.precio_sugerido_mayorista ?? null, publico: p.precio_sugerido_publico ?? null,
+});

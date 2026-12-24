@@ -22,6 +22,7 @@ export default {
         warning: { DEFAULT: c('warning'), foreground: c('warning-foreground') },
         info: c('info'),
         gold: c('gold'),
+        sidebar: { DEFAULT: c('sidebar'), foreground: c('sidebar-foreground'), muted: c('sidebar-muted') },
         wine: { tinto: c('wine-tinto'), blanco: c('wine-blanco'), rosado: c('wine-rosado'), naranjo: c('wine-naranjo') },
         border: c('border'),
         ring: c('ring'),
