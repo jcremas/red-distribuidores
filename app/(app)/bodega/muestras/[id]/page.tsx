@@ -12,6 +12,7 @@ import { FormCata } from '../../catas/form-cata';
 import { TablaCatas, type Cata } from '../../catas/tabla-catas';
 import { FormMuestra } from '../form-muestra';
 import { precioTexto, vino, type Muestra, type Precio } from '../tipos';
+import { BotonValor } from '@/components/boton-valor';
 
 type Analisis = { id: string; numero: number; fecha_muestra: string; fecha_resultado: string | null; laboratorio: string | null; protocolo: string | null; notas: string | null; analisis_vino_valores: { parametro_id: string; valor: number }[] };
 type Contraste = { parametro_id: string; codigo: string; nombre: string; unidad: string | null; decimales: number; valor_muestra: number; valor_lote: number | null; fecha_lote: string | null; diferencia: number | null; tolerancia: number | null; fuera_tolerancia: boolean };
@@ -190,9 +191,9 @@ export default async function FichaMuestra({ params, searchParams }: { params: P
                 <Campo label="Fundamento" ayuda="Obligatorio para rechazar."><input name="motivo_evaluacion" defaultValue={m.motivo_evaluacion ?? ''} className="input w-full" placeholder="AV alta, buen color, apto para corte…" /></Campo>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button name="estado" value="aprobada" className="btn">Aprobar</button>
-                <button name="estado" value="rechazada" className="btn-peligro">Rechazar</button>
-                {m.estado !== 'recibida' && <button name="estado" value="recibida" className="btn-sec">Volver a evaluar</button>}
+                <BotonValor name="estado" value="aprobada" className="btn">Aprobar</BotonValor>
+                <BotonValor name="estado" value="rechazada" className="btn-peligro">Rechazar</BotonValor>
+                {m.estado !== 'recibida' && <BotonValor name="estado" value="recibida" className="btn-sec">Volver a evaluar</BotonValor>}
               </div>
               {!m.analisis && !m.catas && <p className="text-xs text-amber-700">Todavía no hay análisis ni catas de esta muestra.</p>}
             </form>
@@ -218,8 +219,8 @@ export default async function FichaMuestra({ params, searchParams }: { params: P
                 <Campo label="Comentario" ayuda="Obligatorio para descartar."><input name="motivo_compra" className="input w-full" placeholder="Precio, plazo, para el corte X…" /></Campo>
               </div>
               <div className="flex gap-2">
-                <button name="estado" value="comprada" className="btn">Comprar</button>
-                <button name="estado" value="descartada" className="btn-sec">Descartar</button>
+                <BotonValor name="estado" value="comprada" className="btn">Comprar</BotonValor>
+                <BotonValor name="estado" value="descartada" className="btn-sec">Descartar</BotonValor>
               </div>
             </form>
           ) : m.estado === 'aprobada' ? (

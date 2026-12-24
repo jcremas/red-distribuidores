@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
+import { BotonValor } from './boton-valor';
 
 // ---------------------------------------------------------------------
 // Importador de planillas (fase 0): pegar desde Excel o subir un CSV.
@@ -53,9 +54,9 @@ function leer(texto: string, columnas: Columna[]) {
 function Boton({ nombre, valor, children, variante }: { nombre: string; valor: string; children: React.ReactNode; variante: 'primario' | 'secundario' }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" name={nombre} value={valor} disabled={pending} className={variante === 'primario' ? 'btn' : 'btn-sec'}>
+    <BotonValor name={nombre} value={valor} disabled={pending} className={variante === 'primario' ? 'btn' : 'btn-sec'}>
       {pending ? 'Procesando…' : children}
-    </button>
+    </BotonValor>
   );
 }
 

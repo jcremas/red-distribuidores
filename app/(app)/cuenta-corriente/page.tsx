@@ -8,6 +8,7 @@ import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
 import { ComprobantePago } from '@/components/comprobante-pago';
 import { enlacesComprobantes } from '@/lib/comprobantes';
 import { ajusteCuenta, registrarComprobante, registrarPago, revisarPago } from '../acciones';
+import { BotonValor } from '@/components/boton-valor';
 
 const masDias = (n: number) => {
   const d = new Date(hoy() + 'T12:00:00');
@@ -120,8 +121,8 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
                     </span>
                     <form action={revisarPago} className="flex gap-2">
                       <input type="hidden" name="id" value={p.id} />
-                      <button name="estado" value="confirmado" className="btn">Confirmar</button>
-                      <button name="estado" value="rechazado" className="btn-peligro">Rechazar</button>
+                      <BotonValor name="estado" value="confirmado" className="btn">Confirmar</BotonValor>
+                      <BotonValor name="estado" value="rechazado" className="btn-peligro">Rechazar</BotonValor>
                     </form>
                   </li>
                 ))}

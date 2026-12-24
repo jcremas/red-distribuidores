@@ -3,6 +3,7 @@ import { et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ItemsEditor } from '@/components/client';
 import { crearConteo, crearDevolucion, revisarConteo, revisarDevolucion } from '../acciones';
+import { BotonValor } from '@/components/boton-valor';
 
 export default async function Conteos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string }> }) {
   const sp = await searchParams;
@@ -105,8 +106,8 @@ export default async function Conteos({ searchParams }: { searchParams: Promise<
                     {interno && c.estado === 'pendiente' && (
                       <form action={revisarConteo} className="mt-2 flex gap-2">
                         <input type="hidden" name="id" value={c.id} />
-                        <button name="accion" value="aprobar" className="btn py-1">Aprobar y ajustar stock</button>
-                        <button name="accion" value="rechazar" className="btn-peligro py-1">Rechazar</button>
+                        <BotonValor name="accion" value="aprobar" className="btn py-1">Aprobar y ajustar stock</BotonValor>
+                        <BotonValor name="accion" value="rechazar" className="btn-peligro py-1">Rechazar</BotonValor>
                       </form>
                     )}
                   </div>
@@ -133,8 +134,8 @@ export default async function Conteos({ searchParams }: { searchParams: Promise<
                   {interno && v.estado === 'pendiente' && (
                     <form action={revisarDevolucion} className="mt-2 flex gap-2">
                       <input type="hidden" name="id" value={v.id} />
-                      <button name="accion" value="aprobar" className="btn py-1">Aprobar (recibida)</button>
-                      <button name="accion" value="rechazar" className="btn-peligro py-1">Rechazar</button>
+                      <BotonValor name="accion" value="aprobar" className="btn py-1">Aprobar (recibida)</BotonValor>
+                      <BotonValor name="accion" value="rechazar" className="btn-peligro py-1">Rechazar</BotonValor>
                     </form>
                   )}
                 </div>

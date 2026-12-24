@@ -64,10 +64,16 @@ export async function crearSolicitud(f: FormData) {
 export async function resolverSolicitud(f: FormData) {
   const { supabase } = await sesion();
   const r = ruta(f, '/compras/solicitudes');
-  const aprueba = f.get('decision') === 'aprobar';
+  const decision = f.get('decision');
+  if (decision !== 'aprobar' && decision !== 'rechazar') volver(r, { error: 'No se reconoció la decisión. Volvé a intentar.' });
+  const aprueba = decision === 'aprobar';
   const { error } = await supabase.rpc('resolver_solicitud_compra', { p_id: txt(f, 'id'), p_aprueba: aprueba, p_respuesta: txt(f, 'respuesta') });
   volver(r, error ? { error: error.message } : { ok: aprueba ? 'Solicitud aprobada: pasa a compras' : 'Solicitud rechazada' });
 }
+
+// Un botón = una acción: no dependemos de que el formulario mande el nombre/valor del botón que se tocó.
+export async function aprobarSolicitud(f: FormData) { f.set('decision', 'aprobar'); return resolverSolicitud(f); }
+export async function rechazarSolicitud(f: FormData) { f.set('decision', 'rechazar'); return resolverSolicitud(f); }
 
 export async function cancelarSolicitud(f: FormData) {
   const { supabase } = await sesion();
@@ -137,8 +143,13 @@ export async function accionOrden(f: FormData) {
   else if (que === 'enviar') ({ error } = await supabase.rpc('enviar_orden_compra', { p_id: id, p_email: txt(f, 'email') })), (ok = 'Orden enviada por email al proveedor');
   else if (que === 'anular') ({ error } = await supabase.rpc('anular_orden_compra', { p_id: id, p_motivo: txt(f, 'motivo') })), (ok = 'Orden anulada');
   else if (que === 'cerrar') ({ error } = await supabase.rpc('cerrar_orden_compra', { p_id: id, p_motivo: txt(f, 'motivo') })), (ok = 'Orden cerrada');
+  else error = { message: 'No se reconoció la acción. Volvé a intentar.' };
   volver(r, error ? { error: error.message } : { ok });
 }
+
+export async function emitirOrden(f: FormData) { f.set('accion', 'emitir'); return accionOrden(f); }
+export async function cerrarOrden(f: FormData) { f.set('accion', 'cerrar'); return accionOrden(f); }
+export async function anularOrden(f: FormData) { f.set('accion', 'anular'); return accionOrden(f); }
 
 export async function recibirOrden(f: FormData) {
   const { supabase } = await sesion();

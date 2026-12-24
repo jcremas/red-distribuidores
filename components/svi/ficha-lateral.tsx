@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { AvisoHoja } from './aviso-hoja';
 
 /**
  * Panel lateral sobre la lista (la lista no se pierde). Se abre y cierra por la URL,
@@ -15,6 +16,7 @@ export function FichaLateral({ cerrar, titulo, children }: { cerrar: string; tit
         <Link href={cerrar} scroll={false} aria-label="Cerrar" className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground print:hidden">
           <X className="h-5 w-5" />
         </Link>
+        <Suspense><AvisoHoja /></Suspense>
         <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">{children}</div>
       </aside>
     </div>

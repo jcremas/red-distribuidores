@@ -5,6 +5,7 @@ import { cajas, et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar, Imprimir } from '@/components/client';
 import { cambiarEstadoPedido, entregarPedido, facturarPedido, quitarItemPedido, responderPropuesta, responderSinStock } from '../../acciones';
+import { BotonValor } from '@/components/boton-valor';
 
 export default async function Pedido({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
@@ -125,17 +126,17 @@ export default async function Pedido({ params, searchParams }: { params: Promise
               <input type="hidden" name="id" value={id} />
               <Campo label="Otra fecha (para proponer)"><input type="date" name="fecha" min={hoy()} className="input" /></Campo>
               <Campo label="Nota (obligatoria para rechazar)"><input name="nota" className="input w-72" placeholder="Entra con la próxima producción…" /></Campo>
-              <button name="respuesta" value="acepta" className="btn">Acepto para el {fecha(p.fecha_necesidad)}</button>
-              <button name="respuesta" value="propone" className="btn-sec">Proponer la otra fecha</button>
-              <button name="respuesta" value="rechaza" className="btn-peligro">Rechazar</button>
+              <BotonValor name="respuesta" value="acepta" className="btn">Acepto para el {fecha(p.fecha_necesidad)}</BotonValor>
+              <BotonValor name="respuesta" value="propone" className="btn-sec">Proponer la otra fecha</BotonValor>
+              <BotonValor name="respuesta" value="rechaza" className="btn-peligro">Rechazar</BotonValor>
             </form>
           )}
           {p.sin_stock && abierto && ['pendiente', 'propuesta'].includes(p.estado_stock) && (!interno || p.estado_stock === 'propuesta') && (
             <form action={responderPropuesta} className="mt-4 flex flex-wrap items-end gap-3 print:hidden">
               <input type="hidden" name="id" value={id} />
               <Campo label={interno ? 'Respuesta del distribuidor (si te avisó por otro medio)' : 'Comentario (opcional)'}><input name="nota" className="input w-72" /></Campo>
-              {p.estado_stock === 'propuesta' && <button name="acepta" value="si" className="btn">Acepto el {fecha(p.fecha_propuesta)}</button>}
-              <button name="acepta" value="no" className="btn-peligro">Desistir del pedido</button>
+              {p.estado_stock === 'propuesta' && <BotonValor name="acepta" value="si" className="btn">Acepto el {fecha(p.fecha_propuesta)}</BotonValor>}
+              <BotonValor name="acepta" value="no" className="btn-peligro">Desistir del pedido</BotonValor>
             </form>
           )}
         </Card>
@@ -191,8 +192,8 @@ export default async function Pedido({ params, searchParams }: { params: Promise
           <Card titulo="Estado">
             <form action={cambiarEstadoPedido} className="flex flex-wrap gap-2">
               <input type="hidden" name="id" value={id} />
-              {p.estado !== 'confirmado' && !esperaRespuesta && <button name="estado" value="confirmado" className="btn-sec">Confirmar</button>}
-              <button name="estado" value="anulado" className="btn-peligro">Anular pedido</button>
+              {p.estado !== 'confirmado' && !esperaRespuesta && <BotonValor name="estado" value="confirmado" className="btn-sec">Confirmar</BotonValor>}
+              <BotonValor name="estado" value="anulado" className="btn-peligro">Anular pedido</BotonValor>
             </form>
           </Card>
           )}
