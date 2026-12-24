@@ -36,3 +36,26 @@ export function siguientePaso(s: Seguimiento, distribuidor: string) {
   if (s.corte) return null;
   return ['La bodega lo revisa y se lo pasa a tu distribuidor.', `${distribuidor} te confirma el precio final y la entrega.`, `${distribuidor} te lo entrega.`, null][s.actual] ?? null;
 }
+
+type PedidoDistMin = { estado: string; created_at?: string | null; fecha: string; fecha_entrega?: string | null; sin_stock?: boolean | null; estado_stock?: string | null };
+
+/** Circuito del pedido de un distribuidor a la bodega: solicitado → confirmado → entregado (o anulado). */
+export function seguimientoDistribuidor(p: PedidoDistMin): Seguimiento {
+  const etapas: Etapa[] = [
+    { id: 'enviado', texto: 'Solicitado', detalle: 'El distribuidor pide a la bodega', en: p.created_at ?? p.fecha },
+    { id: 'confirmado', texto: 'Confirmado', detalle: 'La bodega lo confirma', en: null },
+    { id: 'entregado', texto: 'Entregado', en: p.fecha_entrega ?? null },
+  ];
+  if (p.estado === 'anulado') return { etapas, actual: 0, corte: { estado: 'anulado', texto: 'Pedido anulado.' } };
+  const actual = p.estado === 'entregado' ? 2 : p.estado === 'confirmado' ? 1 : 0;
+  return { etapas, actual, corte: null };
+}
+
+/** Qué sigue, visto desde la bodega o el distribuidor (no desde el cliente). */
+export function siguientePasoInterno(s: Seguimiento, origen: 'cliente' | 'distribuidor', distribuidor: string, interno: boolean) {
+  if (s.corte) return null;
+  if (origen === 'cliente') {
+    return [interno ? 'La bodega lo revisa y lo deriva a un distribuidor.' : 'La bodega lo revisa.', `${interno ? distribuidor : 'Vos'}: confirmar el precio final y la entrega.`, `${interno ? distribuidor : 'Vos'}: entregarlo.`, null][s.actual] ?? null;
+  }
+  return [interno ? 'La bodega lo confirma.' : 'La bodega te lo confirma.', interno ? 'Entregarlo al distribuidor.' : 'La bodega te lo entrega.', null][s.actual] ?? null;
+}
