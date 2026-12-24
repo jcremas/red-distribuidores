@@ -25,12 +25,20 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
   const t = totalPedido(items);
 
   // stock del distribuidor de cada producto del pedido, y productos que la bodega puede agregar
-  const [{ data: stock }, { data: lista }] = await Promise.all([
+  const [{ data: stock }, { data: lista }, { data: cliExtra }, { data: dists }] = await Promise.all([
     supabase.from('v_stock').select('producto_id,firme,consignacion').eq('distribuidor_id', p.distribuidor_id).in('producto_id', items.map((i) => i.producto_id)),
     interno && p.estado === 'enviado' && p.distribuidores?.lista_precio_id
       ? supabase.from('lista_precio_items').select('producto_id, productos!inner(nombre,activo)').eq('lista_id', p.distribuidores.lista_precio_id).eq('productos.activo', true)
       : Promise.resolve({ data: [] }),
+    // derivado a un distribuidor que no es el del cliente: el elegido no lee la tabla clientes (0052)
+    p.clientes ? Promise.resolve({ data: [] }) : supabase.rpc('clientes_de_pedidos', { p_pedidos: [p.id] }),
+    interno && p.estado === 'enviado'
+      ? supabase.from('distribuidores').select('id,razon_social').eq('tipo', 'distribuidor').eq('activo', true).order('razon_social')
+      : Promise.resolve({ data: [] }),
   ]);
+  const cli: Cli | null = p.clientes ?? ((cliExtra ?? []) as Cli[])[0] ?? null;
+  const original = (p as { distribuidor_original_id?: string | null }).distribuidor_original_id;
+  const { data: distOriginal } = interno && original ? await supabase.from('distribuidores').select('razon_social').eq('id', original).maybeSingle() : { data: null };
   const st = (prod: string) => (stock ?? []).find((s) => s.producto_id === prod) as { firme: number; consignacion: number } | undefined;
   const agregables = ((lista ?? []) as unknown as { producto_id: string; productos: { nombre: string } }[])
     .filter((l) => !items.some((i) => i.producto_id === l.producto_id))
@@ -45,7 +53,7 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
     <>
       <PageHeader
         titulo={`Pedido de cliente #${p.numero}`}
-        sub={<>{p.clientes?.razon_social} → {p.distribuidores?.razon_social}{p.fecha_deseada ? ` · para el ${fecha(p.fecha_deseada)}` : ''}</>}
+        sub={<>{cli?.razon_social} → {p.distribuidores?.razon_social}{p.fecha_deseada ? ` · para el ${fecha(p.fecha_deseada)}` : ''}</>}
         acciones={<Link href="/pedidos-clientes" className="btn-sec">Volver</Link>}
       />
       <Aviso sp={sp} />
@@ -103,11 +111,12 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
         <div className="space-y-6">
           <Card titulo="Cliente">
             <div className="space-y-1 text-sm">
-              <div className="font-medium">{p.clientes?.razon_social}</div>
-              {p.clientes?.direccion && <div>{p.clientes.direccion}{p.clientes.localidad ? `, ${p.clientes.localidad}` : ''}</div>}
-              {p.clientes?.contacto && <div>{p.clientes.contacto}</div>}
-              {p.clientes?.telefono && <div>{p.clientes.telefono}</div>}
-              {p.clientes?.email && <div>{p.clientes.email}</div>}
+              <div className="font-medium">{cli?.razon_social}</div>
+              {cli?.direccion && <div>{cli.direccion}{cli.localidad ? `, ${cli.localidad}` : ''}</div>}
+              {cli?.contacto && <div>{cli.contacto}</div>}
+              {cli?.telefono && <div>{cli.telefono}</div>}
+              {cli?.email && <div>{cli.email}</div>}
+              {distOriginal && <p className="pt-2 text-xs text-muted-foreground">Es cliente de {distOriginal.razon_social}; este pedido se derivó a {p.distribuidores?.razon_social}.</p>}
             </div>
           </Card>
 
@@ -115,8 +124,14 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
             <Card titulo="Derivar al distribuidor">
               <form action={derivarPedidoCliente} className="space-y-3">
                 <input type="hidden" name="id" value={p.id} />
+                <Campo label="Distribuidor" ayuda="De entrada, el del cliente. Si elegís otro, va solo este pedido: el cliente sigue siendo de su distribuidor.">
+                  <select name="distribuidor_id" defaultValue={p.distribuidor_id} className="input w-full">
+                    {!(dists ?? []).some((d) => d.id === p.distribuidor_id) && <option value={p.distribuidor_id}>{p.distribuidores?.razon_social}</option>}
+                    {(dists ?? []).map((d) => <option key={d.id} value={d.id}>{d.razon_social}{d.id === p.distribuidor_id ? ' (del cliente)' : ''}</option>)}
+                  </select>
+                </Campo>
                 <Campo label="Nota (la ven el cliente y el distribuidor)"><input name="nota" className="input w-full" placeholder="Opcional" /></Campo>
-                <Enviar>Derivar a {p.distribuidores?.razon_social}</Enviar>
+                <Enviar>Derivar el pedido</Enviar>
               </form>
             </Card>
           )}
