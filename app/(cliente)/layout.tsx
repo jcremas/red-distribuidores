@@ -3,6 +3,8 @@ import { sesionCliente } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { Shell, type Espacio, type Grupo } from '@/components/svi/shell';
 import { buscarGlobal } from '../(app)/buscar';
+import { productoTienda, type PrecioCliente } from '@/lib/portal';
+import { BotonCarrito, CarritoProvider } from '@/components/tienda/carrito';
 
 async function salir() {
   'use server';
@@ -18,7 +20,7 @@ const MENU_CLIENTE: Grupo[] = [
   {
     titulo: 'Comercial',
     items: [
-      { href: '/cliente/catalogo', label: 'Catálogo y precios' },
+      { href: '/cliente/catalogo', label: 'Tienda' },
       { href: '/cliente/stock', label: 'Stock de la bodega' },
       { href: '/cliente/promociones', label: 'Promociones' },
       { href: '/cliente/apoyo', label: 'Apoyo comercial' },
@@ -28,21 +30,25 @@ const MENU_CLIENTE: Grupo[] = [
   {
     titulo: 'Compras',
     items: [
-      { href: '/cliente/pedidos/nuevo', label: 'Hacer pedido' },
+      { href: '/cliente/pedidos/nuevo', label: 'Revisar y confirmar' },
       { href: '/cliente/pedidos', label: 'Mis pedidos' },
       { href: '/cliente/compras', label: 'Mis compras' },
     ],
   },
 ];
 
-const ESPACIOS: Espacio[] = [{ id: 'cliente', titulo: 'Portal de clientes', corto: 'Portal', inicio: '/cliente', grupos: MENU_CLIENTE, registrar: [{ href: '/cliente/pedidos/nuevo', label: 'Pedido' }],
-  abajo: [{ href: '/cliente', label: 'Inicio' }, { href: '/cliente/catalogo', label: 'Catálogo y precios', corto: 'Catálogo' }, { href: '/cliente/pedidos', label: 'Mis pedidos', corto: 'Pedidos' }] }];
+const ESPACIOS: Espacio[] = [{ id: 'cliente', titulo: 'Portal de clientes', corto: 'Portal', inicio: '/cliente', grupos: MENU_CLIENTE, registrar: [],
+  abajo: [{ href: '/cliente', label: 'Inicio' }, { href: '/cliente/catalogo', label: 'Tienda', corto: 'Tienda' }, { href: '/cliente/pedidos', label: 'Mis pedidos', corto: 'Pedidos' }] }];
 
 export default async function ClienteLayout({ children }: { children: React.ReactNode }) {
-  const { perfil, cliente } = await sesionCliente();
+  const { supabase, perfil, cliente } = await sesionCliente();
+  const { data } = await supabase.rpc('precios_cliente');
+  const productos = ((data ?? []) as PrecioCliente[]).map(productoTienda);
   return (
-    <Shell espacios={ESPACIOS} nombre={perfil.nombre} sub={cliente.nombre_fantasia || cliente.razon_social} salir={salir} buscar={buscarGlobal} cuenta="/cliente/cuenta">
-      {children}
-    </Shell>
+    <CarritoProvider clienteId={cliente.cliente_id} productos={productos}>
+      <Shell espacios={ESPACIOS} nombre={perfil.nombre} sub={cliente.nombre_fantasia || cliente.razon_social} salir={salir} buscar={buscarGlobal} cuenta="/cliente/cuenta" extra={<BotonCarrito />}>
+        {children}
+      </Shell>
+    </CarritoProvider>
   );
 }

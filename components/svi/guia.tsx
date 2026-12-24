@@ -7,6 +7,9 @@ import { CAMPO, Campo, ChipsEstado, Dato, Hoja, LineaDeTiempo, NumeroGrande, Pie
 import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from './lista';
 import { iconoDe } from './iconos';
 import { GrillaVasijas, LeyendaVino, type VasijaFicha } from './mapa-nave';
+import { RecorridoPedido } from './seguimiento';
+import { Botella } from '../tienda/botella';
+import { seguimientoCliente } from '@/lib/seguimiento';
 
 // Guía de estilos 3.0 (uso interno del equipo): cada componente del sistema visual con sus variantes.
 // Los valores son de muestra y lo aclara cada bloque: no se leen datos del sistema.
@@ -96,6 +99,18 @@ export function GuiaEstilos({ ruta, sp }: { ruta: string; sp: { hoja?: string; q
       <Panel titulo="Vasijas del mapa" bajada="Valores de muestra. Forma por tipo (tanque, pileta, barrica o grupo; los demás tipos, ficha común), vino como fondo hasta su nivel (sube una vez; quieto con «reducir movimiento»). Casos: tinto, blanco, rosado, vacía, sin lote, sin datos, 2 lotes, no operativa, código largo y niveles 1/50/99/100 %." className="mb-6">
         <div id="vasijas" className="mb-4"><GrillaVasijas vasijas={VASIJAS_MUESTRA} /></div>
         <LeyendaVino />
+      </Panel>
+      <Panel titulo="Tienda del portal" bajada="Botella ilustrada (alternativa sin foto) y seguimiento del pedido del cliente: en curso, rechazado y estado desconocido. Datos de muestra." className="mb-6">
+        <div className="flex flex-wrap items-end gap-6">
+          <Botella marca="Traje Negro" detalle="Malbec" className="h-40" />
+          <Botella marca="Brizz" className="h-28" />
+          <Botella marca="Las Piedras" className="h-16" />
+        </div>
+        <div className="mt-6 space-y-6">
+          <RecorridoPedido s={seguimientoCliente({ estado: 'derivado', enviado_en: '2026-12-20T13:00:00Z', derivado_en: '2026-12-21T10:00:00Z', confirmado_en: null, entregado_en: null }, 'Distribuidora de muestra')} />
+          <RecorridoPedido s={seguimientoCliente({ estado: 'rechazado', enviado_en: '2026-12-20T13:00:00Z', derivado_en: null, confirmado_en: null, entregado_en: null, rechazado_por: 'bodega', motivo_rechazo: 'Producto discontinuado' })} compacto />
+          <RecorridoPedido s={seguimientoCliente({ estado: 'en_revision', enviado_en: '2026-12-20T13:00:00Z', derivado_en: null, confirmado_en: null, entregado_en: null })} compacto />
+        </div>
       </Panel>
       <Panel titulo="Iconos del menú" bajada="Uno por destino: la barra compacta y la barra inferior los usan." className="mb-6">
         <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">

@@ -83,7 +83,7 @@ const POR_RUTA: Record<string, LucideIcon> = {
   '/pagos/nuevo': Wallet,
   '/compras/ordenes?nuevo=1': FilePlus2,
   '/cliente': Home,
-  '/cliente/catalogo': BookOpen,
+  '/cliente/catalogo': Store,
   '/cliente/stock': Warehouse,
   '/cliente/promociones': Megaphone,
   '/cliente/apoyo': Handshake,

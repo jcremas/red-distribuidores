@@ -108,3 +108,15 @@
 .svi-nivel { transform-origin: bottom; animation: svi-nivel 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) { .svi-aparecer, .svi-panel, .svi-nivel { animation: none; } }
 @media print { .svi-nivel { animation: none; } }
+
+/* Tienda del portal: botella ilustrada, contador del carrito y vuelo al carrito */
+.svi-vidrio { fill: oklch(0.29 0.035 150); }
+.dark .svi-vidrio { fill: oklch(0.36 0.04 150); stroke: oklch(var(--border)); stroke-width: 0.8; }
+.svi-brillo { stroke: oklch(1 0 0 / 0.28); }
+@keyframes svi-pop { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
+.svi-pop { animation: svi-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes svi-vuelo { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.35); opacity: 0.35; } }
+.svi-vuelo { animation: svi-vuelo 0.55s cubic-bezier(0.3, 0, 0.2, 1) both; }
+@keyframes svi-aviso { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+.svi-aviso { animation: svi-aviso 0.2s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .svi-pop, .svi-vuelo, .svi-aviso { animation: none; } .svi-vuelo { display: none; } }

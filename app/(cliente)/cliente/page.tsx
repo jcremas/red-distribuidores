@@ -35,8 +35,8 @@ export default async function InicioCliente() {
         sub={cliente.nombre_fantasia || cliente.razon_social}
         acciones={
           <>
-            <BotonLink href="/cliente/pedidos/nuevo">Hacer pedido</BotonLink>
-            <BotonLink href="/cliente/catalogo" variante="secundario">Ver catálogo y precios</BotonLink>
+            <BotonLink href="/cliente/catalogo">Hacer pedido</BotonLink>
+            <BotonLink href="/cliente/pedidos" variante="secundario">Mis pedidos</BotonLink>
           </>
         }
       />
