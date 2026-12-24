@@ -1,85 +1,174 @@
 import Link from 'next/link';
+import { Plus } from 'lucide-react';
 import { sesion } from '@/lib/auth';
 import { cartera } from '@/lib/cartera';
-import { FiltroCartera } from '@/components/cartera';
 import { et, fecha, pesos } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso } from '@/components/ui';
+import { Aparecer, BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
+import { Insignia } from '@/components/svi/insignias';
+import type { Tono } from '@/components/svi/tonos';
+import { Dato, Hoja, NumeroGrande } from '@/components/svi/hoja';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
 
-export default async function Pedidos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; estado?: string; v?: string }> }) {
+// Pedidos (estilo Administración): lista con chips por etapa, búsqueda y ficha lateral (?ver=).
+// Las acciones (confirmar, entregar, facturar, responder sin stock) siguen en /pedidos/[id].
+type Sp = { ok?: string; error?: string; d?: string; estado?: string; v?: string; q?: string; ver?: string };
+type Pedido = {
+  id: string; numero: number; fecha: string; distribuidor: string; distribuidor_id: string; modalidad: string; estado: string;
+  sin_stock: boolean; estado_stock: string | null; entrega: string | null; fecha_retiro: string | null; fecha_necesidad: string | null;
+  fecha_propuesta: string | null; nro_factura: string | null; unidades: number; total: number; notas?: string | null;
+};
+const TONO: Record<string, Tono> = { solicitado: 'alerta', borrador: 'neutro', confirmado: 'info', entregado: 'ok', anulado: 'neutro' };
+const InsigniaPedido = ({ estado }: { estado: string }) => <Insignia tono={TONO[estado] ?? 'neutro'} punto>{et(estado)}</Insignia>;
+
+const ETAPAS: { id: string; texto: string; estados?: string[]; f?: (p: Pedido) => boolean }[] = [
+  { id: 'todos', texto: 'Todos' },
+  { id: 'abiertos', texto: 'Abiertos', estados: ['solicitado', 'borrador', 'confirmado'] },
+  { id: 'solicitado', texto: 'Por confirmar', estados: ['solicitado'] },
+  { id: 'confirmado', texto: 'Confirmados', estados: ['confirmado'] },
+  { id: 'sin_factura', texto: 'Sin facturar', f: (p) => p.modalidad === 'firme' && ['confirmado', 'entregado'].includes(p.estado) && !p.nro_factura },
+  { id: 'sin_stock', texto: 'Sin stock', f: (p) => p.sin_stock && ['solicitado', 'borrador', 'confirmado'].includes(p.estado) },
+  { id: 'entregado', texto: 'Entregados', estados: ['entregado'] },
+  { id: 'anulado', texto: 'Anulados', estados: ['anulado'] },
+];
+const enEtapa = (id: string) => (p: Pedido) => { const e = ETAPAS.find((x) => x.id === id); return !e || id === 'todos' ? true : e.f ? e.f(p) : e.estados!.includes(p.estado); };
+
+export default async function Pedidos({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, interno, user } = await sesion();
   const c = interno ? await cartera(supabase, sp.v, user.id) : null;
-  let q = supabase.from('v_pedidos').select('*').order('numero', { ascending: false }).limit(200);
+  let q = supabase.from('v_pedidos').select('*').order('numero', { ascending: false }).limit(400);
   if (sp.d) q = q.eq('distribuidor_id', sp.d);
   if (c?.ids) q = q.in('distribuidor_id', c.ids);
-  if (sp.estado) q = q.eq('estado', sp.estado);
-  const [{ data: pedidos }, { data: ds }, { data: aResponder }] = await Promise.all([
+  const texto = (sp.q ?? '').trim();
+  if (/^#?\d+$/.test(texto)) q = q.eq('numero', Number(texto.replace('#', '')));
+  else if (texto) q = q.ilike('distribuidor', `%${texto.replace(/[%_,()\\]/g, ' ')}%`);
+  const [{ data }, { data: aResponder }] = await Promise.all([
     q,
-    interno ? supabase.from('distribuidores').select('id,razon_social').order('razon_social') : Promise.resolve({ data: [] }),
-    supabase.from('v_pedidos').select('id,numero,distribuidor,fecha_necesidad,fecha_propuesta,estado_stock,unidades')
+    supabase.from('v_pedidos').select('id,numero,distribuidor,fecha_necesidad,fecha_propuesta,unidades')
       .eq('sin_stock', true).in('estado', ['solicitado', 'borrador', 'confirmado'])
       .eq('estado_stock', interno ? 'pendiente' : 'propuesta').order('fecha_necesidad'),
   ]);
+  const todos = (data ?? []) as Pedido[];
+  const etapa = ETAPAS.some((e) => e.id === sp.estado) ? sp.estado! : 'todos';
+  const filas = todos.filter(enEtapa(etapa));
+  const base = { d: sp.d, estado: sp.estado, v: sp.v, q: sp.q, ver: sp.ver };
+  const url = armarUrl('/pedidos', base);
+  const nombreD = sp.d ? todos[0]?.distribuidor ?? c?.ds.find((d) => d.id === sp.d)?.razon_social : null;
+  const mia = c?.vendedores.some((x) => x.id === c.yo);
 
   return (
-    <>
-      <PageHeader
-        titulo={interno ? 'Pedidos' : 'Mis pedidos'}
-        sub={interno ? 'Lo que le vendés (en firme) o enviás en consignación a cada distribuidor' : 'Tus pedidos a la bodega'}
-        acciones={<BotonLink href="/pedidos/nuevo">{interno ? 'Nuevo pedido' : 'Hacer un pedido'}</BotonLink>}
-      />
+    <div className="font-svi">
+      <Encabezado sobre={interno ? 'Red de Distribuidores' : 'Mi cuenta'} titulo={interno ? 'Pedidos' : 'Mis pedidos'}
+        bajada={interno ? 'Lo que le vendés en firme o enviás en consignación a cada distribuidor' : 'Tus pedidos a la bodega'}
+        acciones={<Link href="/pedidos/nuevo" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> {interno ? 'Nuevo pedido' : 'Hacer un pedido'}</Link>} />
       <Aviso sp={sp} />
+
       {!!aResponder?.length && (
-        <Card titulo={interno ? 'Pedidos sin stock para responder' : 'La bodega te propuso otra fecha'} className="mb-6">
-          <ul className="space-y-1 text-sm">
+        <Aparecer><section className="mb-5 rounded-xl border border-l-4 border-border border-l-warning bg-card p-4 shadow-soft">
+          <h2 className="text-sm font-semibold">{interno ? 'Pedidos sin stock para responder' : 'La bodega te propuso otra fecha'} <span className="font-normal text-muted-foreground">· {aResponder.length}</span></h2>
+          <ul className="mt-2 divide-y divide-border">
             {aResponder.map((p) => (
-              <li key={p.id}>
-                <Link className="link" href={`/pedidos/${p.id}`}>#{p.numero}</Link>
-                {interno && <> · {p.distribuidor}</>} · {p.unidades} u. · lo necesita el {fecha(p.fecha_necesidad)}
-                {p.fecha_propuesta && <> · propuesta: <b>{fecha(p.fecha_propuesta)}</b></>}
-              </li>
+              <li key={p.id}><Link href={`/pedidos/${p.id}`} className="flex min-h-[44px] flex-wrap items-center gap-x-3 py-2 text-sm hover:text-primary">
+                <b>#{p.numero}</b>{interno && <span>{p.distribuidor}</span>}<span className="text-muted-foreground">{p.unidades} u. · lo necesita el {fecha(p.fecha_necesidad)}</span>
+                {p.fecha_propuesta && <span>propuesta: <b>{fecha(p.fecha_propuesta)}</b></span>}
+                <span className="ml-auto text-xs font-medium text-primary">Responder →</span>
+              </Link></li>
             ))}
           </ul>
-        </Card>
+        </section></Aparecer>
       )}
-      <Filtros>
-        {c && <FiltroCartera c={c} />}
-        {interno && (
-          <select name="d" defaultValue={sp.d ?? ''} className="input">
-            <option value="">Todos los distribuidores</option>
-            {ds?.filter((d) => !c?.ids || c.ids.includes(d.id)).map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
-          </select>
-        )}
-        <select name="estado" defaultValue={sp.estado ?? ''} className="input">
-          <option value="">Todos los estados</option>
-          {['solicitado', 'borrador', 'confirmado', 'entregado', 'anulado'].map((e) => <option key={e} value={e}>{et(e)}</option>)}
-        </select>
-        <button className="btn-sec">Filtrar</button>
-      </Filtros>
-      <Card>
-        <Tabla>
-          <thead><tr><th>#</th><th>Fecha</th>{interno && <th>Distribuidor</th>}<th>Tipo</th><th>Estado</th><th>Factura</th><th className="num">Unidades</th><th className="num">Total</th></tr></thead>
-          <tbody>
-            {pedidos?.map((p) => (
-              <tr key={p.id}>
-                <td><Link className="link" href={`/pedidos/${p.id}`}>#{p.numero}</Link></td>
-                <td>{fecha(p.fecha)}</td>
-                {interno && <td>{p.distribuidor}</td>}
-                <td>
-                  <Badge estado={p.modalidad}>{et(p.modalidad)}</Badge>
-                  {p.sin_stock && <> <Badge tono="vino">Sin stock</Badge> <Badge estado={p.estado_stock}>{et(p.estado_stock)}</Badge></>}
-                  {p.entrega === 'retira' && !p.sin_stock && <div className="text-xs text-neutral-500">Retira {fecha(p.fecha_retiro)}</div>}
-                </td>
-                <td><Badge estado={p.estado}>{et(p.estado)}</Badge></td>
-                <td className="text-xs">{p.nro_factura}</td>
-                <td className="num">{p.unidades}</td>
-                <td className="num">{pesos(p.total)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </Tabla>
-        {!pedidos?.length && <Vacio>No hay pedidos.</Vacio>}
-      </Card>
-    </>
+
+      <BarraLista ruta="/pedidos" params={base} q={sp.q} placeholder={interno ? 'Buscá por número o distribuidor…' : 'Buscá por número…'}
+        total={`${filas.length} ${filas.length === 1 ? 'pedido' : 'pedidos'}`}
+        chips={<>
+          {ETAPAS.map((e) => {
+            const n = todos.filter(enEtapa(e.id)).length;
+            if (!n && e.id !== 'todos' && e.id !== etapa) return null;
+            return <Chip key={e.id} href={url({ estado: e.id === 'todos' || e.id === etapa ? undefined : e.id, ver: undefined })} activo={e.id === etapa && e.id !== 'todos'}>{e.texto} <span className="ml-1 tabular-nums opacity-75">{n}</span></Chip>;
+          })}
+          {c && c.vendedores.length > 0 && (mia
+            ? <Chip href={url({ v: c.v === c.yo ? undefined : c.yo, ver: undefined })} activo={c.v === c.yo}>Mi cartera</Chip>
+            : c.v ? <Chip href={url({ v: undefined })} activo>Cartera de {c.vendedores.find((x) => x.id === c.v)?.nombre}</Chip> : null)}
+          {sp.d && <Chip href={url({ d: undefined, ver: undefined })} activo>{nombreD ?? 'Distribuidor'}</Chip>}
+        </>} />
+
+      <ListaAdaptable
+        vacio={!filas.length ? <Vacio titulo="No hay pedidos con estos criterios" texto={texto || etapa !== 'todos' ? 'Probá con otra etapa o tocá Limpiar.' : undefined} /> : undefined}
+        tabla={
+          <table className="w-full text-sm">
+            <thead><tr className="border-b border-border text-left text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+              <th className="px-4 py-3 font-medium">Pedido</th><th className="px-4 py-3 font-medium">Fecha</th>{interno && <th className="px-4 py-3 font-medium">Distribuidor</th>}
+              <th className="px-4 py-3 font-medium">Tipo</th><th className="px-4 py-3 font-medium">Estado</th><th className="px-4 py-3 font-medium">Factura</th>
+              <th className="px-4 py-3 text-right font-medium">Unidades</th><th className="px-4 py-3 text-right font-medium">Total</th>
+            </tr></thead>
+            <tbody className="divide-y divide-border">
+              {filas.map((p) => (
+                <tr key={p.id} className={`transition hover:bg-accent/40 ${sp.ver === p.id ? 'bg-primary/5' : ''}`}>
+                  <td className="px-4 py-2.5"><Link href={url({ ver: p.id })} scroll={false} className="font-semibold text-primary hover:underline">#{p.numero}</Link></td>
+                  <td className="px-4 py-2.5 tabular-nums">{fecha(p.fecha)}</td>
+                  {interno && <td className="px-4 py-2.5">{p.distribuidor}</td>}
+                  <td className="px-4 py-2.5"><span className="flex flex-wrap gap-1"><Insignia tono={p.modalidad === 'firme' ? 'vino' : 'oro'}>{et(p.modalidad)}</Insignia>{p.sin_stock && <Insignia tono="alerta">Sin stock · {et(p.estado_stock)}</Insignia>}</span>
+                    {p.entrega === 'retira' && !p.sin_stock && <span className="block text-xs text-muted-foreground">Retira {fecha(p.fecha_retiro)}</span>}</td>
+                  <td className="px-4 py-2.5"><InsigniaPedido estado={p.estado} /></td>
+                  <td className="px-4 py-2.5 text-xs">{p.nro_factura ?? '—'}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">{p.unidades}</td>
+                  <td className="px-4 py-2.5 text-right font-medium tabular-nums">{pesos(p.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        }
+        tarjetas={filas.map((p) => (
+          <li key={p.id}><FilaTarjeta href={url({ ver: p.id })} activa={sp.ver === p.id}
+            titulo={`#${p.numero}${interno ? ` · ${p.distribuidor}` : ''}`} detalle={`${fecha(p.fecha)} · ${et(p.modalidad)}${p.nro_factura ? ` · Fact. ${p.nro_factura}` : ''}`}
+            estado={<><InsigniaPedido estado={p.estado} />{p.sin_stock && <Insignia tono="alerta">Sin stock</Insignia>}</>}
+            cifra={pesos(p.total)} subcifra={`${p.unidades} u.`} /></li>
+        ))}
+      />
+
+      {sp.ver && <FichaPedido id={sp.ver} cerrar={url({ ver: undefined })} interno={interno} />}
+    </div>
+  );
+}
+
+async function FichaPedido({ id, cerrar, interno }: { id: string; cerrar: string; interno: boolean }) {
+  const { supabase } = await sesion();
+  const [{ data: p }, { data: items }] = await Promise.all([
+    supabase.from('v_pedidos').select('*').eq('id', id).maybeSingle(),
+    supabase.from('pedido_items').select('id,cantidad,bonificadas,subtotal,productos(sku,nombre)').eq('pedido_id', id),
+  ]);
+  if (!p) return <Hoja cerrar={cerrar} titulo="Pedido no encontrado"><p className="text-sm text-muted-foreground">El pedido no existe o no tenés acceso.</p></Hoja>;
+  const ped = p as Pedido;
+  const its = (items ?? []) as unknown as { id: string; cantidad: number; bonificadas: number; subtotal: number; productos: { sku: string; nombre: string } | null }[];
+  return (
+    <Hoja cerrar={cerrar} sobre={interno ? ped.distribuidor : 'Pedido'} titulo={`Pedido #${ped.numero}`} bajada={`${fecha(ped.fecha)} · ${et(ped.modalidad)}`}
+      insignias={<><InsigniaPedido estado={ped.estado} />{ped.sin_stock && <Insignia tono="alerta">Sin stock · {et(ped.estado_stock)}</Insignia>}</>}
+      pie={<Link href={`/pedidos/${ped.id}`} className={`${BOTON.primario} flex-1`}>Abrir el pedido para operarlo</Link>}>
+      <div className="grid grid-cols-2 gap-4">
+        <NumeroGrande etiqueta="Total" valor={pesos(ped.total)} />
+        <NumeroGrande etiqueta="Unidades" valor={ped.unidades} unidad="u." />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Dato etiqueta="Factura">{ped.nro_factura ?? 'Sin facturar'}</Dato>
+        <Dato etiqueta="Entrega">{ped.entrega === 'retira' ? `Retira el ${fecha(ped.fecha_retiro)}` : ped.entrega === 'envio' ? 'Envío' : '—'}</Dato>
+        {ped.sin_stock && <Dato etiqueta="Lo necesita">{fecha(ped.fecha_necesidad)}</Dato>}
+        {ped.fecha_propuesta && <Dato etiqueta="Fecha propuesta">{fecha(ped.fecha_propuesta)}</Dato>}
+        {interno && <Dato etiqueta="Distribuidor"><Link href={`/distribuidores/${ped.distribuidor_id}`} className="text-primary hover:underline">{ped.distribuidor}</Link></Dato>}
+      </div>
+      <section>
+        <h3 className="mb-2 text-sm font-semibold">Productos <span className="font-normal text-muted-foreground">· {its.length}</span></h3>
+        <ul className="divide-y divide-border rounded-xl border border-border">
+          {its.map((i) => (
+            <li key={i.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+              <span className="min-w-0 flex-1"><span className="block truncate">{i.productos?.nombre ?? 'Producto'}</span><span className="block text-xs text-muted-foreground">{i.productos?.sku}{Number(i.bonificadas) ? ` · ${i.bonificadas} sin cargo` : ''}</span></span>
+              <span className="tabular-nums">{i.cantidad} u.</span>
+              <span className="w-24 text-right tabular-nums">{pesos(i.subtotal)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {ped.notas && <Dato etiqueta="Notas">{ped.notas}</Dato>}
+    </Hoja>
   );
 }

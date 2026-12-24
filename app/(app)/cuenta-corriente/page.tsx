@@ -1,14 +1,19 @@
 import Link from 'next/link';
 import { sesion } from '@/lib/auth';
 import { cartera as carteraVendedor } from '@/lib/cartera';
-import { FiltroCartera } from '@/components/cartera';
 import { MEDIOS, et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
 import { ComprobantePago } from '@/components/comprobante-pago';
 import { enlacesComprobantes } from '@/lib/comprobantes';
 import { ajusteCuenta, registrarComprobante, registrarPago, revisarPago } from '../acciones';
 import { BotonValor } from '@/components/boton-valor';
+import { Banknote, Plus, Receipt, TriangleAlert, Wallet } from 'lucide-react';
+import { Kpi } from '@/components/svi/kpi';
+import { Insignia } from '@/components/svi/insignias';
+import { Aparecer, BOTON, Encabezado, Panel, Vacio as Vacio2 } from '@/components/svi/pagina';
+import { Dato, Hoja, NumeroGrande } from '@/components/svi/hoja';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
 
 const masDias = (n: number) => {
   const d = new Date(hoy() + 'T12:00:00');
@@ -47,13 +52,13 @@ function FormPago({ distribuidores, d, interno, usuario }: { distribuidores: { i
   );
 }
 
-export default async function CuentaCorriente({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; facturas?: string; v?: string }> }) {
+export default async function CuentaCorriente({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; facturas?: string; v?: string; q?: string; f?: string; ver?: string; pago?: string; pd?: string }> }) {
   const sp = await searchParams;
   const { supabase, interno, user } = await sesion();
   const { data: ds } = await supabase.from('distribuidores').select('id,razon_social').order('razon_social');
   const d = interno ? sp.d : ds?.[0]?.id;
 
-  // ----- Resumen de toda la red (interno sin filtro) -----
+  // ----- Resumen de toda la red (interno sin filtro), estilo Administración -----
   if (interno && !d) {
     const c = await carteraVendedor(supabase, sp.v, user.id);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -70,99 +75,157 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
     ]);
     const enlacePend = await enlacesComprobantes(supabase, (pendientes ?? []).map((p) => p.comprobante_archivo));
     const aFacturar = [...(pedAF ?? []), ...(consAF ?? [])].reduce((s, x) => s + Number(x.importe), 0);
-    const tot = (k: string) => (saldos ?? []).reduce((s, r) => s + Number(r[k] ?? 0), 0);
+    type Sal = { distribuidor_id: string; distribuidor: string; zona: string | null; saldo: number; vencido: number; limite_credito: number; credito_disponible: number; ultimo_pago: string | null; pagos_por_confirmar: number };
+    const todos = (saldos ?? []) as Sal[];
+    const tot = (k: keyof Sal) => todos.reduce((s, r) => s + Number(r[k] ?? 0), 0);
+    const FIL: { id: string; texto: string; f: (r: Sal) => boolean }[] = [
+      { id: 'todos', texto: 'Todos', f: () => true },
+      { id: 'deuda', texto: 'Con saldo', f: (r) => Number(r.saldo) > 0 },
+      { id: 'vencido', texto: 'Con vencido', f: (r) => Number(r.vencido) > 0 },
+      { id: 'excedidos', texto: 'Sin crédito disponible', f: (r) => Number(r.limite_credito) > 0 && Number(r.credito_disponible) < 0 },
+      { id: 'informados', texto: 'Pagos por confirmar', f: (r) => Number(r.pagos_por_confirmar) > 0 },
+    ];
+    const fil = FIL.find((x) => x.id === sp.f) ?? FIL[0];
+    const texto = (sp.q ?? '').trim().toLowerCase();
+    const filas = todos.filter((r) => !texto || r.distribuidor.toLowerCase().includes(texto)).filter(fil.f);
+    const base = { v: sp.v, q: sp.q, f: sp.f, ver: sp.ver };
+    const url = armarUrl('/cuenta-corriente', base);
+    const mia = c.vendedores.some((x) => x.id === c.yo);
+    const elegido = sp.ver ? todos.find((r) => r.distribuidor_id === sp.ver) : null;
+    const tonoFac = (e: string) => (e === 'vencida' ? 'peligro' : e === 'parcial' ? 'alerta' : 'neutro') as 'peligro' | 'alerta' | 'neutro';
     return (
-      <>
-        <PageHeader titulo="Cuenta corriente" sub="Cuánto te debe cada distribuidor, qué está vencido y qué pagos faltan confirmar"
-          acciones={<ExportarCSV nombre="saldos" filas={(saldos ?? []).map((s) => ({ Distribuidor: s.distribuidor, Saldo: s.saldo, Vencido: s.vencido, 'Limite credito': s.limite_credito, 'Ultimo pago': s.ultimo_pago ?? '' }))} />} />
+      <div className="font-svi">
+        <Encabezado sobre="Red de Distribuidores" titulo="Cuenta corriente" bajada="Cuánto te debe cada distribuidor, qué está vencido y qué pagos faltan confirmar"
+          acciones={<>
+            <ExportarCSV nombre="saldos" filas={todos.map((s) => ({ Distribuidor: s.distribuidor, Saldo: s.saldo, Vencido: s.vencido, 'Limite credito': s.limite_credito, 'Ultimo pago': s.ultimo_pago ?? '' }))} />
+            <Link href={url({ pago: '1', ver: undefined })} scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Registrar pago</Link>
+          </>} />
         <Aviso sp={sp} />
-        {c.vendedores.length > 0 && (
-          <Filtros>
-            <FiltroCartera c={c} />
-            <button className="btn-sec">Filtrar</button>
-          </Filtros>
-        )}
-        <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Total adeudado" valor={pesos(tot('saldo'))} detalle="Facturado y no cobrado" />
-          <Stat label="Vencido" valor={pesos(tot('vencido'))} tono={tot('vencido') > 0 ? 'alerta' : 'ok'} />
-          <Stat label="Cheques en cartera" valor={pesos((cartera ?? []).reduce((s, c) => s + Number(c.importe), 0))} detalle={`${cartera?.length ?? 0} cheques a cobrar`} href="/cheques" />
-          <Stat label="A facturar (todavía no es deuda)" valor={pesos(aFacturar)} detalle="Pedidos entregados y consignación vendida" tono={aFacturar > 0 ? 'alerta' : 'ok'} href="/cuenta-corriente/a-facturar" />
+        <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <Kpi orden={0} etiqueta="Total adeudado" icono={Wallet} valor={pesos(tot('saldo'))} detalle="Facturado y no cobrado" />
+          <Kpi orden={1} etiqueta="Vencido" icono={TriangleAlert} valor={pesos(tot('vencido'))} tono={tot('vencido') > 0 ? 'peligro' : 'neutro'} href={url({ f: 'vencido' })} detalle={`${todos.filter((r) => Number(r.vencido) > 0).length} distribuidores`} />
+          <Kpi orden={2} etiqueta="Cheques en cartera" icono={Banknote} valor={pesos((cartera ?? []).reduce((s, c) => s + Number(c.importe), 0))} detalle={`${cartera?.length ?? 0} a cobrar`} href="/cheques" />
+          <Kpi orden={3} etiqueta="A facturar" icono={Receipt} valor={pesos(aFacturar)} detalle="Entregado y consignación vendida" tono={aFacturar > 0 ? 'alerta' : 'neutro'} href="/cuenta-corriente/a-facturar" />
         </div>
-        <Card titulo="Saldos por distribuidor">
-          <Tabla>
-            <thead><tr><th>Distribuidor</th><th className="num">Saldo</th><th className="num">Vencido</th><th className="num">A vencer</th><th className="num">Límite</th><th className="num">Disponible</th><th>Último pago</th></tr></thead>
-            <tbody>
-              {saldos?.map((s) => (
-                <tr key={s.distribuidor_id}>
-                  <td><Link href={`?d=${s.distribuidor_id}`} className="link">{s.distribuidor}</Link></td>
-                  <td className="num font-medium">{pesos(s.saldo)}</td>
-                  <td className={`num ${s.vencido > 0 ? 'font-medium text-red-700' : ''}`}>{pesos(s.vencido)}</td>
-                  <td className="num">{pesos(Math.max(0, s.saldo - s.vencido))}</td>
-                  <td className="num">{pesos(s.limite_credito)}</td>
-                  <td className={`num ${s.credito_disponible < 0 ? 'text-red-700' : ''}`}>{pesos(s.credito_disponible)}</td>
-                  <td>{fecha(s.ultimo_pago)}</td>
-                </tr>
+
+        {!!pendientes?.length && (
+          <Aparecer><section className="mb-6 rounded-xl border border-l-4 border-border border-l-warning bg-card p-4 shadow-soft" aria-labelledby="pinf">
+            <h2 id="pinf" className="text-sm font-semibold">Pagos informados por confirmar <span className="font-normal text-muted-foreground">· {pendientes.length} · {pesos(pendientes.reduce((s, p) => s + Number(p.importe), 0))}</span></h2>
+            <ul className="mt-2 divide-y divide-border">
+              {pendientes.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{p.distribuidores?.razon_social} · {pesos(p.importe)}</span>
+                    <span className="block text-xs text-muted-foreground">{fecha(p.fecha)} · {et(p.medio)} {p.numero} {p.banco && `· ${p.banco}`}
+                      {p.comprobante_archivo && enlacePend.get(p.comprobante_archivo) && <> · <a href={enlacePend.get(p.comprobante_archivo)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Ver comprobante</a></>}</span>
+                  </span>
+                  <form action={revisarPago} className="flex gap-2">
+                    <input type="hidden" name="id" value={p.id} />
+                    <BotonValor name="estado" value="confirmado" className={BOTON.primario}>Confirmar</BotonValor>
+                    <BotonValor name="estado" value="rechazado" className={BOTON.borde}>Rechazar</BotonValor>
+                  </form>
+                </li>
               ))}
-            </tbody>
-          </Tabla>
-        </Card>
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <Card titulo={`Pagos informados por confirmar (${pendientes?.length ?? 0})`}>
-            {pendientes?.length ? (
-              <ul className="divide-y divide-neutral-100 text-sm">
-                {pendientes.map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span>
-                      <b>{p.distribuidores?.razon_social}</b> · {fecha(p.fecha)} · {et(p.medio)} {p.numero} {p.banco && `· ${p.banco}`}
-                      <div className="font-medium">{pesos(p.importe)}</div>
-                      {p.comprobante_archivo && enlacePend.get(p.comprobante_archivo) && (
-                        <a href={enlacePend.get(p.comprobante_archivo)} target="_blank" rel="noopener noreferrer" className="link text-xs">Ver comprobante</a>
-                      )}
-                    </span>
-                    <form action={revisarPago} className="flex gap-2">
-                      <input type="hidden" name="id" value={p.id} />
-                      <BotonValor name="estado" value="confirmado" className="btn">Confirmar</BotonValor>
-                      <BotonValor name="estado" value="rechazado" className="btn-peligro">Rechazar</BotonValor>
-                    </form>
-                  </li>
-                ))}
-              </ul>
-            ) : <Vacio>No hay pagos pendientes de confirmar.</Vacio>}
-          </Card>
-          <Card titulo="Cheques / eCheqs en cartera">
-            {cartera?.length ? (
-              <Tabla>
-                <thead><tr><th>Cobro</th><th>Distribuidor</th><th>Banco / N°</th><th className="num">Importe</th></tr></thead>
-                <tbody>
-                  {cartera.map((c) => (
-                    <tr key={c.id}><td>{fecha(c.fecha_acreditacion)}</td><td>{c.distribuidores?.razon_social}</td><td className="text-xs">{c.banco} {c.numero}</td><td className="num">{pesos(c.importe)}</td></tr>
-                  ))}
-                </tbody>
-              </Tabla>
-            ) : <Vacio>Sin cheques a cobrar.</Vacio>}
-          </Card>
-        </div>
-        <Card titulo="Facturas vencidas y por vencer en los próximos 15 días" className="mt-6">
-          {vencimientos?.length ? (
-            <Tabla>
-              <thead><tr><th>Vence</th><th>Distribuidor</th><th>Comprobante</th><th className="num">Importe</th><th className="num">Pendiente</th><th>Estado</th></tr></thead>
-              <tbody>
-                {vencimientos.map((f) => (
-                  <tr key={f.id}>
-                    <td className={f.estado === 'vencida' ? 'text-red-700' : ''}>{fecha(f.vencimiento)}{f.dias_vencida ? <div className="text-xs">hace {f.dias_vencida} días</div> : null}</td>
-                    <td><Link href={`?d=${f.distribuidor_id}`} className="link">{f.distribuidor}</Link></td>
-                    <td className="text-xs">{et(f.tipo)} {f.comprobante}</td>
-                    <td className="num">{pesos(f.importe)}</td>
-                    <td className="num font-medium">{pesos(f.pendiente)}</td>
-                    <td><Badge estado={f.estado}>{et(f.estado)}</Badge></td>
+            </ul>
+          </section></Aparecer>
+        )}
+
+        <BarraLista ruta="/cuenta-corriente" params={base} q={sp.q} placeholder="Buscá un distribuidor…"
+          total={`${filas.length} de ${todos.length}`}
+          chips={<>
+            {FIL.map((x) => {
+              const n = todos.filter(x.f).length;
+              const activo = x.id === fil.id;
+              if (!n && !activo && x.id !== 'todos') return null;
+              return <Chip key={x.id} href={url({ f: activo || x.id === 'todos' ? undefined : x.id, ver: undefined })} activo={activo && x.id !== 'todos'}>{x.texto} <span className="ml-1 tabular-nums opacity-75">{n}</span></Chip>;
+            })}
+            {c.vendedores.length > 0 && (mia
+              ? <Chip href={url({ v: c.v === c.yo ? undefined : c.yo, ver: undefined })} activo={c.v === c.yo}>Mi cartera</Chip>
+              : c.v ? <Chip href={url({ v: undefined })} activo>Cartera de {c.vendedores.find((x) => x.id === c.v)?.nombre}</Chip> : null)}
+          </>} />
+        <ListaAdaptable
+          vacio={!filas.length ? <Vacio2 titulo="Nadie con estos criterios" texto="Probá con otro filtro o tocá Limpiar." /> : undefined}
+          tabla={
+            <table className="w-full text-sm">
+              <thead><tr className="border-b border-border text-left text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+                <th className="px-4 py-3 font-medium">Distribuidor</th><th className="px-4 py-3 text-right font-medium">Saldo</th><th className="px-4 py-3 text-right font-medium">Vencido</th>
+                <th className="px-4 py-3 text-right font-medium">A vencer</th><th className="px-4 py-3 text-right font-medium">Límite</th><th className="px-4 py-3 text-right font-medium">Disponible</th><th className="px-4 py-3 font-medium">Último pago</th>
+              </tr></thead>
+              <tbody className="divide-y divide-border">
+                {filas.map((r) => (
+                  <tr key={r.distribuidor_id} className={`transition hover:bg-accent/40 ${sp.ver === r.distribuidor_id ? 'bg-primary/5' : ''}`}>
+                    <td className="px-4 py-2.5"><Link href={url({ ver: r.distribuidor_id })} scroll={false} className="font-semibold text-primary hover:underline">{r.distribuidor}</Link></td>
+                    <td className="px-4 py-2.5 text-right font-medium tabular-nums">{pesos(r.saldo)}</td>
+                    <td className={`px-4 py-2.5 text-right tabular-nums ${r.vencido > 0 ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>{pesos(r.vencido)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{pesos(Math.max(0, r.saldo - r.vencido))}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{pesos(r.limite_credito)}</td>
+                    <td className={`px-4 py-2.5 text-right tabular-nums ${r.credito_disponible < 0 ? 'text-destructive' : ''}`}>{pesos(r.credito_disponible)}</td>
+                    <td className="px-4 py-2.5 tabular-nums">{fecha(r.ultimo_pago)}</td>
                   </tr>
                 ))}
               </tbody>
-            </Tabla>
-          ) : <Vacio>No hay facturas vencidas ni por vencer en los próximos 15 días.</Vacio>}
-        </Card>
-        <Card titulo="Registrar pago recibido" className="mt-6"><FormPago distribuidores={ds ?? []} interno usuario={user.id} /></Card>
-      </>
+            </table>
+          }
+          tarjetas={filas.map((r) => (
+            <li key={r.distribuidor_id}><FilaTarjeta href={url({ ver: r.distribuidor_id })} activa={sp.ver === r.distribuidor_id}
+              titulo={r.distribuidor} detalle={`Último pago ${fecha(r.ultimo_pago)}`}
+              estado={r.vencido > 0 ? <Insignia tono="peligro" punto>{pesos(r.vencido)} vencido</Insignia> : undefined}
+              cifra={pesos(r.saldo)} subcifra="saldo" /></li>
+          ))} />
+
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <Panel titulo="Vencimientos" bajada="Facturas vencidas y por vencer en 15 días">
+            {!vencimientos?.length ? <Vacio2 titulo="Nada vencido ni por vencer" /> : (
+              <ul className="-mx-2">{vencimientos.slice(0, 12).map((f) => (
+                <li key={f.id}><Link href={url({ ver: f.distribuidor_id })} scroll={false} className="flex min-h-[44px] items-center gap-3 rounded-lg px-2 py-2 hover:bg-accent/60">
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{f.distribuidor}</span><span className="block text-xs text-muted-foreground">{et(f.tipo)} {f.comprobante} · vence {fecha(f.vencimiento)}{f.dias_vencida ? ` · hace ${f.dias_vencida} días` : ''}</span></span>
+                  <Insignia tono={tonoFac(f.estado)}>{et(f.estado)}</Insignia>
+                  <span className="text-right text-sm font-medium tabular-nums">{pesos(f.pendiente)}</span>
+                </Link></li>))}</ul>
+            )}
+          </Panel>
+          <Panel titulo="Cheques y eCheqs en cartera" bajada="Por fecha de cobro">
+            {!cartera?.length ? <Vacio2 titulo="Sin cheques a cobrar" /> : (
+              <ul className="-mx-2">{cartera.slice(0, 12).map((ch) => (
+                <li key={ch.id} className="flex min-h-[44px] items-center gap-3 px-2 py-2">
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{ch.distribuidores?.razon_social}</span><span className="block text-xs text-muted-foreground">{ch.banco} {ch.numero} · cobro {fecha(ch.fecha_acreditacion)}</span></span>
+                  <span className="text-right text-sm font-medium tabular-nums">{pesos(ch.importe)}</span>
+                </li>))}</ul>
+            )}
+          </Panel>
+        </div>
+
+        {elegido && (
+          <Hoja cerrar={url({ ver: undefined })} sobre="Cuenta corriente" titulo={elegido.distribuidor}
+            insignias={elegido.vencido > 0 ? <Insignia tono="peligro" punto>Deuda vencida</Insignia> : undefined}
+            pie={<><Link href={`/cuenta-corriente?d=${elegido.distribuidor_id}`} className={`${BOTON.primario} flex-1`}>Ver movimientos y facturas</Link><Link href={url({ ver: undefined, pago: '1', pd: elegido.distribuidor_id })} scroll={false} className={BOTON.borde}>Registrar pago</Link></>}>
+            <div className="grid grid-cols-2 gap-4">
+              <NumeroGrande etiqueta="Saldo" valor={pesos(elegido.saldo)} />
+              <NumeroGrande etiqueta="Vencido" valor={pesos(elegido.vencido)} clase={elegido.vencido > 0 ? 'text-destructive' : ''} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Dato etiqueta="A vencer">{pesos(Math.max(0, elegido.saldo - elegido.vencido))}</Dato>
+              <Dato etiqueta="Límite / disponible">{pesos(elegido.limite_credito)} · {pesos(elegido.credito_disponible)}</Dato>
+              <Dato etiqueta="Último pago">{fecha(elegido.ultimo_pago)}</Dato>
+              <Dato etiqueta="Pagos por confirmar">{Number(elegido.pagos_por_confirmar) ? pesos(elegido.pagos_por_confirmar) : '—'}</Dato>
+            </div>
+            <section>
+              <h3 className="mb-2 text-sm font-semibold">Facturas pendientes próximas</h3>
+              {(vencimientos ?? []).filter((f) => f.distribuidor_id === elegido.distribuidor_id).length ? (
+                <ul className="divide-y divide-border rounded-xl border border-border">{(vencimientos ?? []).filter((f) => f.distribuidor_id === elegido.distribuidor_id).map((f) => (
+                  <li key={f.id} className="flex items-center gap-3 px-3 py-2 text-sm"><span className="min-w-0 flex-1">{et(f.tipo)} {f.comprobante}<span className="block text-xs text-muted-foreground">vence {fecha(f.vencimiento)}</span></span><Insignia tono={tonoFac(f.estado)}>{et(f.estado)}</Insignia><span className="tabular-nums">{pesos(f.pendiente)}</span></li>
+                ))}</ul>
+              ) : <p className="text-sm text-muted-foreground">Nada vencido ni por vencer en 15 días.</p>}
+            </section>
+            <nav className="flex flex-wrap gap-2"><Link href={`/distribuidores/${elegido.distribuidor_id}`} className={BOTON.borde}>Ficha del distribuidor</Link><Link href={`/pedidos?d=${elegido.distribuidor_id}`} className={BOTON.borde}>Pedidos</Link></nav>
+          </Hoja>
+        )}
+        {sp.pago && (
+          <Hoja cerrar={url({ pago: undefined, pd: undefined })} sobre="Registrar" titulo="Pago recibido" bajada="Impacta en la cuenta al registrarlo. Los cheques entran solos a la cartera." ancho="lg">
+            <FormPago distribuidores={ds ?? []} d={sp.pd} interno usuario={user.id} />
+          </Hoja>
+        )}
+      </div>
     );
   }
 

@@ -24,7 +24,7 @@ export function Kpi({ etiqueta, valor, unidad, detalle, tono = 'neutro', tonoDet
         <span className="text-[10px] leading-tight font-medium uppercase tracking-[0.1em] sm:text-[11px] sm:tracking-[0.12em] text-muted-foreground">{etiqueta}</span>
         {Icono && <Icono className="hidden h-4 w-4 shrink-0 sm:block text-muted-foreground/70" aria-hidden />}
       </div>
-      <p className={`mt-2 font-display text-[2rem] sm:text-[2.5rem] font-semibold leading-none tracking-[-0.01em] ${tono === 'neutro' ? 'text-foreground' : TEXTO_TONO[tono]}`}>
+      <p className={`mt-2 font-display ${valor.length > 11 ? 'text-[1.4rem] sm:text-[1.9rem]' : valor.length > 8 ? 'text-[1.65rem] sm:text-[2.2rem]' : 'text-[2rem] sm:text-[2.5rem]'} font-semibold leading-none tracking-[-0.01em] [overflow-wrap:anywhere] ${tono === 'neutro' ? 'text-foreground' : TEXTO_TONO[tono]}`}>
         {valor}
         {unidad && <span className="ml-1 font-svi text-base font-medium tracking-normal text-muted-foreground">{unidad}</span>}
       </p>
