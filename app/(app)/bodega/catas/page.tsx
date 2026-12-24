@@ -1,5 +1,8 @@
 import { sesionBodega } from '@/lib/auth';
-import { Aviso, BotonLink, Card, PageHeader, Vacio } from '@/components/ui';
+import Link from 'next/link';
+import { FlaskConical, Plus } from 'lucide-react';
+import { Aviso, Card } from '@/components/ui';
+import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
 import { TablaCatas, type Cata } from './tabla-catas';
 
 export default async function Catas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -7,21 +10,16 @@ export default async function Catas({ searchParams }: { searchParams: Promise<{ 
   const { supabase, operaBodega, enologo } = await sesionBodega();
   const { data } = await supabase.from('v_catas').select('*').order('fecha', { ascending: false }).order('numero', { ascending: false }).limit(200);
   return (
-    <>
-      <PageHeader
-        titulo="Catas"
-        sub="Las fichas de cata de todos los lotes, de la más nueva a la más vieja. Cada lote muestra las suyas en su ficha."
-        acciones={
-          <>
-            {operaBodega && <BotonLink href="/bodega/catas/nueva">Nueva cata</BotonLink>}
-            <BotonLink href="/bodega/analisis" variante="secundario">Análisis</BotonLink>
-          </>
-        }
-      />
+    <div className="font-svi">
+      <Encabezado sobre="Bodega · Calidad" titulo="Catas" bajada="Las fichas de cata de todos los lotes, de la más nueva a la más vieja. Cada lote muestra las suyas en su ficha."
+        acciones={<>
+          <Link href="/bodega/analisis" className={BOTON.borde}><FlaskConical className="h-4 w-4" aria-hidden /> Análisis</Link>
+          {operaBodega && <Link href="/bodega/catas/nueva" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Nueva cata</Link>}
+        </>} />
       <Aviso sp={sp} />
       <Card>
-        {!data?.length ? <Vacio>Todavía no se cargó ninguna cata.</Vacio> : <TablaCatas catas={data as Cata[]} conLote enologo={enologo} volver="/bodega/catas" />}
+        {!data?.length ? <Vacio titulo="Todavía no hay catas" /> : <TablaCatas catas={data as Cata[]} conLote enologo={enologo} volver="/bodega/catas" />}
       </Card>
-    </>
+    </div>
   );
 }

@@ -1,69 +1,77 @@
 import Link from 'next/link';
+import { Plus } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, litros, numero } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso } from '@/components/ui';
+import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
+import { Insignia } from '@/components/svi/insignias';
+import { tonoEstado } from '@/components/svi/tonos';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
 
-export default async function Embotellados({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string }> }) {
+// Embotellado (estilo Administración): búsqueda, chips por estado, tabla (PC) o tarjetas (celular).
+// Controles, registro y trazabilidad siguen en /bodega/embotellados/[id].
+type Sp = { ok?: string; error?: string; estado?: string; q?: string };
+type E = {
+  id: string; codigo: string; lote_etiqueta: string | null; fecha: string | null; fecha_plan: string | null; lote_id: string; lote_codigo: string; lote_nombre: string | null;
+  producto_nombre: string; formato_ml: number; botellas: number | null; botellas_plan: number; litros_usados: number | null; litros_vasijas: number; merma_l: number | null;
+  deposito_nombre: string; estado: string;
+};
+const ESTADOS = [['activos', 'Planificados y embotellados'], ['planificado', 'Planificados'], ['embotellado', 'Embotellados'], ['anulado', 'Anulados'], ['todos', 'Todos']] as const;
+const en = (x: E, e: string) => (e === 'todos' ? true : e === 'activos' ? x.estado !== 'anulado' : x.estado === e);
+
+export default async function Embotellados({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, interno } = await sesionBodega();
   const estado = sp.estado ?? 'activos';
-  let q = supabase.from('v_embotellados').select('*').order('created_at', { ascending: false }).limit(300);
-  if (estado === 'activos') q = q.neq('estado', 'anulado');
-  else if (estado !== 'todos') q = q.eq('estado', estado);
-  const { data } = await q;
-  const lista = data ?? [];
+  const { data } = await supabase.from('v_embotellados').select('*').order('created_at', { ascending: false }).limit(500);
+  const q = (sp.q ?? '').trim().toLowerCase();
+  const buscados = ((data ?? []) as E[]).filter((e) => !q || [e.codigo, e.lote_etiqueta, e.lote_codigo, e.lote_nombre, e.producto_nombre].some((x) => x?.toLowerCase().includes(q)));
+  const lista = buscados.filter((e) => en(e, estado));
+  const base = { estado: sp.estado, q: sp.q };
+  const url = armarUrl('/bodega/embotellados', base);
+  const botellas = (e: E) => numero(e.botellas ?? e.botellas_plan);
 
   return (
-    <>
-      <PageHeader
-        titulo="Embotellado"
-        sub="Une el vino de la bodega con el producto de la Red: al registrarlo salen los litros de las vasijas, se descuentan botellas, tapones y etiquetas, y entran las botellas al depósito. Cada embotellado tiene su lote de botella para seguirlo hasta la uva."
-        acciones={interno ? <BotonLink href="/bodega/embotellados/nuevo">Planificar embotellado</BotonLink> : undefined}
-      />
+    <div className="font-svi">
+      <Encabezado sobre="Bodega · Vino" titulo="Embotellado"
+        bajada="Une el vino de la bodega con el producto de la Red: salen los litros de las vasijas, se descuentan los insumos y entran las botellas al depósito. Cada embotellado tiene su lote de botella para seguirlo hasta la uva."
+        acciones={interno ? <Link href="/bodega/embotellados/nuevo" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Planificar embotellado</Link> : undefined} />
       <Aviso sp={sp} />
-      <form className="mb-3 flex flex-wrap items-end gap-2 text-sm">
-        <select name="estado" defaultValue={estado} className="input">
-          <option value="activos">Planificados y embotellados</option>
-          <option value="planificado">Planificados</option>
-          <option value="embotellado">Embotellados</option>
-          <option value="anulado">Anulados</option>
-          <option value="todos">Todos</option>
-        </select>
-        <button className="btn-sec">Filtrar</button>
-      </form>
-      <Card>
-        {!lista.length ? (
-          <Vacio>{interno ? 'Todavía no hay embotellados. Planificá el primero desde un lote listo para embotellar.' : 'Todavía no hay embotellados.'}</Vacio>
-        ) : (
-          <Tabla>
-            <thead>
-              <tr>
-                <th>Lote de botella</th><th>Fecha</th><th>Lote de vino</th><th>Producto</th>
-                <th className="text-right">Botellas</th><th className="text-right">Litros</th><th className="text-right">Merma</th>
-                <th>Depósito</th><th>Estado</th>
-              </tr>
+      <BarraLista ruta="/bodega/embotellados" params={base} q={sp.q} placeholder="Buscá por lote de botella, lote de vino o producto…"
+        total={<>{lista.length} {lista.length === 1 ? 'embotellado' : 'embotellados'}</>}
+        chips={ESTADOS.map(([e, t]) => <Chip key={e} href={url({ estado: e === 'activos' || estado === e ? undefined : e })} activo={estado === e && e !== 'activos'}>{t} <span className="tabular-nums opacity-70">{buscados.filter((x) => en(x, e)).length}</span></Chip>)} />
+      <ListaAdaptable
+        vacio={!lista.length ? <Vacio titulo="No hay embotellados" texto={interno && !buscados.length ? 'Planificá el primero desde un lote listo para embotellar.' : undefined} /> : undefined}
+        tabla={
+          <table className="w-full text-sm">
+            <thead className="text-left text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+              <tr className="border-b border-border"><th className="px-4 py-3">Lote de botella</th><th className="px-4 py-3">Fecha</th><th className="px-4 py-3">Lote de vino</th><th className="px-4 py-3">Producto</th><th className="px-4 py-3 text-right">Botellas</th><th className="px-4 py-3 text-right">Litros</th><th className="px-4 py-3 text-right">Merma</th><th className="px-4 py-3">Depósito</th><th className="px-4 py-3">Estado</th></tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-border">
               {lista.map((e) => (
-                <tr key={e.id} className={e.estado === 'anulado' ? 'text-neutral-400' : ''}>
-                  <td className="whitespace-nowrap">
-                    <Link href={`/bodega/embotellados/${e.id}`} className="link font-medium">{e.codigo}</Link>
-                    {e.lote_etiqueta && <div className="text-xs text-neutral-500">Etiqueta: {e.lote_etiqueta}</div>}
-                  </td>
-                  <td className="whitespace-nowrap">{fecha(e.fecha ?? e.fecha_plan)}{!e.fecha && <div className="text-xs text-neutral-500">previsto</div>}</td>
-                  <td className="whitespace-nowrap"><Link href={`/bodega/lotes/${e.lote_id}`} className="link">{e.lote_codigo}</Link>{e.lote_nombre && <div className="text-xs text-neutral-500">{e.lote_nombre}</div>}</td>
-                  <td>{e.producto_nombre}<div className="text-xs text-neutral-500">{e.formato_ml} ml</div></td>
-                  <td className="whitespace-nowrap text-right tabular-nums">{numero(e.botellas ?? e.botellas_plan)}{!e.botellas && <div className="text-xs text-neutral-500">previstas</div>}</td>
-                  <td className="whitespace-nowrap text-right tabular-nums">{litros(e.litros_usados ?? e.litros_vasijas)}</td>
-                  <td className="whitespace-nowrap text-right tabular-nums">{e.merma_l != null ? litros(e.merma_l) : '—'}</td>
-                  <td>{e.deposito_nombre}</td>
-                  <td><Badge estado={e.estado}>{et(e.estado)}</Badge></td>
+                <tr key={e.id} className={e.estado === 'anulado' ? 'text-muted-foreground' : 'hover:bg-accent/40'}>
+                  <td className="whitespace-nowrap px-4 py-3"><Link href={`/bodega/embotellados/${e.id}`} className="font-medium text-primary hover:underline">{e.codigo}</Link>{e.lote_etiqueta && <div className="text-xs text-muted-foreground">Etiqueta: {e.lote_etiqueta}</div>}</td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums">{fecha(e.fecha ?? e.fecha_plan)}{!e.fecha && <div className="text-xs text-muted-foreground">previsto</div>}</td>
+                  <td className="whitespace-nowrap px-4 py-3"><Link href={`/bodega/lotes/${e.lote_id}`} className="text-primary hover:underline">{e.lote_codigo}</Link>{e.lote_nombre && <div className="text-xs text-muted-foreground">{e.lote_nombre}</div>}</td>
+                  <td className="px-4 py-3">{e.producto_nombre}<div className="text-xs text-muted-foreground">{e.formato_ml} ml</div></td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{botellas(e)}{!e.botellas && <div className="text-xs text-muted-foreground">previstas</div>}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{litros(e.litros_usados ?? e.litros_vasijas)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{e.merma_l != null ? litros(e.merma_l) : '—'}</td>
+                  <td className="px-4 py-3">{e.deposito_nombre}</td>
+                  <td className="px-4 py-3"><Insignia tono={tonoEstado(e.estado)} punto>{et(e.estado)}</Insignia></td>
                 </tr>
               ))}
             </tbody>
-          </Tabla>
-        )}
-      </Card>
-    </>
+          </table>
+        }
+        tarjetas={lista.map((e) => (
+          <li key={e.id}>
+            <FilaTarjeta href={`/bodega/embotellados/${e.id}`}
+              titulo={<><span className="font-normal text-muted-foreground">{e.codigo} · </span>{e.producto_nombre}</>}
+              detalle={`Vino ${e.lote_codigo} · ${e.deposito_nombre}`} estado={<Insignia tono={tonoEstado(e.estado)} punto>{et(e.estado)}</Insignia>}
+              cifra={`${botellas(e)} bot.`} subcifra={`${fecha(e.fecha ?? e.fecha_plan)}${e.fecha ? '' : ' (previsto)'}`} />
+          </li>
+        ))} />
+    </div>
   );
 }
