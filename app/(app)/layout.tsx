@@ -106,7 +106,7 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
 // Espacio Bodega: lo usan los internos (con el selector) y el enólogo y el operario (solo este espacio).
 function menuBodega(interno: boolean): Grupo[] {
   return [
-    { items: [{ href: '/bodega', label: 'Mapa' }, { href: '/bodega/tablero', label: 'Tablero' }] },
+    { items: [{ href: '/bodega', label: 'Mapa' }, { href: '/bodega/rio', label: 'Río del vino' }, { href: '/bodega/tablero', label: 'Tablero' }] },
     {
       titulo: 'Elaboración',
       items: [
