@@ -22,6 +22,8 @@ const MENU_INTERNO: Grupo[] = [
   {
     titulo: 'Red',
     items: [
+      { href: '/distribuidores', label: 'Distribuidores' },
+      { href: '/clientes', label: 'Clientes' },
       { href: '/stock', label: 'Stock en la red' },
       { href: '/conteos', label: 'Conteos y devoluciones' },
     ],
@@ -33,17 +35,8 @@ const MENU_INTERNO: Grupo[] = [
       { href: '/cuenta-corriente/a-facturar', label: 'A facturar' },
     ],
   },
-  {
-    titulo: 'Configuración',
-    items: [
-      { href: '/distribuidores', label: 'Distribuidores' },
-      { href: '/clientes', label: 'Clientes' },
-      { href: '/productos', label: 'Productos' },
-      { href: '/listas', label: 'Listas de precios' },
-      { href: '/listas-clientes', label: 'Listas de clientes' },
-    ],
-  },
 ];
+// Configuración (productos, precios y del sistema): vive en el espacio Administración.
 const SOLO_ADMIN: Item[] = [
   { href: '/crm/etapas', label: 'Etapas del CRM' },
   { href: '/usuarios', label: 'Usuarios' },
@@ -81,7 +74,8 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
 ];
 
 // Espacio Administración (capítulo administrativo, solo internos): compras, abastecimiento, producción y finanzas.
-export const PREFIJOS_ADMIN = ['/administracion', '/compras', '/proveedores', '/depositos', '/insumos', '/produccion', '/cashflow', '/pagos', '/cheques', '/comisiones', '/costos'];
+export const PREFIJOS_ADMIN = ['/administracion', '/compras', '/proveedores', '/depositos', '/insumos', '/produccion', '/cashflow', '/pagos', '/cheques', '/comisiones', '/costos',
+  '/productos', '/listas', '/listas-clientes', '/crm/etapas', '/usuarios', '/avisos', '/guia-estilos'];
 function menuAdministracion(admin: boolean): Grupo[] {
   return [
     { items: [{ href: '/administracion', label: 'Inicio' }] },
@@ -113,6 +107,15 @@ function menuAdministracion(admin: boolean): Grupo[] {
         { href: '/cheques', label: 'Cheques' },
         { href: '/comisiones', label: 'Comisiones' },
         { href: '/costos', label: 'Costos y gastos' },
+      ],
+    },
+    {
+      titulo: 'Configuración',
+      items: [
+        { href: '/productos', label: 'Productos' },
+        { href: '/listas', label: 'Listas de precios' },
+        { href: '/listas-clientes', label: 'Listas de clientes' },
+        ...(admin ? SOLO_ADMIN : []),
       ],
     },
   ];
@@ -228,7 +231,7 @@ export function armarEspacios({ interno, admin, enologo, soloBodega, esDirecto }
     ? [
         {
           id: 'red', titulo: 'Red de Distribuidores', corto: 'Red', inicio: '/',
-          grupos: MENU_INTERNO.map((g) => (g.titulo === 'Configuración' && admin ? { ...g, items: [...g.items, ...SOLO_ADMIN] } : g)),
+          grupos: MENU_INTERNO,
           registrar: [{ href: '/pedidos/nuevo', label: 'Pedido' }, { href: '/pagos/nuevo', label: 'Pago' }], abajo: ABAJO_RED,
         },
         {
