@@ -12,6 +12,9 @@ update perfiles set rol = 'distribuidor', distribuidor_id = (select id from dist
 update perfiles set rol = 'distribuidor', distribuidor_id = (select id from distribuidores where cuit = '30-72222222-2') where id = '00000000-0000-0000-0000-00000000000c';
 
 \echo '== 1. Distribuidor AMBA solo ve lo suyo'
+-- Las pruebas de pedidos de clientes piden botellas sueltas: se corren con caja x 1 (la 67 prueba la caja cerrada).
+update productos set unidades_por_caja = 1;
+
 begin;
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
@@ -3555,4 +3558,22 @@ savepoint s66;
 update productos set color = 'verde' where id = (select id from productos order by sku limit 1);
 rollback to savepoint s66;
 \set ON_ERROR_STOP 1
+
+\echo '== 67. Portal: el cliente pide por caja cerrada (0051) =='
+reset role;
+update clientes set activo = true where id = :'cli';
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000067', 'caja@vinotecapalermo.com.ar');
+update perfiles set rol = 'cliente', cliente_id = :'cli', activo = true where id = '00000000-0000-0000-0000-000000000067';
+update productos set unidades_por_caja = 6 where id = :'p1';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000067';
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id', :'p1', 'cantidad', 12))) as pc67 \gset
+select sum(cantidad) = 12 as doce_botellas_ok from pedido_cliente_items where pedido_id = :'pc67';
+savepoint s67;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: 7 botellas con caja x 6'
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id', :'p1', 'cantidad', 7)));
+rollback to savepoint s67;
+\set ON_ERROR_STOP 1
+reset role;
 rollback;
