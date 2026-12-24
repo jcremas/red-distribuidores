@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { RecordarListas } from './recordar-listas';
 import { ConservarFormularios } from './conservar-formularios';
+import { AvisarCambios } from './avisar-cambios';
 import { Bell, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, UserRound, X } from 'lucide-react';
 import { iconoDe, iconoEspacio } from './iconos';
 import { esPrueba, etiquetaEntorno, textoVersion, version } from '@/lib/version';
@@ -191,7 +192,7 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
             </Link>
           )}
           {extra}
-          <Suspense><RecordarListas /><ConservarFormularios /></Suspense>
+          <Suspense><RecordarListas /><ConservarFormularios /><AvisarCambios /></Suspense>
           <InterruptorTema />
         </header>
         <main className="mx-auto min-w-0 max-w-[1500px] p-4 pb-[calc(9rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-6 lg:p-8">{children}</main>

@@ -56,7 +56,7 @@ export default async function Fermentaciones({ searchParams }: { searchParams: P
                     </div>
                     <div className="text-xs text-muted-foreground">{f.composicion}</div>
                   </div>
-                  <div className={`text-right text-xs ${h != null && h > 24 ? 'font-medium text-warning-foreground' : 'text-muted-foreground'}`}>
+                  <div data-no-comparar className={`text-right text-xs ${h != null && h > 24 ? 'font-medium text-warning-foreground' : 'text-muted-foreground'}`}>
                     {h == null ? 'Sin mediciones' : h < 1 ? 'Medido hace menos de 1 h' : `Último control hace ${h} h`}
                   </div>
                 </div>
