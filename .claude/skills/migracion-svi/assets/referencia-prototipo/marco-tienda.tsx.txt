@@ -1,0 +1,149 @@
+import { Link } from "@tanstack/react-router";
+import { MotionConfig, motion, useReducedMotion } from "framer-motion";
+import { ClipboardList, Moon, ShoppingBag, Store, Sun, Wine } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
+import { FONDO_VINO } from "@/components/svi/tonos";
+import { clientes } from "@/data/seed-portal";
+import { useApp } from "@/lib/store";
+import { usePortal } from "@/lib/store-portal";
+import { cn } from "@/lib/utils";
+import { CarritoPanel } from "./carrito-panel";
+
+const DESTINO = "data-carrito-destino";
+
+/** Punto del color del vino que viaja desde el botón "Agregar" hasta el carrito. */
+function VueloAlCarrito() {
+  const vuelo = usePortal((s) => s.vuelo);
+  const terminar = usePortal((s) => s.terminarVuelo);
+  const quieto = useReducedMotion();
+  const [destino, setDestino] = useState<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (!vuelo) return;
+    const visible = [...document.querySelectorAll(`[${DESTINO}]`)]
+      .map((el) => el.getBoundingClientRect())
+      .find((r) => r.width > 0);
+    if (!visible || quieto) {
+      terminar();
+      return;
+    }
+    setDestino({ x: visible.left + visible.width / 2, y: visible.top + visible.height / 2 });
+  }, [vuelo, quieto, terminar]);
+
+  if (!vuelo || !destino) return null;
+  return (
+    <motion.span
+      key={vuelo.clave}
+      aria-hidden
+      initial={{ x: vuelo.x - 10, y: vuelo.y - 10, scale: 1, opacity: 1 }}
+      animate={{ x: destino.x - 10, y: destino.y - 10, scale: 0.35, opacity: 0.4 }}
+      transition={{ duration: 0.55, ease: [0.3, 0, 0.2, 1] }}
+      onAnimationComplete={() => {
+        setDestino(null);
+        terminar();
+      }}
+      className={cn("pointer-events-none fixed left-0 top-0 z-50 size-5 rounded-full ring-2 ring-gold", FONDO_VINO[vuelo.color])}
+    />
+  );
+}
+
+function Contador({ cajas }: { cajas: number }) {
+  if (cajas === 0) return null;
+  return (
+    <motion.span
+      key={cajas}
+      initial={{ scale: 1.7 }}
+      animate={{ scale: 1 }}
+      transition={{ type: "spring", stiffness: 420, damping: 16 }}
+      className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground"
+    >
+      {cajas}
+    </motion.span>
+  );
+}
+
+const ENLACE =
+  "rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[status=active]:bg-accent data-[status=active]:text-accent-foreground";
+const ABAJO =
+  "relative flex flex-1 cursor-pointer flex-col items-center gap-0.5 py-2 text-[10px] font-medium text-sidebar-muted data-[status=active]:text-gold";
+
+export function TiendaShell({ children }: { children: ReactNode }) {
+  const oscuro = useApp((s) => s.oscuro);
+  const setOscuro = useApp((s) => s.setOscuro);
+  const cliente = usePortal((s) => clientes.find((c) => c.id === s.clienteId));
+  const cajas = usePortal((s) => s.carrito.reduce((t, i) => t + i.cajas, 0));
+  const abrirCarrito = usePortal((s) => s.setCarritoAbierto);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", oscuro);
+  }, [oscuro]);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="flex min-h-screen flex-col bg-background">
+        <div className="bg-sidebar px-4 py-1.5 text-xs text-sidebar-muted">
+          <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3">
+            <span className="min-w-0 truncate">Prototipo · ves el portal como {cliente?.nombre}</span>
+            <Link to="/red/pedidos-clientes" className="shrink-0 font-medium text-gold hover:underline">
+              Ver la vista de la bodega →
+            </Link>
+          </div>
+        </div>
+        <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-3 px-4 sm:px-6">
+            <Link to="/tienda" className="flex min-w-0 items-center gap-2.5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+                <Wine className="size-5" />
+              </span>
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate font-display text-xl">Tienda de la bodega</span>
+                <span className="block text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Portal de clientes</span>
+              </span>
+            </Link>
+            <nav className="ml-4 hidden items-center gap-1 md:flex" aria-label="Menú de la tienda">
+              <Link to="/tienda" activeOptions={{ exact: true, includeSearch: false }} className={ENLACE}>
+                Catálogo
+              </Link>
+              <Link to="/tienda/pedidos" activeOptions={{ includeSearch: false }} className={ENLACE}>
+                Mis pedidos
+              </Link>
+            </nav>
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
+              <Button variant="ghost" size="icon" aria-label={oscuro ? "Pasar a modo claro" : "Pasar a modo nocturno"} onClick={() => setOscuro(!oscuro)}>
+                {oscuro ? <Sun /> : <Moon />}
+              </Button>
+              <Button variant="outline" className="relative hidden h-10 bg-card md:inline-flex" onClick={() => abrirCarrito(true)} {...{ [DESTINO]: "" }}>
+                <ShoppingBag /> Tu pedido
+                <Contador cajas={cajas} />
+              </Button>
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-28 pt-6 sm:px-6 md:pb-12">{children}</main>
+        <footer className="hidden border-t px-6 py-5 text-center text-xs text-muted-foreground md:block">
+          Sin pago en línea: al confirmar, la bodega asigna tu pedido al distribuidor de tu zona, que te confirma precio final y entrega.
+        </footer>
+        <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Menú inferior de la tienda">
+          <Link to="/tienda" activeOptions={{ exact: true, includeSearch: false }} className={ABAJO}>
+            <Store className="size-5" /> Catálogo
+          </Link>
+          <Link to="/tienda/pedidos" activeOptions={{ includeSearch: false }} className={ABAJO}>
+            <ClipboardList className="size-5" /> Mis pedidos
+          </Link>
+          <button type="button" onClick={() => abrirCarrito(true)} className={ABAJO}>
+            <span className="relative" {...{ [DESTINO]: "" }}>
+              <ShoppingBag className="size-5" />
+              <Contador cajas={cajas} />
+            </span>
+            Tu pedido
+          </button>
+        </nav>
+        <CarritoPanel />
+        <VueloAlCarrito />
+        <Toaster position="top-center" richColors closeButton />
+      </div>
+    </MotionConfig>
+  );
+}

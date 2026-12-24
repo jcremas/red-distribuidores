@@ -1,0 +1,46 @@
+import { CheckCheck, PackageCheck, Send, Waypoints, type LucideIcon } from "lucide-react";
+import type { EstadoPedidoCliente } from "@/data/types";
+import { cn } from "@/lib/utils";
+
+const PASOS: { estado: EstadoPedidoCliente; texto: string; icono: LucideIcon }[] = [
+  { estado: "Enviado", texto: "Recibido", icono: Send },
+  { estado: "Derivado", texto: "Asignado", icono: Waypoints },
+  { estado: "Confirmado", texto: "Confirmado", icono: CheckCheck },
+  { estado: "Entregado", texto: "Entregado", icono: PackageCheck },
+];
+
+/** Recorrido del pedido de un cliente. Rechazado y cancelado cortan el recorrido. */
+export function SeguimientoPedido({ estado, className }: { estado: EstadoPedidoCliente; className?: string }) {
+  const actual = PASOS.findIndex((p) => p.estado === estado);
+  if (actual < 0) {
+    return (
+      <p className={cn("rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground", className)}>
+        {estado === "Cancelado" ? "Pedido cancelado: no siguió el recorrido." : "Pedido rechazado: no siguió el recorrido."}
+      </p>
+    );
+  }
+  return (
+    <ol className={cn("flex items-start", className)} aria-label={`Seguimiento: ${PASOS[actual]?.texto ?? estado}`}>
+      {PASOS.map((paso, i) => {
+        const hecho = i <= actual;
+        return (
+          <li key={paso.estado} className="relative flex flex-1 flex-col items-center gap-1.5 text-center" {...(i === actual ? { "aria-current": "step" as const } : {})}>
+            {i > 0 && (
+              <span className={cn("absolute right-1/2 top-4 h-0.5 w-full -translate-y-1/2", hecho ? "bg-primary" : "bg-border")} />
+            )}
+            <span
+              className={cn(
+                "relative z-10 grid size-8 place-items-center rounded-full border transition-colors",
+                hecho ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground",
+                i === actual && "ring-4 ring-primary/20",
+              )}
+            >
+              <paso.icono className="size-4" />
+            </span>
+            <span className={cn("text-[11px] font-medium leading-tight", hecho ? "text-foreground" : "text-muted-foreground")}>{paso.texto}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

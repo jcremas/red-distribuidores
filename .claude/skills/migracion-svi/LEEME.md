@@ -1,3 +1,14 @@
+# Revisión v10 · Formato de skill corregido
+
+Este ZIP es una **skill individual**, no un plugin. Contiene `SKILL.md` en la raíz y una descripción menor de 1024 caracteres. No necesita manifiesto de plugin.
+
+- En Claude, importá este ZIP en la sección de Skills; no en la sección de plugins.
+- En Claude Code, creá `.claude/skills/migracion-svi/` y descomprimí el **contenido** del ZIP ahí. El resultado debe ser `.claude/skills/migracion-svi/SKILL.md`, junto a `referencias/`, `assets/` y `scripts/`.
+- Esta revisión conserva todas las referencias y recursos de v8. Los cambios son de empaquetado y metadatos, no de alcance.
+- La validación local no reemplaza la prueba de importación en tu cuenta de Claude.
+
+---
+
 # Migración SVI · guía de uso
 
 Skill para Claude Code. Explica cómo migrar el Sistema Vitivinícola Integral
@@ -54,3 +65,11 @@ Agrega `referencias/tablero-y-lista.md` y la fuente documental de Órdenes. Reem
 ## Revisión v6 · Informes por espacio
 
 Agrega `referencias/informes-por-espacio.md` y la fuente documental de Informes. Reemplaza v5 conservando lo anterior. Incluye catálogo propuesto, filtros, permisos, tablero de tarjetas y uso obligatorio en celular. El prototipo solo muestra avisos: no se probaron exportaciones reales en GitHub.
+
+## Revisión v7 · Seguimiento gráfico de pedidos
+
+Reemplaza v6 conservando todos sus archivos. Agrega `referencias/seguimiento-pedidos.md` y dos fuentes visuales de «Mis pedidos». Claude debe verificar los circuitos de cliente final y distribuidor antes de configurarlos, respetar permisos y probar celular/PC. No se implementó ni probó esta ampliación en el sistema real.
+
+## Revisión v8 · Carrito, alta de productos e imagen original
+
+Reemplaza v7 conservando todos sus archivos. Agrega `referencias/tienda-carrito-y-productos.md` y ocho fuentes documentales del portal del prototipo (marco, catálogo, tarjeta, cantidad, carrito y confirmación). El carrito del prototipo se probó en pantalla, pero guarda todo en memoria con precios de ejemplo. El alta de productos y la subida de imágenes **no existen en el prototipo**: son una propuesta que Claude debe contrastar con lo que ya tenga el sistema real y aprobar con Javier antes de tocar la base o el almacenamiento. Nada se implementó ni probó en GitHub.

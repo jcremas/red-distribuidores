@@ -1,0 +1,197 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { AnimatePresence, motion } from "framer-motion";
+import { RotateCcw, Search } from "lucide-react";
+import { toast } from "sonner";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Botella } from "@/components/svi/botella";
+import { Chip } from "@/components/svi/chip";
+import { PuntoVino } from "@/components/svi/insignias";
+import { Vacio } from "@/components/svi/pagina";
+import { TarjetaProducto } from "@/components/svi/producto-tarjeta";
+import { NOMBRE_VINO } from "@/components/svi/tonos";
+import { useAgregarAlCarrito, useCambiarCajas } from "@/components/tienda/carrito";
+import { clientes, FICHAS, precioCliente } from "@/data/seed-portal";
+import type { ColorVino } from "@/data/types";
+import { useApp } from "@/lib/store";
+import { usePortal } from "@/lib/store-portal";
+
+const busqueda = z.object({
+  marca: z.string().default("").catch(""),
+  color: z.string().default("").catch(""),
+  q: z.string().default("").catch(""),
+  orden: z.string().default("destacados").catch("destacados"),
+});
+
+export const Route = createFileRoute("/tienda/")({
+  validateSearch: busqueda,
+  head: () => ({
+    meta: [
+      { title: "Tienda de la bodega · Portal de clientes" },
+      { name: "description", content: "Catálogo de vinos para clientes: elegí las cajas, confirmá y tu distribuidor de zona te lo entrega." },
+      { property: "og:title", content: "Tienda de la bodega · Portal de clientes" },
+      { property: "og:description", content: "Catálogo de vinos para clientes: elegí las cajas, confirmá y tu distribuidor de zona te lo entrega." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Tienda,
+});
+
+const COLORES: ColorVino[] = ["tinto", "blanco", "rosado"];
+const ORDENES = [
+  { valor: "destacados", texto: "Destacados primero" },
+  { valor: "menor", texto: "Menor precio" },
+  { valor: "mayor", texto: "Mayor precio" },
+  { valor: "nombre", texto: "Por marca" },
+];
+
+const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function Tienda() {
+  const { marca, color, q, orden } = Route.useSearch();
+  const navegar = Route.useNavigate();
+  const productos = useApp((s) => s.productos);
+  const carrito = usePortal((s) => s.carrito);
+  const cliente = usePortal((s) => clientes.find((c) => c.id === s.clienteId));
+  const ultimo = usePortal((s) => s.pedidos.find((p) => p.clienteId === s.clienteId && p.estado === "Entregado"));
+  const repetir = usePortal((s) => s.repetir);
+  const abrirCarrito = usePortal((s) => s.setCarritoAbierto);
+  const agregar = useAgregarAlCarrito();
+  const cambiar = useCambiarCajas();
+
+  const marcas = [...new Set(productos.map((p) => p.marca))];
+  const texto = sinAcentos(q.trim());
+  const filas = productos
+    .filter((p) => !marca || p.marca === marca)
+    .filter((p) => !color || p.color === color)
+    .filter((p) => !texto || sinAcentos(`${p.marca} ${p.nombre} ${FICHAS[p.id]?.varietal ?? ""}`).includes(texto))
+    .toSorted((a, b) => {
+      if (orden === "menor") return precioCliente(a.id) - precioCliente(b.id);
+      if (orden === "mayor") return precioCliente(b.id) - precioCliente(a.id);
+      if (orden === "nombre") return `${a.marca} ${a.nombre}`.localeCompare(`${b.marca} ${b.nombre}`, "es");
+      return Number(FICHAS[b.id]?.destacado ?? false) - Number(FICHAS[a.id]?.destacado ?? false);
+    });
+  const conFiltros = marca !== "" || color !== "" || q !== "";
+  const vitrina = productos.filter((p) => FICHAS[p.id]?.destacado).slice(0, 3);
+
+  return (
+    <>
+      <section className="relative mb-8 overflow-hidden rounded-2xl bg-sidebar px-6 py-8 text-sidebar-foreground sm:px-10 sm:py-10">
+        <div className="relative z-10 max-w-xl">
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-gold">Hola, {cliente?.nombre}</p>
+          <h1 className="mt-2 font-display text-4xl leading-[1.05] sm:text-6xl">Hacé tu pedido en minutos</h1>
+          <p className="mt-3 max-w-md text-sm text-sidebar-muted sm:text-base">
+            Elegí las cajas, confirmá y la bodega se lo asigna al distribuidor de tu zona. Sin pago en línea.
+          </p>
+          {ultimo && (
+            <Button
+              className="mt-5 h-11 bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90"
+              onClick={() => {
+                repetir(ultimo.id);
+                abrirCarrito(true);
+                toast.success(`Sumamos lo mismo que en ${ultimo.id}`, { description: "Revisá las cantidades antes de confirmar." });
+              }}
+            >
+              <RotateCcw /> Repetir mi último pedido
+            </Button>
+          )}
+        </div>
+        <div className="pointer-events-none absolute -bottom-4 right-4 hidden items-end gap-3 sm:flex lg:right-16" aria-hidden>
+          {vitrina.map((p, i) => (
+            <motion.div
+              key={p.id}
+              initial={{ opacity: 0, y: 40, rotate: 0 }}
+              animate={{ opacity: 1, y: i === 1 ? -14 : 0, rotate: (i - 1) * 5 }}
+              transition={{ duration: 0.5, delay: 0.1 + i * 0.09, ease: "easeOut" }}
+            >
+              <Botella color={p.color} marca={p.marca} detalle={FICHAS[p.id]?.varietal ?? ""} className={i === 1 ? "h-72" : "h-60"} />
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      <div className="mb-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip activo={marca === ""} onClick={() => void navegar({ to: ".", search: (prev) => ({ ...prev, marca: "" }), replace: true })}>
+            Todas las marcas
+          </Chip>
+          {marcas.map((m) => (
+            <Chip key={m} activo={marca === m} onClick={() => void navegar({ to: ".", search: (prev) => ({ ...prev, marca: marca === m ? "" : m }), replace: true })}>
+              {m}
+            </Chip>
+          ))}
+          <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
+          {COLORES.map((c) => (
+            <Chip key={c} activo={color === c} onClick={() => void navegar({ to: ".", search: (prev) => ({ ...prev, color: color === c ? "" : c }), replace: true })}>
+              <PuntoVino color={c} /> {NOMBRE_VINO[c]}
+            </Chip>
+          ))}
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+          <div className="relative min-w-0 lg:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              value={q}
+              onChange={(e) => void navegar({ to: ".", search: (prev) => ({ ...prev, q: e.target.value }), replace: true })}
+              placeholder="Buscar vino o varietal"
+              aria-label="Buscar vino o varietal"
+              className="h-10 bg-card pl-9"
+            />
+          </div>
+          <Select value={orden} onValueChange={(v) => void navegar({ to: ".", search: (prev) => ({ ...prev, orden: v }), replace: true })}>
+            <SelectTrigger className="h-10 w-[170px] bg-card" aria-label="Ordenar">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              {ORDENES.map((o) => (
+                <SelectItem key={o.valor} value={o.valor}>
+                  {o.texto}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
+        {filas.length} {filas.length === 1 ? "vino" : "vinos"}
+        {conFiltros && (
+          <>
+            {" · "}
+            <button type="button" className="cursor-pointer font-medium text-primary hover:underline" onClick={() => void navegar({ to: ".", search: { orden }, replace: true })}>
+              Quitar filtros
+            </button>
+          </>
+        )}
+      </p>
+
+      {filas.length === 0 ? (
+        <Vacio titulo="No encontramos ese vino" texto="Probá con otra marca, otro color o quitá los filtros." />
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+          <AnimatePresence mode="popLayout" initial={false}>
+            {filas.map((p) => {
+              const ficha = FICHAS[p.id];
+              if (!ficha) return null;
+              return (
+                <motion.div key={p.id} layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.2 }}>
+                  <TarjetaProducto
+                    producto={p}
+                    ficha={ficha}
+                    cajas={carrito.find((i) => i.productoId === p.id)?.cajas ?? 0}
+                    alAgregar={(origen) => agregar(p, 1, origen)}
+                    alCambiar={(v) => cambiar(p, v)}
+                  />
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+        </div>
+      )}
+    </>
+  );
+}

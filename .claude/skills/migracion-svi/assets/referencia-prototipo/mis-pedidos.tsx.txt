@@ -1,0 +1,126 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { motion } from "framer-motion";
+import { PartyPopper, RotateCcw, Truck } from "lucide-react";
+import { toast } from "sonner";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { InsigniaPedidoCliente, PuntoVino } from "@/components/svi/insignias";
+import { Encabezado, Vacio } from "@/components/svi/pagina";
+import { SeguimientoPedido } from "@/components/svi/seguimiento";
+import { fmtFecha, fmtMoney } from "@/lib/format";
+import { puedeCancelar } from "@/lib/selectores";
+import { useApp } from "@/lib/store";
+import { usePortal } from "@/lib/store-portal";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/tienda/pedidos")({
+  validateSearch: z.object({ nuevo: z.string().default("").catch("") }),
+  head: () => ({
+    meta: [
+      { title: "Mis pedidos · Tienda de la bodega" },
+      { name: "description", content: "Seguí tus pedidos: recibido, asignado al distribuidor, confirmado y entregado." },
+      { property: "og:title", content: "Mis pedidos · Tienda de la bodega" },
+      { property: "og:description", content: "Seguí tus pedidos: recibido, asignado al distribuidor, confirmado y entregado." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: MisPedidos,
+});
+
+function MisPedidos() {
+  const { nuevo } = Route.useSearch();
+  const pedidos = usePortal((s) => s.pedidos);
+  const clienteId = usePortal((s) => s.clienteId);
+  const cancelar = usePortal((s) => s.cancelar);
+  const repetir = usePortal((s) => s.repetir);
+  const abrirCarrito = usePortal((s) => s.setCarritoAbierto);
+  const productos = useApp((s) => s.productos);
+  const distribuidores = useApp((s) => s.distribuidores);
+  const mios = pedidos.filter((p) => p.clienteId === clienteId);
+  const recien = mios.find((p) => p.id === nuevo);
+
+  return (
+    <>
+      <Encabezado sobre="Portal de clientes" titulo="Mis pedidos" bajada={`${mios.length} pedidos · seguí cada uno hasta la entrega`} acciones={<Button asChild variant="outline"><Link to="/tienda">Ir al catálogo</Link></Button>} />
+      {recien && (
+        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-5 flex items-start gap-3 rounded-xl border border-success/30 bg-success/10 p-4" role="status">
+          <PartyPopper className="mt-0.5 size-5 shrink-0 text-success" />
+          <div className="min-w-0">
+            <p className="font-semibold">¡Listo! Generamos tu pedido {recien.id}</p>
+            <p className="text-sm text-muted-foreground">La bodega ya lo recibió y lo va a asignar al distribuidor de tu zona. Te avisamos acá cada paso.</p>
+          </div>
+        </motion.div>
+      )}
+      {mios.length === 0 ? (
+        <Vacio titulo="Todavía no hiciste pedidos" texto="Cuando confirmes el primero, lo vas a seguir desde acá." />
+      ) : (
+        <ul className="space-y-4">
+          {mios.map((p) => {
+            const dist = distribuidores.find((d) => d.id === p.distribuidorId);
+            return (
+              <li key={p.id} className={cn("card-soft p-4 sm:p-5", p.id === nuevo && "ring-2 ring-primary/40")}>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2">
+                      <span className="font-display text-2xl">{p.id}</span>
+                      <InsigniaPedidoCliente estado={p.estado} />
+                    </p>
+                    <p className="text-xs text-muted-foreground">Hecho el {fmtFecha(p.fecha)} · para el {fmtFecha(p.fechaDeseada)}</p>
+                  </div>
+                  <p className="font-display text-3xl leading-none">{fmtMoney(p.total)}</p>
+                </div>
+                <SeguimientoPedido estado={p.estado} className="mt-4 max-w-xl" />
+                {dist && (
+                  <p className="mt-3 flex items-center gap-2 text-sm">
+                    <Truck className="size-4 shrink-0 text-primary" />
+                    <span className="min-w-0">Te lo entrega <strong className="font-semibold">{dist.nombre}</strong> · {dist.ciudad}</span>
+                  </p>
+                )}
+                {p.nota && <p className="mt-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">Nota de la bodega: {p.nota}</p>}
+                {p.motivo && <p className="mt-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">Motivo: {p.motivo}</p>}
+                <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t pt-3 text-sm">
+                  {p.items.map((it) => {
+                    const prod = productos.find((x) => x.id === it.productoId);
+                    if (!prod) return null;
+                    return (
+                      <li key={it.productoId} className="flex items-center gap-1.5">
+                        <PuntoVino color={prod.color} />
+                        <span>{it.cajas} × {prod.marca} {prod.nombre}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      repetir(p.id);
+                      abrirCarrito(true);
+                      toast.success(`Sumamos lo mismo que en ${p.id}`);
+                    }}
+                  >
+                    <RotateCcw /> Repetir pedido
+                  </Button>
+                  {puedeCancelar(p) && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        cancelar(p.id);
+                        toast(`Cancelaste el pedido ${p.id}`);
+                      }}
+                    >
+                      Cancelar pedido
+                    </Button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,92 @@
+import { Link } from "@tanstack/react-router";
+import { AnimatePresence, motion } from "framer-motion";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { FichaProducto, Producto } from "@/data/types";
+import { fmtMoney } from "@/lib/format";
+import { BOTELLAS_POR_CAJA, ultimasCajas } from "@/lib/selectores";
+import { Botella } from "./botella";
+import { SelectorCantidad } from "./cantidad";
+import { Insignia, PuntoVino } from "./insignias";
+
+export interface Origen {
+  x: number;
+  y: number;
+}
+
+/** Tarjeta de la tienda: la botella lleva a la ficha y la cantidad se cambia sin salir del catálogo. */
+export function TarjetaProducto({
+  producto,
+  ficha,
+  cajas,
+  alAgregar,
+  alCambiar,
+}: {
+  producto: Producto;
+  ficha: FichaProducto;
+  cajas: number;
+  alAgregar: (origen: Origen) => void;
+  alCambiar: (cajas: number) => void;
+}) {
+  return (
+    <article className="card-soft group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-lift">
+      <Link
+        to="/tienda/producto/$id"
+        params={{ id: producto.id }}
+        className="relative grid h-52 place-items-center justify-items-end overflow-hidden pr-4 sm:justify-items-center sm:pr-0 bg-linear-to-b from-muted to-card focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:h-60"
+      >
+        <span className="absolute left-3 top-3 flex flex-col items-start gap-1">
+          {ficha.nuevo && <Insignia tono="vino">Nuevo</Insignia>}
+          {ficha.destacado && <Insignia tono="oro">Destacado</Insignia>}
+        </span>
+        <Botella
+          color={producto.color}
+          marca={producto.marca}
+          detalle={ficha.varietal}
+          className="h-44 transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:-rotate-3 sm:h-52"
+        />
+      </Link>
+      <div className="flex flex-1 flex-col gap-2 p-3.5 sm:p-4">
+        <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <PuntoVino color={producto.color} /> <span className="truncate">{producto.marca}</span>
+        </p>
+        <h3 className="font-display text-xl leading-tight sm:text-2xl">
+          <Link to="/tienda/producto/$id" params={{ id: producto.id }} className="hover:text-primary">
+            {producto.nombre}
+          </Link>
+        </h3>
+        <div className="mt-auto pt-1">
+          <p className="text-lg font-semibold leading-tight">{fmtMoney(ficha.precioCliente)}</p>
+          <p className="text-xs text-muted-foreground">
+            caja × {BOTELLAS_POR_CAJA} · {fmtMoney(ficha.precioCliente / BOTELLAS_POR_CAJA)} la botella
+          </p>
+          {ultimasCajas(producto) && <Insignia tono="alerta" punto className="mt-1.5">Últimas cajas</Insignia>}
+        </div>
+        <div className="h-10">
+          <AnimatePresence mode="wait" initial={false}>
+            {cajas > 0 ? (
+              <motion.div key="cantidad" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.14 }} className="flex items-center justify-between gap-2">
+                <SelectorCantidad valor={cajas} alCambiar={alCambiar} />
+                <span className="truncate text-xs text-muted-foreground">en tu pedido</span>
+              </motion.div>
+            ) : (
+              <motion.div key="agregar" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.14 }}>
+                <Button
+                  variant="outline"
+                  className="h-10 w-full bg-card"
+                  aria-label={`Agregar ${producto.marca} ${producto.nombre}`}
+                  onClick={(e) => {
+                    const r = e.currentTarget.getBoundingClientRect();
+                    alAgregar({ x: r.left + r.width / 2, y: r.top });
+                  }}
+                >
+                  <Plus /> Agregar
+                </Button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+    </article>
+  );
+}
