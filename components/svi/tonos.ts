@@ -1,3 +1,4 @@
+import { tonoPorEstado } from '@/components/ui';
 /** Tonos del estilo 3.0 (skill ux-ui-svi). Verde, ámbar y rojo se usan solo para estados y alarmas. */
 export type Tono = 'ok' | 'alerta' | 'peligro' | 'neutro' | 'info' | 'vino' | 'oro';
 
@@ -30,3 +31,7 @@ export const FONDO_VINO: Record<string, string> = {
 };
 export const NOMBRE_VINO: Record<string, string> = { tinto: 'Tinto', blanco: 'Blanco', rosado: 'Rosado', naranjo: 'Naranjo' };
 export const fondoVino = (c: string | null | undefined) => (c && FONDO_VINO[c]) || 'bg-muted-foreground/40';
+
+/** Tono de una insignia según el estado (misma tabla que el `Badge` viejo, `tonoPorEstado` de components/ui). */
+const DE_VIEJO: Record<string, Tono> = { verde: 'ok', rojo: 'peligro', ambar: 'alerta', azul: 'info', vino: 'vino', gris: 'neutro' };
+export const tonoEstado = (estado: string | null | undefined): Tono => DE_VIEJO[tonoPorEstado[estado ?? ''] ?? 'gris'] ?? 'neutro';

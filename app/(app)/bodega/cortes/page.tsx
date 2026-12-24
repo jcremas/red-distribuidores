@@ -1,62 +1,73 @@
 import Link from 'next/link';
+import { Plus } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, litros } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso } from '@/components/ui';
+import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
+import { Insignia } from '@/components/svi/insignias';
+import { tonoEstado } from '@/components/svi/tonos';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
 
-export default async function Cortes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string }> }) {
+// Cortes (estilo Administración): búsqueda, chips por estado con conteo, tabla (PC) o tarjetas (celular).
+// La planificación, el optimizador y la aprobación siguen en /bodega/cortes/[id].
+type Sp = { ok?: string; error?: string; estado?: string; q?: string };
+type C = {
+  id: string; codigo: string; nombre: string | null; estado: string; lotes_codigos: string | null; litros: number; prueba_fecha: string | null;
+  prueba_puntaje: number | null; lote_id: string | null; lote_codigo: string | null; creado_por_nombre: string | null; created_at: string;
+};
+const ESTADOS = [['activos', 'En curso'], ['borrador', 'Borradores'], ['aprobado', 'Por ejecutar'], ['ejecutado', 'Ejecutados'], ['descartado', 'Descartados'], ['todos', 'Todos']] as const;
+const en = (c: C, e: string) => (e === 'todos' ? true : e === 'activos' ? ['borrador', 'aprobado'].includes(c.estado) : c.estado === e);
+
+export default async function Cortes({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, enologo } = await sesionBodega();
   const estado = sp.estado ?? 'activos';
-  let q = supabase.from('v_cortes').select('*').order('created_at', { ascending: false }).limit(300);
-  if (estado === 'activos') q = q.in('estado', ['borrador', 'aprobado']);
-  else if (estado !== 'todos') q = q.eq('estado', estado);
-  const { data } = await q;
-  const lista = data ?? [];
+  const { data } = await supabase.from('v_cortes').select('*').order('created_at', { ascending: false }).limit(500);
+  const q = (sp.q ?? '').trim().toLowerCase();
+  const buscados = ((data ?? []) as C[]).filter((c) => !q || [c.codigo, c.nombre, c.lotes_codigos, c.lote_codigo].some((x) => x?.toLowerCase().includes(q)));
+  const lista = buscados.filter((c) => en(c, estado));
+  const base = { estado: sp.estado, q: sp.q };
+  const url = armarUrl('/bodega/cortes', base);
 
   return (
-    <>
-      <PageHeader
-        titulo="Cortes"
-        sub="Planificá un corte antes de hacerlo: la composición que resulta, el análisis estimado, lo que se puede poner en la etiqueta y los controles. El optimizador sugiere proporciones para llegar a un objetivo. El borrador no reserva vino; lo aprueba el jefe de enología (ahí se reservan los litros) y después se ejecuta."
-        acciones={enologo ? <BotonLink href="/bodega/cortes/nuevo">Planificar corte</BotonLink> : undefined}
-      />
+    <div className="font-svi">
+      <Encabezado sobre="Bodega · Vino" titulo="Cortes"
+        bajada="Planificá un corte antes de hacerlo: composición, análisis estimado, etiqueta y controles; el optimizador sugiere proporciones. El borrador no reserva vino: lo aprueba el jefe de enología (ahí se reservan los litros) y después se ejecuta."
+        acciones={enologo ? <Link href="/bodega/cortes/nuevo" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Planificar corte</Link> : undefined} />
       <Aviso sp={sp} />
-      <form className="mb-3 flex flex-wrap items-end gap-2 text-sm">
-        <select name="estado" defaultValue={estado} className="input">
-          <option value="activos">Borradores y aprobados</option>
-          <option value="borrador">Borradores</option>
-          <option value="aprobado">Aprobados (por ejecutar)</option>
-          <option value="ejecutado">Ejecutados</option>
-          <option value="descartado">Descartados</option>
-          <option value="todos">Todos</option>
-        </select>
-        <button className="btn-sec">Filtrar</button>
-      </form>
-      <Card>
-        {!lista.length ? <Vacio>No hay cortes {estado === 'activos' ? 'en curso' : 'con ese estado'}.</Vacio> : (
-          <Tabla>
-            <thead>
-              <tr><th>Corte</th><th>Lotes</th><th className="text-right">Litros</th><th>Prueba</th><th>Lote resultante</th><th>Planificó</th><th>Estado</th></tr>
+      <BarraLista ruta="/bodega/cortes" params={base} q={sp.q} placeholder="Buscá por código, nombre o lote…"
+        total={<>{lista.length} {lista.length === 1 ? 'corte' : 'cortes'}</>}
+        chips={ESTADOS.map(([e, t]) => <Chip key={e} href={url({ estado: e === 'activos' || estado === e ? undefined : e })} activo={estado === e && e !== 'activos'}>{t} <span className="tabular-nums opacity-70">{buscados.filter((c) => en(c, e)).length}</span></Chip>)} />
+      <ListaAdaptable
+        vacio={!lista.length ? <Vacio titulo={estado === 'activos' ? 'No hay cortes en curso' : 'No hay cortes con ese estado'} texto={enologo && estado === 'activos' ? 'Planificá uno con «Planificar corte» o desde la ficha de un lote.' : undefined} /> : undefined}
+        tabla={
+          <table className="w-full text-sm">
+            <thead className="text-left text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+              <tr className="border-b border-border"><th className="px-4 py-3">Corte</th><th className="px-4 py-3">Lotes</th><th className="px-4 py-3 text-right">Litros</th><th className="px-4 py-3">Prueba</th><th className="px-4 py-3">Lote resultante</th><th className="px-4 py-3">Planificó</th><th className="px-4 py-3">Estado</th></tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-border">
               {lista.map((c) => (
-                <tr key={c.id} className={c.estado === 'descartado' ? 'text-neutral-400' : ''}>
-                  <td className="whitespace-nowrap">
-                    <Link href={`/bodega/cortes/${c.id}`} className="link font-medium">{c.codigo}</Link>
-                    {c.nombre && <div className="text-xs text-neutral-500">{c.nombre}</div>}
-                  </td>
-                  <td className="text-xs">{c.lotes_codigos ?? '—'}</td>
-                  <td className="whitespace-nowrap text-right tabular-nums">{litros(c.litros)}</td>
-                  <td className="whitespace-nowrap text-xs">{c.prueba_fecha ? `${fecha(c.prueba_fecha)}${c.prueba_puntaje != null ? ` · ${c.prueba_puntaje} pts` : ''}` : '—'}</td>
-                  <td className="whitespace-nowrap">{c.lote_id && c.estado !== 'descartado' ? <Link href={`/bodega/lotes/${c.lote_id}`} className="link">{c.lote_codigo}</Link> : '—'}</td>
-                  <td className="whitespace-nowrap text-xs">{c.creado_por_nombre ?? '—'}<div className="text-neutral-500">{fecha(c.created_at)}</div></td>
-                  <td><Badge estado={c.estado}>{et(c.estado)}</Badge></td>
+                <tr key={c.id} className={c.estado === 'descartado' ? 'text-muted-foreground' : 'hover:bg-accent/40'}>
+                  <td className="whitespace-nowrap px-4 py-3"><Link href={`/bodega/cortes/${c.id}`} className="font-medium text-primary hover:underline">{c.codigo}</Link>{c.nombre && <div className="text-xs text-muted-foreground">{c.nombre}</div>}</td>
+                  <td className="px-4 py-3 text-xs">{c.lotes_codigos ?? '—'}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{litros(c.litros)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs">{c.prueba_fecha ? `${fecha(c.prueba_fecha)}${c.prueba_puntaje != null ? ` · ${c.prueba_puntaje} pts` : ''}` : '—'}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{c.lote_id && c.estado !== 'descartado' ? <Link href={`/bodega/lotes/${c.lote_id}`} className="text-primary hover:underline">{c.lote_codigo}</Link> : '—'}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs">{c.creado_por_nombre ?? '—'}<div className="text-muted-foreground">{fecha(c.created_at)}</div></td>
+                  <td className="px-4 py-3"><Insignia tono={tonoEstado(c.estado)} punto>{c.estado === 'aprobado' ? 'Aprobado, por ejecutar' : et(c.estado)}</Insignia></td>
                 </tr>
               ))}
             </tbody>
-          </Tabla>
-        )}
-      </Card>
-    </>
+          </table>
+        }
+        tarjetas={lista.map((c) => (
+          <li key={c.id}>
+            <FilaTarjeta href={`/bodega/cortes/${c.id}`}
+              titulo={<><span className="font-normal text-muted-foreground">{c.codigo}</span>{c.nombre ? ` · ${c.nombre}` : ''}</>}
+              detalle={c.lotes_codigos ?? ''} estado={<Insignia tono={tonoEstado(c.estado)} punto>{c.estado === 'aprobado' ? 'Por ejecutar' : et(c.estado)}</Insignia>}
+              cifra={litros(c.litros)} subcifra={fecha(c.created_at)} />
+          </li>
+        ))} />
+    </div>
   );
 }

@@ -1,11 +1,26 @@
 import Link from 'next/link';
+import { Plus, QrCode } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, litros, numero } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
-import { Enviar } from '@/components/client';
+import { Aviso } from '@/components/ui';
+import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
+import { Insignia } from '@/components/svi/insignias';
+import { tonoEstado } from '@/components/svi/tonos';
+import { CAMPO, Campo, Hoja, PieRegistrar } from '@/components/svi/hoja';
+import { FilaTarjeta, ListaAdaptable } from '@/components/svi/lista';
 import { abrirInventario } from '../acciones';
 
-export default async function Inventarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+// Inventario físico (estilo Administración): los abiertos arriba con su avance, la lista en tabla (PC)
+// o tarjetas (celular) y «Abrir un inventario» en panel (?nuevo=1). La medición sigue en /bodega/inventario/[id].
+type I = {
+  id: string; numero: number; fecha: string; estado: string; establecimiento: string | null; sector: string | null; medidas: number; vasijas: number;
+  litros_sistema: number; litros_medidos: number | null; diferencia: number | null; ajuste_numero: number | null; creado_por_nombre: string | null;
+};
+const alcance = (i: I) => (i.sector ? `${i.establecimiento} · ${i.sector}` : i.establecimiento ?? 'Toda la bodega');
+const pct = (i: I) => Math.round((Number(i.medidas) * 100) / Math.max(1, Number(i.vasijas)));
+const difTexto = (d: number) => `${d > 0 ? '+' : ''}${litros(d)}`;
+
+export default async function Inventarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; nuevo?: string }> }) {
   const sp = await searchParams;
   const { supabase, enologo } = await sesionBodega();
   const [{ data: invs }, { data: ests }, { data: secs }] = await Promise.all([
@@ -13,88 +28,96 @@ export default async function Inventarios({ searchParams }: { searchParams: Prom
     supabase.from('establecimientos').select('id,nombre').eq('activo', true).order('nombre'),
     supabase.from('sectores').select('id,nombre,establecimiento_id').eq('activo', true).order('orden'),
   ]);
-  const abiertos = (invs ?? []).filter((i) => i.estado === 'abierto');
+  const todos = (invs ?? []) as I[];
+  const abiertos = todos.filter((i) => i.estado === 'abierto');
 
   return (
-    <>
-      <PageHeader
-        titulo="Inventario físico"
-        sub="Recuento de las vasijas: se mide cada una (varilla, caudalímetro…) y al cerrar, las diferencias con el sistema entran como un ajuste."
-        acciones={<BotonLink href="/bodega/vasijas/etiquetas" variante="secundario">Etiquetas QR</BotonLink>}
-      />
+    <div className="font-svi">
+      <Encabezado sobre="Bodega · Instalaciones" titulo="Inventario físico"
+        bajada="Recuento de las vasijas: se mide cada una (varilla, caudalímetro…) y al cerrar, las diferencias con el sistema entran como un ajuste."
+        acciones={<>
+          <Link href="/bodega/vasijas/etiquetas" className={BOTON.borde}><QrCode className="h-4 w-4" aria-hidden /> Etiquetas QR</Link>
+          {enologo && <Link href="/bodega/inventario?nuevo=1" scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Abrir un inventario</Link>}
+        </>} />
       <Aviso sp={sp} />
 
       {abiertos.length > 0 && (
-        <Card titulo="En curso" className="mb-6">
-          <ul className="space-y-2 text-sm">
-            {abiertos.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center gap-3">
-                <Link href={`/bodega/inventario/${i.id}`} className="link font-medium">Inventario #{i.numero}</Link>
-                <span className="text-neutral-600">{i.sector ? `${i.establecimiento} · ${i.sector}` : i.establecimiento ?? 'Toda la bodega'}</span>
-                <span className="tabular-nums text-neutral-600">{numero(i.medidas)} de {numero(i.vasijas)} vasijas medidas</span>
-                <span className="h-2 w-40 rounded bg-neutral-100">
-                  <span className="block h-2 rounded bg-vino" style={{ width: `${Math.round((Number(i.medidas) * 100) / Math.max(1, Number(i.vasijas)))}%` }} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <div className="mb-6 grid gap-3 md:grid-cols-2">
+          {abiertos.map((i) => (
+            <Link key={i.id} href={`/bodega/inventario/${i.id}`} className="card-soft block border-l-4 border-l-warning p-4 transition hover:shadow-lift">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-foreground">Inventario #{i.numero} en curso</span>
+                <span className="text-sm tabular-nums text-muted-foreground">{pct(i)} %</span>
+              </div>
+              <div className="text-xs text-muted-foreground">{alcance(i)} · abierto el {fecha(i.fecha)}</div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-2 rounded-full bg-primary" style={{ width: `${pct(i)}%` }} /></div>
+              <div className="mt-1.5 text-xs tabular-nums text-muted-foreground">{numero(i.medidas)} de {numero(i.vasijas)} vasijas medidas · tocá para seguir midiendo</div>
+            </Link>
+          ))}
+        </div>
       )}
 
-      {enologo && (
-        <Card titulo="Abrir un inventario" className="mb-6">
-          <form action={abrirInventario} className="grid gap-3 sm:grid-cols-[1fr_auto_1fr_auto] sm:items-end">
-            <Campo label="Qué se cuenta">
-              <select name="alcance" className="input w-full">
-                <option value="">Toda la bodega</option>
-                {(ests ?? []).map((e) => (
-                  <optgroup key={e.id} label={e.nombre}>
-                    <option value={`e:${e.id}`}>{e.nombre} (todo el establecimiento)</option>
-                    {(secs ?? []).filter((s) => s.establecimiento_id === e.id).map((s) => (
-                      <option key={s.id} value={`s:${s.id}`}>{e.nombre} · {s.nombre}</option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </Campo>
-            <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
-            <Campo label="Notas"><input name="notas" className="input w-full" placeholder="Cierre de ejercicio, control mensual…" /></Campo>
-            <Enviar>Abrir</Enviar>
-          </form>
-          <p className="mt-2 text-xs text-neutral-500">Se copia el saldo de cada vasija. Mientras esté abierto no conviene mover vino de una vasija ya medida (si pasa, hay que volver a medirla).</p>
-        </Card>
-      )}
-
-      <Card titulo="Inventarios">
-        {!invs?.length ? (
-          <Vacio>Todavía no se hizo ningún inventario.</Vacio>
-        ) : (
-          <Tabla>
-            <thead>
-              <tr><th>Nº</th><th>Fecha</th><th>Alcance</th><th>Estado</th><th className="text-right">Medidas</th><th className="text-right">Sistema</th><th className="text-right">Medido</th><th className="text-right">Diferencia</th><th>Ajuste</th><th>Por</th></tr>
+      <h2 className="mb-3 font-display text-2xl font-semibold text-foreground">Inventarios</h2>
+      <ListaAdaptable
+        vacio={!todos.length ? <Vacio titulo="Todavía no se hizo ningún inventario" texto={enologo ? 'Abrí el primero con «Abrir un inventario».' : undefined} /> : undefined}
+        tabla={
+          <table className="w-full text-sm">
+            <thead className="text-left text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+              <tr className="border-b border-border"><th className="px-4 py-3">Nº</th><th className="px-4 py-3">Fecha</th><th className="px-4 py-3">Alcance</th><th className="px-4 py-3">Estado</th><th className="px-4 py-3 text-right">Medidas</th><th className="px-4 py-3 text-right">Sistema</th><th className="px-4 py-3 text-right">Medido</th><th className="px-4 py-3 text-right">Diferencia</th><th className="px-4 py-3">Ajuste</th><th className="px-4 py-3">Por</th></tr>
             </thead>
-            <tbody>
-              {invs.map((i) => {
+            <tbody className="divide-y divide-border">
+              {todos.map((i) => {
                 const dif = i.estado === 'cerrado' ? Number(i.diferencia ?? 0) : null;
                 return (
-                  <tr key={i.id} className={i.estado === 'anulado' ? 'text-neutral-400' : ''}>
-                    <td><Link href={`/bodega/inventario/${i.id}`} className="link font-medium">{i.numero}</Link></td>
-                    <td>{fecha(i.fecha)}</td>
-                    <td>{i.sector ? `${i.establecimiento} · ${i.sector}` : i.establecimiento ?? 'Toda la bodega'}</td>
-                    <td><Badge estado={i.estado}>{et(i.estado)}</Badge></td>
-                    <td className="text-right tabular-nums">{numero(i.medidas)} / {numero(i.vasijas)}</td>
-                    <td className="text-right tabular-nums">{litros(i.litros_sistema)}</td>
-                    <td className="text-right tabular-nums">{i.litros_medidos == null ? '—' : litros(i.litros_medidos)}</td>
-                    <td className={`text-right tabular-nums ${dif ? (dif > 0 ? 'text-emerald-700' : 'text-red-700') : ''}`}>{dif === null ? '—' : `${dif > 0 ? '+' : ''}${litros(dif)}`}</td>
-                    <td>{i.ajuste_numero ? <Link href={`/bodega/movimientos?n=${i.ajuste_numero}`} className="link">Nº {i.ajuste_numero}</Link> : '—'}</td>
-                    <td className="text-neutral-500">{i.creado_por_nombre}</td>
+                  <tr key={i.id} className={i.estado === 'anulado' ? 'text-muted-foreground' : 'hover:bg-accent/40'}>
+                    <td className="px-4 py-3"><Link href={`/bodega/inventario/${i.id}`} className="font-medium text-primary hover:underline">{i.numero}</Link></td>
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums">{fecha(i.fecha)}</td>
+                    <td className="px-4 py-3">{alcance(i)}</td>
+                    <td className="px-4 py-3"><Insignia tono={tonoEstado(i.estado)} punto>{et(i.estado)}</Insignia></td>
+                    <td className="px-4 py-3 text-right tabular-nums">{numero(i.medidas)} / {numero(i.vasijas)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{litros(i.litros_sistema)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{i.litros_medidos == null ? '—' : litros(i.litros_medidos)}</td>
+                    <td className={`whitespace-nowrap px-4 py-3 text-right tabular-nums ${dif ? (dif > 0 ? 'text-success' : 'text-destructive') : ''}`}>{dif === null ? '—' : difTexto(dif)}</td>
+                    <td className="px-4 py-3">{i.ajuste_numero ? <Link href={`/bodega/movimientos?n=${i.ajuste_numero}`} className="text-primary hover:underline">Nº {i.ajuste_numero}</Link> : '—'}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{i.creado_por_nombre}</td>
                   </tr>
                 );
               })}
             </tbody>
-          </Tabla>
-        )}
-      </Card>
-    </>
+          </table>
+        }
+        tarjetas={todos.map((i) => {
+          const dif = i.estado === 'cerrado' ? Number(i.diferencia ?? 0) : null;
+          return (
+            <li key={i.id}>
+              <FilaTarjeta href={`/bodega/inventario/${i.id}`} titulo={<><span className="font-normal text-muted-foreground">Nº {i.numero} · </span>{alcance(i)}</>}
+                detalle={`${numero(i.medidas)} de ${numero(i.vasijas)} vasijas medidas`} estado={<Insignia tono={tonoEstado(i.estado)} punto>{et(i.estado)}</Insignia>}
+                cifra={dif === null ? fecha(i.fecha) : difTexto(dif)} subcifra={dif === null ? undefined : fecha(i.fecha)} />
+            </li>
+          );
+        })} />
+
+      {enologo && sp.nuevo === '1' && (
+        <Hoja cerrar="/bodega/inventario" sobre="Inventario físico" titulo="Abrir un inventario"
+          bajada="Se copia el saldo de cada vasija. Mientras esté abierto no conviene mover vino de una vasija ya medida (si pasa, hay que volver a medirla)."
+          pie={<PieRegistrar cerrar="/bodega/inventario" form="form-inventario" guardar="Abrir" />}>
+          <form id="form-inventario" action={abrirInventario} className="space-y-4">
+            <Campo etiqueta="Qué se cuenta">
+              <select name="alcance" className={CAMPO}>
+                <option value="">Toda la bodega</option>
+                {(ests ?? []).map((e) => (
+                  <optgroup key={e.id} label={e.nombre}>
+                    <option value={`e:${e.id}`}>{e.nombre} (todo el establecimiento)</option>
+                    {(secs ?? []).filter((s) => s.establecimiento_id === e.id).map((s) => <option key={s.id} value={`s:${s.id}`}>{e.nombre} · {s.nombre}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </Campo>
+            <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className={CAMPO} /></Campo>
+            <Campo etiqueta="Notas"><input name="notas" className={CAMPO} placeholder="Cierre de ejercicio, control mensual…" /></Campo>
+          </form>
+        </Hoja>
+      )}
+    </div>
   );
 }

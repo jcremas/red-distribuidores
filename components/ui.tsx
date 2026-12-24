@@ -47,7 +47,7 @@ const tonos: Record<string, string> = {
   azul: 'border-info/25 bg-info/10 text-info',
   vino: 'border-primary/20 bg-primary/10 text-primary',
 };
-const tonoPorEstado: Record<string, string> = {
+export const tonoPorEstado: Record<string, string> = {
   entregado: 'verde', aprobado: 'verde', confirmado: 'azul', convertido: 'verde',
   solicitado: 'ambar', pendiente: 'ambar', informado: 'ambar', nuevo: 'ambar', borrador: 'gris',
   anulado: 'rojo', rechazado: 'rojo', perdido: 'rojo', contactado: 'azul', en_negociacion: 'azul',
