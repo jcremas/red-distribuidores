@@ -5,6 +5,7 @@ import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/com
 import { Enviar, ExportarCSV } from '@/components/client';
 import { guardarOportunidad } from '../acciones';
 import { TareaFila, responsablesInternos } from './componentes';
+import { TableroCrm } from './tablero';
 
 export default async function Crm({
   searchParams,
@@ -83,40 +84,13 @@ export default async function Crm({
         <Stat label="Tareas vencidas" valor={vencidas.length} detalle={`${deHoy.length} para hoy`} tono={vencidas.length ? 'alerta' : 'neutro'} />
       </div>
 
-      <div className="mb-6 flex gap-3 overflow-x-auto pb-2">
-        {columnas.map((e) => {
-          const items = abiertas.filter((o) => o.etapa_id === e.id);
-          return (
-            <div key={e.id} className="w-64 shrink-0 rounded-xl border border-border bg-muted p-2">
-              <div className="mb-2 flex items-baseline justify-between px-1">
-                <span className="text-xs font-semibold uppercase tracking-wide text-foreground">{e.nombre}</span>
-                <span className="text-xs text-muted-foreground">{items.length} · {pesos(suma(items, 'monto_estimado'))}</span>
-              </div>
-              <div className="space-y-2">
-                {items.map((o) => {
-                  const sinMovimiento = !o.proxima_tarea;
-                  return (
-                    <Link key={o.id} href={`/crm/oportunidades/${o.id}`} className="block rounded-lg border border-border bg-card p-2 text-sm shadow-sm transition hover:border-primary/40">
-                      <div className="font-medium text-foreground">{o.titulo}</div>
-                      <div className="text-xs text-muted-foreground">{o.cuenta}</div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
-                        {o.monto_estimado != null && <span className="font-medium">{pesos(o.monto_estimado)}</span>}
-                        {o.fecha_cierre_estimada && <span className={o.fecha_cierre_estimada < hoyStr ? 'text-destructive' : 'text-muted-foreground'}>· cierre {fecha(o.fecha_cierre_estimada)}</span>}
-                      </div>
-                      <div className="mt-1 text-xs text-muted-foreground">
-                        {o.responsable} · {o.dias_en_etapa} días en la etapa
-                        {o.proxima_tarea && <> · tarea {fecha(o.proxima_tarea)}</>}
-                      </div>
-                      {sinMovimiento && <div className="mt-1"><Badge tono="ambar">Sin próximo paso</Badge></div>}
-                    </Link>
-                  );
-                })}
-                {!items.length && <p className="px-1 py-4 text-center text-xs text-muted-foreground">—</p>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <TableroCrm
+        columnas={columnas.map((e) => ({ id: e.id, nombre: e.nombre, tipo: e.tipo, probabilidad: e.probabilidad }))}
+        cerradas={(etapas ?? []).filter((e) => e.tipo !== 'abierta' && e.activa).map((e) => ({ id: e.id, nombre: e.nombre, tipo: e.tipo, probabilidad: e.probabilidad }))}
+        items={abiertas.map((o) => ({ id: o.id, titulo: o.titulo, cuenta: o.cuenta, etapa_id: o.etapa_id, monto: o.monto_estimado, ponderado: o.monto_ponderado, cierre: o.fecha_cierre_estimada, responsable: o.responsable, dias: o.dias_en_etapa, tarea: o.proxima_tarea }))}
+        volver={`/crm${filtro({})}`}
+        hoy={hoyStr}
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card titulo={`Tareas${responsable ? '' : ' del equipo'}`}>
