@@ -3544,4 +3544,15 @@ select emitir_orden_compra(guardar_orden_compra(jsonb_build_object('proveedor_id
   'items', jsonb_build_array(jsonb_build_object('descripcion', 'Filtros', 'cantidad', 1, 'precio_unitario', 500)))));
 rollback to savepoint s;
 \set ON_ERROR_STOP 1
+
+\echo '== 66. Tienda: color, foto y texto del producto (0050) =='
+update productos set color = 'tinto', imagen = 'x/foto.jpg', descripcion_tienda = 'Malbec de altura' where id = (select id from productos order by sku limit 1);
+select color = 'tinto' and imagen = 'x/foto.jpg' as color_y_foto from productos where id = (select id from productos order by sku limit 1);
+select count(*) = 14 as precios_cliente_14_columnas from information_schema.routines r join information_schema.parameters pa on pa.specific_name = r.specific_name where r.routine_name = 'precios_cliente' and pa.parameter_mode = 'OUT';
+savepoint s66;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: color inexistente'
+update productos set color = 'verde' where id = (select id from productos order by sku limit 1);
+rollback to savepoint s66;
+\set ON_ERROR_STOP 1
 rollback;

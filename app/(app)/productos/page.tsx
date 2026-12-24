@@ -2,6 +2,8 @@ import { sesionInterna } from '@/lib/auth';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { guardarProducto } from '../acciones';
+import { SubirFotoProducto } from '@/components/subir-foto-producto';
+import { urlFotoProducto } from '@/lib/portal';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function Form({ p }: { p?: any }) {
@@ -16,6 +18,18 @@ function Form({ p }: { p?: any }) {
       <div className="flex items-end gap-3">
         {p && <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="activo" defaultChecked={p.activo} /> Activo</label>}
         <Enviar variante={p ? 'secundario' : 'primario'}>{p ? 'Guardar' : 'Agregar'}</Enviar>
+      </div>
+      <div className="grid gap-2 sm:col-span-4 sm:grid-cols-[10rem_1fr_auto] lg:col-span-7">
+        <Campo label="Color del vino">
+          <select name="color" defaultValue={p?.color ?? ''} className="input w-full">
+            <option value="">Sin indicar</option>
+            <option value="tinto">Tinto</option><option value="blanco">Blanco</option><option value="rosado">Rosado</option><option value="naranjo">Naranjo</option>
+          </select>
+        </Campo>
+        <Campo label="Texto para la tienda" ayuda="Lo ve el cliente en la tienda del portal. Hasta 600 caracteres.">
+          <input name="descripcion_tienda" maxLength={600} defaultValue={p?.descripcion_tienda ?? ''} className="input w-full" />
+        </Campo>
+        <Campo label="Foto original"><SubirFotoProducto actual={urlFotoProducto(p?.imagen)} /></Campo>
       </div>
       <input type="hidden" name="linea" defaultValue={p?.linea ?? ''} />
       <input type="hidden" name="formato_ml" defaultValue={p?.formato_ml ?? 750} />

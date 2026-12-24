@@ -6,13 +6,14 @@ import { productoTienda, type PrecioCliente } from '@/lib/portal';
 import { ExportarCSV } from '@/components/client';
 import { Aparecer, Vacio } from '@/components/svi/pagina';
 import { Chip, armarUrl } from '@/components/svi/lista';
-import { Botella } from '@/components/tienda/botella';
+import { FotoProducto } from '@/components/tienda/foto-producto';
 import { ControlProducto } from '@/components/tienda/carrito';
 import { VolverAPedir } from '@/components/tienda/confirmar';
 
 // Tienda del portal: catálogo con los precios de precios_cliente() (su lista o el sugerido mayorista).
 // El carrito vive en el dispositivo; el pedido se confirma en /cliente/pedidos/nuevo con crearPedidoCliente.
-type Sp = { marca?: string; q?: string; orden?: string };
+type Sp = { marca?: string; q?: string; orden?: string; color?: string };
+const COLORES = ['tinto', 'blanco', 'rosado', 'naranjo'];
 const ORDENES = [{ id: 'marca', texto: 'Por marca' }, { id: 'menor', texto: 'Menor precio' }, { id: 'mayor', texto: 'Mayor precio' }];
 const sinAcentos = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -32,6 +33,7 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<S
   const texto = sinAcentos((sp.q ?? '').trim());
   const filas = P
     .filter((p) => !sp.marca || p.marca === sp.marca)
+    .filter((p) => !sp.color || p.color === sp.color)
     .filter((p) => !texto || sinAcentos(`${p.marca} ${p.nombre} ${p.varietal ?? ''} ${p.linea ?? ''} ${p.sku}`).includes(texto))
     .sort((a, b) => {
       if (orden === 'menor' || orden === 'mayor') {
@@ -40,8 +42,9 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<S
       }
       return `${a.marca} ${a.nombre}`.localeCompare(`${b.marca} ${b.nombre}`, 'es');
     });
-  const url = armarUrl('/cliente', { marca: sp.marca, q: sp.q, orden: sp.orden });
-  const conFiltros = !!(sp.marca || sp.q);
+  const url = armarUrl('/cliente', { marca: sp.marca, q: sp.q, orden: sp.orden, color: sp.color });
+  const colores = COLORES.filter((c) => P.some((p) => p.color === c));
+  const conFiltros = !!(sp.marca || sp.q || sp.color);
   const vitrina = P.slice(0, 3);
   const etq = conLista ? 'Tu precio' : 'Mayorista';
 
@@ -64,7 +67,7 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<S
         <div className="pointer-events-none absolute -bottom-6 right-6 hidden items-end gap-3 sm:flex lg:right-16" aria-hidden>
           {vitrina.map((p, i) => (
             <Aparecer key={p.id} orden={i + 1} className={i === 1 ? '-translate-y-3' : ''}>
-              <div style={{ transform: `rotate(${(i - 1) * 5}deg)` }}><Botella marca={p.marca} detalle={p.varietal} className={i === 1 ? 'h-64' : 'h-52'} /></div>
+              <div style={{ transform: `rotate(${(i - 1) * 5}deg)` }}><FotoProducto p={p} className={i === 1 ? 'h-64' : 'h-52'} /></div>
             </Aparecer>
           ))}
         </div>
@@ -74,10 +77,17 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<S
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Marca">
           <Chip href={url({ marca: undefined })} activo={false}>Todas las marcas</Chip>
           {marcas.map((m) => <Chip key={m} href={url({ marca: sp.marca === m ? undefined : m })} activo={sp.marca === m}>{m}</Chip>)}
+          {colores.length > 1 && <span className="mx-1 h-5 w-px bg-border" aria-hidden />}
+          {colores.length > 1 && colores.map((c) => (
+            <Chip key={c} href={url({ color: sp.color === c ? undefined : c })} activo={sp.color === c}>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full ring-1 ring-border" style={{ background: `oklch(var(--wine-${c}))` }} aria-hidden />{c[0].toUpperCase() + c.slice(1)}</span>
+            </Chip>
+          ))}
         </div>
         <form action="/cliente" className="flex min-w-0 gap-2" role="search">
           {sp.marca && <input type="hidden" name="marca" value={sp.marca} />}
           {sp.orden && <input type="hidden" name="orden" value={sp.orden} />}
+          {sp.color && <input type="hidden" name="color" value={sp.color} />}
           <label className="relative min-w-0 flex-1 lg:w-64">
             <span className="sr-only">Buscar vino o varietal</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -91,7 +101,7 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<S
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <p aria-live="polite">
           {filas.length} {filas.length === 1 ? 'vino' : 'vinos'}
-          {conFiltros && <> · <Link href={url({ marca: undefined, q: undefined })} scroll={false} className="font-medium text-primary hover:underline">Quitar filtros</Link></>}
+          {conFiltros && <> · <Link href={url({ marca: undefined, q: undefined, color: undefined })} scroll={false} className="font-medium text-primary hover:underline">Quitar filtros</Link></>}
         </p>
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Ordenar">
           <span className="text-xs">Ordenar:</span>
@@ -114,12 +124,13 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<S
                 <article className="card-soft group flex h-full flex-col overflow-hidden">
                   <div className="relative grid h-48 place-items-center bg-gradient-to-b from-muted to-card sm:h-56">
                     <span className="absolute left-3 top-3 rounded-full bg-card/90 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{p.formato_ml} ml</span>
-                    <Botella marca={p.marca} detalle={p.varietal} className="h-40 transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none sm:h-48" />
+                    <FotoProducto p={p} className="h-40 transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none sm:h-48" />
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5 p-4">
-                    <p className="truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{p.marca}{p.linea ? ` · ${p.linea}` : ''}</p>
+                    <p className="flex items-center gap-1.5 truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{p.color && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: `oklch(var(--wine-${p.color}))` }} aria-label={`Vino ${p.color}`} />}{p.marca}{p.linea ? ` · ${p.linea}` : ''}</p>
                     <h2 className="font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl">{p.nombre}</h2>
                     {p.varietal && <p className="text-xs text-muted-foreground">{p.varietal}</p>}
+                    {p.descripcion && <p className="line-clamp-3 text-sm text-foreground/80">{p.descripcion}</p>}
                     <div className="mt-auto pt-2">
                       {p.precio == null ? (
                         <p className="text-sm font-medium text-muted-foreground">Precio a consultar</p>

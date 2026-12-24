@@ -116,6 +116,10 @@ export async function guardarProducto(f: FormData) {
     unidades_por_caja: nro(f, 'unidades_por_caja') ?? 6,
     codigo_barras: txt(f, 'codigo_barras'),
     activo: id ? bool(f, 'activo') : true,
+    color: txt(f, 'color'),
+    descripcion_tienda: txt(f, 'descripcion_tienda'),
+    // foto (0050): una nueva reemplaza; "quitar" la borra; si no, queda la que estaba
+    ...(txt(f, 'imagen') ? { imagen: txt(f, 'imagen') } : f.get('quitar_imagen') ? { imagen: null } : {}),
   };
   const { error } = id
     ? await supabase.from('productos').update(datos).eq('id', id)
