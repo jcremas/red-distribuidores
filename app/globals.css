@@ -2,6 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Estilo 3.0 (skill ux-ui-svi): canales oklch para poder usar opacidad (bg-primary/10). */
+:root {
+  --radius: 0.75rem;
+  --background: 0.963 0.012 79.8;
+  --foreground: 0.211 0.033 352.1;
+  --card: 0.994 0.006 84.6;
+  --primary: 0.44 0.131 15.4;
+  --primary-foreground: 0.985 0.008 80;
+  --secondary: 0.931 0.019 80.1;
+  --muted: 0.931 0.019 80.1;
+  --muted-foreground: 0.5 0.021 34.3;
+  --accent: 0.934 0.015 33.1;
+  --accent-foreground: 0.36 0.11 15.4;
+  --destructive: 0.555 0.184 28.5;
+  --success: 0.54 0.12 155.6;
+  --warning: 0.7 0.145 67.4;
+  --warning-foreground: 0.42 0.1 60;
+  --info: 0.592 0.124 249.3;
+  --gold: 0.795 0.104 87.1;
+  --wine-tinto: 0.44 0.131 15.4;
+  --wine-blanco: 0.897 0.089 100.2;
+  --wine-rosado: 0.772 0.093 2.1;
+  --wine-naranjo: 0.68 0.12 55;
+  --border: 0.898 0.025 81.1;
+  --ring: 0.44 0.131 15.4;
+}
+
 @layer components {
   .input { @apply rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-vino focus:ring-2 focus:ring-vino/15; }
   .btn { @apply inline-flex items-center justify-center rounded-lg bg-tinta px-4 py-2 text-sm font-medium text-white transition hover:bg-tinta-soft disabled:opacity-50; }
@@ -12,6 +39,8 @@
   .tabla tr:last-child td { @apply border-b-0; }
   .num { @apply text-right tabular-nums; }
   .link { @apply font-medium text-vino hover:underline; }
+  .card-soft { @apply rounded-xl border border-border bg-card shadow-soft; }
+  .svi-aparecer { animation: svi-aparecer 0.28s ease-out both; }
   .grid-form { @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-3; }
 }
 
@@ -20,3 +49,6 @@
   aside, nav, .print\:hidden { display: none !important; }
   main { padding: 0 !important; }
 }
+
+@keyframes svi-aparecer { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .svi-aparecer { animation: none; } }

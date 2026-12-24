@@ -13,7 +13,7 @@ const ORDEN: Record<string, number> = { alta: 0, media: 1, baja: 2 };
 
 export default async function Panel() {
   const { supabase, interno, perfil, esDirecto, soloBodega } = await sesion();
-  if (soloBodega) redirect('/bodega');
+  if (soloBodega) redirect('/bodega/inicio');
   const mes = new Date().toISOString().slice(0, 7) + '-01';
 
   const [{ data: saldos }, { data: stock }, { data: alertas }, { data: mensual }, { data: campanas }] = await Promise.all([

@@ -106,7 +106,7 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
 // Espacio Bodega: lo usan los internos (con el selector) y el enólogo y el operario (solo este espacio).
 function menuBodega(interno: boolean): Grupo[] {
   return [
-    { items: [{ href: '/bodega', label: 'Mapa' }, { href: '/bodega/rio', label: 'Río del vino' }, { href: '/bodega/tablero', label: 'Tablero' }] },
+    { items: [{ href: '/bodega/inicio', label: 'Inicio' }, { href: '/bodega', label: 'Mapa' }, { href: '/bodega/rio', label: 'Río del vino' }, { href: '/bodega/tablero', label: 'Tablero' }] },
     {
       titulo: 'Elaboración',
       items: [
@@ -155,7 +155,7 @@ function menuBodega(interno: boolean): Grupo[] {
     },
   ];
 }
-const espacioBodega = (interno: boolean): Espacio => ({ id: 'bodega', titulo: 'Bodega', corto: 'Bodega', inicio: '/bodega', prefijo: '/bodega', grupos: menuBodega(interno) });
+const espacioBodega = (interno: boolean): Espacio => ({ id: 'bodega', titulo: 'Bodega', corto: 'Bodega', inicio: '/bodega/inicio', prefijo: '/bodega', grupos: menuBodega(interno) });
 
 // Revendedor directo (vinoteca, restaurante): compra para su propio comercio. No vende a clientes ni tiene stock en la red.
 const MENU_DIRECTO: Grupo[] = [
