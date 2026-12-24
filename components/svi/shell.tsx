@@ -59,7 +59,7 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
 
   const todos = espacio.grupos.flatMap((g) => g.items);
   const activoHref = todos
-    .filter((i) => (i.href === '/' ? path === '/' : path === i.href || path.startsWith(i.href + '/')))
+    .filter((i) => (i.href === '/' || i.href === '/cliente' ? path === i.href : path === i.href || path.startsWith(i.href + '/')))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const pantallas: Resultado[] = espacios.flatMap((e) => e.grupos.flatMap((g) => g.items.map((i) => ({ href: i.href, titulo: i.label, detalle: e.corto, grupo: 'Pantalla' }))));
 
@@ -217,7 +217,7 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur print:hidden md:hidden" aria-label="Accesos rápidos">
         {inferior.map((i) => {
           const I = iconoDe(i.href);
-          const activo = i.href === '/' ? path === '/' : path === i.href || path.startsWith(i.href + '/');
+          const activo = i.href === '/' || i.href === '/cliente' ? path === i.href : path === i.href || path.startsWith(i.href + '/');
           return (
             <Link key={i.href} href={i.href} aria-current={activo ? 'page' : undefined} className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[11px] ${activo ? 'font-medium text-primary' : 'text-muted-foreground'}`}>
               <I className="h-5 w-5" aria-hidden /><span className="max-w-full truncate">{i.corto ?? i.label}</span>

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, RotateCcw } from 'lucide-react';
 import { pesos } from '@/lib/format';
 import { botellas, enCajas, paraEnviar, total } from '@/lib/carrito';
 import { Botella } from './botella';
@@ -41,7 +41,7 @@ export function FormConfirmar({ accion, hoy, distribuidor, huboError }: { accion
       <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
         <p className="font-display text-2xl font-semibold text-foreground">No hay nada para confirmar</p>
         <p className="text-sm text-muted-foreground">Sumá vinos desde la tienda y volvé a esta pantalla.</p>
-        <Link href="/cliente/catalogo" className="mt-2 inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"><ArrowLeft className="h-4 w-4" aria-hidden /> Ir a la tienda</Link>
+        <Link href="/cliente" className="mt-2 inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"><ArrowLeft className="h-4 w-4" aria-hidden /> Ir a la tienda</Link>
       </div>
     );
   }
@@ -110,7 +110,7 @@ export function FormConfirmar({ accion, hoy, distribuidor, huboError }: { accion
         </ol>
         <p className="text-xs text-muted-foreground">No se paga en línea. El precio lo calcula el sistema al confirmar con tu lista.</p>
         <div className="hidden lg:block"><Confirmar vacio={!carrito.length} /></div>
-        <Link href="/cliente/catalogo" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-medium text-foreground hover:bg-accent"><ArrowLeft className="h-4 w-4" aria-hidden /> Seguir eligiendo</Link>
+        <Link href="/cliente" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-medium text-foreground hover:bg-accent"><ArrowLeft className="h-4 w-4" aria-hidden /> Seguir eligiendo</Link>
       </aside>
       {/* En el celular el total y Confirmar quedan fijos arriba de la barra inferior */}
       <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur md:bottom-0 lg:hidden">
@@ -137,7 +137,7 @@ export function VaciarSiConfirmado() {
 }
 
 /** «Volver a pedir»: suma al carrito las botellas de un pedido anterior, a precios de hoy; avisa lo que ya no está. */
-export function VolverAPedir({ items }: { items: { producto_id: string; cantidad: number }[] }) {
+export function VolverAPedir({ items, texto = 'Volver a pedir', clase }: { items: { producto_id: string; cantidad: number }[]; texto?: string; clase?: string }) {
   const { productos, agregar, abrir } = useCarrito();
   const [aviso, setAviso] = useState<string | null>(null);
   return (
@@ -147,10 +147,10 @@ export function VolverAPedir({ items }: { items: { producto_id: string; cantidad
         for (const i of items) { const p = productos.get(i.producto_id); if (p) agregar(p, i.cantidad); }
         setAviso(faltan ? `${faltan} ${faltan === 1 ? 'producto ya no está' : 'productos ya no están'} en tu lista y no se sumaron.` : null);
         if (faltan < items.length) abrir(true);
-      }} className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-accent">
-        Volver a pedir
+      }} className={clase ?? 'inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-accent'}>
+        <RotateCcw className="h-4 w-4" aria-hidden /> {texto}
       </button>
-      {aviso && <span role="status" className="text-xs text-muted-foreground">{aviso}</span>}
+      {aviso && <span role="status" className="text-xs opacity-80">{aviso}</span>}
     </span>
   );
 }

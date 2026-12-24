@@ -1,17 +1,25 @@
-// Botella ilustrada: la alternativa cuando el producto no tiene foto (todavía no hay fotos de producto en el sistema).
-// No usa el color del vino porque el producto no lo tiene cargado: vidrio oscuro neutro con la etiqueta de la marca.
+// Botella ilustrada: la alternativa mientras el producto no tenga su foto real (todavía no hay fotos en el sistema).
+// No representa el color del vino (el producto no lo tiene cargado): vidrio oscuro, cápsula dorada y etiqueta con la marca.
 export function Botella({ marca, detalle, className = 'h-40' }: { marca: string; detalle?: string | null; className?: string }) {
-  const inicial = marca.trim().slice(0, 1).toUpperCase();
+  const palabras = marca.trim().split(/\s+/).slice(0, 2);
   return (
-    <svg viewBox="0 0 60 200" className={`svi-botella w-auto drop-shadow-sm ${className}`} role="img" aria-label={`Botella de ${marca}${detalle ? ` ${detalle}` : ''} (ilustración)`}>
-      <path d="M24 4h12v8c0 2 1 3 1 6v30c0 10 14 16 14 34v108c0 4-3 6-6 6H15c-3 0-6-2-6-6V82c0-18 14-24 14-34V18c0-3 1-4 1-6z" className="svi-vidrio" />
-      <rect x="23" y="2" width="14" height="13" rx="2" className="fill-primary" />
-      <path d="M17 60c2-4 4-6 5-9" className="svi-brillo" fill="none" strokeWidth="2.5" strokeLinecap="round" />
-      <rect x="14" y="104" width="32" height="56" rx="3" className="fill-card" />
-      <rect x="14" y="104" width="32" height="56" rx="3" fill="none" className="stroke-border" strokeWidth="0.8" />
-      <text x="30" y="128" textAnchor="middle" className="fill-primary font-display" fontSize="15" fontWeight="600">{inicial}</text>
-      <line x1="20" y1="136" x2="40" y2="136" className="stroke-border" strokeWidth="0.8" />
-      <text x="30" y="146" textAnchor="middle" className="fill-muted-foreground" fontSize="4.6" letterSpacing="0.6">{marca.toUpperCase().slice(0, 14)}</text>
+    <svg viewBox="0 0 70 240" className={`svi-botella w-auto drop-shadow-md ${className}`} role="img" aria-label={`Botella de ${marca}${detalle ? ` ${detalle}` : ''} (ilustración)`}>
+      {/* vidrio */}
+      <path d="M28 30c0-6 0-10 1-12h12c1 2 1 6 1 12v26c0 10 4 15 9 22 5 8 9 13 9 27v118c0 5-4 9-9 9H19c-5 0-9-4-9-9V105c0-14 4-19 9-27 5-7 9-12 9-22z" className="svi-vidrio" />
+      {/* cápsula */}
+      <path d="M28.5 4h13v34c0 2-1 3-2.5 3h-8c-1.5 0-2.5-1-2.5-3z" className="fill-gold" />
+      <path d="M28.5 30h13" className="stroke-sidebar/30" strokeWidth="0.8" />
+      {/* brillos */}
+      <path d="M16 112v96" className="svi-brillo" strokeWidth="3" strokeLinecap="round" fill="none" />
+      <path d="M22 84c2-4 4-6 6-9" className="svi-brillo" strokeWidth="2" strokeLinecap="round" fill="none" />
+      {/* etiqueta */}
+      <rect x="15" y="128" width="40" height="62" rx="1.5" className="fill-sidebar" />
+      <rect x="18" y="131" width="34" height="56" rx="1" fill="none" className="stroke-gold" strokeWidth="0.7" />
+      {palabras.map((w, i) => (
+        <text key={i} x="35" y={palabras.length > 1 ? 152 + i * 9 : 157} textAnchor="middle" className="fill-sidebar-foreground font-display" fontSize={w.length > 7 ? 6.5 : 8}>{w}</text>
+      ))}
+      <line x1="27" y1="172" x2="43" y2="172" className="stroke-gold" strokeWidth="0.5" />
+      {detalle && <text x="35" y="179" textAnchor="middle" className="fill-gold" fontSize="3.6" letterSpacing="0.5">{detalle.toUpperCase().slice(0, 16)}</text>}
     </svg>
   );
 }

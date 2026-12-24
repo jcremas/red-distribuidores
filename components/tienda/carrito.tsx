@@ -207,7 +207,7 @@ function PanelCarrito() {
               <ShoppingBag className="h-10 w-10 text-muted-foreground" aria-hidden />
               <p className="font-display text-2xl text-foreground">Tu pedido está vacío</p>
               <p className="max-w-xs text-sm text-muted-foreground">Elegí vinos del catálogo y sumá las cajas que necesites.</p>
-              <Link href="/cliente/catalogo" onClick={() => abrir(false)} className="mt-2 inline-flex h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Ir al catálogo</Link>
+              <Link href="/cliente" onClick={() => abrir(false)} className="mt-2 inline-flex h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Ir al catálogo</Link>
             </div>
           ) : (
             <ul className="divide-y divide-border">

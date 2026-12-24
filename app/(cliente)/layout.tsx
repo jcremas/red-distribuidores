@@ -16,11 +16,10 @@ async function salir() {
 // Portal de los clientes de la red (vinotecas y restaurantes que le compran a un distribuidor).
 // No ven precios de compra del distribuidor, costos ni datos de otros: todo se lee por funciones de la base.
 const MENU_CLIENTE: Grupo[] = [
-  { items: [{ href: '/cliente', label: 'Inicio' }] },
+  { items: [{ href: '/cliente', label: 'Tienda' }, { href: '/cliente/pedidos', label: 'Mis pedidos' }, { href: '/cliente/resumen', label: 'Mi resumen' }] },
   {
     titulo: 'Comercial',
     items: [
-      { href: '/cliente/catalogo', label: 'Tienda' },
       { href: '/cliente/stock', label: 'Stock de la bodega' },
       { href: '/cliente/promociones', label: 'Promociones' },
       { href: '/cliente/apoyo', label: 'Apoyo comercial' },
@@ -31,14 +30,13 @@ const MENU_CLIENTE: Grupo[] = [
     titulo: 'Compras',
     items: [
       { href: '/cliente/pedidos/nuevo', label: 'Revisar y confirmar' },
-      { href: '/cliente/pedidos', label: 'Mis pedidos' },
       { href: '/cliente/compras', label: 'Mis compras' },
     ],
   },
 ];
 
 const ESPACIOS: Espacio[] = [{ id: 'cliente', titulo: 'Portal de clientes', corto: 'Portal', inicio: '/cliente', grupos: MENU_CLIENTE, registrar: [],
-  abajo: [{ href: '/cliente', label: 'Inicio' }, { href: '/cliente/catalogo', label: 'Tienda', corto: 'Tienda' }, { href: '/cliente/pedidos', label: 'Mis pedidos', corto: 'Pedidos' }] }];
+  abajo: [{ href: '/cliente', label: 'Tienda', corto: 'Tienda' }, { href: '/cliente/pedidos', label: 'Mis pedidos', corto: 'Pedidos' }, { href: '/cliente/resumen', label: 'Mi resumen', corto: 'Resumen' }] }];
 
 export default async function ClienteLayout({ children }: { children: React.ReactNode }) {
   const { supabase, perfil, cliente } = await sesionCliente();

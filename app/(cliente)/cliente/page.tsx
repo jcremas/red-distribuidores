@@ -1,92 +1,154 @@
 import Link from 'next/link';
+import { Search } from 'lucide-react';
 import { sesionCliente } from '@/lib/auth';
-import { fecha, hoy, numero, pesos } from '@/lib/format';
-import { beneficio, type CompraCliente, type PromoCliente } from '@/lib/portal';
-import { BotonLink, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { pesos } from '@/lib/format';
+import { productoTienda, type PrecioCliente } from '@/lib/portal';
+import { ExportarCSV } from '@/components/client';
+import { Aparecer, Vacio } from '@/components/svi/pagina';
+import { Chip, armarUrl } from '@/components/svi/lista';
+import { Botella } from '@/components/tienda/botella';
+import { ControlProducto } from '@/components/tienda/carrito';
+import { VolverAPedir } from '@/components/tienda/confirmar';
 
-export default async function InicioCliente() {
-  const { supabase, perfil, cliente } = await sesionCliente();
-  const h = hoy();
-  const mes = h.slice(0, 7) + '-01';
-  const hace90 = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
-  const [{ data: compras }, { data: promos }, { count: enCurso }] = await Promise.all([
-    supabase.rpc('compras_cliente', { p_desde: hace90 }),
-    supabase.rpc('promos_cliente'),
-    supabase.from('pedidos_cliente').select('id', { count: 'exact', head: true }).in('estado', ['enviado', 'derivado', 'confirmado']),
+// Tienda del portal: catálogo con los precios de precios_cliente() (su lista o el sugerido mayorista).
+// El carrito vive en el dispositivo; el pedido se confirma en /cliente/pedidos/nuevo con crearPedidoCliente.
+type Sp = { marca?: string; q?: string; orden?: string };
+const ORDENES = [{ id: 'marca', texto: 'Por marca' }, { id: 'menor', texto: 'Menor precio' }, { id: 'mayor', texto: 'Mayor precio' }];
+const sinAcentos = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+export default async function Tienda({ searchParams }: { searchParams: Promise<Sp> }) {
+  const sp = await searchParams;
+  const { supabase, cliente, perfil } = await sesionCliente();
+  const [{ data }, { data: ultimo }] = await Promise.all([
+    supabase.rpc('precios_cliente'),
+    supabase.from('pedidos_cliente').select('numero, pedido_cliente_items(producto_id, cantidad)').not('estado', 'in', '(cancelado,rechazado)').order('numero', { ascending: false }).limit(1).maybeSingle(),
   ]);
-  const C = (compras ?? []) as CompraCliente[];
-  const P = ((promos ?? []) as PromoCliente[]).filter((p) => p.desde <= h);
-  const delMes = C.filter((c) => c.fecha >= mes);
-  const total = (xs: CompraCliente[]) => xs.reduce((s, c) => s + c.cantidad * Number(c.precio_venta ?? 0), 0);
-  // últimas compras, un renglón por comprobante
-  const porVenta = new Map<string, { fecha: string; comprobante: string | null; unidades: number; importe: number }>();
-  for (const c of C) {
-    const v = porVenta.get(c.venta_id) ?? { fecha: c.fecha, comprobante: c.comprobante, unidades: 0, importe: 0 };
-    v.unidades += c.cantidad;
-    v.importe += c.cantidad * Number(c.precio_venta ?? 0);
-    porVenta.set(c.venta_id, v);
-  }
-  const ultimas = [...porVenta.values()].slice(0, 5);
+  const repetir = ((ultimo?.pedido_cliente_items ?? []) as { producto_id: string; cantidad: number }[]);
+  const crudos = (data ?? []) as PrecioCliente[];
+  const P = crudos.map(productoTienda);
+  const conLista = crudos.some((p) => p.precio_lista != null);
+  const marcas = [...new Set(P.map((p) => p.marca))];
+  const orden = ORDENES.some((o) => o.id === sp.orden) ? sp.orden! : 'marca';
+  const texto = sinAcentos((sp.q ?? '').trim());
+  const filas = P
+    .filter((p) => !sp.marca || p.marca === sp.marca)
+    .filter((p) => !texto || sinAcentos(`${p.marca} ${p.nombre} ${p.varietal ?? ''} ${p.linea ?? ''} ${p.sku}`).includes(texto))
+    .sort((a, b) => {
+      if (orden === 'menor' || orden === 'mayor') {
+        const x = a.precio ?? Infinity, y = b.precio ?? Infinity;
+        return orden === 'menor' ? x - y : (y === Infinity ? -1 : x === Infinity ? 1 : y - x);
+      }
+      return `${a.marca} ${a.nombre}`.localeCompare(`${b.marca} ${b.nombre}`, 'es');
+    });
+  const url = armarUrl('/cliente', { marca: sp.marca, q: sp.q, orden: sp.orden });
+  const conFiltros = !!(sp.marca || sp.q);
+  const vitrina = P.slice(0, 3);
+  const etq = conLista ? 'Tu precio' : 'Mayorista';
 
   return (
-    <>
-      <PageHeader
-        titulo={`Hola, ${perfil.nombre.split(' ')[0]}`}
-        sub={cliente.nombre_fantasia || cliente.razon_social}
-        acciones={
-          <>
-            <BotonLink href="/cliente/catalogo">Hacer pedido</BotonLink>
-            <BotonLink href="/cliente/pedidos" variante="secundario">Mis pedidos</BotonLink>
-          </>
-        }
-      />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Compras del mes" valor={`${numero(delMes.reduce((s, c) => s + c.cantidad, 0))} u.`} detalle={pesos(total(delMes))} href="/cliente/compras" />
-        <Stat label="Últimos 90 días" valor={`${numero(C.reduce((s, c) => s + c.cantidad, 0))} u.`} detalle={pesos(total(C))} href="/cliente/compras" />
-        <Stat label="Pedidos en curso" valor={numero(enCurso ?? 0)} href="/cliente/pedidos" />
-        <Stat label="Última compra" valor={ultimas[0] ? fecha(ultimas[0].fecha) : '—'} detalle={ultimas[0]?.comprobante ?? undefined} />
-      </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card titulo="Tu distribuidor">
-          <div className="space-y-1 text-sm">
-            <div className="text-base font-medium">{cliente.distribuidor}</div>
-            {cliente.distribuidor_contacto && <div>{cliente.distribuidor_contacto}</div>}
-            {cliente.distribuidor_telefono && (
-              <div><a className="link" href={`tel:${cliente.distribuidor_telefono.replace(/[^\d+]/g, '')}`}>{cliente.distribuidor_telefono}</a></div>
-            )}
-            {cliente.distribuidor_email && <div><a className="link" href={`mailto:${cliente.distribuidor_email}`}>{cliente.distribuidor_email}</a></div>}
-            <p className="pt-2 text-xs text-neutral-500">Tus pedidos los revisa la bodega y te los confirma y entrega tu distribuidor.</p>
-          </div>
-        </Card>
-        <Card titulo="Promociones vigentes" acciones={<Link href="/cliente/promociones" className="link text-xs">Ver todas</Link>}>
-          {P.length ? (
-            <ul className="space-y-3 text-sm">
-              {P.slice(0, 4).map((p) => (
-                <li key={p.campana_id}>
-                  <div className="font-medium">{p.nombre} · {beneficio(p)}</div>
-                  <div className="text-neutral-500">{p.productos ?? 'Todos los productos'} · hasta {fecha(p.hasta)}</div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Vacio>No hay promociones vigentes.</Vacio>
+    <div className="font-svi">
+      <section className="relative mb-8 overflow-hidden rounded-2xl bg-sidebar dark:ring-1 dark:ring-border px-6 py-8 text-sidebar-foreground sm:px-10 sm:py-10">
+        <div className="relative z-10 max-w-xl">
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-gold">Hola, {perfil.nombre.split(' ')[0]}</p>
+          <h1 className="mt-2 font-display text-4xl font-semibold leading-[1.05] sm:text-6xl">Hacé tu pedido en minutos</h1>
+          <p className="mt-3 max-w-md text-sm text-sidebar-muted sm:text-base">
+            Elegí los vinos, revisá y confirmá. La bodega se lo pasa a {cliente.distribuidor}, que te confirma el precio final y la entrega. Sin pago en línea.
+          </p>
+          {repetir.length > 0 && (
+            <div className="mt-5">
+              <VolverAPedir items={repetir} texto={`Repetir mi último pedido (#${ultimo!.numero})`}
+                clase="inline-flex h-11 items-center gap-2 rounded-lg bg-gold px-4 text-sm font-semibold text-sidebar transition hover:bg-gold/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-foreground" />
+            </div>
           )}
-        </Card>
-        <Card titulo="Últimas compras" acciones={<Link href="/cliente/compras" className="link text-xs">Ver todas</Link>}>
-          {ultimas.length ? (
-            <Tabla>
-              <thead><tr><th>Fecha</th><th>Comprobante</th><th className="num">Unid.</th><th className="num">Importe</th></tr></thead>
-              <tbody>
-                {ultimas.map((u, i) => (
-                  <tr key={i}><td>{fecha(u.fecha)}</td><td>{u.comprobante ?? '—'}</td><td className="num">{numero(u.unidades)}</td><td className="num">{u.importe ? pesos(u.importe) : '—'}</td></tr>
-                ))}
-              </tbody>
-            </Tabla>
-          ) : (
-            <Vacio>Todavía no hay compras registradas.</Vacio>
-          )}
-        </Card>
+        </div>
+        <div className="pointer-events-none absolute -bottom-6 right-6 hidden items-end gap-3 sm:flex lg:right-16" aria-hidden>
+          {vitrina.map((p, i) => (
+            <Aparecer key={p.id} orden={i + 1} className={i === 1 ? '-translate-y-3' : ''}>
+              <div style={{ transform: `rotate(${(i - 1) * 5}deg)` }}><Botella marca={p.marca} detalle={p.varietal} className={i === 1 ? 'h-64' : 'h-52'} /></div>
+            </Aparecer>
+          ))}
+        </div>
+      </section>
+
+      <div className="mb-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Marca">
+          <Chip href={url({ marca: undefined })} activo={false}>Todas las marcas</Chip>
+          {marcas.map((m) => <Chip key={m} href={url({ marca: sp.marca === m ? undefined : m })} activo={sp.marca === m}>{m}</Chip>)}
+        </div>
+        <form action="/cliente" className="flex min-w-0 gap-2" role="search">
+          {sp.marca && <input type="hidden" name="marca" value={sp.marca} />}
+          {sp.orden && <input type="hidden" name="orden" value={sp.orden} />}
+          <label className="relative min-w-0 flex-1 lg:w-64">
+            <span className="sr-only">Buscar vino o varietal</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <input type="search" name="q" defaultValue={sp.q ?? ''} placeholder="Buscar vino o varietal"
+              className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-[15px] text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" />
+          </label>
+          <button className="h-11 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">Buscar</button>
+        </form>
       </div>
-    </>
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+        <p aria-live="polite">
+          {filas.length} {filas.length === 1 ? 'vino' : 'vinos'}
+          {conFiltros && <> · <Link href={url({ marca: undefined, q: undefined })} scroll={false} className="font-medium text-primary hover:underline">Quitar filtros</Link></>}
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Ordenar">
+          <span className="text-xs">Ordenar:</span>
+          {ORDENES.map((o) => (
+            <Link key={o.id} href={url({ orden: o.id === 'marca' ? undefined : o.id })} scroll={false} aria-current={orden === o.id ? 'true' : undefined}
+              className={`inline-flex min-h-[36px] items-center rounded-md px-2 text-xs ${orden === o.id ? 'bg-accent font-semibold text-foreground' : 'hover:text-foreground'}`}>{o.texto}</Link>
+          ))}
+        </div>
+      </div>
+
+      {!P.length ? (
+        <Vacio titulo="Todavía no hay vinos para vos" texto={`${cliente.distribuidor} todavía no tiene una lista de precios asignada. Consultale directamente.`} />
+      ) : filas.length === 0 ? (
+        <Vacio titulo="No encontramos ese vino" texto="Probá con otra marca o quitá los filtros." />
+      ) : (
+        <ul className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+          {filas.map((p, i) => (
+            <li key={p.id}>
+              <Aparecer orden={i} className="h-full">
+                <article className="card-soft group flex h-full flex-col overflow-hidden">
+                  <div className="relative grid h-48 place-items-center bg-gradient-to-b from-muted to-card sm:h-56">
+                    <span className="absolute left-3 top-3 rounded-full bg-card/90 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{p.formato_ml} ml</span>
+                    <Botella marca={p.marca} detalle={p.varietal} className="h-40 transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none sm:h-48" />
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1.5 p-4">
+                    <p className="truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{p.marca}{p.linea ? ` · ${p.linea}` : ''}</p>
+                    <h2 className="font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl">{p.nombre}</h2>
+                    {p.varietal && <p className="text-xs text-muted-foreground">{p.varietal}</p>}
+                    <div className="mt-auto pt-2">
+                      {p.precio == null ? (
+                        <p className="text-sm font-medium text-muted-foreground">Precio a consultar</p>
+                      ) : (
+                        <>
+                          <p className="text-lg font-semibold tabular-nums leading-tight text-foreground">{pesos(p.precio)} <span className="text-xs font-normal text-muted-foreground">la botella</span></p>
+                          <p className="text-xs text-muted-foreground">{etq}{p.por_caja > 1 ? ` · caja x ${p.por_caja}: ${pesos(p.precio * p.por_caja)}` : ''}</p>
+                        </>
+                      )}
+                      {p.publico != null && <p className="text-xs text-muted-foreground">Público sugerido: {pesos(p.publico)}</p>}
+                    </div>
+                    <div className="pt-2"><ControlProducto id={p.id} /></div>
+                  </div>
+                </article>
+              </Aparecer>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-8 flex flex-col items-start gap-2 border-t border-border pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <p>{conLista ? `«Tu precio» es el de la lista que ${cliente.distribuidor} tiene para tu comercio.` : `Precios sugeridos por la bodega para la red de ${cliente.distribuidor}.`} El precio final te lo confirma tu distribuidor en cada pedido.</p>
+        <ExportarCSV nombre="catalogo" filas={crudos.map((p) => ({
+          Marca: p.marca, Producto: p.nombre, SKU: p.sku, 'Unidades por caja': p.unidades_por_caja,
+          [`${etq} por unidad`]: p.precio_lista ?? p.precio_sugerido_mayorista ?? '',
+          [`${etq} por caja`]: (p.precio_lista ?? p.precio_sugerido_mayorista) == null ? '' : Number(p.precio_lista ?? p.precio_sugerido_mayorista) * p.unidades_por_caja,
+          'Público por unidad': p.precio_sugerido_publico ?? '',
+        }))} />
+      </div>
+    </div>
   );
 }

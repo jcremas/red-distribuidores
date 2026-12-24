@@ -28,7 +28,7 @@ export default async function MisPedidos({ searchParams }: { searchParams: Promi
   return (
     <div className="font-svi">
       <Encabezado sobre="Portal de clientes" titulo="Mis pedidos" bajada={`Lo que pediste desde el portal y por dónde va. Te los confirma y entrega ${cliente.distribuidor}.`}
-        acciones={<Link href="/cliente/catalogo" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Nuevo pedido</Link>} />
+        acciones={<Link href="/cliente" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Nuevo pedido</Link>} />
       <Aviso sp={sp} />
       <div className="mb-4 flex flex-wrap gap-2">
         {FILTROS.map((x) => {
@@ -37,7 +37,7 @@ export default async function MisPedidos({ searchParams }: { searchParams: Promi
         })}
       </div>
       {!P.length ? (
-        <Vacio titulo={todos.length ? 'No hay pedidos con ese filtro' : 'Todavía no hiciste pedidos'} texto={todos.length ? undefined : <Link href="/cliente/catalogo" className="font-medium text-primary hover:underline">Elegí vinos en la tienda</Link>} />
+        <Vacio titulo={todos.length ? 'No hay pedidos con ese filtro' : 'Todavía no hiciste pedidos'} texto={todos.length ? undefined : <Link href="/cliente" className="font-medium text-primary hover:underline">Elegí vinos en la tienda</Link>} />
       ) : (
         <ul className="grid gap-4 xl:grid-cols-2">
           {P.map((p, i) => {
