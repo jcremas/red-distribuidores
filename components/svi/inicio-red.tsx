@@ -41,7 +41,7 @@ function alarmas(A: AlertaRed[], interno: boolean): Alarma[] {
   return A.map((a, i) => ({
     id: `red:${i}`, prioridad: SEV[a.severidad] ?? 'Media', area: areaRed(a.tipo),
     titulo: a.distribuidor ?? (a.tipo === 'crm_tarea' ? 'Tarea del CRM' : 'General'), porque: a.mensaje,
-    enlaces: [{ href: a.enlace ?? (interno && a.distribuidor_id ? `/distribuidores/${a.distribuidor_id}` : interno ? '/alarmas' : DESTINO_PORTAL[areaRed(a.tipo)] ?? '/'), texto: 'Ver', icono: 'ver' as const, principal: true }],
+    enlaces: [{ href: a.enlace ?? (a.tipo.startsWith('pedido_cliente') ? (interno && a.distribuidor_id ? `/pedidos-clientes?d=${a.distribuidor_id}` : '/pedidos-clientes') : interno && a.distribuidor_id ? `/distribuidores/${a.distribuidor_id}` : interno ? '/alarmas' : DESTINO_PORTAL[areaRed(a.tipo)] ?? '/'), texto: 'Ver', icono: 'ver' as const, principal: true }],
   })).sort((x, y) => ORDEN[x.prioridad] - ORDEN[y.prioridad]);
 }
 

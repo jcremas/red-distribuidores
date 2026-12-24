@@ -33,7 +33,7 @@ export default async function Alarmas({ searchParams }: { searchParams: Promise<
     id: `red:${i}`, prioridad: SEV[a.severidad] ?? 'Media', area: areaRed(a.tipo),
     titulo: a.distribuidor ? `${a.distribuidor}: ${et(a.tipo)}` : et(a.tipo),
     porque: a.mensaje,
-    enlaces: [{ href: a.enlace ?? (a.distribuidor_id && interno ? `/distribuidores/${a.distribuidor_id}` : '/'), texto: 'Ver', icono: 'ver' as const, principal: true }],
+    enlaces: [{ href: a.enlace ?? (a.tipo.startsWith('pedido_cliente') ? (interno && a.distribuidor_id ? `/pedidos-clientes?d=${a.distribuidor_id}` : '/pedidos-clientes') : a.distribuidor_id && interno ? `/distribuidores/${a.distribuidor_id}` : '/'), texto: 'Ver', icono: 'ver' as const, principal: true }],
   }));
   const todas = [...(bodega?.alarmas ?? []), ...compras, ...deRed].sort((a, b) => ORDEN_PRIO[a.prioridad] - ORDEN_PRIO[b.prioridad]);
   const areas = [...new Set(todas.map((a) => a.area))].sort();

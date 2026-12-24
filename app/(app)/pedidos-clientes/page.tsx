@@ -18,7 +18,7 @@ export default async function PedidosClientes({ searchParams }: { searchParams: 
   const estado = sp.estado ?? 'pendientes';
   let q = supabase
     .from('pedidos_cliente')
-    .select('*, pedido_cliente_items(*), clientes(razon_social,localidad), distribuidores(razon_social)')
+    .select('*, pedido_cliente_items(*), clientes(razon_social,localidad), distribuidores!pedidos_cliente_distribuidor_id_fkey(razon_social)')
     .order('numero', { ascending: false })
     .limit(300);
   if (estado === 'pendientes') q = q.in('estado', pendientes);

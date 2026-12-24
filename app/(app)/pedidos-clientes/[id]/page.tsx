@@ -16,7 +16,7 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
   const { supabase, interno } = await sesion();
   const { data } = await supabase
     .from('pedidos_cliente')
-    .select('*, pedido_cliente_items(*), clientes(razon_social,localidad,direccion,contacto,telefono,email), distribuidores(razon_social,lista_precio_id)')
+    .select('*, pedido_cliente_items(*), clientes(razon_social,localidad,direccion,contacto,telefono,email), distribuidores!pedidos_cliente_distribuidor_id_fkey(razon_social,lista_precio_id)')
     .eq('id', id)
     .maybeSingle();
   if (!data) notFound();
