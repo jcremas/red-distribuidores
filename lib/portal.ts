@@ -53,12 +53,15 @@ export type ItemPedidoCliente = {
   cantidad: number;
   precio_referencia: number | null;
   precio_final: number | null;
+  cantidad_pedida?: number | null;
 };
 export type PedidoCliente = {
   id: string;
   numero: number;
   cliente_id: string;
   distribuidor_id: string;
+  directo?: boolean;
+  pedido_origen_id?: string | null;
   estado: EstadoPedidoCliente;
   observaciones: string | null;
   fecha_deseada: string | null;

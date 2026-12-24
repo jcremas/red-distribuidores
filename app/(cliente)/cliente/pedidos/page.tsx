@@ -42,8 +42,8 @@ export default async function MisPedidos({ searchParams }: { searchParams: Promi
         <ul className="grid gap-4 xl:grid-cols-2">
           {P.map((p, i) => {
             const t = totalPedido(p.pedido_cliente_items);
-            const s = seguimientoCliente(p, p.derivado_en ? cliente.distribuidor : null);
-            const sigue = siguientePaso(s, cliente.distribuidor);
+            const s = seguimientoCliente(p, p.derivado_en ? (p.directo ? 'Descomunal' : cliente.distribuidor) : null);
+            const sigue = siguientePaso(s, p.directo ? 'Descomunal' : cliente.distribuidor);
             const items = p.pedido_cliente_items ?? [];
             return (
               <li key={p.id}>

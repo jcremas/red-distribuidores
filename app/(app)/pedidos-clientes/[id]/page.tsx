@@ -38,6 +38,15 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
   ]);
   const cli: Cli | null = p.clientes ?? ((cliExtra ?? []) as Cli[])[0] ?? null;
   const original = (p as { distribuidor_original_id?: string | null }).distribuidor_original_id;
+  const directo = !!p.directo;
+  const quien = directo ? 'Descomunal (venta directa)' : p.distribuidores?.razon_social;
+  const [{ data: cajas }, { data: deps }, { data: restos }, { data: origen }] = await Promise.all([
+    supabase.from('productos').select('id,unidades_por_caja').in('id', items.map((i) => i.producto_id)),
+    interno && directo && p.estado === 'confirmado' ? supabase.from('depositos').select('id,nombre').eq('activo', true).neq('tipo', 'proveedor').order('nombre') : Promise.resolve({ data: [] }),
+    supabase.from('pedidos_cliente').select('id,numero,estado').eq('pedido_origen_id', p.id),
+    p.pedido_origen_id ? supabase.from('pedidos_cliente').select('id,numero').eq('id', p.pedido_origen_id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const caja = (prod: string) => Math.max(1, Number((cajas ?? []).find((c) => c.id === prod)?.unidades_por_caja ?? 1));
   const { data: distOriginal } = interno && original ? await supabase.from('distribuidores').select('razon_social').eq('id', original).maybeSingle() : { data: null };
   const st = (prod: string) => (stock ?? []).find((s) => s.producto_id === prod) as { firme: number; consignacion: number } | undefined;
   const agregables = ((lista ?? []) as unknown as { producto_id: string; productos: { nombre: string } }[])
@@ -53,11 +62,17 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
     <>
       <PageHeader
         titulo={`Pedido de cliente #${p.numero}`}
-        sub={<>{cli?.razon_social} → {p.distribuidores?.razon_social}{p.fecha_deseada ? ` · para el ${fecha(p.fecha_deseada)}` : ''}</>}
+        sub={<>{cli?.razon_social} → {quien}{p.fecha_deseada ? ` · para el ${fecha(p.fecha_deseada)}` : ''}</>}
         acciones={<Link href="/pedidos-clientes" className="btn-sec">Volver</Link>}
       />
       <Aviso sp={sp} />
       <Seguimiento p={p} />
+      {(origen || !!restos?.length) && (
+        <p className="mt-3 rounded-lg border border-border bg-card px-4 py-2 text-sm">
+          {origen && <>Es el resto del <Link href={`/pedidos-clientes/${origen.id}`} className="link">pedido #{origen.numero}</Link>, que el distribuidor aceptó en parte. </>}
+          {restos?.map((r) => <span key={r.id}>Lo que no se aceptó siguió en el <Link href={`/pedidos-clientes/${r.id}`} className="link">pedido #{r.numero}</Link> ({r.estado}). </span>)}
+        </p>
+      )}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
         <Card titulo="Productos" className="xl:col-span-2">
@@ -65,7 +80,7 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
             <input type="hidden" name="id" value={p.id} />
             <Tabla>
               <thead>
-                <tr><th>Producto</th><th className="num">Cantidad</th><th className="num">Sugerido</th><th className="num">Precio final</th><th className="num">Subtotal</th><th className="num">Stock del distribuidor</th></tr>
+                <tr><th>Producto</th><th className="num">Cantidad</th><th className="num">Sugerido</th><th className="num">Precio final</th><th className="num">Subtotal</th><th className="num">{directo ? 'Stock (no aplica)' : 'Stock del distribuidor'}</th></tr>
               </thead>
               <tbody>
                 {items.map((i) => {
@@ -76,6 +91,7 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
                       <td>{i.producto}<div className="text-xs text-muted-foreground">{i.sku}</div></td>
                       <td className="num">
                         {editable ? <input name={`cant_${i.producto_id}`} type="number" min={0} defaultValue={i.cantidad} className="input w-24 py-1 text-right" /> : numero(i.cantidad)}
+                        {i.cantidad_pedida && i.cantidad_pedida !== i.cantidad ? <div className="text-xs text-muted-foreground">pidió {numero(i.cantidad_pedida)}</div> : null}
                       </td>
                       <td className="num">{i.precio_referencia == null ? '—' : pesos(i.precio_referencia)}</td>
                       <td className="num">{i.precio_final == null ? '—' : pesos(i.precio_final)}</td>
@@ -124,10 +140,11 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
             <Card titulo="Derivar al distribuidor">
               <form action={derivarPedidoCliente} className="space-y-3">
                 <input type="hidden" name="id" value={p.id} />
-                <Campo label="Distribuidor" ayuda="De entrada, el del cliente. Si elegís otro, va solo este pedido: el cliente sigue siendo de su distribuidor.">
+                <Campo label="Quién lo atiende" ayuda="De entrada, el distribuidor del cliente. Si elegís otro o la venta directa, va solo este pedido: el cliente sigue siendo de su distribuidor.">
                   <select name="distribuidor_id" defaultValue={p.distribuidor_id} className="input w-full">
                     {!(dists ?? []).some((d) => d.id === p.distribuidor_id) && <option value={p.distribuidor_id}>{p.distribuidores?.razon_social}</option>}
                     {(dists ?? []).map((d) => <option key={d.id} value={d.id}>{d.razon_social}{d.id === p.distribuidor_id ? ' (del cliente)' : ''}</option>)}
+                    <option value="directo">Descomunal – venta directa (lo atiende la bodega)</option>
                   </select>
                 </Campo>
                 <Campo label="Nota (la ven el cliente y el distribuidor)"><input name="nota" className="input w-full" placeholder="Opcional" /></Campo>
@@ -140,11 +157,19 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
             <Card titulo="Confirmar">
               <form action={confirmarPedidoCliente} className="space-y-3">
                 <input type="hidden" name="id" value={p.id} />
-                <p className="text-xs text-muted-foreground">Precio final por unidad que le cobrás al cliente. Vacío = el sugerido.</p>
+                <p className="text-xs text-muted-foreground">Por cada producto: cuántas botellas {directo ? 'entrega la bodega' : 'entregás'} (en cajas cerradas) y el precio final por botella (vacío = el sugerido). Lo que no se acepte vuelve a la bodega en un pedido aparte.</p>
                 {items.map((i) => (
-                  <Campo key={i.id} label={`${i.producto} (${i.cantidad} u.)`}>
-                    <input name={`precio_${i.id}`} type="number" min={0} step="0.01" placeholder={i.precio_referencia == null ? 'Precio' : String(i.precio_referencia)} className="input w-full" />
-                  </Campo>
+                  <fieldset key={i.id} className="space-y-1">
+                    <legend className="text-xs font-medium text-muted-foreground">{i.producto} · pidió {i.cantidad} u.{caja(i.producto_id) > 1 ? ` (caja de ${caja(i.producto_id)})` : ''}</legend>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label><span className="sr-only">Botellas que se entregan de {i.producto}</span>
+                        <input name={`cant_${i.id}`} type="number" min={0} max={i.cantidad} step={caja(i.producto_id)} defaultValue={i.cantidad} className="input w-full" aria-describedby={`u_${i.id}`} />
+                        <span id={`u_${i.id}`} className="text-[11px] text-muted-foreground">botellas</span></label>
+                      <label><span className="sr-only">Precio final de {i.producto}</span>
+                        <input name={`precio_${i.id}`} type="number" min={0} step="0.01" placeholder={i.precio_referencia == null ? 'Precio' : String(i.precio_referencia)} className="input w-full" />
+                        <span className="text-[11px] text-muted-foreground">precio por botella</span></label>
+                    </div>
+                  </fieldset>
                 ))}
                 <Enviar>Confirmar pedido</Enviar>
               </form>
@@ -156,8 +181,18 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
               <form action={entregarPedidoCliente} className="space-y-3">
                 <input type="hidden" name="id" value={p.id} />
                 <Campo label="Fecha de entrega"><input type="date" name="fecha" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
-                <Campo label="Comprobante" ayuda="Tu factura o remito al cliente"><input name="comprobante" className="input w-full" /></Campo>
-                <p className="text-xs text-muted-foreground">Se registra la venta al cliente y se descuenta el stock: primero lo que tenés en firme y el resto de consignación.</p>
+                {directo && (
+                  <Campo label="Depósito de la bodega *">
+                    <select name="deposito" required className="input w-full">
+                      <option value="">Elegí el depósito</option>
+                      {(deps ?? []).map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
+                    </select>
+                  </Campo>
+                )}
+                <Campo label="Comprobante" ayuda={directo ? 'Factura o remito de la bodega al cliente' : 'Tu factura o remito al cliente'}><input name="comprobante" className="input w-full" /></Campo>
+                <p className="text-xs text-muted-foreground">{directo
+                  ? 'Se descuenta del depósito elegido. Es venta directa: no pasa por la cuenta corriente de ningún distribuidor (el cobro, por ahora, va por fuera).'
+                  : 'Se registra la venta al cliente y se descuenta el stock: primero lo que tenés en firme y el resto de consignación.'}</p>
                 <Enviar confirmar="¿Marcar como entregado y registrar la venta?">Marcar entregado</Enviar>
               </form>
             </Card>

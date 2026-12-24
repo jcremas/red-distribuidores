@@ -22,14 +22,14 @@ export default async function PedidoDelCliente({ params, searchParams }: { param
   const items = [...(p.pedido_cliente_items ?? [])].sort((a, b) => a.producto.localeCompare(b.producto));
   const t = totalPedido(items);
   const confirmado = !!p.confirmado_en;
-  const s = seguimientoCliente(p, p.derivado_en ? cliente.distribuidor : null);
-  const sigue = siguientePaso(s, cliente.distribuidor);
+  const s = seguimientoCliente(p, p.derivado_en ? (p.directo ? 'Descomunal' : cliente.distribuidor) : null);
+  const sigue = siguientePaso(s, p.directo ? 'Descomunal' : cliente.distribuidor);
 
   return (
     <div className="font-svi space-y-6">
       {sp.ok && <VaciarSiConfirmado />}
       <Link href="/cliente/pedidos" className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" aria-hidden /> Mis pedidos</Link>
-      <Encabezado sobre="Pedido" titulo={`Pedido #${p.numero}`} bajada={`A ${cliente.distribuidor}${p.fecha_deseada ? ` · para el ${fecha(p.fecha_deseada)}` : ''}`}
+      <Encabezado sobre="Pedido" titulo={`Pedido #${p.numero}`} bajada={`A ${p.directo ? 'Descomunal (venta directa)' : cliente.distribuidor}${p.fecha_deseada ? ` · para el ${fecha(p.fecha_deseada)}` : ''}`}
         acciones={items.length ? <VolverAPedir items={items.map((x) => ({ producto_id: x.producto_id, cantidad: x.cantidad }))} /> : undefined} />
       <Aviso sp={sp} />
       <section className="card-soft space-y-3 p-5">

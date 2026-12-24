@@ -3614,3 +3614,63 @@ select distribuidor_id = :'otro_dist' as venta_del_elegido from ventas where id 
 reset role;
 select cliente_id = :'cli' as venta_con_el_cliente from ventas where id = :'venta68';
 rollback;
+
+\echo '== 69. Pedido de cliente: aceptar una parte y venta directa (0053) =='
+begin;
+update clientes set activo = true where id = :'cli';
+update productos set unidades_por_caja = 6 where id = :'p1';
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000069', 'parcial@vinotecapalermo.com.ar');
+update perfiles set rol = 'cliente', cliente_id = :'cli', activo = true where id = '00000000-0000-0000-0000-000000000069';
+insert into depositos (nombre) values ('Depósito prueba 69') returning id as dep69 \gset
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select mover_deposito(:'dep69', 'ingreso', current_date, jsonb_build_array(jsonb_build_object('producto_id', :'p1', 'cantidad', 12)), 'Prueba 69');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000069';
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id', :'p1', 'cantidad', 18))) as pc69 \gset
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select derivar_pedido_cliente(:'pc69');
+select id as it69 from pedido_cliente_items where pedido_id = :'pc69' \gset
+set local request.jwt.claim.sub = :'dist_user';
+savepoint s69;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: aceptar botellas sueltas'
+select confirmar_pedido_cliente(:'pc69', jsonb_build_array(jsonb_build_object('item_id', :'it69', 'cantidad', 7)));
+rollback to savepoint s69;
+\echo 'debe fallar: aceptar más de lo pedido'
+select confirmar_pedido_cliente(:'pc69', jsonb_build_array(jsonb_build_object('item_id', :'it69', 'cantidad', 24)));
+rollback to savepoint s69;
+\echo 'debe fallar: aceptar nada'
+select confirmar_pedido_cliente(:'pc69', jsonb_build_array(jsonb_build_object('item_id', :'it69', 'cantidad', 0)));
+rollback to savepoint s69;
+\set ON_ERROR_STOP 1
+select confirmar_pedido_cliente(:'pc69', jsonb_build_array(jsonb_build_object('item_id', :'it69', 'cantidad', 6)));
+select cantidad = 6 and cantidad_pedida = 18 as acepto_una_caja from pedido_cliente_items where id = :'it69';
+reset role;
+select id as resto69 from pedidos_cliente where pedido_origen_id = :'pc69' \gset
+select estado = 'enviado' as resto_vuelve_a_la_bodega, (select sum(cantidad) from pedido_cliente_items where pedido_id = :'resto69') = 12 as resto_12
+from pedidos_cliente where id = :'resto69';
+set local role authenticated;
+-- el resto va directo de la bodega: el distribuidor no lo ve
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select derivar_pedido_cliente(:'resto69', 'Lo mandamos de la bodega', null, true);
+set local request.jwt.claim.sub = :'dist_user';
+select count(*) = 0 as distribuidor_no_ve_directo from pedidos_cliente where id = :'resto69';
+savepoint s69b;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: el distribuidor confirma una venta directa'
+select confirmar_pedido_cliente(:'resto69');
+rollback to savepoint s69b;
+\set ON_ERROR_STOP 1
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select confirmar_pedido_cliente(:'resto69');
+savepoint s69c;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: entregar venta directa sin depósito'
+select entregar_pedido_cliente(:'resto69');
+rollback to savepoint s69c;
+\set ON_ERROR_STOP 1
+select entregar_pedido_cliente(:'resto69', current_date, 'R-69', :'dep69');
+reset role;
+select estado = 'entregado' and venta_id is null and deposito_entrega_id = :'dep69' as entregado_directo from pedidos_cliente where id = :'resto69';
+select coalesce(sum(cantidad), 0) = 0 as deposito_descontado from movimientos_deposito where deposito_id = :'dep69' and producto_id = :'p1';
+rollback;
