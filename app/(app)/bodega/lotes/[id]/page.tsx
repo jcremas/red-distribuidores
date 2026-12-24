@@ -49,6 +49,11 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
       ])
     : [{ data: null }, { data: null }, { data: null }];
   const costo = ((costoRows ?? []) as CostoLote[])[0];
+  // Recall (0044): embotellados del lote y de sus descendientes, y adónde llegaron
+  const { data: recallRows } = costear ? await supabase.rpc('recall_lote_vino', { p_lote: id }) : { data: null };
+  const recall = ((recallRows ?? []) as { nivel: number; lote_id: string; lote_codigo: string; embotellado_id: string | null; lote_botella: string | null;
+    fecha_embotellado: string | null; producto: string | null; botellas: number | null; en_depositos: number; distribuidores: number; botellas_entregadas: number }[])
+    .filter((r) => r.embotellado_id);
   const otros = [...new Set([...(padres ?? []).map((p) => p.padre_id), ...(hijos ?? []).map((h) => h.lote_id), ...(l.lote_padre_id ? [l.lote_padre_id] : [])])];
   const vasIds = [...new Set([...(ex ?? []).map((e) => e.vasija_id), ...(items ?? []).map((i) => i.vasija_id), ...(controles ?? []).flatMap((c) => (c.vasija_id ? [c.vasija_id] : []))])];
   const movIds = [...new Set((items ?? []).map((i) => i.movimiento_id))];
@@ -409,6 +414,29 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               </Tabla>
             </div>
           )}
+        </Card>
+      )}
+
+      {!!recall.length && (
+        <Card titulo="Dónde está este vino embotellado (recall)" className="mb-6">
+          <p className="mb-3 text-xs text-neutral-500">Incluye los lotes que salieron de este (cortes, divisiones, cambios de dueño). La asignación de botellas a pedidos es automática (primero el stock más viejo).</p>
+          <Tabla>
+            <thead><tr><th>Lote de vino</th><th>Lote de botella</th><th>Fecha</th><th>Producto</th><th className="text-right">Botellas</th><th className="text-right">En depósitos</th><th className="text-right">Entregadas</th><th className="text-right">Distribuidores</th></tr></thead>
+            <tbody>
+              {recall.map((r) => (
+                <tr key={r.embotellado_id!}>
+                  <td>{r.nivel === 0 ? r.lote_codigo : <Link href={`/bodega/lotes/${r.lote_id}`} className="link">{r.lote_codigo}</Link>}</td>
+                  <td><Link href={`/bodega/embotellados/${r.embotellado_id}`} className="link font-medium">{r.lote_botella}</Link></td>
+                  <td>{fecha(r.fecha_embotellado)}</td>
+                  <td>{r.producto}</td>
+                  <td className="text-right tabular-nums">{Number(r.botellas ?? 0).toLocaleString('es-AR')}</td>
+                  <td className="text-right tabular-nums">{Number(r.en_depositos).toLocaleString('es-AR')}</td>
+                  <td className="text-right tabular-nums">{Number(r.botellas_entregadas).toLocaleString('es-AR')}</td>
+                  <td className="text-right tabular-nums">{r.distribuidores}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Tabla>
         </Card>
       )}
 

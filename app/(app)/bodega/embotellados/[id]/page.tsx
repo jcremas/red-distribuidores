@@ -28,6 +28,13 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
       .order('fecha_muestra', { ascending: false }).limit(3),
     supabase.from('v_catas').select('id,numero,fecha,puntaje,dictamen,defectos').eq('lote_id', e.lote_id).order('fecha', { ascending: false }).limit(3),
   ]);
+  // Adónde fueron las botellas (lote de botella → depósitos y pedidos de la Red, 0044): solo internos
+  const [{ data: destinos }, { data: stockLote }] = interno && e.estado === 'embotellado'
+    ? await Promise.all([
+        supabase.rpc('destinos_lote_botella', { p_embotellados: [id] }),
+        supabase.from('v_stock_lotes_botella').select('deposito,cantidad').eq('embotellado_id', id),
+      ])
+    : [{ data: null }, { data: null }];
   const nodos = ((arbol ?? []) as Nodo[]).sort((a, b) => a.nivel - b.nivel);
   const loteIds = nodos.map((n) => n.lote_id);
   const vasIds = (ev ?? []).map((v) => v.vasija_id);
@@ -168,6 +175,40 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
           )}
         </Card>
       </div>
+
+      {interno && e.estado === 'embotellado' && (
+        <Card titulo="Adónde fueron las botellas" className="mb-6">
+          <p className="mb-3 text-xs text-neutral-500">
+            Asignación automática: cada salida de un depósito toma primero el stock sin lote y después los lotes de botella más viejos.
+          </p>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div>
+              <div className="mb-1 text-xs font-medium text-neutral-600">En depósitos</div>
+              {!stockLote?.length ? <p className="text-sm text-neutral-500">No queda stock de este lote.</p> : (
+                <ul className="text-sm">{stockLote.map((x) => <li key={x.deposito} className="flex justify-between"><span>{x.deposito}</span><span className="tabular-nums">{Number(x.cantidad).toLocaleString('es-AR')}</span></li>)}</ul>
+              )}
+            </div>
+            <div className="lg:col-span-2">
+              <div className="mb-1 text-xs font-medium text-neutral-600">Entregado a distribuidores</div>
+              {!(destinos as unknown[] | null)?.length ? <p className="text-sm text-neutral-500">Todavía no salió en ningún pedido.</p> : (
+                <Tabla>
+                  <thead><tr><th>Pedido</th><th>Fecha</th><th>Distribuidor</th><th className="text-right">Botellas</th></tr></thead>
+                  <tbody>
+                    {(destinos as { pedido_id: string; pedido_numero: number; fecha: string; distribuidor_id: string; distribuidor: string; botellas: number }[]).map((d) => (
+                      <tr key={d.pedido_id}>
+                        <td><Link href={`/pedidos/${d.pedido_id}`} className="link">#{d.pedido_numero}</Link></td>
+                        <td>{fecha(d.fecha)}</td>
+                        <td><Link href={`/distribuidores/${d.distribuidor_id}`} className="link">{d.distribuidor}</Link></td>
+                        <td className="text-right tabular-nums">{Number(d.botellas).toLocaleString('es-AR')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Tabla>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
 
       <Card titulo="Trazabilidad: de la botella a la uva" className="mb-6">
         <Tabla>
