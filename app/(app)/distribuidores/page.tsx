@@ -124,7 +124,7 @@ export default async function Distribuidores({ searchParams }: { searchParams: P
             <nav className="flex flex-wrap gap-2" aria-label="Ir a">
               <Link href={`/pedidos?d=${d.id}`} className={BOTON.borde}>Pedidos</Link>
               <Link href={`/cuenta-corriente?d=${d.id}`} className={BOTON.borde}>Cuenta corriente</Link>
-              <Link href={`/pedidos/nuevo?d=${d.id}`} className={BOTON.borde}>Nuevo pedido</Link>
+              <Link href={`/pedidos?nuevo=1&d=${d.id}`} className={BOTON.borde}>Nuevo pedido</Link>
             </nav>
           </Hoja>
         );

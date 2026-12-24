@@ -41,7 +41,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
         sub={[D.tipo === 'revendedor_directo' && 'Revendedor directo (no suma stock a la red)', D.zona, D.localidad, D.contacto && `Contacto: ${D.contacto}`, D.telefono].filter(Boolean).join(' · ')}
         acciones={
           <>
-            <BotonLink href={`/pedidos/nuevo?d=${id}`}>Nuevo pedido</BotonLink>
+            <BotonLink href={`/pedidos?nuevo=1&d=${id}`}>Nuevo pedido</BotonLink>
             <BotonLink href={`/cuenta-corriente?d=${id}`} variante="secundario">Cuenta corriente</BotonLink>
             <BotonLink href="#editar" variante="secundario">Editar datos</BotonLink>
           </>
