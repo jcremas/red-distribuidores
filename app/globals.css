@@ -1,67 +1,7 @@
+@import './tema.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* Estilo 3.0 (skill ux-ui-svi): canales oklch para poder usar opacidad (bg-primary/10). */
-:root {
-  --radius: 0.75rem;
-  --background: 0.963 0.012 79.8;
-  --foreground: 0.211 0.033 352.1;
-  --card: 0.994 0.006 84.6;
-  --primary: 0.44 0.131 15.4;
-  --primary-foreground: 0.985 0.008 80;
-  --secondary: 0.931 0.019 80.1;
-  --muted: 0.931 0.019 80.1;
-  --muted-foreground: 0.5 0.021 34.3;
-  --accent: 0.934 0.015 33.1;
-  --accent-foreground: 0.36 0.11 15.4;
-  --destructive: 0.555 0.184 28.5;
-  --success: 0.54 0.12 155.6;
-  --warning: 0.7 0.145 67.4;
-  --warning-foreground: 0.42 0.1 60;
-  --info: 0.592 0.124 249.3;
-  --gold: 0.795 0.104 87.1;
-  --sidebar: 0.2 0.032 352;
-  --sidebar-foreground: 0.95 0.012 80;
-  --sidebar-muted: 0.85 0.016 40;
-  --sidebar-tenue: 0.74 0.02 30;
-  --wine-tinto: 0.44 0.131 15.4;
-  --wine-blanco: 0.897 0.089 100.2;
-  --wine-rosado: 0.772 0.093 2.1;
-  --wine-naranjo: 0.68 0.12 55;
-  --border: 0.898 0.025 81.1;
-  --ring: 0.44 0.131 15.4;
-}
-
-.dark {
-  color-scheme: dark;
-  --background: 0.211 0.033 352.1;
-  --foreground: 0.947 0.016 73.7;
-  --card: 0.249 0.036 352.8;
-  --primary: 0.597 0.141 11.2;
-  --primary-foreground: 0.985 0.008 80;
-  --secondary: 0.295 0.04 352.2;
-  --muted: 0.281 0.039 352.2;
-  --muted-foreground: 0.741 0.022 24.9;
-  --accent: 0.32 0.056 0.1;
-  --accent-foreground: 0.947 0.016 73.7;
-  --destructive: 0.686 0.166 27.9;
-  --success: 0.732 0.121 157.4;
-  --warning: 0.799 0.138 75.8;
-  --warning-foreground: 0.86 0.12 78;
-  --info: 0.713 0.097 247.1;
-  --gold: 0.795 0.104 87.1;
-  --sidebar: 0.2 0.032 352;
-  --sidebar-foreground: 0.95 0.012 80;
-  --sidebar-muted: 0.85 0.016 40;
-  --sidebar-tenue: 0.74 0.02 30;
-  --wine-tinto: 0.56 0.15 14;
-  --wine-blanco: 0.897 0.089 100.2;
-  --wine-rosado: 0.772 0.093 2.1;
-  --wine-naranjo: 0.72 0.12 55;
-  --border: 0.342 0.043 353.5;
-  --ring: 0.795 0.104 87.1;
-}
 
 @layer base {
   body { @apply bg-background font-svi text-foreground antialiased; font-feature-settings: 'tnum' 1; }
@@ -117,8 +57,8 @@
 @media print { .svi-nivel { animation: none; } }
 
 /* Tienda del portal: botella ilustrada, contador del carrito y vuelo al carrito */
-.svi-vidrio { fill: oklch(0.3 0.075 10); }
-.dark .svi-vidrio { fill: oklch(0.36 0.08 10); stroke: oklch(var(--sidebar-muted) / 0.35); stroke-width: 0.8; }
+.svi-vidrio { fill: oklch(var(--vidrio)); }
+.dark .svi-vidrio { fill: oklch(var(--vidrio)); stroke: oklch(var(--sidebar-muted) / 0.35); stroke-width: 0.8; }
 .svi-brillo { stroke: oklch(1 0 0 / 0.16); }
 @keyframes svi-pop { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
 .svi-pop { animation: svi-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
