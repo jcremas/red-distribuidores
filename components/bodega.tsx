@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { et, litros } from '@/lib/format';
+import { et, litros, nf } from '@/lib/format';
 
 // Color del vino (identidad, no rango): tinto, blanco, rosado, naranjo; sin dato = gris
 export const COLOR_VINO: Record<string, string> = {
@@ -156,7 +156,7 @@ export function Ocupacion({ pct }: { pct: number }) {
 // Gráficos simples en SVG (una serie por gráfico, sin doble eje).
 // Tooltip nativo (<title>) en cada punto o barra.
 // ---------------------------------------------------------------------
-const fmtN = (n: number, dec = 1) => n.toLocaleString('es-AR', { maximumFractionDigits: dec });
+const fmtN = (n: number, dec = 1) => nf(n, { maximumFractionDigits: dec });
 const ddmm = (t: number) => {
   const d = new Date(t - 3 * 3600 * 1000);
   return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;

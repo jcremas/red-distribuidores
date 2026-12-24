@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
-import { fecha, hoy } from '@/lib/format';
+import { fecha, hoy, nf } from '@/lib/format';
 import { Aviso, BotonLink, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { anularUsoInsumo, registrarUsoInsumo } from '../acciones';
 
 type InsumoBodega = { id: string; codigo: string; nombre: string; unidad: string; categoria: string; stock: number | null };
 
-const cant = (n: number | string | null | undefined) => (n == null ? '—' : Number(n).toLocaleString('es-AR', { maximumFractionDigits: 3 }));
+const cant = (n: number | string | null | undefined) => (n == null ? '—' : nf(Number(n), { maximumFractionDigits: 3 }));
 
 export default async function InsumosBodega({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; lote?: string }> }) {
   const sp = await searchParams;

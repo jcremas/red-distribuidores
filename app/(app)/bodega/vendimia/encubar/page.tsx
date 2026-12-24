@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
-import { COLORES_VINO, et, fecha, hoy, kg } from '@/lib/format';
+import { COLORES_VINO, et, fecha, hoy, kg, nf } from '@/lib/format';
 import { Aviso, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { VasijasEncubado, type VasijaOpcion } from '@/components/bodega-client';
@@ -35,7 +35,7 @@ export default async function Encubar({ searchParams }: { searchParams: Promise<
       id: v.id,
       operativa: v.estado === 'operativa',
       libre,
-      etiqueta: `${v.codigo} · ${v.sector} · ${Number(v.litros) ? `${v.lote_codigo}, libre ${libre.toLocaleString('es-AR')} L` : `vacía, ${Number(v.capacidad_l).toLocaleString('es-AR')} L`}`,
+      etiqueta: `${v.codigo} · ${v.sector} · ${Number(v.litros) ? `${v.lote_codigo}, libre ${nf(libre)} L` : `vacía, ${nf(Number(v.capacidad_l))} L`}`,
     };
   });
 
@@ -109,7 +109,7 @@ export default async function Encubar({ searchParams }: { searchParams: Promise<
                   </label>
                   <div className="mt-2 pl-6">
                     <select name="lote_id" aria-label="Lote al que se suma" className="input w-full md:w-96">
-                      {lotes.map((l) => <option key={l.lote_id} value={l.lote_id}>{l.codigo}{l.nombre ? ` · ${l.nombre}` : ''} · {l.vasijas_codigos ?? 'sin vasija'} · {Number(l.litros).toLocaleString('es-AR')} L</option>)}
+                      {lotes.map((l) => <option key={l.lote_id} value={l.lote_id}>{l.codigo}{l.nombre ? ` · ${l.nombre}` : ''} · {l.vasijas_codigos ?? 'sin vasija'} · {nf(Number(l.litros))} L</option>)}
                     </select>
                   </div>
                 </div>

@@ -1,5 +1,5 @@
 import { sesion } from '@/lib/auth';
-import { et, fecha, hoy } from '@/lib/format';
+import { et, fecha, hoy, nf } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { activarCampana, crearCampana } from '../acciones';
@@ -44,7 +44,7 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
                   <td>{fecha(c.desde)} → {fecha(c.hasta)}</td>
                   <td className="max-w-xs whitespace-normal text-xs">{c.todos_productos ? 'Todos' : c.campana_productos.map((x: { productos: { nombre: string } }) => x.productos.nombre).join(', ')}</td>
                   {interno && <td className="max-w-xs whitespace-normal text-xs">{c.todos_distribuidores ? 'Todos' : c.campana_distribuidores.map((x: { distribuidores: { razon_social: string } }) => x.distribuidores.razon_social).join(', ')}</td>}
-                  {interno && <td className="num">{r.unidades}<div className="text-xs text-muted-foreground">{r.descuento ? `desc. $${Math.round(r.descuento).toLocaleString('es-AR')}` : ''}</div></td>}
+                  {interno && <td className="num">{r.unidades}<div className="text-xs text-muted-foreground">{r.descuento ? `desc. $${nf(Math.round(r.descuento))}` : ''}</div></td>}
                   <td>
                     <Badge tono={vigente ? 'verde' : 'gris'}>{vigente ? 'Vigente' : c.activa ? (c.desde > h ? 'Programada' : 'Vencida') : 'Pausada'}</Badge>
                     {interno && (

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesion } from '@/lib/auth';
-import { cajas, et, fecha, hoy, pesos } from '@/lib/format';
+import { cajas, et, fecha, hoy, pesos, nf } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar, Imprimir } from '@/components/client';
 import { cambiarEstadoPedido, entregarPedido, facturarPedido, quitarItemPedido, responderPropuesta, responderSinStock } from '../../acciones';
@@ -95,7 +95,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
                   <td>{l.producto}</td>
                   <td className="font-medium">{l.lote_etiqueta ?? l.lote_botella ?? <span className="text-muted-foreground">Sin lote registrado</span>}</td>
                   <td>{l.fecha_embotellado ? fecha(l.fecha_embotellado) : '—'}</td>
-                  <td className="text-right tabular-nums">{Number(l.botellas).toLocaleString('es-AR')}</td>
+                  <td className="text-right tabular-nums">{nf(Number(l.botellas))}</td>
                 </tr>
               ))}
             </tbody>

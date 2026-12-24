@@ -2,7 +2,7 @@ import { FormOffline } from '@/components/sin-conexion';
 import Link from 'next/link';
 import { Grape, Plus, Scale, Hourglass, Truck } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
-import { et, fecha, hoy, kg, numero, REGIMENES_UVA, SANIDADES } from '@/lib/format';
+import { et, fecha, hoy, kg, numero, REGIMENES_UVA, SANIDADES, nf } from '@/lib/format';
 import { Aviso, Campo as CampoViejo } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { DatosPesada, type AcuerdoOpcion } from '@/components/bodega-client';
@@ -42,7 +42,7 @@ export default async function Recepciones({ searchParams }: { searchParams: Prom
   ]);
   const opcAcuerdos: AcuerdoOpcion[] = (acuerdos ?? []).map((a) => ({
     id: a.id, proveedor_id: a.proveedor_id, tipo: a.tipo,
-    etiqueta: [a.varietal ?? 'Uva', a.origen, a.kg_estimados ? `${Number(a.kg_recibidos).toLocaleString('es-AR')} de ${Number(a.kg_estimados).toLocaleString('es-AR')} kg` : null].filter(Boolean).join(' · '),
+    etiqueta: [a.varietal ?? 'Uva', a.origen, a.kg_estimados ? `${nf(Number(a.kg_recibidos))} de ${nf(Number(a.kg_estimados))} kg` : null].filter(Boolean).join(' · '),
   }));
   const todas = (recs ?? []) as R[];
   const texto = (sp.q ?? '').trim().toLowerCase();

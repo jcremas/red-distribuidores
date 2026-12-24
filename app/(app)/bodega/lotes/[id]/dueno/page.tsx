@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { randomUUID } from 'crypto';
 import { sesionBodega } from '@/lib/auth';
-import { hoy, litros } from '@/lib/format';
+import { hoy, litros, nf } from '@/lib/format';
 import { Aviso, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { cambiarDuenoVino } from '../../../acciones';
@@ -66,7 +66,7 @@ export default async function CambioDueno({ params, searchParams }: { params: Pr
                       <select name={`destino_${e.vasija_id}`} className="input w-72 py-1">
                         <option value="">Se queda en {vasija.get(e.vasija_id)?.codigo} (si pasa todo)</option>
                         {destinos.filter((v) => v.id !== e.vasija_id).map((v) => (
-                          <option key={v.id} value={v.id}>{v.codigo} · {Number(v.litros) ? `${v.lote_codigo} (${v.propietario}), libre ${(Number(v.capacidad_l) - Number(v.litros)).toLocaleString('es-AR')} L` : `vacía, ${Number(v.capacidad_l).toLocaleString('es-AR')} L`}</option>
+                          <option key={v.id} value={v.id}>{v.codigo} · {Number(v.litros) ? `${v.lote_codigo} (${v.propietario}), libre ${nf((Number(v.capacidad_l) - Number(v.litros)))} L` : `vacía, ${nf(Number(v.capacidad_l))} L`}</option>
                         ))}
                       </select>
                     </td>

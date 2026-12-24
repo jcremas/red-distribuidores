@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { sesion } from '@/lib/auth';
-import { et } from '@/lib/format';
+import { et, fecha } from '@/lib/format';
 import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { FormCrearUsuario } from '@/components/crear-usuario';
@@ -41,7 +41,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                   <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{TIPO_REGISTRO[x.tipo] ?? x.tipo}</span>
                   <div className="text-xs text-muted-foreground">
                     {[x.empresa, x.cuit && `CUIT ${x.cuit}`, x.localidad, x.distribuidor_mencionado && `Distribuidor: ${x.distribuidor_mencionado}`,
-                      new Date(x.created_at).toLocaleDateString('es-AR')].filter(Boolean).join(' · ')}
+                      fecha(x.created_at.slice(0, 10))].filter(Boolean).join(' · ')}
                   </div>
                   {x.mensaje && <div className="mt-1 text-xs italic text-muted-foreground">“{x.mensaje}”</div>}
                 </div>

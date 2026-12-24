@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
-import { fecha, hoy, kg, litros } from '@/lib/format';
+import { fecha, hoy, kg, litros, nf } from '@/lib/format';
 import { Aviso, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { liquidarUva } from '../../acciones';
@@ -85,7 +85,7 @@ export default async function NuevaLiquidacion({ searchParams }: { searchParams:
                   <Campo label="Vino recibido" className="md:col-span-2">
                     <select name="vino_movimiento_id" className="input w-full">
                       <option value="">— Sin pago en vino —</option>
-                      {vino.map((v) => <option key={v.id} value={v.id}>Mov. Nº {v.numero} · {fecha(v.fecha_efecto)} · {Number(v.litros).toLocaleString('es-AR')} L · {v.lote}</option>)}
+                      {vino.map((v) => <option key={v.id} value={v.id}>Mov. Nº {v.numero} · {fecha(v.fecha_efecto)} · {nf(Number(v.litros))} L · {v.lote}</option>)}
                     </select>
                   </Campo>
                   <Campo label="Valor por litro"><input name="vino_precio_l" inputMode="decimal" className="input w-full" /></Campo>

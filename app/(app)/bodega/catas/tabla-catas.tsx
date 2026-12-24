@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { et, fecha } from '@/lib/format';
+import { et, fecha, nf } from '@/lib/format';
 import { Badge, Tabla } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { borrarCata } from '../acciones';
@@ -47,7 +47,7 @@ export function TablaCatas({ catas, conLote, enologo, volver }: { catas: Cata[];
               {c.notas && <div className="italic text-muted-foreground">{c.notas}</div>}
             </td>
             <td className="text-xs">{c.defectos?.length ? c.defectos.map((d) => <Badge key={d} tono="rojo">{et(d)}</Badge>) : <span className="text-muted-foreground">Ninguno</span>}</td>
-            <td className="text-right text-base font-semibold tabular-nums">{c.puntaje != null ? Number(c.puntaje).toLocaleString('es-AR') : '—'}</td>
+            <td className="text-right text-base font-semibold tabular-nums">{c.puntaje != null ? nf(Number(c.puntaje)) : '—'}</td>
             <td>{c.dictamen ? <Badge estado={c.dictamen}>{et(c.dictamen)}</Badge> : '—'}</td>
             <td>
               {enologo && (

@@ -1,4 +1,5 @@
 'use client';
+import { fechaLocal } from '@/lib/format';
 
 // Carga sin conexión de la bodega (0033).
 // - FormOffline: un formulario normal; si no hay señal, en vez de enviarse guarda los datos
@@ -197,7 +198,7 @@ export function ListaCola() {
       {cola.map((c) => (
         <li key={c.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
           <span className="font-medium">{c.etiqueta}</span>
-          <span className="text-muted-foreground">{new Date(c.creado).toLocaleString('es-AR')}</span>
+          <span className="text-muted-foreground">{fechaLocal(c.creado)}</span>
           {c.error ? <span className="text-destructive">No se pudo registrar: {c.error}</span> : <span className="text-warning-foreground">Esperando señal</span>}
           <span className="ml-auto flex gap-3">
             {c.error && <button type="button" className="link" onClick={() => limpiarError(uid, c.id)}>Reintentar</button>}

@@ -2,7 +2,7 @@ import { FormOffline } from '@/components/sin-conexion';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
-import { COLORES_VINO, ESTADOS_LOTE, et, hoy, REGIMENES, TIPOS_MERMA, TIPOS_MOV_VINO } from '@/lib/format';
+import { COLORES_VINO, ESTADOS_LOTE, et, hoy, REGIMENES, TIPOS_MERMA, TIPOS_MOV_VINO, nf } from '@/lib/format';
 import { Aviso, Campo, Card, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { ComposicionEditor, RenglonesVino, type ExistenciaOpcion, type VasijaOpcion } from '@/components/bodega-client';
@@ -45,7 +45,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
         vasija_id: e.vasija_id,
         lote: l?.codigo ?? '',
         disponible: Number(e.disponible),
-        etiqueta: `${v?.codigo ?? '?'} · ${l?.codigo ?? '?'}${l?.nombre ? ` ${l.nombre}` : ''}${l?.propietario && l.propietario !== 'Bodega' ? ` (${l.propietario})` : ''} · ${Number(e.disponible).toLocaleString('es-AR')} L`,
+        etiqueta: `${v?.codigo ?? '?'} · ${l?.codigo ?? '?'}${l?.nombre ? ` ${l.nombre}` : ''}${l?.propietario && l.propietario !== 'Bodega' ? ` (${l.propietario})` : ''} · ${nf(Number(e.disponible))} L`,
       };
     })
     .sort((a, b) => a.etiqueta.localeCompare(b.etiqueta));
@@ -55,7 +55,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
       id: v.id,
       operativa: v.estado === 'operativa',
       libre,
-      etiqueta: `${v.codigo} · ${v.sector} · ${v.estado !== 'operativa' ? et(v.estado) : Number(v.litros) ? `${v.lote_codigo}, libre ${libre.toLocaleString('es-AR')} L` : `vacía, ${Number(v.capacidad_l).toLocaleString('es-AR')} L`}`,
+      etiqueta: `${v.codigo} · ${v.sector} · ${v.estado !== 'operativa' ? et(v.estado) : Number(v.litros) ? `${v.lote_codigo}, libre ${nf(libre)} L` : `vacía, ${nf(Number(v.capacidad_l))} L`}`,
     };
   });
   const loteNuevo = ['ingreso', 'saldo_inicial', 'corte', 'division'].includes(tipo);
@@ -130,7 +130,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
                 <select name="insumo_id" className="input w-full">
                   <option value="">—</option>
                   {((insumosBodega ?? []) as { id: string; nombre: string; unidad: string; stock: number | null }[]).map((i) => (
-                    <option key={i.id} value={i.id}>{i.nombre} ({i.unidad}){i.stock != null ? ` · stock ${Number(i.stock).toLocaleString('es-AR')}` : ''}</option>
+                    <option key={i.id} value={i.id}>{i.nombre} ({i.unidad}){i.stock != null ? ` · stock ${nf(Number(i.stock))}` : ''}</option>
                   ))}
                 </select>
               </Campo>

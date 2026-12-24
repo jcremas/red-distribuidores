@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Beaker, FlaskConical, GitMerge, Wine, ArrowRightLeft, ExternalLink } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
-import { ESTADOS_LOTE, et, fecha, hoy, pesos } from '@/lib/format';
+import { ESTADOS_LOTE, et, fecha, hoy, pesos, nf } from '@/lib/format';
 import { Aviso } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
 import { Encabezado, Panel, Vacio, BOTON } from '@/components/svi/pagina';
@@ -16,7 +16,7 @@ type Sp = { ok?: string; error?: string; estado?: string; color?: string; dueno?
 type Lote = { id: string; codigo: string; nombre: string | null; composicion: string | null; estado: string; color: string | null; regimen: string; propietario: string; litros: number; vasijas: number | null; vasijas_codigos: string | null; tipo: string; created_at: string };
 type Comp = { lote_id: string; varietal: string; anada: number | null; origen: string | null; pct: number };
 
-const num = (n: number, d = 0) => Number(n).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const num = (n: number, d = 0) => nf(Number(n), { minimumFractionDigits: d, maximumFractionDigits: d });
 const TONO_ETAPA: Record<string, Tono> = { mosto: 'oro', en_fermentacion: 'vino', vino_nuevo: 'info', en_crianza: 'neutro', estabilizado: 'info', listo: 'ok', agotado: 'neutro' };
 function InsigniaEtapa({ estado }: { estado: string }) {
   return <Insignia tono={TONO_ETAPA[estado] ?? 'neutro'} punto={estado === 'en_fermentacion'} className={estado === 'agotado' ? 'line-through opacity-70' : estado === 'en_crianza' ? '!border-foreground/20 !bg-foreground/85 !text-background' : ''}>{et(estado)}</Insignia>;

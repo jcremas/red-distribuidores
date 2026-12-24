@@ -1,3 +1,4 @@
+import { nf } from '@/lib/format';
 export type Muestra = {
   id: string; numero: number; codigo: string; proveedor_id: string | null; proveedor_nombre: string | null; proveedor: string | null;
   color: string | null; varietal: string | null; anada: number | null; origen: string | null; descripcion: string | null;
@@ -14,4 +15,4 @@ export const vino = (m: Pick<Muestra, 'color' | 'varietal' | 'anada'>) =>
   [m.varietal, m.color ? m.color : null, m.anada].filter(Boolean).join(' · ') || '—';
 
 export const precioTexto = (p?: Precio) =>
-  p ? `${p.moneda === 'USD' ? 'US$' : '$'} ${Number(p.precio_litro).toLocaleString('es-AR', { maximumFractionDigits: 2 })}/L` : '—';
+  p ? `${p.moneda === 'USD' ? 'US$' : '$'} ${nf(Number(p.precio_litro), { maximumFractionDigits: 2 })}/L` : '—';

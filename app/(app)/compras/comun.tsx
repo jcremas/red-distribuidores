@@ -1,3 +1,4 @@
+import { nf } from '@/lib/format';
 import { redirect } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { Insignia } from '@/components/svi/insignias';
@@ -33,13 +34,13 @@ export function InsigniaOC({ estado }: { estado: string }) {
 }
 
 export const codigoSC = (n: number) => `SC-${String(n).padStart(4, '0')}`;
-export const cantidad = (n: number | string) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 3 });
+export const cantidad = (n: number | string) => nf(Number(n), { maximumFractionDigits: 3 });
 export const plata = (n: number | string | null | undefined) =>
-  n == null ? '—' : Number(n).toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+  n == null ? '—' : nf(Number(n), { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 export const plataCorta = (n: number) => {
   const a = Math.abs(n);
-  if (a >= 1e6) return `$ ${(n / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 })} M`;
-  if (a >= 1e3) return `$ ${(n / 1e3).toLocaleString('es-AR', { maximumFractionDigits: 0 })} mil`;
+  if (a >= 1e6) return `$ ${nf((n / 1e6), { maximumFractionDigits: 1 })} M`;
+  if (a >= 1e3) return `$ ${nf((n / 1e3), { maximumFractionDigits: 0 })} mil`;
   return plata(n);
 };
 export const IVAS = ['21', '10.5', '27', '0'];

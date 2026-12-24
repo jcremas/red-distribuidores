@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ClipboardList, Flame, TriangleAlert, Wine } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
-import { hoy } from '@/lib/format';
+import { hoy, nf } from '@/lib/format';
 import { alarmasBodega } from '@/lib/alarmas-bodega';
 import { Aviso } from '@/components/ui';
 import { Kpi, type Variacion } from '@/components/svi/kpi';
@@ -13,7 +13,7 @@ import { Aparecer, BOTON, Encabezado, Panel, Vacio } from '@/components/svi/pagi
 
 type V = VasijaFicha & { sector_id: string; sector: string; sector_orden: number; establecimiento: string; orden: number };
 const TZ = 'America/Argentina/Buenos_Aires';
-const num = (n: number, d = 0) => n.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const num = (n: number, d = 0) => nf(n, { minimumFractionDigits: d, maximumFractionDigits: d });
 const VOLVER = '/bodega/inicio';
 
 function saludo() {

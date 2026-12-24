@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { sesion, sesionInterna } from '@/lib/auth';
-import { hoy as hoyAR } from '@/lib/format';
+import { hoy as hoyAR, nf } from '@/lib/format';
 import { createAdminClient } from '@/lib/supabase/server';
 
 // ---------------------------------------------------------------------
@@ -872,7 +872,7 @@ export async function guardarComponentes(f: FormData) {
     if (error) volver(`/costos?p=${p}`, { error: err(error) });
   }
   const total = filas.reduce((s, r) => s + r.importe, 0);
-  volver(`/costos?p=${p}`, { ok: `Costo guardado: $${total.toLocaleString('es-AR')} por unidad` });
+  volver(`/costos?p=${p}`, { ok: `Costo guardado: $${nf(total)} por unidad` });
 }
 
 export async function registrarGasto(f: FormData) {
