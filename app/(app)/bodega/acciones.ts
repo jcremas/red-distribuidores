@@ -504,15 +504,66 @@ export async function abrirInventario(f: FormData) {
 async function medicionCore(f: FormData): Promise<Res> {
   const { supabase } = await sesionBodega();
   const inv = txt(f, 'inventario_id');
+  const ruta = volverA(f, `/bodega/inventario/${inv}`);
+  let lt = nro(f, 'litros');
+  let nota = txt(f, 'nota');
+  const cm = nro(f, 'cm');
+  // Varilla en cm: la tabla de aforo de la vasija la pasa a litros (0046)
+  if (lt === null && cm !== null) {
+    const { data, error } = await supabase.rpc('litros_aforo', { p_vasija: txt(f, 'vasija_id'), p_cm: cm });
+    if (error) return { ruta, error: err(error) };
+    lt = Number(data);
+    nota = [`Varilla ${cm.toLocaleString('es-AR')} cm (aforo)`, nota].filter(Boolean).join(' · ');
+  }
   const { error } = await supabase.rpc('medir_vasija_inventario', {
     p_inv: inv,
     p_vasija: txt(f, 'vasija_id'),
-    p_litros: nro(f, 'litros'),
+    p_litros: lt,
     p_metodo: txt(f, 'metodo') ?? 'varilla',
-    p_nota: txt(f, 'nota'),
+    p_nota: nota,
     p_lote: txt(f, 'lote_id'),
   });
-  return { ruta: volverA(f, `/bodega/inventario/${inv}`), error: err(error), ok: nro(f, 'litros') === null ? 'Medición borrada' : 'Medición guardada' };
+  return { ruta, error: err(error), ok: lt === null ? 'Medición borrada' : `Medición guardada: ${lt.toLocaleString('es-AR')} L` };
+}
+
+// ---------------------------------------------------------------------
+// Tablas de aforo (0046)
+// ---------------------------------------------------------------------
+// Puntos pegados desde Excel: un renglón por punto, "cm litros" separados por tab, ; o espacios.
+function leerPuntosAforo(texto: string): { cm: number; litros: number }[] {
+  // 1.234,5 (es-AR) o 1234.5
+  const num = (x: string) => Number(x.includes(',') ? x.replace(/\./g, '').replace(',', '.') : x);
+  return texto
+    .split(/\r?\n/)
+    .map((r) => r.trim())
+    .filter((r) => r && /\d/.test(r[0]))
+    .map((r) => {
+      const [a, b] = r.split(/\t|;|\s+/).filter(Boolean);
+      return { cm: num(a ?? ''), litros: num(b ?? '') };
+    });
+}
+
+export async function guardarAforo(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const id = txt(f, 'vasija_id');
+  const ruta = `/bodega/vasijas/${id}`;
+  const modo = txt(f, 'modo') ?? 'puntos';
+  const p: Record<string, unknown> = {
+    medida: txt(f, 'medida') ?? 'altura',
+    altura_total_cm: nro(f, 'altura_total_cm'),
+    fecha: txt(f, 'fecha'),
+    origen: txt(f, 'origen'),
+  };
+  if (modo === 'cilindro') p.cilindro = { diametro_cm: nro(f, 'diametro_cm'), altura_cm: nro(f, 'altura_cm'), paso_cm: nro(f, 'paso_cm') ?? 1 };
+  else if (modo === 'borrar') p.puntos = [];
+  else {
+    const puntos = leerPuntosAforo(String(f.get('puntos') ?? ''));
+    if (puntos.some((x) => !Number.isFinite(x.cm) || !Number.isFinite(x.litros))) volver(ruta, { error: 'Hay renglones que no se pudieron leer: cada uno lleva cm y litros' });
+    if (!puntos.length) volver(ruta, { error: 'Pegá al menos 2 renglones con cm y litros' });
+    p.puntos = puntos;
+  }
+  const { data, error } = await supabase.rpc('guardar_aforo', { p_vasija: id, p });
+  volver(ruta, { error: err(error), ok: Number(data) ? `Tabla de aforo guardada con ${data} puntos` : 'Tabla de aforo borrada' });
 }
 export async function medirVasija(f: FormData) {
   const r = await medicionCore(f);

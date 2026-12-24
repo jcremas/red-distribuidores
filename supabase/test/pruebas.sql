@@ -3290,3 +3290,62 @@ select 1/0 where (select jsonb_array_length(rio_vino(current_date - 60, current_
 rollback to savepoint s;
 \set ON_ERROR_STOP 1
 rollback;
+
+\echo '== 63. Tablas de aforo (carga, cilindro, vacío, interpolación y permisos)'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000631', 'enologo63@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000632', 'operario63@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000631';
+update perfiles set rol = 'operario_bodega' where id = '00000000-0000-0000-0000-000000000632';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000631';
+select importar_vasijas('[{"establecimiento":"Bodega 63","sector":"Nave","codigo":"V63-1","tipo":"tanque","capacidad_l":"10000"},
+                          {"establecimiento":"Bodega 63","sector":"Nave","codigo":"V63-2","tipo":"tanque","capacidad_l":"20000"}]'::jsonb, false) is not null as vasijas_ok;
+select id as v631 from vasijas where codigo = 'V63-1' \gset
+select id as v632 from vasijas where codigo = 'V63-2' \gset
+\echo '-- tabla cargada a mano (altura del líquido)'
+select guardar_aforo(:'v631', '{"medida":"altura","origen":"Certificado aforador","puntos":[{"cm":0,"litros":0},{"cm":100,"litros":3000},{"cm":200,"litros":6500},{"cm":300,"litros":9800}]}') as puntos;
+select litros_aforo(:'v631', 0) as l0, litros_aforo(:'v631', 150) as l150, litros_aforo(:'v631', 250.5) as l250, litros_aforo(:'v631', 300) as l300;
+\echo '-- tanque cilíndrico de 200 cm de diámetro y 600 de alto, medido por vacío'
+select guardar_aforo(:'v632', '{"medida":"vacio","altura_total_cm":620,"cilindro":{"diametro_cm":200,"altura_cm":600,"paso_cm":10}}') as puntos;
+select litros_aforo(:'v632', 20) as lleno, litros_aforo(:'v632', 320) as a_300_cm, litros_aforo(:'v632', 325) as a_295_cm;
+select aforo_medida, aforo_altura_cm, aforo_origen from vasijas where id = :'v632';
+\echo '-- el operario lee la tabla y convierte'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000632';
+select count(*) as puntos_que_ve, litros_aforo(:'v631', 50) as l50 from vasijas_aforo where vasija_id = :'v631';
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- (debe fallar) el operario carga una tabla'
+select guardar_aforo(:'v631', '{"puntos":[{"cm":0,"litros":0},{"cm":10,"litros":5}]}');
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) medida fuera de la tabla'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000631';
+select litros_aforo(:'v631', 301);
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) litros que bajan con la altura'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000631';
+select guardar_aforo(:'v631', '{"puntos":[{"cm":0,"litros":0},{"cm":10,"litros":500},{"cm":20,"litros":400}]}');
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) tabla que supera la capacidad'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000631';
+select guardar_aforo(:'v631', '{"puntos":[{"cm":0,"litros":0},{"cm":400,"litros":12000}]}');
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) vacío sin altura total'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000631';
+select guardar_aforo(:'v631', '{"medida":"vacio","puntos":[{"cm":0,"litros":0},{"cm":100,"litros":3000}]}');
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) un distribuidor no ve las tablas'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select 1/0 where (select count(*) from vasijas_aforo) = 0;
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- borrar la tabla'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000631';
+select guardar_aforo(:'v631', '{"puntos":[]}') as puntos;
+select count(*) as quedan from vasijas_aforo where vasija_id = :'v631';
+rollback;

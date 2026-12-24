@@ -8,13 +8,15 @@ export type LoteOpcion = { id: string; codigo: string; nombre: string | null };
 // Carga lo medido en una vasija dentro de un inventario abierto.
 // Si el sistema la tiene vacía, pide de qué lote es lo que se encontró.
 export function FormMedir({
-  inventarioId, vasijaId, codigo, medido, metodo, nota, loteId, vacia, lotes, volver, compacto = false,
+  inventarioId, vasijaId, codigo, medido, metodo, nota, loteId, vacia, lotes, volver, compacto = false, aforo = false,
 }: {
   inventarioId: string; vasijaId: string; codigo: string; medido: number | null; metodo: string | null; nota: string | null;
   loteId: string | null; vacia: boolean; lotes: LoteOpcion[]; volver: string; compacto?: boolean;
+  /** La vasija tiene tabla de aforo: se puede cargar la varilla en cm */
+  aforo?: boolean;
 }) {
   return (
-    <FormOffline action={medirVasija} tipo="medicion" etiqueta={`Medición de ${codigo}: {litros} L`} className={`flex flex-wrap items-end gap-2 ${compacto ? '' : 'text-sm'}`}>
+    <FormOffline action={medirVasija} tipo="medicion" etiqueta={aforo ? `Medición de ${codigo}: {litros} L · varilla {cm} cm` : `Medición de ${codigo}: {litros} L`} className={`flex flex-wrap items-end gap-2 ${compacto ? '' : 'text-sm'}`}>
       <input type="hidden" name="inventario_id" value={inventarioId} />
       <input type="hidden" name="vasija_id" value={vasijaId} />
       <input type="hidden" name="volver" value={volver} />
@@ -22,6 +24,12 @@ export function FormMedir({
         {!compacto && <span className="text-xs font-medium text-neutral-600">Litros medidos</span>}
         <input name="litros" type="number" step="0.01" min="0" inputMode="decimal" defaultValue={medido ?? ''} placeholder="Litros" className="input w-28" aria-label="Litros medidos" />
       </label>
+      {aforo && (
+        <label className="flex flex-col gap-1">
+          {!compacto && <span className="text-xs font-medium text-neutral-600">o varilla (cm)</span>}
+          <input name="cm" type="number" step="0.1" min="0" inputMode="decimal" placeholder="cm" className="input w-20" aria-label="Medida de varilla en cm" title="Si dejás los litros vacíos, la tabla de aforo pasa los cm a litros" />
+        </label>
+      )}
       <label className="flex flex-col gap-1">
         {!compacto && <span className="text-xs font-medium text-neutral-600">Cómo</span>}
         <select name="metodo" defaultValue={metodo ?? 'varilla'} className="input" aria-label="Método de medición">
