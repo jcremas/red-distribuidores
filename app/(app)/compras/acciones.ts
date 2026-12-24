@@ -35,7 +35,7 @@ const sin = (r: string, ...k: string[]) => {
 // Renglones de un formulario: campos item_<i>_<campo>
 function renglones(f: FormData, campos: string[]) {
   const out: Record<string, string | null>[] = [];
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 50; i++) {
     if (!campos.some((c) => f.has(`item_${i}_${c}`))) continue;
     const r: Record<string, string | null> = {};
     for (const c of campos) r[c] = txt(f, `item_${i}_${c}`);
@@ -118,18 +118,18 @@ export async function ordenDesdeCotizacion(f: FormData) {
 export async function guardarOrden(f: FormData) {
   const { supabase } = await sesion();
   const r = ruta(f, '/compras/ordenes');
-  const items = renglones(f, ['insumo_id', 'descripcion', 'unidad', 'cantidad', 'precio_unitario', 'alicuota_iva'])
+  const items = renglones(f, ['insumo_id', 'solicitud_item_id', 'descripcion', 'unidad', 'cantidad', 'precio_unitario', 'alicuota_iva'])
     .filter((x) => (x.insumo_id || x.descripcion) && num(x.cantidad))
     .map((x) => ({ ...x, cantidad: num(x.cantidad), precio_unitario: num(x.precio_unitario), alicuota_iva: num(x.alicuota_iva) }));
   const { data, error } = await supabase.rpc('guardar_orden_compra', {
     p: {
       id: txt(f, 'id'), proveedor_id: txt(f, 'proveedor_id'), fecha: txt(f, 'fecha'), fecha_entrega: txt(f, 'fecha_entrega'),
       deposito_id: txt(f, 'deposito_id'), lugar_entrega: txt(f, 'lugar_entrega'), forma_pago: txt(f, 'forma_pago'),
-      dias_pago: nro(f, 'dias_pago'), condiciones: txt(f, 'condiciones'), notas: txt(f, 'notas'), items,
+      dias_pago: nro(f, 'dias_pago'), condiciones: txt(f, 'condiciones'), notas: txt(f, 'notas'), solicitud_id: txt(f, 'solicitud_id'), items,
     },
   });
   if (error) volver(r, { error: error.message });
-  volver(`/compras/ordenes?ver=${data}`, { ok: 'Orden guardada en borrador' });
+  volver(`/compras/ordenes?ver=${data}`, { ok: 'Orden guardada: queda por aprobar' });
 }
 
 export async function accionOrden(f: FormData) {

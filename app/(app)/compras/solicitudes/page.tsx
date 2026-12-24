@@ -211,7 +211,10 @@ async function FichaSolicitud({ s, sp, url, interno, admin, enologo, uid }: { s:
         <div>
           <div className="mb-2 flex items-center justify-between">
             <h3 className="text-sm font-semibold">Presupuestos</h3>
-            {cotizable && <Link href={url({ cotizar: '1' })} scroll={false} className="text-sm font-medium text-primary hover:underline">+ Cargar presupuesto</Link>}
+            <span className="flex flex-wrap gap-3">
+              {cotizable && <Link href={url({ cotizar: '1' })} scroll={false} className="text-sm font-medium text-primary hover:underline">+ Cargar presupuesto</Link>}
+              {cotizable && <Link href={`/compras/ordenes?nuevo=1&sol=${s.id}`} className="text-sm font-medium text-primary hover:underline">Crear orden de compra →</Link>}
+            </span>
           </div>
           {!cots.length ? <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">Pedí al menos dos presupuestos y cargalos acá para comparar.</p> : (
             <div className="grid gap-2 sm:grid-cols-2">
