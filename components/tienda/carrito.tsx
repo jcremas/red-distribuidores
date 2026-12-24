@@ -4,12 +4,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { pesos } from '@/lib/format';
 import { botellas, claveCarrito, disponibles, enCajas, fijar, leer, sumar, total, type Carrito } from '@/lib/carrito';
-import { Botella } from './botella';
+import { FotoProducto } from './foto-producto';
 
 /** Lo que la tienda muestra de un producto: sale de precios_cliente() (nunca el precio del distribuidor). */
 export type ProductoTienda = {
   id: string; sku: string; nombre: string; marca: string; linea: string | null; varietal: string | null;
   formato_ml: number; por_caja: number; precio: number | null; publico: number | null;
+  color?: string | null; foto?: string | null; descripcion?: string | null;
 };
 
 type Aviso = { clave: number; texto: string; antes?: Carrito };
@@ -216,7 +217,7 @@ function PanelCarrito() {
                 const nombre = `${p.marca} ${p.nombre}`;
                 return (
                   <li key={r.producto_id} className="svi-aparecer grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 py-4">
-                    <Botella marca={p.marca} detalle={p.varietal} className="row-span-2 h-20" />
+                    <FotoProducto p={p} className="row-span-2 h-20" />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-foreground">{nombre}</p>
                       <p className="text-xs text-muted-foreground">{p.precio == null ? 'Precio a confirmar' : `${pesos(p.precio)} la botella`} · {enCajas(r.unidades, p.por_caja)}</p>

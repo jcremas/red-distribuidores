@@ -1,11 +1,12 @@
-// Botella ilustrada: la alternativa mientras el producto no tenga su foto real (todavía no hay fotos en el sistema).
-// No representa el color del vino (el producto no lo tiene cargado): vidrio oscuro, cápsula dorada y etiqueta con la marca.
-export function Botella({ marca, detalle, className = 'h-40' }: { marca: string; detalle?: string | null; className?: string }) {
+// Botella ilustrada: se usa cuando el producto no tiene su foto original cargada.
+// El vidrio toma el color del vino del producto (0050); sin color, vidrio oscuro.
+const VIDRIO: Record<string, string> = { blanco: 'oklch(var(--wine-blanco))', rosado: 'oklch(var(--wine-rosado))', naranjo: 'oklch(var(--wine-naranjo))' };
+export function Botella({ marca, detalle, color, className = 'h-40' }: { marca: string; detalle?: string | null; color?: string | null; className?: string }) {
   const palabras = marca.trim().split(/\s+/).slice(0, 2);
   return (
     <svg viewBox="0 0 70 240" className={`svi-botella w-auto drop-shadow-md ${className}`} role="img" aria-label={`Botella de ${marca}${detalle ? ` ${detalle}` : ''} (ilustración)`}>
       {/* vidrio */}
-      <path d="M28 30c0-6 0-10 1-12h12c1 2 1 6 1 12v26c0 10 4 15 9 22 5 8 9 13 9 27v118c0 5-4 9-9 9H19c-5 0-9-4-9-9V105c0-14 4-19 9-27 5-7 9-12 9-22z" className="svi-vidrio" />
+      <path d="M28 30c0-6 0-10 1-12h12c1 2 1 6 1 12v26c0 10 4 15 9 22 5 8 9 13 9 27v118c0 5-4 9-9 9H19c-5 0-9-4-9-9V105c0-14 4-19 9-27 5-7 9-12 9-22z" className="svi-vidrio" style={color && VIDRIO[color] ? { fill: VIDRIO[color] } : undefined} />
       {/* cápsula */}
       <path d="M28.5 4h13v34c0 2-1 3-2.5 3h-8c-1.5 0-2.5-1-2.5-3z" className="fill-gold" />
       <path d="M28.5 30h13" className="stroke-sidebar/30" strokeWidth="0.8" />

@@ -11,6 +11,9 @@ export type PrecioCliente = {
   precio_sugerido_mayorista: number | null;
   precio_sugerido_publico: number | null;
   precio_lista?: number | null; // precio de la lista asignada al cliente (0024); null si no tiene
+  color?: string | null; // 0050: tinto | blanco | rosado | naranjo
+  imagen?: string | null; // 0050: ruta en el bucket público productos
+  descripcion_tienda?: string | null;
 };
 
 export type PromoCliente = {
@@ -84,8 +87,13 @@ export const fechaHora = (ts: string | null | undefined) =>
   ts ? new Date(ts).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
 /** Producto de la tienda del portal a partir de precios_cliente(): precio de su lista, si no el sugerido mayorista. */
+// URL pública de la foto de un producto (bucket público "productos", 0050).
+export const urlFotoProducto = (ruta: string | null | undefined) =>
+  ruta ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/productos/${ruta.split('/').map(encodeURIComponent).join('/')}` : null;
+
 export const productoTienda = (p: PrecioCliente) => ({
   id: p.producto_id, sku: p.sku, nombre: p.nombre, marca: p.marca, linea: p.linea, varietal: p.varietal,
   formato_ml: p.formato_ml, por_caja: p.unidades_por_caja,
   precio: p.precio_lista ?? p.precio_sugerido_mayorista ?? null, publico: p.precio_sugerido_publico ?? null,
+  color: p.color ?? null, foto: urlFotoProducto(p.imagen), descripcion: p.descripcion_tienda ?? null,
 });
