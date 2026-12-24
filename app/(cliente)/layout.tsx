@@ -34,17 +34,18 @@ const MENU_CLIENTE: Grupo[] = [
     ],
   },
 ];
+const CON_CUENTA: Grupo = { titulo: 'Mi cuenta', items: [{ href: '/cliente/mi-cuenta', label: 'Mi cuenta con Descomunal' }] };
 
-const ESPACIOS: Espacio[] = [{ id: 'cliente', titulo: 'Portal de clientes', corto: 'Portal', inicio: '/cliente', grupos: MENU_CLIENTE, registrar: [],
+const espacios = (cuenta: boolean): Espacio[] => [{ id: 'cliente', titulo: 'Portal de clientes', corto: 'Portal', inicio: '/cliente', grupos: cuenta ? [...MENU_CLIENTE, CON_CUENTA] : MENU_CLIENTE, registrar: [],
   abajo: [{ href: '/cliente', label: 'Tienda', corto: 'Tienda' }, { href: '/cliente/pedidos', label: 'Mis pedidos', corto: 'Pedidos' }, { href: '/cliente/resumen', label: 'Mi resumen', corto: 'Resumen' }] }];
 
 export default async function ClienteLayout({ children }: { children: React.ReactNode }) {
   const { supabase, perfil, cliente } = await sesionCliente();
-  const { data } = await supabase.rpc('precios_cliente');
+  const [{ data }, { data: cuenta }] = await Promise.all([supabase.rpc('precios_cliente'), supabase.rpc('mi_cuenta_directa')]);
   const productos = ((data ?? []) as PrecioCliente[]).map(productoTienda);
   return (
     <CarritoProvider clienteId={cliente.cliente_id} productos={productos}>
-      <Shell espacios={ESPACIOS} nombre={perfil.nombre} sub={cliente.nombre_fantasia || cliente.razon_social} salir={salir} buscar={buscarGlobal} cuenta="/cliente/cuenta" extra={<BotonCarrito />}>
+      <Shell espacios={espacios(!!cuenta)} nombre={perfil.nombre} sub={cliente.nombre_fantasia || cliente.razon_social} salir={salir} buscar={buscarGlobal} cuenta="/cliente/cuenta" extra={<BotonCarrito />}>
         {children}
       </Shell>
     </CarritoProvider>

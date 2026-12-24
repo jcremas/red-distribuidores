@@ -3662,15 +3662,82 @@ select confirmar_pedido_cliente(:'resto69');
 rollback to savepoint s69b;
 \set ON_ERROR_STOP 1
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
-select confirmar_pedido_cliente(:'resto69');
 savepoint s69c;
 \set ON_ERROR_STOP 0
-\echo 'debe fallar: entregar venta directa sin depósito'
-select entregar_pedido_cliente(:'resto69');
+\echo 'debe fallar: confirmar una venta directa sin cuenta ni depósito'
+select confirmar_pedido_cliente(:'resto69');
+rollback to savepoint s69c;
+\echo 'debe fallar: la cuenta directa nueva necesita lista'
+select confirmar_venta_directa(:'resto69', jsonb_build_object('deposito_id', :'dep69'));
 rollback to savepoint s69c;
 \set ON_ERROR_STOP 1
-select entregar_pedido_cliente(:'resto69', current_date, 'R-69', :'dep69');
 reset role;
-select estado = 'entregado' and venta_id is null and deposito_entrega_id = :'dep69' as entregado_directo from pedidos_cliente where id = :'resto69';
+\echo '== 70. Venta directa: cuenta, conceptos, participación, envío y portal (0054, 0055) =='
+update config_venta_directa set pct_distribuidor = 5, flete_importe = 1000, flete_gratis_desde = 999999999;
+select lista_precio_id as lista69 from distribuidores where id = :'cli_dist' \gset
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select confirmar_venta_directa(:'resto69', jsonb_build_object('deposito_id', :'dep69', 'lista_id', :'lista69', 'pct_distribuidor', 10)) ? 'cuenta_id' as venta_directa_confirmada;
+reset role;
+select id as cuenta69 from distribuidores where cliente_id = :'cli' \gset
+select tipo = 'revendedor_directo' as cuenta_directa_creada, dias_pago = 0 as contado, lista_precio_id = :'lista69' as con_lista from distribuidores where id = :'cuenta69';
+select id as ped69, numero as ped69_n from pedidos where pedido_cliente_id = :'resto69' \gset
+select estado = 'confirmado' as pedido_bodega_confirmado, distribuidor_id = :'cuenta69' as a_la_cuenta from pedidos where id = :'ped69';
+select estado = 'confirmado' as cliente_confirmado, pct_distribuidor = 10 as pct_guardado from pedidos_cliente where id = :'resto69';
+select bool_and(precio_final is not null) as precio_de_la_lista from pedido_cliente_items where pedido_id = :'resto69';
+select count(*) = 1 as flete_automatico from pedido_cargos where pedido_id = :'ped69' and tipo = 'flete' and automatico;
+set local role authenticated;
+set local request.jwt.claim.sub = :'dist_user';
+select count(*) = 0 as distribuidor_no_ve_la_cuenta from distribuidores where id = :'cuenta69';
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select agregar_cargo_pedido(:'ped69', 'embalaje', 'Embalaje de regalo', 500) is not null as concepto_agregado;
+savepoint s70;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: entregar la venta directa desde el pedido del cliente'
+select entregar_pedido_cliente(:'resto69');
+rollback to savepoint s70;
+\set ON_ERROR_STOP 1
+select entregar_pedido_desde(:'ped69', current_date, null, :'dep69');
+reset role;
+select estado = 'entregado' as cliente_sigue_al_pedido from pedidos_cliente where id = :'resto69';
 select coalesce(sum(cantidad), 0) = 0 as deposito_descontado from movimientos_deposito where deposito_id = :'dep69' and producto_id = :'p1';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select facturar_pedido(:'ped69', current_date, 'A-0069', null) is not null as facturado;
+savepoint s70b;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: concepto en un pedido facturado'
+select agregar_cargo_pedido(:'ped69', 'urgente', 'Entrega urgente', 100);
+rollback to savepoint s70b;
+\set ON_ERROR_STOP 1
+reset role;
+select importe = (select sum(subtotal) from pedido_items where pedido_id = :'ped69') + 1500 as factura_con_conceptos
+from cc_movimientos where pedido_id = :'ped69' and tipo = 'factura';
+select -importe = round((select sum(subtotal) from pedido_items where pedido_id = :'ped69') * 0.10, 2) as participacion_10
+from cc_movimientos where distribuidor_id = :'cli_dist' and comprobante = 'PART-' || :'ped69_n';
+-- envío con transportista
+select id as tr70 from proveedores where activo order by razon_social limit 1 \gset
+update proveedores set transportista = true where id = :'tr70';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select guardar_envio(jsonb_build_object('pedido_id', :'ped69', 'transportista_id', :'tr70', 'costo_estimado', 3000, 'remito', 'R-70')) as env70 \gset
+reset role;
+select count(*) = 1 as flete_pendiente from pendientes_pago where id = (select pendiente_id from envios where id = :'env70') and not anulado and importe = 3000;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select avanzar_envio(:'env70', 'en_viaje');
+select facturar_envios(:'tr70', array[:'env70'::uuid], current_date, 'B-0070', 3200) is not null as factura_transportista;
+reset role;
+select anulado as pendiente_anulado from pendientes_pago where id = (select pendiente_id from envios where id = :'env70');
+select importe = 3200 as deuda_con_transportista from cc_proveedores where id = (select factura_id from envios where id = :'env70');
+-- portal del cliente
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000069';
+select count(*) = 1 as cliente_ve_su_envio from envios_seguimiento(null, array[:'resto69'::uuid]) where estado = 'en_viaje';
+select (mi_cuenta_directa()->>'saldo')::numeric > 0 as cliente_ve_su_deuda;
+select informar_pago_cliente(jsonb_build_object('importe', 1000, 'medio', 'transferencia')) is not null as pago_informado;
+select (mi_cuenta_directa()->>'por_confirmar')::numeric = 1000 as pago_por_confirmar;
+select count(*) = 0 as cliente_no_lee_envios from envios;
+set local request.jwt.claim.sub = :'dist_user';
+select count(*) = 0 as distribuidor_no_ve_envio_ajeno from envios_seguimiento(array[:'ped69'::uuid]);
 rollback;

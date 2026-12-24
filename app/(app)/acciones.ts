@@ -1654,3 +1654,92 @@ export async function cambiarRecibeAvisos(f: FormData) {
   const { error } = await supabase.rpc('cambiar_recibe_avisos', { p_recibe: recibe });
   volver(ruta, { error: err(error), ok: recibe ? 'Vas a recibir los avisos por email' : 'Listo, no vas a recibir más avisos por email' });
 }
+
+// ---------- Venta directa, conceptos en la factura y envíos (0054, 0055) ----------
+export async function confirmarVentaDirecta(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id')!;
+  const renglones: { item_id: string; cantidad: number }[] = [];
+  for (const [k, v] of f.entries()) {
+    if (k.startsWith('cant_') && String(v).trim() !== '') renglones.push({ item_id: k.slice(5), cantidad: Number(v) });
+  }
+  const { data, error } = await supabase.rpc('confirmar_venta_directa', {
+    p_pedido: id,
+    p: { lista_id: txt(f, 'lista_id'), deposito_id: txt(f, 'deposito_id'), pct_distribuidor: txt(f, 'pct_distribuidor'), items: renglones },
+  });
+  const r = data as { con_stock?: string | null; sin_stock?: string | null } | null;
+  if (!error && r?.con_stock) volver(`/pedidos/${r.con_stock}`, { ok: 'Venta directa confirmada: este es el pedido de la bodega. Entregalo y facturalo desde acá.' });
+  if (!error && r?.sin_stock) volver(`/pedidos/${r.sin_stock}`, { ok: 'Venta directa confirmada, sin stock en el depósito: respondé la fecha desde acá.' });
+  volver(`/pedidos-clientes/${id}`, { error: err(error) ?? 'No se pudo confirmar' });
+}
+
+export async function agregarCargoPedido(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase.rpc('agregar_cargo_pedido', {
+    p_pedido: id, p_tipo: txt(f, 'tipo') ?? 'otro', p_concepto: txt(f, 'concepto'), p_importe: Number(String(f.get('importe') ?? '').replace(',', '.')),
+  });
+  volver(`/pedidos/${id}`, { error: err(error), ok: 'Concepto agregado: se factura con el pedido' });
+}
+
+export async function quitarCargoPedido(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.rpc('quitar_cargo_pedido', { p_cargo: txt(f, 'cargo_id') });
+  volver(`/pedidos/${txt(f, 'id')}`, { error: err(error), ok: 'Concepto quitado' });
+}
+
+export async function guardarEnvio(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const pedido = txt(f, 'pedido_id');
+  const { error } = await supabase.rpc('guardar_envio', {
+    p: {
+      id: txt(f, 'envio_id'), pedido_id: pedido, transportista_id: txt(f, 'transportista_id'), deposito_id: txt(f, 'deposito_id'),
+      fecha: txt(f, 'fecha'), remito: txt(f, 'remito'), seguimiento: txt(f, 'seguimiento'),
+      costo_estimado: txt(f, 'costo_estimado')?.replace(',', '.') ?? null, notas: txt(f, 'notas'),
+    },
+  });
+  volver(volverA(f, `/pedidos/${pedido}`), { error: err(error), ok: 'Envío guardado. El flete estimado queda como pendiente de pago hasta que llegue la factura.' });
+}
+
+export async function avanzarEnvio(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.rpc('avanzar_envio', { p_envio: txt(f, 'envio_id'), p_estado: txt(f, 'estado') });
+  volver(volverA(f, '/envios'), { error: err(error), ok: 'Envío actualizado' });
+}
+
+export async function facturarEnvios(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const envios = f.getAll('envio').map(String).filter(Boolean);
+  const { error } = await supabase.rpc('facturar_envios', {
+    p_transportista: txt(f, 'transportista_id'), p_envios: envios, p_fecha: txt(f, 'fecha') ?? hoyAR(), p_numero: txt(f, 'numero'),
+    p_importe: Number(String(f.get('importe') ?? '').replace(',', '.')), p_vencimiento: txt(f, 'vencimiento'),
+  });
+  volver(`/envios?t=${txt(f, 'transportista_id') ?? ''}`, { error: err(error), ok: `Factura ${txt(f, 'numero')} cargada en la cuenta del transportista` });
+}
+
+export async function guardarConfigVentaDirecta(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const n = (k: string) => { const v = txt(f, k); return v == null ? null : Number(v.replace(',', '.')); };
+  const { error } = await supabase.from('config_venta_directa').update({
+    pct_distribuidor: n('pct_distribuidor') ?? 0, flete_importe: n('flete_importe') ?? 0, flete_gratis_desde: n('flete_gratis_desde'),
+    dias_pago: n('dias_pago') ?? 0, updated_at: new Date().toISOString(),
+  }).eq('id', true);
+  volver('/envios?config=1', { error: err(error), ok: 'Configuración de la venta directa guardada' });
+}
+
+export async function informarPagoCliente(f: FormData) {
+  const { supabase } = await sesion();
+  const { error } = await supabase.rpc('informar_pago_cliente', {
+    p: {
+      fecha: txt(f, 'fecha'), importe: txt(f, 'importe')?.replace(',', '.'), medio: txt(f, 'medio'), numero: txt(f, 'numero'),
+      banco: txt(f, 'banco'), fecha_acreditacion: txt(f, 'fecha_acreditacion'), notas: txt(f, 'notas'),
+    },
+  });
+  volver('/cliente/mi-cuenta', { error: err(error), ok: 'Pago informado: lo vemos y lo confirmamos en tu cuenta' });
+}
+
+export async function marcarTransportista(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const { error } = await supabase.from('proveedores').update({ transportista: txt(f, 'transportista') === 'si' }).eq('id', txt(f, 'proveedor_id'));
+  volver('/envios?config=1', { error: err(error), ok: txt(f, 'transportista') === 'si' ? 'Proveedor marcado como transportista' : 'Ya no figura como transportista' });
+}
