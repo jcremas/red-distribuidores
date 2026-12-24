@@ -67,7 +67,7 @@ export default async function Fermentaciones({ searchParams }: { searchParams: P
                   </div>
                   <div>
                     <div className="text-xs text-muted-foreground">Temperatura</div>
-                    <div className="flex items-center gap-3"><span className="text-lg font-semibold tabular-nums">{f.temperatura != null ? `${Number(f.temperatura).toLocaleString('es-AR')} °C` : '—'}</span><Sparkline valores={t} color="#8a5a1f" titulo={`Temperatura de ${f.codigo}: ${t.length} mediciones`} /></div>
+                    <div className="flex items-center gap-3"><span className="text-lg font-semibold tabular-nums">{f.temperatura != null ? `${Number(f.temperatura).toLocaleString('es-AR')} °C` : '—'}</span><Sparkline valores={t} color="oklch(var(--warning))" titulo={`Temperatura de ${f.codigo}: ${t.length} mediciones`} /></div>
                   </div>
                 </div>
                 {operaBodega && (

@@ -32,9 +32,9 @@ export function Barras({
       {titulo && <figcaption className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{titulo}</figcaption>}
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={titulo}>
         {[0.25, 0.5, 0.75, 1].map((f) => (
-          <line key={f} x1={m.l} x2={W - m.r} y1={y(min + rango * f)} y2={y(min + rango * f)} stroke="#eee" strokeWidth={1} />
+          <line key={f} x1={m.l} x2={W - m.r} y1={y(min + rango * f)} y2={y(min + rango * f)} stroke="oklch(var(--border))" strokeWidth={1} />
         ))}
-        <line x1={m.l} x2={W - m.r} y1={cero} y2={cero} stroke="#bbb" strokeWidth={1} />
+        <line x1={m.l} x2={W - m.r} y1={cero} y2={cero} stroke="oklch(var(--muted-foreground) / 0.6)" strokeWidth={1} />
         {datos.map((d, i) => {
           const x = m.l + i * paso + (paso - ancho) / 2;
           const top = Math.min(y(d.valor), cero);
@@ -45,14 +45,14 @@ export function Barras({
               <rect x={m.l + i * paso} y={m.t} width={paso} height={H - m.t - m.b} fill="transparent">
                 <title>{`${d.etiqueta}: ${formato(d.valor)}${d.detalle ? ` · ${d.detalle}` : ''}`}</title>
               </rect>
-              <rect x={x} y={top} width={ancho} height={h} rx={4} fill={d.valor < 0 ? '#b45309' : '#6b1f2a'} pointerEvents="none" />
+              <rect x={x} y={top} width={ancho} height={h} rx={4} fill={d.valor < 0 ? 'oklch(var(--warning))' : 'oklch(var(--primary))'} pointerEvents="none" />
               {etiquetar && (
-                <text x={x + ancho / 2} y={top - 5} textAnchor="middle" fontSize={11} fill="#404040">
+                <text x={x + ancho / 2} y={top - 5} textAnchor="middle" fontSize={11} fill="oklch(var(--foreground))">
                   {formato(d.valor)}
                 </text>
               )}
               {(datos.length <= 14 || i % Math.ceil(datos.length / 12) === 0) && (
-                <text x={x + ancho / 2} y={H - 8} textAnchor="middle" fontSize={11} fill="#737373">
+                <text x={x + ancho / 2} y={H - 8} textAnchor="middle" fontSize={11} fill="oklch(var(--muted-foreground))">
                   {d.etiqueta}
                 </text>
               )}
@@ -106,7 +106,7 @@ export function BarrasH({
             <span className="truncate text-sm text-foreground/80">{d.etiqueta}</span>
             <span className="flex items-center gap-2">
               <span
-                className="h-5 max-w-full rounded-r bg-[#a83a4f]"
+                className="h-5 max-w-full rounded-r bg-primary/80"
                 style={{ width: `${(Math.max(0, d.valor) / max) * 85}%`, minWidth: d.valor > 0 ? 2 : 0 }}
               />
               <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{formato(d.valor)}</span>

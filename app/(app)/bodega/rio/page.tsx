@@ -75,10 +75,10 @@ export default async function RioVino({ searchParams }: { searchParams: Promise<
           <Card className="mb-6">
             <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
               {colores.map((c) => (
-                <span key={c} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-4 rounded-sm" style={{ background: COLOR_VINO[c] ?? '#8a7a5c' }} />{c ? `Vino ${c}` : 'Sin color'}</span>
+                <span key={c} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-4 rounded-sm" style={{ background: COLOR_VINO[c] ?? 'oklch(var(--gold))' }} />{c ? `Vino ${c}` : 'Sin color'}</span>
               ))}
               {cats.map((c) => (
-                <span key={c} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-4 rounded-sm opacity-70" style={{ background: CATEGORIAS_RIO[c]?.color ?? '#9a9a9a' }} />{CATEGORIAS_RIO[c]?.etiqueta ?? c}</span>
+                <span key={c} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-4 rounded-sm opacity-70" style={{ background: CATEGORIAS_RIO[c]?.color ?? 'oklch(var(--muted-foreground) / 0.5)' }} />{CATEGORIAS_RIO[c]?.etiqueta ?? c}</span>
               ))}
             </div>
             <Rio datos={datos} resaltar={lote ?? undefined} />

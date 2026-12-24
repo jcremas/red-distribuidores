@@ -26,10 +26,10 @@ export function TablaAforo({
       {hay ? (
         <div className="flex flex-wrap items-start gap-6">
           <svg width={W} height={H} className="rounded border border-border bg-muted/50" role="img" aria-label="Curva de aforo: litros según la altura">
-            <path d={camino} fill="none" stroke="#7a2333" strokeWidth={2} />
+            <path d={camino} fill="none" stroke="oklch(var(--wine-tinto))" strokeWidth={2} />
             {resultado !== null && cm && (() => {
               const h = medida === 'vacio' ? Number(alturaTotal) - Number(cm.replace(',', '.')) : Number(cm.replace(',', '.'));
-              return <circle cx={x(h)} cy={y(resultado)} r={4} fill="#c9a227" stroke="#fff" strokeWidth={2} />;
+              return <circle cx={x(h)} cy={y(resultado)} r={4} fill="oklch(var(--wine-blanco))" stroke="oklch(var(--card))" strokeWidth={2} />;
             })()}
           </svg>
           <div className="space-y-1">

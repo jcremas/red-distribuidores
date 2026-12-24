@@ -126,7 +126,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
             <div className="mb-3">
               <div className="mb-3 flex h-4 overflow-hidden rounded-full">
                 {comp.map((c, i) => (
-                  <span key={i} title={`${c.varietal} ${c.pct}%`} style={{ width: `${c.pct}%`, background: ['#6b1f2a', '#a8505f', '#c98a96', '#5b5b66', '#9a9aa5', '#d4c3a3'][i % 6] }} className="border-r-2 border-white last:border-r-0" />
+                  <span key={i} title={`${c.varietal} ${c.pct}%`} style={{ width: `${c.pct}%`, background: ['oklch(var(--primary))', 'oklch(var(--primary) / 0.7)', 'oklch(var(--primary) / 0.45)', 'oklch(var(--muted-foreground))', 'oklch(var(--muted-foreground) / 0.6)', 'oklch(var(--gold))'][i % 6] }} className="border-r-2 border-card last:border-r-0" />
                 ))}
               </div>
               <ul className="space-y-1 text-sm">
@@ -184,7 +184,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
             <LineaTiempo
               titulo="Temperatura"
               unidad=" °C"
-              color="#8a5a1f"
+              color="oklch(var(--warning))"
               puntos={(controles ?? []).filter((c) => c.temperatura != null).map((c) => ({ t: new Date(c.fecha).getTime(), y: Number(c.temperatura), detalle: c.vasija_id ? vasija.get(c.vasija_id)?.codigo : undefined }))}
             />
           </div>

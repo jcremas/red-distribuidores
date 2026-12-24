@@ -17,21 +17,21 @@ export type RioDatos = {
 };
 
 export const CATEGORIAS_RIO: Record<string, { etiqueta: string; color: string }> = {
-  saldo_inicial: { etiqueta: 'Saldo inicial', color: '#a89a7c' },
-  uva: { etiqueta: 'Uva encubada', color: '#4f7a3a' },
-  uva_terceros: { etiqueta: 'Uva de terceros', color: '#2f5d8a' },
-  ingreso: { etiqueta: 'Compra de vino', color: '#b0563b' },
-  embotellado: { etiqueta: 'Embotellado', color: '#1f5f6b' },
-  salida: { etiqueta: 'Salida a granel', color: '#2e7d4f' },
-  merma: { etiqueta: 'Merma', color: '#b3261e' },
-  inventario: { etiqueta: 'Inventario', color: '#5f6b7a' },
-  ajuste: { etiqueta: 'Ajuste', color: '#7d7d88' },
-  otros_lotes: { etiqueta: 'Otros lotes', color: '#9a9a9a' },
-  otro: { etiqueta: 'Otro', color: '#9a9a9a' },
+  saldo_inicial: { etiqueta: 'Saldo inicial', color: 'oklch(var(--gold) / 0.7)' },
+  uva: { etiqueta: 'Uva encubada', color: 'oklch(var(--success))' },
+  uva_terceros: { etiqueta: 'Uva de terceros', color: 'oklch(var(--info))' },
+  ingreso: { etiqueta: 'Compra de vino', color: 'oklch(var(--warning))' },
+  embotellado: { etiqueta: 'Embotellado', color: 'oklch(var(--info) / 0.65)' },
+  salida: { etiqueta: 'Salida a granel', color: 'oklch(var(--success) / 0.75)' },
+  merma: { etiqueta: 'Merma', color: 'oklch(var(--destructive))' },
+  inventario: { etiqueta: 'Inventario', color: 'oklch(var(--muted-foreground))' },
+  ajuste: { etiqueta: 'Ajuste', color: 'oklch(var(--muted-foreground) / 0.7)' },
+  otros_lotes: { etiqueta: 'Otros lotes', color: 'oklch(var(--muted-foreground) / 0.5)' },
+  otro: { etiqueta: 'Otro', color: 'oklch(var(--muted-foreground) / 0.5)' },
 };
-export const COLOR_VINO: Record<string, string> = { tinto: '#7a2333', blanco: '#c9a227', rosado: '#d4708a', naranjo: '#d08a2e' };
-const colorLote = (c: string | null) => COLOR_VINO[c ?? ''] ?? '#8a7a5c';
-const categoria = (id: string) => CATEGORIAS_RIO[id.slice(2)] ?? { etiqueta: id.slice(2), color: '#9a9a9a' };
+export const COLOR_VINO: Record<string, string> = { tinto: 'oklch(var(--wine-tinto))', blanco: 'oklch(var(--wine-blanco))', rosado: 'oklch(var(--wine-rosado))', naranjo: 'oklch(var(--wine-naranjo))' };
+const colorLote = (c: string | null) => COLOR_VINO[c ?? ''] ?? 'oklch(var(--gold))';
+const categoria = (id: string) => CATEGORIAS_RIO[id.slice(2)] ?? { etiqueta: id.slice(2), color: 'oklch(var(--muted-foreground) / 0.5)' };
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 export function nombrePeriodo(desde: string, periodo: string) {
@@ -168,12 +168,12 @@ export function Rio({ datos, resaltar }: { datos: RioDatos; resaltar?: string })
         {/* períodos */}
         {datos.periodos.map((p, i) => (
           <g key={p.i}>
-            <rect x={xb(i)} y={T} width={PW} height={H - T} fill={i % 2 ? '#fafafa' : '#ffffff'} />
-            <text x={xb(i) + PW / 2} y={T - 10} textAnchor="middle" fontSize={11} fill="#737373">{nombreP(i)}</text>
+            <rect x={xb(i)} y={T} width={PW} height={H - T} fill={i % 2 ? 'oklch(var(--muted) / 0.4)' : 'oklch(var(--card))'} />
+            <text x={xb(i) + PW / 2} y={T - 10} textAnchor="middle" fontSize={11} fill="oklch(var(--muted-foreground))">{nombreP(i)}</text>
           </g>
         ))}
-        <text x={8} y={T + 12} fontSize={10} fill="#a3a3a3">afluentes ↓</text>
-        <text x={8} y={y0Rio + RIO + 28} fontSize={10} fill="#a3a3a3">efluentes ↓</text>
+        <text x={8} y={T + 12} fontSize={10} fill="oklch(var(--muted-foreground))">afluentes ↓</text>
+        <text x={8} y={y0Rio + RIO + 28} fontSize={10} fill="oklch(var(--muted-foreground))">efluentes ↓</text>
         {conY.map((e, i) => {
           const x0 = e.de.x + NW, x1 = e.a.x, mx = (x0 + x1) / 2;
           return (
@@ -196,8 +196,8 @@ export function Rio({ datos, resaltar }: { datos: RioDatos; resaltar?: string })
                 <title>{`${n.etiqueta}: ${litros(n.valor)}`}</title>
               </rect>
               {n.tipo !== 'lote' && (
-                <text x={n.x + NW / 2} y={n.tipo === 'fuente' ? n.y - 4 : n.y + n.h + 11} textAnchor="middle" fontSize={10} fill="#404040">
-                  {n.etiqueta} <tspan fill="#737373">{litros(n.valor)}</tspan>
+                <text x={n.x + NW / 2} y={n.tipo === 'fuente' ? n.y - 4 : n.y + n.h + 11} textAnchor="middle" fontSize={10} fill="oklch(var(--foreground))">
+                  {n.etiqueta} <tspan fill="oklch(var(--muted-foreground))">{litros(n.valor)}</tspan>
                 </text>
               )}
               {etiquetaLote && n.h >= 8 && (
@@ -206,11 +206,11 @@ export function Rio({ datos, resaltar }: { datos: RioDatos; resaltar?: string })
                   y={n.y + Math.min(n.h / 2, 10) + 3}
                   textAnchor={n.b === 0 ? 'end' : 'start'}
                   fontSize={11}
-                  fill="#262626"
+                  fill="oklch(var(--foreground))"
                   fontWeight={n.id === resaltar ? 700 : 500}
                 >
                   {n.etiqueta}
-                  {(n.b === 0 || n.b === N) && <tspan fill="#525252" fontWeight={400}>{` ${litros(n.valor)}`}</tspan>}
+                  {(n.b === 0 || n.b === N) && <tspan fill="oklch(var(--muted-foreground))" fontWeight={400}>{` ${litros(n.valor)}`}</tspan>}
                 </text>
               )}
             </g>

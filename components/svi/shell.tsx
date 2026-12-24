@@ -66,28 +66,28 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
   const barra = (compacta: boolean) => {
     const t = (texto: string, detalle?: string) => (compacta ? conTip(texto, detalle) : {});
     return (
-    <div className="flex h-full flex-col bg-[#24121A] text-[#F3EDE3]">
+    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className={`flex items-center gap-2.5 pb-3 pt-5 ${compacta ? 'justify-center px-2' : 'px-4'}`}>
         <Link href={espacio.inicio} aria-label={compacta ? `Sistema Vitivinícola Integral · ${espacio.titulo}` : undefined} {...t('Sistema Vitivinícola Integral', espacio.titulo)}
-          className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9B86A]">
+          className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
           <Image src="/logo-descomunal.png" alt="Descomunal" width={34} height={34} priority className="shrink-0 rounded-lg" />
           {!compacta && (
             <span className="min-w-0 leading-tight">
               <span className="block font-display text-[17px] font-semibold">Sistema Vitivinícola</span>
-              <span className="block text-[9px] font-semibold uppercase tracking-[0.22em] text-[#D9B86A]">Integral · {version.numero ? `v${version.numero}` : ''}</span>
+              <span className="block text-[9px] font-semibold uppercase tracking-[0.22em] text-gold">Integral · {version.numero ? `v${version.numero}` : ''}</span>
             </span>
           )}
         </Link>
       </div>
       {espacios.length > 1 && (
         <nav aria-label="Espacio de trabajo"
-          className={compacta ? 'mx-2 mb-3 flex flex-col gap-1 rounded-lg bg-white/5 p-1' : `mx-3 mb-3 grid ${espacios.length > 2 ? 'grid-cols-3' : 'grid-cols-2'} gap-1 rounded-lg bg-white/5 p-1 text-xs`}>
+          className={compacta ? 'mx-2 mb-3 flex flex-col gap-1 rounded-lg bg-sidebar-foreground/5 p-1' : `mx-3 mb-3 grid ${espacios.length > 2 ? 'grid-cols-3' : 'grid-cols-2'} gap-1 rounded-lg bg-sidebar-foreground/5 p-1 text-xs`}>
           {espacios.map((e) => {
             const I = iconoEspacio(e.id);
             const act = e.id === espacio.id;
             return (
               <Link key={e.id} href={e.inicio} aria-current={act ? 'true' : undefined} aria-label={compacta ? `Espacio ${e.titulo}` : undefined} {...t(e.titulo, act ? 'Espacio actual' : 'Cambiar de espacio')}
-                className={`flex items-center justify-center gap-1 rounded-md font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9B86A] ${compacta ? 'h-9' : 'min-h-[32px] px-1 py-1.5'} ${act ? 'bg-[#D9B86A] text-[#24121A]' : 'text-[#D9CEC8] hover:bg-white/10 hover:text-white'}`}>
+                className={`flex items-center justify-center gap-1 rounded-md font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${compacta ? 'h-9' : 'min-h-[32px] px-1 py-1.5'} ${act ? 'bg-gold text-sidebar' : 'text-sidebar-muted hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground'}`}>
                 {compacta ? <I className="h-[18px] w-[18px]" aria-hidden /> : e.corto}
               </Link>
             );
@@ -95,20 +95,20 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
         </nav>
       )}
       {esPrueba && (compacta
-        ? <span className="mx-2 mb-2 rounded bg-amber-400 py-0.5 text-center text-[9px] font-bold uppercase text-[#24121A]" title={etiquetaEntorno}>Prueba</span>
-        : <span className="mx-3 mb-2 rounded bg-amber-400 px-2 py-0.5 text-center text-[10px] font-bold uppercase text-[#24121A]">{etiquetaEntorno}{version.pr && ` · PR #${version.pr}`}</span>)}
+        ? <span className="mx-2 mb-2 rounded bg-gold py-0.5 text-center text-[9px] font-bold uppercase text-sidebar" title={etiquetaEntorno}>Prueba</span>
+        : <span className="mx-3 mb-2 rounded bg-gold px-2 py-0.5 text-center text-[10px] font-bold uppercase text-sidebar">{etiquetaEntorno}{version.pr && ` · PR #${version.pr}`}</span>)}
       <nav className={`min-h-0 flex-1 overflow-y-auto pb-4 [scrollbar-width:thin] ${compacta ? 'px-2' : 'px-3'}`} aria-label="Menú principal" onScroll={() => setTip(null)}>
         {espacio.grupos.map((g, gi) => (
           <div key={g.titulo ?? gi} className="mb-2" role="group" aria-label={g.titulo}>
-            {g.titulo && !compacta && <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#B9AAA6]">{g.titulo}</div>}
-            {g.titulo && compacta && <div className="mx-2 my-2 border-t border-white/15" aria-hidden />}
+            {g.titulo && !compacta && <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-tenue">{g.titulo}</div>}
+            {g.titulo && compacta && <div className="mx-2 my-2 border-t border-sidebar-foreground/15" aria-hidden />}
             {g.items.map((i) => {
               const activo = i.href === activoHref;
               const I = iconoDe(i.href);
               return (
                 <Link key={i.href} href={i.href} aria-current={activo ? 'page' : undefined} aria-label={compacta ? i.label : undefined} {...t(i.label, g.titulo)}
-                  className={`relative flex min-h-[36px] items-center gap-2.5 rounded-lg py-[7px] text-[13.5px] leading-snug transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9B86A] ${compacta ? 'justify-center px-0' : 'px-3'} ${activo ? 'bg-white/10 font-medium text-white before:absolute before:left-0 before:top-1.5 before:h-[calc(100%-12px)] before:w-[3px] before:rounded-full before:bg-[#D9B86A]' : 'text-[#D9CEC8] hover:bg-white/5 hover:text-white'}`}>
-                  <I className={`h-[18px] w-[18px] shrink-0 ${activo ? 'text-[#D9B86A]' : ''}`} aria-hidden />
+                  className={`relative flex min-h-[36px] items-center gap-2.5 rounded-lg py-[7px] text-[13.5px] leading-snug transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${compacta ? 'justify-center px-0' : 'px-3'} ${activo ? 'bg-sidebar-foreground/10 font-medium text-sidebar-foreground before:absolute before:left-0 before:top-1.5 before:h-[calc(100%-12px)] before:w-[3px] before:rounded-full before:bg-gold' : 'text-sidebar-muted hover:bg-sidebar-foreground/5 hover:text-sidebar-foreground'}`}>
+                  <I className={`h-[18px] w-[18px] shrink-0 ${activo ? 'text-gold' : ''}`} aria-hidden />
                   {!compacta && <span className="min-w-0 break-words">{i.label}</span>}
                 </Link>
               );
@@ -116,27 +116,27 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
           </div>
         ))}
       </nav>
-      <div className={`border-t border-white/10 ${compacta ? 'p-2' : 'p-3'}`}>
+      <div className={`border-t border-sidebar-foreground/10 ${compacta ? 'p-2' : 'p-3'}`}>
         {compacta ? (
           <div className="flex flex-col items-center gap-1">
-            <Link href={cuenta} aria-label={`Mi usuario: ${nombre}`} {...t(nombre, `${sub} · Mi usuario`)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#D9CEC8] hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9B86A]"><UserRound className="h-[18px] w-[18px]" aria-hidden /></Link>
-            <form action={salir}><button aria-label="Salir" {...t('Salir')} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#D9CEC8] hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9B86A]"><LogOut className="h-[18px] w-[18px]" aria-hidden /></button></form>
+            <Link href={cuenta} aria-label={`Mi usuario: ${nombre}`} {...t(nombre, `${sub} · Mi usuario`)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-sidebar-muted hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"><UserRound className="h-[18px] w-[18px]" aria-hidden /></Link>
+            <form action={salir}><button aria-label="Salir" {...t('Salir')} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-sidebar-muted hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"><LogOut className="h-[18px] w-[18px]" aria-hidden /></button></form>
           </div>
         ) : (
-          <div className="mb-2 rounded-lg bg-white/5 px-3 py-2">
+          <div className="mb-2 rounded-lg bg-sidebar-foreground/5 px-3 py-2">
             <div className="truncate text-sm font-medium" title={nombre}>{nombre}</div>
-            <div className="truncate text-xs text-[#B9AAA6]" title={sub}>{sub}</div>
+            <div className="truncate text-xs text-sidebar-tenue" title={sub}>{sub}</div>
             <div className="mt-1.5 flex gap-3 text-xs">
-              <Link href={cuenta} className="inline-flex items-center gap-1 text-[#D9CEC8] hover:text-white"><UserRound className="h-3.5 w-3.5" aria-hidden />Mi usuario</Link>
-              <form action={salir}><button className="inline-flex items-center gap-1 text-[#D9CEC8] hover:text-white"><LogOut className="h-3.5 w-3.5" aria-hidden />Salir</button></form>
+              <Link href={cuenta} className="inline-flex items-center gap-1 text-sidebar-muted hover:text-sidebar-foreground"><UserRound className="h-3.5 w-3.5" aria-hidden />Mi usuario</Link>
+              <form action={salir}><button className="inline-flex items-center gap-1 text-sidebar-muted hover:text-sidebar-foreground"><LogOut className="h-3.5 w-3.5" aria-hidden />Salir</button></form>
             </div>
           </div>
         )}
         <button type="button" onClick={colapsar} aria-label={compacta ? 'Expandir la barra' : 'Colapsar la barra'} aria-expanded={!compacta} {...t('Expandir la barra')}
-          className="mt-1 hidden w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs text-[#B9AAA6] hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9B86A] lg:flex">
+          className="mt-1 hidden w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs text-sidebar-tenue hover:bg-sidebar-foreground/5 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold lg:flex">
           {compacta ? <PanelLeftOpen className="h-[18px] w-[18px]" aria-hidden /> : <><PanelLeftClose className="h-4 w-4" aria-hidden /> Colapsar</>}
         </button>
-        {!compacta && <div className="mt-1 truncate px-1 text-[9px] text-[#B9AAA6]/80" title={version.fecha}>{textoVersion()}</div>}
+        {!compacta && <div className="mt-1 truncate px-1 text-[9px] text-sidebar-tenue/80" title={version.fecha}>{textoVersion()}</div>}
       </div>
     </div>
     );
@@ -185,7 +185,7 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
           {alarmas && (
             <Link href={alarmas.href} aria-label={`Alarmas: ${alarmas.cantidad}`} title="Alarmas" className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
               <Bell className="h-[18px] w-[18px]" aria-hidden />
-              {alarmas.cantidad > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-destructive px-1 text-center text-[10px] font-semibold leading-[18px] text-white">{alarmas.cantidad > 99 ? '99+' : alarmas.cantidad}</span>}
+              {alarmas.cantidad > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-destructive px-1 text-center text-[10px] font-semibold leading-[18px] text-sidebar-foreground">{alarmas.cantidad > 99 ? '99+' : alarmas.cantidad}</span>}
             </Link>
           )}
           {extra}
@@ -196,9 +196,9 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
 
       {tip && (
         <div role="tooltip" style={{ top: tip.top, left: tip.left }}
-          className="pointer-events-none fixed z-[60] hidden max-w-[240px] -translate-y-1/2 rounded-lg border border-white/15 bg-[#24121A] px-3 py-1.5 text-[#F3EDE3] shadow-lift md:block">
+          className="pointer-events-none fixed z-[60] hidden max-w-[240px] -translate-y-1/2 rounded-lg border border-sidebar-foreground/15 bg-sidebar px-3 py-1.5 text-sidebar-foreground shadow-lift md:block">
           <div className="text-[13px] font-medium leading-snug">{tip.texto}</div>
-          {tip.detalle && <div className="text-[11px] text-[#B9AAA6]">{tip.detalle}</div>}
+          {tip.detalle && <div className="text-[11px] text-sidebar-tenue">{tip.detalle}</div>}
         </div>
       )}
       {/* Celular: Registrar flotante y barra inferior con Más */}
