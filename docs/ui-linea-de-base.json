@@ -3,13 +3,13 @@
   "archivos": 189,
   "pantallas": 123,
   "pantallasLimpias": 36,
-  "pantallasSinSvi": 96,
-  "crudo": 928,
+  "pantallasSinSvi": 95,
+  "crudo": 926,
   "fijo": 47,
-  "anterior": 61,
+  "anterior": 60,
   "hex": 120,
-  "formato": 61,
-  "total": 1156
+  "formato": 60,
+  "total": 1153
  },
  "filas": [
   {
@@ -832,19 +832,6 @@
    "cliente": false
   },
   {
-   "archivo": "app/(app)/bodega/page.tsx",
-   "lineas": 168,
-   "crudo": 5,
-   "fijo": 0,
-   "anterior": 1,
-   "hex": 0,
-   "formato": 0,
-   "total": 6,
-   "usaSvi": false,
-   "esPantalla": true,
-   "cliente": false
-  },
-  {
    "archivo": "app/(app)/bodega/recomendaciones/lista.tsx",
    "lineas": 81,
    "crudo": 6,
@@ -1101,6 +1088,19 @@
    "formato": 1,
    "total": 3,
    "usaSvi": false,
+   "esPantalla": true,
+   "cliente": false
+  },
+  {
+   "archivo": "app/(app)/bodega/page.tsx",
+   "lineas": 133,
+   "crudo": 3,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 3,
+   "usaSvi": true,
    "esPantalla": true,
    "cliente": false
   },
@@ -2302,7 +2302,7 @@
   },
   {
    "archivo": "components/svi/guia.tsx",
-   "lineas": 110,
+   "lineas": 128,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2393,12 +2393,12 @@
   },
   {
    "archivo": "components/svi/mapa-nave.tsx",
-   "lineas": 44,
+   "lineas": 127,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
    "hex": 0,
-   "formato": 1,
+   "formato": 0,
    "total": 0,
    "usaSvi": true,
    "esPantalla": false,
