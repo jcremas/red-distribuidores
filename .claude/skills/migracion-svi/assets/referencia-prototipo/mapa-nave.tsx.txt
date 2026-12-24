@@ -1,0 +1,17 @@
+import { FichaVasija } from "./vasija-ficha";
+import { useApp } from "@/lib/store";
+import { cn } from "@/lib/utils";
+
+/** Mapa de una nave: cada vasija es una ficha clickeable. */
+export function MapaNave({ nave, columnas = "grid-cols-3 sm:grid-cols-4", grande = false }: { nave: string; columnas?: string; grande?: boolean }) {
+  const vasijas = useApp((s) => s.vasijas).filter((v) => v.nave === nave);
+  const lotes = useApp((s) => s.lotes);
+  const abrir = useApp((s) => s.abrirVasija);
+  return (
+    <div className={cn("grid gap-2.5", columnas)}>
+      {vasijas.map((v) => (
+        <FichaVasija key={v.id} vasija={v} lote={lotes.find((l) => l.id === v.loteId)} onClick={() => abrir(v.id)} grande={grande} />
+      ))}
+    </div>
+  );
+}

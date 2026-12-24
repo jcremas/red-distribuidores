@@ -1,0 +1,56 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Download, FileBarChart } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Insignia } from "@/components/svi/insignias";
+import { Aparecer, Encabezado } from "@/components/svi/pagina";
+
+export const Route = createFileRoute("/informes")({
+  head: () => ({
+    meta: [
+      { title: "Informes · Sistema Vitivinícola Integral" },
+      { name: "description", content: "Informes de existencias, movimientos, vendimia, costos y declaraciones." },
+      { property: "og:title", content: "Informes · Sistema Vitivinícola Integral" },
+      { property: "og:description", content: "Informes de existencias, movimientos, vendimia, costos y declaraciones." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Informes,
+});
+
+const INFORMES = [
+  { titulo: "Existencias por vasija", texto: "Litros, lote y ocupación de cada vasija a la fecha.", grupo: "Bodega" },
+  { titulo: "Libro de movimientos", texto: "Trasiegos, mermas, rellenos y cortes del período.", grupo: "Bodega" },
+  { titulo: "Parte de vendimia", texto: "Kilos por productor, varietal y grado, con rendimiento.", grupo: "Vendimia" },
+  { titulo: "Declaración jurada mensual", texto: "Resumen de existencias y movimientos para presentar al INV.", grupo: "Fiscal" },
+  { titulo: "Costo por lote", texto: "Costo por litro abierto por concepto y valor del stock.", grupo: "Costos" },
+  { titulo: "Trazabilidad de un lote", texto: "De la uva a los distribuidores, listo para una auditoría.", grupo: "Calidad" },
+  { titulo: "Ventas por distribuidor", texto: "Facturación, rotación y deuda de cada distribuidor.", grupo: "Red" },
+  { titulo: "Antigüedad de deuda", texto: "Saldos a vencer y vencidos por tramo.", grupo: "Red" },
+];
+
+function Informes() {
+  return (
+    <>
+      <Encabezado sobre="Bodega" titulo="Informes" bajada="Elegí un informe y descargalo con los datos de hoy." />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {INFORMES.map((inf, i) => (
+          <Aparecer key={inf.titulo} orden={i}>
+            <article className="card-soft flex h-full flex-col p-5">
+              <div className="flex items-center justify-between">
+                <FileBarChart className="size-5 text-primary" />
+                <Insignia>{inf.grupo}</Insignia>
+              </div>
+              <h2 className="mt-3 text-[15px] font-semibold">{inf.titulo}</h2>
+              <p className="mt-1 flex-1 text-sm text-muted-foreground">{inf.texto}</p>
+              <Button variant="outline" size="sm" className="mt-4 self-start" onClick={() => toast.success("Informe generado", { description: `${inf.titulo} · en el prototipo no se descarga un archivo.` })}>
+                <Download /> Generar
+              </Button>
+            </article>
+          </Aparecer>
+        ))}
+      </div>
+    </>
+  );
+}

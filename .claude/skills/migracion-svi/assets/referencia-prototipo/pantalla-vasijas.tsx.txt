@@ -1,0 +1,55 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { MapaNave } from "@/components/svi/mapa-nave";
+import { Aparecer, Encabezado, Panel } from "@/components/svi/pagina";
+import { LeyendaVino } from "@/components/svi/vasija-ficha";
+import { establecimientos } from "@/data/seed-bodega";
+import { fmtL, fmtPct } from "@/lib/format";
+import { capacidadTotal, litrosTotales } from "@/lib/selectores";
+import { useApp } from "@/lib/store";
+
+export const Route = createFileRoute("/vasijas")({
+  head: () => ({
+    meta: [
+      { title: "Vasijas · Sistema Vitivinícola Integral" },
+      { name: "description", content: "Mapa de vasijas por establecimiento y nave, con nivel de llenado y color del vino." },
+      { property: "og:title", content: "Vasijas · Sistema Vitivinícola Integral" },
+      { property: "og:description", content: "Mapa de vasijas por establecimiento y nave, con nivel de llenado y color del vino." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Vasijas,
+});
+
+function Vasijas() {
+  const vasijas = useApp((s) => s.vasijas);
+  return (
+    <>
+      <Encabezado sobre="Bodega" titulo="Vasijas" bajada={`${fmtL(litrosTotales(vasijas))} en ${vasijas.length} vasijas · ocupación ${fmtPct((litrosTotales(vasijas) / capacidadTotal(vasijas)) * 100)}`} acciones={<LeyendaVino />} />
+      <div className="space-y-8">
+        {establecimientos.map((e, i) => {
+          const suyas = vasijas.filter((v) => v.establecimientoId === e.id);
+          const naves = [...new Set(suyas.map((v) => v.nave))];
+          return (
+            <Aparecer key={e.id} orden={i}>
+              <div className="mb-3 flex flex-wrap items-baseline gap-x-3">
+                <h2 className="font-display text-2xl">{e.nombre}</h2>
+                <p className="text-sm text-muted-foreground">{e.localidad} · {fmtL(litrosTotales(suyas))} · {fmtPct((litrosTotales(suyas) / capacidadTotal(suyas)) * 100)} ocupado</p>
+              </div>
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                {naves.map((n) => {
+                  const deNave = suyas.filter((v) => v.nave === n);
+                  return (
+                    <Panel key={n} titulo={n} bajada={`${deNave.length} vasijas · ${fmtL(litrosTotales(deNave))} · ${deNave.filter((v) => v.litros === 0).length} libres`}>
+                      <MapaNave nave={n} columnas="grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-4 2xl:grid-cols-6" />
+                    </Panel>
+                  );
+                })}
+              </div>
+            </Aparecer>
+          );
+        })}
+      </div>
+    </>
+  );
+}

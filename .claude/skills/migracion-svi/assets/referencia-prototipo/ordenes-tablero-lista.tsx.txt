@@ -1,0 +1,138 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, CalendarDays, Kanban, List, User } from "lucide-react";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Chip } from "@/components/svi/chip";
+import { Insignia, InsigniaPrioridad } from "@/components/svi/insignias";
+import { Encabezado } from "@/components/svi/pagina";
+import { USUARIOS } from "@/data/seed-bodega";
+import type { EstadoOrden, Orden } from "@/data/types";
+import { fmtFecha } from "@/lib/format";
+import { ordenVencida } from "@/lib/selectores";
+import { useApp } from "@/lib/store";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/ordenes")({
+  validateSearch: z.object({ vista: z.string().optional(), de: z.string().optional() }),
+  head: () => ({
+    meta: [
+      { title: "Órdenes de trabajo · Sistema Vitivinícola Integral" },
+      { name: "description", content: "Tablero y lista de órdenes de trabajo de la bodega, con checklist por tarea." },
+      { property: "og:title", content: "Órdenes de trabajo · Sistema Vitivinícola Integral" },
+      { property: "og:description", content: "Tablero y lista de órdenes de trabajo de la bodega, con checklist por tarea." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Ordenes,
+});
+
+const ESTADOS: EstadoOrden[] = ["Pendiente", "En curso", "Hecha"];
+const SIGUIENTE: Record<EstadoOrden, EstadoOrden | null> = { Pendiente: "En curso", "En curso": "Hecha", Hecha: null };
+
+function TarjetaOrden({ orden, conAvance = true }: { orden: Orden; conAvance?: boolean }) {
+  const abrir = useApp((s) => s.abrirOrden);
+  const mover = useApp((s) => s.moverOrden);
+  const hechas = orden.tareas.filter((t) => t.hecha).length;
+  const sig = SIGUIENTE[orden.estado];
+  return (
+    <article className="card-soft p-3.5 transition-shadow hover:shadow-lift">
+      <button type="button" onClick={() => abrir(orden.id)} className="block w-full cursor-pointer text-left">
+        <span className="flex flex-wrap items-center gap-1.5">
+          <InsigniaPrioridad prioridad={orden.prioridad} />
+          {ordenVencida(orden) && <Insignia tono="alerta">Vencida</Insignia>}
+          <span className="ml-auto text-[11px] text-muted-foreground">{orden.id}</span>
+        </span>
+        <span className="mt-2 block text-[15px] font-semibold leading-snug text-foreground">{orden.titulo}</span>
+        <span className="mt-2 flex flex-wrap gap-1">
+          {orden.vasijas.map((v) => (
+            <span key={v} className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">{v}</span>
+          ))}
+        </span>
+        <span className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="inline-flex min-w-0 items-center gap-1"><User className="size-3 shrink-0" /><span className="truncate">{orden.responsable}</span></span>
+          <span className="inline-flex shrink-0 items-center gap-1"><CalendarDays className="size-3" />{fmtFecha(orden.fecha)}</span>
+          <span className="ml-auto shrink-0 font-medium">{hechas}/{orden.tareas.length}</span>
+        </span>
+      </button>
+      {conAvance && sig && (
+        <Button variant="ghost" size="xs" className="mt-2 w-full justify-center border border-dashed" onClick={() => mover(orden.id, sig)}>
+          Pasar a {sig} <ArrowRight />
+        </Button>
+      )}
+    </article>
+  );
+}
+
+function Ordenes() {
+  const { vista = "kanban", de = "todas" } = Route.useSearch();
+  const navegar = Route.useNavigate();
+  const rol = useApp((s) => s.rol);
+  const todas = useApp((s) => s.ordenes);
+  const abrir = useApp((s) => s.abrirOrden);
+  const yo = USUARIOS[rol];
+  const ordenes = (de === "mias" ? todas.filter((o) => o.responsable === yo) : todas).toSorted((a, b) => a.fecha.localeCompare(b.fecha));
+  const poner = (clave: "vista" | "de", valor: string) => void navegar({ to: ".", replace: true, search: (prev) => ({ ...prev, [clave]: valor }) });
+
+  return (
+    <>
+      <Encabezado
+        sobre="Bodega"
+        titulo="Órdenes de trabajo"
+        bajada={`${ordenes.filter((o) => o.estado !== "Hecha").length} abiertas · ${ordenes.filter(ordenVencida).length} vencidas`}
+        acciones={
+          <>
+            <Chip activo={de === "mias"} onClick={() => poner("de", "mias")}>Mías</Chip>
+            <Chip activo={de !== "mias"} onClick={() => poner("de", "todas")}>Todas</Chip>
+            <ToggleGroup type="single" value={vista} onValueChange={(v) => v && poner("vista", v)} variant="outline" size="sm" className="ml-2">
+              <ToggleGroupItem value="kanban" aria-label="Vista tablero"><Kanban /> Tablero</ToggleGroupItem>
+              <ToggleGroupItem value="lista" aria-label="Vista lista"><List /> Lista</ToggleGroupItem>
+            </ToggleGroup>
+          </>
+        }
+      />
+      {vista === "lista" ? (
+        <div className="card-soft divide-y">
+          {ordenes.length === 0 && <p className="p-5 text-sm text-muted-foreground">No tenés órdenes asignadas.</p>}
+          {ordenes.map((o) => (
+            <button key={o.id} type="button" onClick={() => abrir(o.id)} className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-accent sm:grid-cols-[70px_minmax(0,2fr)_90px_minmax(0,1fr)_100px_90px]">
+              <span className="hidden text-xs text-muted-foreground sm:block">{o.id}</span>
+              <span className="min-w-0"><span className="block truncate text-sm font-medium">{o.titulo}</span><span className="text-xs text-muted-foreground">{o.vasijas.join(", ") || "Sin vasija"}</span></span>
+              <span className="justify-self-end sm:justify-self-start"><InsigniaPrioridad prioridad={o.prioridad} /></span>
+              <span className="hidden truncate text-sm text-muted-foreground sm:block">{o.responsable}</span>
+              <span className={cn("text-sm", ordenVencida(o) ? "font-medium text-warning-foreground" : "text-muted-foreground")}>{fmtFecha(o.fecha)}</span>
+              <span className="justify-self-end"><Insignia tono={o.estado === "Hecha" ? "ok" : o.estado === "En curso" ? "info" : "neutro"}>{o.estado}</Insignia></span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {ESTADOS.map((e) => {
+            const columna = ordenes.filter((o) => o.estado === e);
+            return (
+              <section key={e} className="rounded-xl bg-muted/60 p-3">
+                <h2 className="mb-3 flex items-center gap-2 px-1 text-sm font-semibold">
+                  <span className={cn("size-2 rounded-full", e === "Hecha" ? "bg-success" : e === "En curso" ? "bg-info" : "bg-muted-foreground/50")} />
+                  {e}
+                  <span className="rounded-full bg-card px-2 text-xs font-medium text-muted-foreground">{columna.length}</span>
+                </h2>
+                <div className="space-y-2.5">
+                  <AnimatePresence initial={false}>
+                    {columna.map((o) => (
+                      <motion.div key={o.id} layout initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.18 }}>
+                        <TarjetaOrden orden={o} />
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                  {columna.length === 0 && <p className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">Nada por acá</p>}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}

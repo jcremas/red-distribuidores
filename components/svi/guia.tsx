@@ -6,9 +6,23 @@ import { Insignia, PuntoVino, InsigniaPrioridad } from './insignias';
 import { CAMPO, Campo, ChipsEstado, Dato, Hoja, LineaDeTiempo, NumeroGrande, PieRegistrar } from './hoja';
 import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from './lista';
 import { iconoDe } from './iconos';
+import { GrillaVasijas, LeyendaVino, type VasijaFicha } from './mapa-nave';
 
 // Guía de estilos 3.0 (uso interno del equipo): cada componente del sistema visual con sus variantes.
 // Los valores son de muestra y lo aclara cada bloque: no se leen datos del sistema.
+// Fichas de muestra del mapa de vasijas (no son datos de la bodega): las tres formas, los colores, los estados y niveles límite.
+const m = (codigo: string, tipo: string, pct: number | null, color: string | null, extra: Partial<VasijaFicha> = {}): VasijaFicha => ({
+  id: `muestra-${codigo}`, codigo, tipo, capacidad_l: 10000, litros: pct == null ? 0 : pct * 100, ocupacion_pct: pct, estado: 'operativa',
+  lote_codigo: pct ? 'L25-0001' : null, lote_color: color, lotes: pct ? 1 : 0, href: '#vasijas', ...extra,
+});
+export const VASIJAS_MUESTRA: VasijaFicha[] = [
+  m('TK-01', 'tanque', 82, 'tinto'), m('TK-02', 'tanque', 78, 'blanco'), m('TK-03', 'tanque', 65, 'rosado'), m('TK-04', 'tanque', 0, null),
+  m('PC-01', 'pileta', 1, 'tinto'), m('PC-02', 'pileta', 50, 'blanco'), m('PC-03', 'pileta', 99, 'rosado'), m('PC-04', 'pileta', 100, 'tinto'),
+  m('BA', 'barrica', 98, 'tinto', { barricas: 12, capacidad_l: 2700, litros: 2646 }), m('HU-01', 'huevo', 40, 'naranjo'),
+  m('TK-05', 'tanque', 70, null, { lote_codigo: null, lotes: 0 }), m('TK-06', 'tanque', null, null), m('TK-07', 'tanque', 88, 'tinto', { lotes: 2, lote_codigo: 'L25-0001 + L24-0031' }),
+  m('TK-08', 'tanque', 0, null, { estado: 'en_reparacion' }), m('TK-ACERO-INOX-120', 'tanque', 45, 'tinto'),
+];
+
 export function GuiaEstilos({ ruta, sp }: { ruta: string; sp: { hoja?: string; q?: string; estado?: string } }) {
   const url = armarUrl(ruta, sp);
   const tokens = ['background', 'foreground', 'card', 'muted', 'border', 'primary', 'success', 'warning', 'destructive', 'info'];
@@ -79,6 +93,10 @@ export function GuiaEstilos({ ruta, sp }: { ruta: string; sp: { hoja?: string; q
         <Panel titulo="Vacío"><Vacio titulo="Ningún pedido coincide" texto="Sacá un filtro o limpiá la búsqueda." /></Panel>
         <Panel titulo="Cargando"><div className="space-y-2" aria-busy="true">{[0, 1, 2].map((k) => <div key={k} className="h-14 animate-pulse rounded-lg bg-muted" />)}</div></Panel>
       </div>
+      <Panel titulo="Vasijas del mapa" bajada="Valores de muestra. Forma por tipo (tanque, pileta, barrica o grupo; los demás tipos, ficha común), vino como fondo hasta su nivel (sube una vez; quieto con «reducir movimiento»). Casos: tinto, blanco, rosado, vacía, sin lote, sin datos, 2 lotes, no operativa, código largo y niveles 1/50/99/100 %." className="mb-6">
+        <div id="vasijas" className="mb-4"><GrillaVasijas vasijas={VASIJAS_MUESTRA} /></div>
+        <LeyendaVino />
+      </Panel>
       <Panel titulo="Iconos del menú" bajada="Uno por destino: la barra compacta y la barra inferior los usan." className="mb-6">
         <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
           {[['/', 'Panel'], ['/pedidos', 'Pedidos'], ['/cuenta-corriente', 'Cuenta corriente'], ['/distribuidores', 'Distribuidores'], ['/bodega/lotes', 'Lotes de vino'], ['/bodega/vasijas', 'Vasijas'], ['/bodega/ordenes', 'Órdenes de trabajo'], ['/compras/solicitudes', 'Solicitudes de compra'], ['/cashflow', 'Cashflow'], ['/cheques', 'Cheques']].map(([h, l]) => { const I = iconoDe(h); return <span key={h} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-1"><I className="h-4 w-4" />{l}</span>; })}

@@ -1,0 +1,77 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import type { Lote, Vasija } from "@/data/types";
+import { fmtL, fmtNum } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { PuntoVino } from "./insignias";
+import { VAR_VINO } from "./tonos";
+
+/** Ficha de una vasija en el mapa: nivel de llenado + punto de color del vino. */
+export function FichaVasija({
+  vasija,
+  lote,
+  onClick,
+  grande = false,
+}: {
+  vasija: Vasija;
+  lote: Lote | undefined;
+  onClick?: () => void;
+  grande?: boolean;
+}) {
+  const pct = Math.round((vasija.litros / vasija.capacidad) * 100);
+  const vacia = vasija.litros === 0 || !lote;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          onClick={onClick}
+          aria-label={`Vasija ${vasija.id}`}
+          className={cn(
+            "group relative flex w-full cursor-pointer flex-col justify-between overflow-hidden border bg-card p-2 text-left transition-all hover:-translate-y-0.5 hover:shadow-lift focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+            grande ? "h-28" : "h-24",
+            vasija.tipo === "tanque" && "rounded-t-3xl rounded-b-lg",
+            vasija.tipo === "pileta" && "rounded-lg",
+            vasija.tipo === "barricas" && "rounded-[40%/22%]",
+            vacia && "border-dashed bg-transparent",
+          )}
+        >
+          {!vacia && lote && (
+            <span
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 transition-[height] duration-500"
+              style={{ height: `${pct}%`, backgroundColor: VAR_VINO[lote.color], opacity: lote.color === "tinto" ? 0.32 : 0.55 }}
+            />
+          )}
+          <span className="relative flex items-center justify-between gap-1">
+            <span className="text-[11px] font-semibold tracking-wide text-foreground">{vasija.id}</span>
+            {lote && !vacia && <PuntoVino color={lote.color} />}
+          </span>
+          <span className="relative">
+            <span className="block text-sm font-semibold leading-none text-foreground">{vacia ? "—" : `${pct} %`}</span>
+            <span className="block truncate text-[10px] text-muted-foreground">
+              {vacia ? "Vacía" : (lote?.id ?? "")}
+            </span>
+          </span>
+        </button>
+      </TooltipTrigger>
+      <TooltipContent className="space-y-0.5 text-xs">
+        <p className="font-semibold">{vasija.id}</p>
+        <p>{vacia ? "Vacía" : `${lote?.id ?? ""} · ${lote?.nombre ?? ""}`}</p>
+        <p>
+          {fmtL(vasija.litros)} de {fmtNum(vasija.capacidad)} L
+        </p>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+export function LeyendaVino() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5"><PuntoVino color="tinto" /> Tinto</span>
+      <span className="inline-flex items-center gap-1.5"><PuntoVino color="blanco" /> Blanco</span>
+      <span className="inline-flex items-center gap-1.5"><PuntoVino color="rosado" /> Rosado</span>
+      <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full border border-dashed border-muted-foreground" /> Vacía</span>
+    </div>
+  );
+}
