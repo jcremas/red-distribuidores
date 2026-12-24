@@ -68,7 +68,7 @@ export function FormConfirmar({ accion, hoy, distribuidor, huboError }: { accion
                   <div className="min-w-0 space-y-1.5">
                     <p className="truncate text-sm font-medium text-foreground">{nombre}</p>
                     <p className="text-xs text-muted-foreground">{p.precio == null ? 'Precio a confirmar' : `${pesos(p.precio)} la botella`} · {enCajas(r.unidades, p.por_caja)}</p>
-                    <SelectorCantidad valor={r.unidades} alCambiar={(v) => cambiar(p, v)} etiqueta={nombre} />
+                    <SelectorCantidad valor={r.unidades} porCaja={p.por_caja} alCambiar={(v) => cambiar(p, v)} etiqueta={nombre} />
                   </div>
                   <span className="col-start-2 text-sm font-semibold tabular-nums text-foreground sm:col-start-auto">{p.precio == null ? '—' : pesos(p.precio * r.unidades)}</span>
                 </li>
