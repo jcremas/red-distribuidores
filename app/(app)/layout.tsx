@@ -122,6 +122,7 @@ function menuBodega(interno: boolean): Grupo[] {
         { href: '/bodega/movimientos', label: 'Movimientos de vino' },
         { href: '/bodega/movimientos/nuevo', label: 'Registrar movimiento' },
         { href: '/bodega/muestras', label: 'Muestras de granel' },
+        { href: '/bodega/cortes', label: 'Cortes' },
         { href: '/bodega/embotellados', label: 'Embotellado' },
       ],
     },

@@ -1126,3 +1126,110 @@ export async function anularEmbotellado(f: FormData) {
   const { error } = await supabase.rpc('anular_embotellado', { p_id: id, p_motivo: txt(f, 'motivo') ?? '' });
   volver(`/bodega/embotellados/${id}`, { error: errEmbotellado(error), ok: 'Embotellado anulado' });
 }
+
+// ---------------------------------------------------------------------
+// Cortes planificados (0042): planifica el enólogo, aprueba el jefe de enología
+// ---------------------------------------------------------------------
+const numAr = (v: FormDataEntryValue | null) => {
+  const t = String(v ?? '').trim();
+  if (t === '') return null;
+  return Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
+};
+
+export async function crearCorte(f: FormData) {
+  const { supabase, enologo } = await sesionBodega();
+  if (!enologo) volver('/bodega/cortes', { error: 'Los cortes los planifica el enólogo' });
+  const lote = txt(f, 'lote_id');
+  const { data, error } = await supabase.rpc('guardar_corte', {
+    p: { nombre: txt(f, 'nombre'), fecha_plan: txt(f, 'fecha_plan'), lotes: lote ? [{ lote_id: lote, litros: 0 }] : [] },
+  });
+  if (error || !data) volver('/bodega/cortes/nuevo', { error: err(error) ?? 'No se pudo crear' });
+  volver(`/bodega/cortes/${data}`, { ok: 'Borrador creado. Sumá los lotes candidatos y el destino.' });
+}
+
+// Lotes en litros o en % de un total; destinos (con una sola vasija sin litros, recibe todo)
+export async function guardarCorte(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const id = txt(f, 'id')!;
+  const ruta = `/bodega/cortes/${id}`;
+  const total = numAr(f.get('total'));
+  const ids = f.getAll('lote_id').map(String);
+  const lts = f.getAll('litros_lote');
+  const pcts = f.getAll('pct_lote');
+  const mins = f.getAll('min_pct');
+  const maxs = f.getAll('max_pct');
+  const quitar = new Set(f.getAll('quitar').map(String));
+  const lotes = ids.map((lote_id, i) => {
+    const pct = numAr(pcts[i] ?? null);
+    const lt = total != null && pct != null ? Math.round(total * pct) / 100 : numAr(lts[i] ?? null);
+    return { lote_id, litros: lt ?? 0, min_pct: numAr(mins[i] ?? null), max_pct: numAr(maxs[i] ?? null) };
+  }).filter((l) => !quitar.has(l.lote_id));
+  const nuevo = txt(f, 'nuevo_lote');
+  if (nuevo && !lotes.some((l) => l.lote_id === nuevo)) lotes.push({ lote_id: nuevo, litros: 0, min_pct: null, max_pct: null });
+  if (lotes.some((l) => l.litros == null || Number.isNaN(l.litros) || l.litros < 0)) volver(ruta, { error: 'Revisá los litros de los lotes' });
+
+  const suma = Math.round(lotes.reduce((a, l) => a + l.litros, 0) * 100) / 100;
+  const vids = f.getAll('dest_vasija').map(String);
+  const vlts = f.getAll('dest_litros');
+  let destinos = vids.map((vasija_id, i) => ({ vasija_id, litros: numAr(vlts[i] ?? null) })).filter((d) => d.vasija_id && !quitar.has(d.vasija_id));
+  const nuevaVas = txt(f, 'nueva_vasija');
+  if (nuevaVas && !destinos.some((d) => d.vasija_id === nuevaVas)) destinos.push({ vasija_id: nuevaVas, litros: null });
+  if (destinos.length === 1 && suma > 0) destinos = [{ ...destinos[0], litros: suma }];
+  const { error } = await supabase.rpc('guardar_corte', {
+    p: {
+      id,
+      nombre: txt(f, 'nombre'), nombre_lote: txt(f, 'nombre_lote'), color: txt(f, 'color'), estado_lote: txt(f, 'estado_lote'),
+      fecha_plan: txt(f, 'fecha_plan'), notas: txt(f, 'notas'),
+      lotes,
+      destinos: destinos.filter((d) => (d.litros ?? 0) > 0),
+    },
+  });
+  volver(ruta, { error: err(error), ok: 'Borrador guardado' });
+}
+
+export async function aplicarMezclaCorte(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase.rpc('aplicar_mezcla_corte', { p_corte: id, p_mezcla: json(f, 'mezcla', []) });
+  volver(`/bodega/cortes/${id}`, { error: err(error), ok: 'Sugerencia aplicada al borrador' });
+}
+
+export async function guardarPruebaCorte(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const id = txt(f, 'id')!;
+  const valores: Record<string, number> = {};
+  for (const [k, v] of f.entries()) {
+    if (!k.startsWith('v_')) continue;
+    const n = numAr(v);
+    if (n != null && !Number.isNaN(n)) valores[k.slice(2)] = n;
+  }
+  const { error } = await supabase.rpc('guardar_prueba_corte', {
+    p_corte: id,
+    p: { fecha: txt(f, 'fecha'), puntaje: nro(f, 'puntaje'), notas: txt(f, 'notas'), valores },
+  });
+  volver(`/bodega/cortes/${id}#prueba`, { error: err(error), ok: 'Corte de prueba guardado' });
+}
+
+export async function aprobarCorte(f: FormData) {
+  const { supabase, jefeEnologia } = await sesionBodega();
+  const id = txt(f, 'id')!;
+  const ruta = `/bodega/cortes/${id}`;
+  if (!jefeEnologia) volver(ruta, { error: 'El corte lo aprueba el jefe de enología' });
+  const { data, error } = await supabase.rpc('aprobar_corte', { p_corte: id });
+  if (error) volver(ruta, { error: err(error) });
+  volver(ruta, { ok: `Corte aprobado: movimiento #${(data as { numero: number }).numero} pendiente, los litros quedan reservados` });
+}
+
+export async function ejecutarCorte(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase.rpc('ejecutar_corte', { p_corte: id });
+  volver(`/bodega/cortes/${id}`, { error: err(error), ok: 'Corte ejecutado: nació el lote nuevo' });
+}
+
+export async function descartarCorte(f: FormData) {
+  const { supabase } = await sesionBodega();
+  const id = txt(f, 'id')!;
+  const { error } = await supabase.rpc('descartar_corte', { p_corte: id, p_motivo: txt(f, 'motivo') ?? '' });
+  volver(`/bodega/cortes/${id}`, { error: err(error), ok: 'Corte descartado' });
+}

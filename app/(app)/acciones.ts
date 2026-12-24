@@ -796,6 +796,7 @@ export async function actualizarPerfil(f: FormData) {
       distribuidor_id: rol === 'distribuidor' ? txt(f, 'distribuidor_id') : null,
       cliente_id: rol === 'cliente' ? txt(f, 'cliente_id') : null,
       activo: bool(f, 'activo'),
+      jefe_enologia: rol === 'enologo' && bool(f, 'jefe_enologia'),
       nombre: txt(f, 'nombre') ?? undefined,
     })
     .eq('id', txt(f, 'id')!);
