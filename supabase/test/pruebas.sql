@@ -3230,3 +3230,63 @@ select _lote_botella_procesar(gen_random_uuid());
 rollback to savepoint s;
 \set ON_ERROR_STOP 1
 rollback;
+
+\echo '== 62. Río del vino (afluentes, cauces que se juntan, efluentes y balance por período)'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000621', 'enologo62@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000621';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000621';
+select importar_vasijas('[{"establecimiento":"Bodega 62","sector":"Nave","codigo":"V62-1","tipo":"tanque","capacidad_l":"3000"},
+                          {"establecimiento":"Bodega 62","sector":"Nave","codigo":"V62-2","tipo":"tanque","capacidad_l":"3000"},
+                          {"establecimiento":"Bodega 62","sector":"Nave","codigo":"V62-3","tipo":"tanque","capacidad_l":"3000"}]'::jsonb, false) is not null as vasijas_ok;
+select id as v621 from vasijas where codigo = 'V62-1' \gset
+select id as v622 from vasijas where codigo = 'V62-2' \gset
+select id as v623 from vasijas where codigo = 'V62-3' \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto', current_date - 70,
+  'nuevo_lote', jsonb_build_object('nombre','Río A','color','tinto'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v621','litros',1000))), true)->>'lote_id' as a62 \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto', current_date - 40,
+  'nuevo_lote', jsonb_build_object('nombre','Río B','color','tinto'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v622','litros',500))), true)->>'lote_id' as b62 \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','corte','fecha_efecto', current_date - 20, 'nuevo_lote', jsonb_build_object('nombre','Río C'),
+  'items', jsonb_build_array(jsonb_build_object('lote_id',:'a62','vasija_id',:'v621','litros',-300),
+                             jsonb_build_object('lote_id',:'b62','vasija_id',:'v622','litros',-200),
+                             jsonb_build_object('lote','nuevo','vasija_id',:'v623','litros',500))), true)->>'lote_id' as c62 \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','merma','merma_tipo','evaporacion','fecha_efecto', current_date - 10,
+  'items', jsonb_build_array(jsonb_build_object('lote_id',:'a62','vasija_id',:'v621','litros',-10))), true) is not null as merma_ok;
+select registrar_movimiento_vino(jsonb_build_object('tipo','salida','fecha_efecto', current_date - 5, 'motivo', 'Venta a granel',
+  'items', jsonb_build_array(jsonb_build_object('lote_id',:'c62','vasija_id',:'v623','litros',-100))), true) is not null as salida_ok;
+select rio_vino(current_date - 60, current_date, 'mes') as rio \gset
+\echo '-- flujos del río (solo estos lotes)'
+select case f->>'de' when :'a62' then 'A' when :'b62' then 'B' when :'c62' then 'C' else f->>'de' end as de,
+       case f->>'a' when :'a62' then 'A' when :'b62' then 'B' when :'c62' then 'C' else f->>'a' end as a, (f->>'litros')::numeric as litros
+  from jsonb_array_elements(:'rio'::jsonb->'flujos') f
+ where f->>'de' in (:'a62', :'b62', :'c62') or f->>'a' in (:'a62', :'b62', :'c62')
+ order by 1, 2;
+\echo '-- saldo al inicio + entradas − salidas = saldo al final, por lote y período (0 diferencias)'
+with r as (select :'rio'::jsonb as j),
+s as (select x->>'lote' as lote, (x->>'b')::int as b, (x->>'litros')::numeric as l from r, jsonb_array_elements(j->'saldos') x),
+f as (select (x->>'p')::int as p, x->>'de' as de, x->>'a' as a, (x->>'litros')::numeric as l from r, jsonb_array_elements(j->'flujos') x),
+p as (select (x->>'i')::int as i from r, jsonb_array_elements(j->'periodos') x),
+lt as (select unnest(array[:'a62', :'b62', :'c62']) as lote)
+select count(*) as diferencias from lt cross join p
+where abs(coalesce((select l from s where s.lote = lt.lote and s.b = p.i), 0)
+        + coalesce((select sum(l) from f where f.a = lt.lote and f.p = p.i), 0)
+        - coalesce((select sum(l) from f where f.de = lt.lote and f.p = p.i), 0)
+        - coalesce((select l from s where s.lote = lt.lote and s.b = p.i + 1), 0)) > 0.01;
+\echo '-- río de la familia de C: A y B son antecesores; la existencia de afuera no aparece'
+select (select count(*) from jsonb_array_elements(rio_vino(current_date - 60, current_date, 'mes', :'c62')->'lotes')) as lotes_familia;
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- (debe fallar) demasiados períodos'
+select rio_vino(current_date - 800, current_date, 'semana');
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar: sin permiso) un distribuidor no ve el río'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select jsonb_array_length(rio_vino(current_date - 60, current_date)->'lotes') as lotes_dist;
+select 1/0 where (select jsonb_array_length(rio_vino(current_date - 60, current_date)->'lotes')) = 0;
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+rollback;

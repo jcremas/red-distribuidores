@@ -86,6 +86,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               <BotonLink href={`/bodega/movimientos/nuevo?tipo=merma${ex?.[0] ? `&vasija=${ex[0].vasija_id}` : ''}`} variante="secundario">Merma</BotonLink>
               {enologo && <BotonLink href={`/bodega/lotes/${l.id}/dueno`} variante="secundario">Cambiar de dueño</BotonLink>}
               {enologo && l.regimen !== 'terceros' && <BotonLink href={`/bodega/cortes/nuevo?lote=${l.id}`} variante="secundario">Planificar corte</BotonLink>}
+              <BotonLink href={`/bodega/rio?lote=${l.id}&desde=${String(l.created_at).slice(0, 7)}-01&periodo=${Date.now() - Date.parse(l.created_at) > 4 * 365 * 864e5 ? 'trimestre' : Date.now() - Date.parse(l.created_at) < 100 * 864e5 ? 'semana' : 'mes'}`} variante="secundario">Su río</BotonLink>
               {interno && l.regimen !== 'terceros' && <BotonLink href={`/bodega/embotellados/nuevo?lote=${l.id}`} variante="secundario">Embotellar</BotonLink>}
             </>
           )
