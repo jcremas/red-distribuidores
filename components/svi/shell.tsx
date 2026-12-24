@@ -11,7 +11,7 @@ import { Paleta, type Resultado } from './paleta';
 export type Item = { href: string; label: string };
 export type Grupo = { titulo?: string; items: Item[] };
 /** Un espacio de trabajo (Red de distribuidores, Bodega): su menú y su inicio. Activo según el prefijo de la ruta. */
-export type Espacio = { id: string; titulo: string; corto: string; inicio: string; prefijo?: string; grupos: Grupo[]; registrar: Item[]; abajo?: Item[] };
+export type Espacio = { id: string; titulo: string; corto: string; inicio: string; prefijo?: string; prefijos?: string[]; grupos: Grupo[]; registrar: Item[]; abajo?: Item[] };
 
 const ICONOS: Record<string, LucideIcon> = { Inicio: Home, Panel: Home, Mapa: Grid2x2, 'Lotes de vino': Wine, 'Órdenes de trabajo': ClipboardList };
 
@@ -21,7 +21,8 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
   alarmas?: { cantidad: number; href: string }; cuenta?: string; children: React.ReactNode;
 }) {
   const path = usePathname();
-  const espacio = espacios.find((e) => e.prefijo && (path === e.prefijo || path.startsWith(e.prefijo + '/'))) ?? espacios.find((e) => !e.prefijo) ?? espacios[0];
+  const coincide = (e: Espacio) => [e.prefijo, ...(e.prefijos ?? [])].some((p) => p && (path === p || path.startsWith(p + '/')));
+  const espacio = espacios.find(coincide) ?? espacios.find((e) => !e.prefijo && !e.prefijos?.length) ?? espacios[0];
   const [colapsada, setColapsada] = useState(false);
   const [movil, setMovil] = useState(false);
   const [registrar, setRegistrar] = useState(false);
@@ -56,7 +57,7 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
         </Link>
       </div>
       {espacios.length > 1 && !compacta && (
-        <div className="mx-3 mb-3 grid grid-cols-2 rounded-lg bg-white/5 p-1 text-xs" role="navigation" aria-label="Espacio de trabajo">
+        <div className={`mx-3 mb-3 grid ${espacios.length > 2 ? 'grid-cols-3' : 'grid-cols-2'} rounded-lg bg-white/5 p-1 text-xs`} role="navigation" aria-label="Espacio de trabajo">
           {espacios.map((e) => (
             <Link key={e.id} href={e.inicio} aria-current={e.id === espacio.id ? 'true' : undefined}
               className={`rounded-md py-1.5 text-center font-medium transition ${e.id === espacio.id ? 'bg-[#D9B86A] text-[#24121A]' : 'text-[#B9AAA6] hover:text-white'}`}>{e.corto}</Link>

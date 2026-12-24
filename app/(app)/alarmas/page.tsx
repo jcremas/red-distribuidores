@@ -3,6 +3,7 @@ import { sesion } from '@/lib/auth';
 import { et } from '@/lib/format';
 import { Aviso } from '@/components/ui';
 import { alarmasBodega, ORDEN_PRIO } from '@/lib/alarmas-bodega';
+import { alarmasCompras } from '@/lib/alarmas-compras';
 import { AlarmaTarjeta, type Alarma } from '@/components/svi/alarma';
 import { Aparecer, Encabezado, Vacio } from '@/components/svi/pagina';
 import type { Prioridad } from '@/components/svi/insignias';
@@ -22,10 +23,11 @@ function areaRed(tipo: string) {
 
 export default async function Alarmas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; area?: string }> }) {
   const sp = await searchParams;
-  const { supabase, interno, esDistribuidor, veBodega, enologo } = await sesion();
-  const [bodega, { data: red }] = await Promise.all([
+  const { supabase, interno, esDistribuidor, veBodega, enologo, admin, user } = await sesion();
+  const [bodega, { data: red }, compras] = await Promise.all([
     veBodega ? alarmasBodega(supabase) : Promise.resolve(null),
     interno || esDistribuidor ? supabase.from('v_alertas').select('*') : Promise.resolve({ data: [] as AlertaRed[] }),
+    alarmasCompras(supabase, { interno, admin, enologo, uid: user.id }),
   ]);
   const deRed: Alarma[] = ((red ?? []) as AlertaRed[]).map((a, i) => ({
     id: `red:${i}`, prioridad: SEV[a.severidad] ?? 'Media', area: areaRed(a.tipo),
@@ -33,7 +35,7 @@ export default async function Alarmas({ searchParams }: { searchParams: Promise<
     porque: a.mensaje,
     enlaces: [{ href: a.enlace ?? (a.distribuidor_id && interno ? `/distribuidores/${a.distribuidor_id}` : '/'), texto: 'Ver', icono: 'ver' as const, principal: true }],
   }));
-  const todas = [...(bodega?.alarmas ?? []), ...deRed].sort((a, b) => ORDEN_PRIO[a.prioridad] - ORDEN_PRIO[b.prioridad]);
+  const todas = [...(bodega?.alarmas ?? []), ...compras, ...deRed].sort((a, b) => ORDEN_PRIO[a.prioridad] - ORDEN_PRIO[b.prioridad]);
   const areas = [...new Set(todas.map((a) => a.area))].sort();
   const area = sp.area && areas.includes(sp.area) ? sp.area : null;
   const vista = area ? todas.filter((a) => a.area === area) : todas;

@@ -130,6 +130,7 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
                             </form>
                             {o.tipo === 'relleno' && <Link href="/bodega/barricas" className="link text-sm">Registrar el relleno →</Link>}
                             {['trasiego', 'tratamiento'].includes(o.tipo) && <Link href={`/bodega/movimientos/nuevo?tipo=${o.tipo}`} className="link text-sm">Registrar el movimiento →</Link>}
+                            <Link href={`/compras/solicitudes?nuevo=1&ot=${o.id}`} className="link text-sm">Pedir insumos a compras →</Link>
                           </>
                         )}
                         {enologo && abierta && (
