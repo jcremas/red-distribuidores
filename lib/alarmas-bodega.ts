@@ -61,7 +61,7 @@ export async function alarmasBodega(supabase: SB) {
         porque: `La densidad no bajó en las últimas 24 h (${dens(d.antes)} → ${dens(d.ahora)})${f.temperatura != null ? ` y la temperatura está en ${num(Number(f.temperatura), 1)} °C` : ''}. Si no se reactiva, puede quedar azúcar residual y subir la volátil.`,
         enlaces: [
           { href: '/bodega/ordenes?nueva=1', texto: 'Crear orden de trabajo', icono: 'nueva', principal: true },
-          { href: `/bodega/lotes/${f.lote_id}`, texto: 'Ver curva', icono: 'curva' },
+          { href: `/bodega/lotes?lote=${f.lote_id}`, texto: 'Ver lote', icono: 'curva' },
           { href: '/bodega/fermentaciones', texto: 'Cargar control', icono: 'control' },
         ],
       };
@@ -71,7 +71,7 @@ export async function alarmasBodega(supabase: SB) {
       titulo: `${r.lote_codigo}${r.lote_nombre ? ` ${r.lote_nombre}` : ''}: ${r.nombre}`,
       porque: r.recomendacion,
       recomendacion: { lote_id: r.lote_id, regla_id: r.regla_id },
-      enlaces: [{ href: `/bodega/lotes/${r.lote_id}#recomendaciones`, texto: 'Ver lote', icono: 'curva' }],
+      enlaces: [{ href: `/bodega/lotes?lote=${r.lote_id}`, texto: 'Ver lote', icono: 'curva' }],
     })),
     ...sinControl.map((f): Alarma => ({
       id: `sinctrl:${f.lote_id}`, prioridad: 'Media', area: 'Fermentación',
