@@ -3,7 +3,7 @@ import type { Espacio, Grupo, Item } from '@/components/svi/shell';
 // Menús de cada espacio (Red, Administración, Bodega). Los usa el layout de (app) y la prueba de navegación.
 // Agregar una pantalla: sumarla al grupo que corresponde y darle ícono en components/svi/iconos.ts.
 const MENU_INTERNO: Grupo[] = [
-  { items: [{ href: '/', label: 'Panel' }, { href: '/tablero', label: 'Tablero de control' }, { href: '/estadisticas', label: 'Estadísticas' }] },
+  { items: [{ href: '/', label: 'Inicio' }, { href: '/tablero', label: 'Tablero de control' }, { href: '/estadisticas', label: 'Estadísticas' }] },
   {
     titulo: 'Ventas',
     items: [
@@ -191,7 +191,7 @@ const ABAJO_BODEGA: Item[] = [
   { href: '/bodega/ordenes', label: 'Órdenes de trabajo', corto: 'Órdenes' },
 ];
 // Celular: tres accesos por espacio + «Más» (todas las secciones).
-const ABAJO_RED: Item[] = [{ href: '/', label: 'Panel', corto: 'Inicio' }, { href: '/pedidos', label: 'Pedidos' }, { href: '/cuenta-corriente', label: 'Cuenta corriente', corto: 'Cta. cte.' }];
+const ABAJO_RED: Item[] = [{ href: '/', label: 'Inicio' }, { href: '/pedidos', label: 'Pedidos' }, { href: '/cuenta-corriente', label: 'Cuenta corriente', corto: 'Cta. cte.' }];
 const ABAJO_ADMIN: Item[] = [{ href: '/administracion', label: 'Inicio' }, { href: '/compras/ordenes', label: 'Órdenes de compra', corto: 'Órdenes' }, { href: '/pagos', label: 'Pagos y pendientes', corto: 'Pagos' }];
 const ABAJO_DIST: Item[] = [{ href: '/', label: 'Inicio' }, { href: '/pedidos', label: 'Mis pedidos', corto: 'Pedidos' }, { href: '/cuenta-corriente', label: 'Mi cuenta corriente', corto: 'Mi cuenta' }];
 const espacioBodega = (interno: boolean, enologo: boolean): Espacio => ({
