@@ -42,7 +42,7 @@ export function LineaLimite({ titulo, unidad, puntos, max, min, alto = 120, deci
               <text x={W - pr} y={y(l) - 3} textAnchor="end" className="fill-destructive text-[9px]">límite {fmt(l, decimales)}</text>
             </g>
           ))}
-          <polyline points={puntos.map((p, i) => `${x(i)},${y(p.valor)}`).join(' ')} fill="none" className="stroke-primary" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          <polyline points={puntos.map((p, i) => `${x(i)},${y(p.valor)}`).join(' ')} pathLength={1} fill="none" className="svi-linea stroke-primary" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           {puntos.map((p, i) => (
             <g key={i}>
               <circle cx={x(i)} cy={y(p.valor)} r={10} fill="transparent"><title>{`${p.fecha}: ${fmt(p.valor, decimales)}${unidad ? ` ${unidad}` : ''}`}</title></circle>
@@ -64,7 +64,7 @@ export function BarraApilada({ partes, formato = (n) => `${fmt(n, 1)} %` }: { pa
   const visibles = partes.filter((p) => p.valor > 0);
   return (
     <div>
-      <div className="flex h-3 w-full gap-[2px] overflow-hidden rounded-full bg-muted" role="img" aria-label={visibles.map((p) => `${p.etiqueta} ${formato(p.valor)}`).join(', ')}>
+      <div className="svi-barra-h flex h-3 w-full gap-[2px] overflow-hidden rounded-full bg-muted" role="img" aria-label={visibles.map((p) => `${p.etiqueta} ${formato(p.valor)}`).join(', ')}>
         {visibles.map((p, i) => <span key={p.etiqueta} className={`${SERIES[i % SERIES.length]} h-full first:rounded-l-full last:rounded-r-full`} style={{ width: `${(p.valor * 100) / total}%` }} title={`${p.etiqueta}: ${formato(p.valor)}`} />)}
       </div>
       <ul className="mt-2.5 grid gap-1 text-xs sm:grid-cols-2">

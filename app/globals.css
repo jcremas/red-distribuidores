@@ -102,6 +102,18 @@
 @keyframes svi-nivel { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .svi-nivel { transform-origin: bottom; animation: svi-nivel 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) { .svi-aparecer, .svi-panel, .svi-nivel { animation: none; } }
+/* Gráficos: crecen hasta su valor una sola vez al aparecer (migracion-svi, graficos.md). */
+@keyframes svi-barra-v { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes svi-barra-h { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes svi-linea { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes svi-punto { from { opacity: 0; } to { opacity: 1; } }
+.svi-barra-v { transform-box: fill-box; transform-origin: bottom; animation: svi-barra-v 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.svi-barra-h { transform-origin: left; animation: svi-barra-h 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.svi-nivel-svg { transform-box: fill-box; transform-origin: bottom; animation: svi-nivel 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.svi-linea { stroke-dasharray: 1; animation: svi-linea 0.85s ease-out both; }
+.svi-punto { animation: svi-punto 0.25s ease-out both; animation-delay: 0.45s; }
+@media (prefers-reduced-motion: reduce) { .svi-barra-v, .svi-barra-h, .svi-nivel-svg, .svi-linea, .svi-punto { animation: none; } }
+@media print { .svi-barra-v, .svi-barra-h, .svi-nivel-svg, .svi-linea, .svi-punto { animation: none; } }
 @media print { .svi-nivel { animation: none; } }
 
 /* Tienda del portal: botella ilustrada, contador del carrito y vuelo al carrito */
