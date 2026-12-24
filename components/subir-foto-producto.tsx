@@ -3,8 +3,9 @@
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { createClient as clienteNavegador } from '@/lib/supabase/browser';
+import { achicarFoto, tamano } from '@/lib/achicar-foto';
 
-// Foto original del producto: se sube tal cual al bucket público "productos" (0050) desde el navegador
+// Foto original del producto: se achica en el navegador (lib/achicar-foto.ts: hasta 1600 px, WebP alta calidad) y se sube al bucket público "productos" (0050)
 // y deja la ruta en el input oculto "imagen". Sin recortes ni retoques. Solo internos (Storage lo controla).
 export function SubirFotoProducto({ actual }: { actual?: string | null }) {
   const [ruta, setRuta] = useState('');
@@ -16,16 +17,18 @@ export function SubirFotoProducto({ actual }: { actual?: string | null }) {
     const f = e.target.files?.[0];
     if (!f) return;
     if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return setMsg('Usá una foto JPG, PNG o WebP.');
-    if (f.size > 8 * 1024 * 1024) return setMsg('La foto pesa más de 8 MB.');
+    if (f.size > 40 * 1024 * 1024) return setMsg('La foto pesa más de 40 MB.');
+    setMsg('Preparando la foto…');
+    const { archivo, tipo, ext, achicada } = await achicarFoto(f);
+    if (archivo.size > 8 * 1024 * 1024) return setMsg('Aun achicada, la foto pesa más de 8 MB. Probá con otra.');
     setMsg('Subiendo…');
-    const ext = f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg';
     const path = `${crypto.randomUUID()}.${ext}`;
-    const { error } = await clienteNavegador().storage.from('productos').upload(path, f, { contentType: f.type });
+    const { error } = await clienteNavegador().storage.from('productos').upload(path, archivo, { contentType: tipo });
     if (error) return setMsg(`No se pudo subir: ${error.message}`);
     setRuta(path);
     setQuitar(false);
-    setVista(URL.createObjectURL(f));
-    setMsg('Lista. Tocá Guardar para usarla.');
+    setVista(URL.createObjectURL(archivo));
+    setMsg(`Lista${achicada ? ` (de ${tamano(f.size)} a ${tamano(archivo.size)})` : ''}. Tocá Guardar para usarla.`);
   }
 
   const hay = vista && !quitar;
@@ -48,7 +51,7 @@ export function SubirFotoProducto({ actual }: { actual?: string | null }) {
           )}
           {quitar && <button type="button" onClick={() => setQuitar(false)} className="btn-sec">No quitar</button>}
         </div>
-        <p role="status" className="text-xs text-muted-foreground">{msg || (quitar ? 'Se quita al tocar Guardar.' : 'JPG, PNG o WebP, hasta 8 MB.')}</p>
+        <p role="status" className="text-xs text-muted-foreground">{msg || (quitar ? 'Se quita al tocar Guardar.' : 'JPG, PNG o WebP. Se achica sola al subir.')}</p>
       </div>
       <input type="hidden" name="imagen" value={ruta} />
       {quitar && <input type="hidden" name="quitar_imagen" value="1" />}
