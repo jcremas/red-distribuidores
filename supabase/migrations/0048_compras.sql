@@ -305,7 +305,7 @@ begin
       || to_char(v_fecha, 'DD/MM/YYYY') || case when coalesce((p->>'urgente')::boolean, false) then ' (<b>urgente</b>)' else '' end
       || ':</p><ul>' || v_txt || '</ul>'
       || coalesce('<p>Motivo: ' || html_esc(nullif(btrim(p->>'motivo'), '')) || '</p>', ''),
-    '/compras/solicitudes/' || v_id, 'Revisar la solicitud');
+    '/compras/solicitudes?ver=' || v_id, 'Revisar la solicitud');
   return v_id;
 end $$;
 
@@ -332,14 +332,14 @@ begin
       case when p_aprueba then '<p>Pasó a compras para pedir presupuestos.</p>'
            else '<p>Motivo: ' || html_esc(btrim(p_respuesta)) || '</p>' end
         || coalesce(case when p_aprueba and nullif(btrim(p_respuesta), '') is not null then '<p>Nota: ' || html_esc(btrim(p_respuesta)) || '</p>' end, ''),
-      '/compras/solicitudes/' || p_id, 'Ver la solicitud');
+      '/compras/solicitudes?ver=' || p_id, 'Ver la solicitud');
   end if;
   if p_aprueba then
     perform encolar_aviso('solicitud_compra_aprobada', p_id, destinatarios_compras(s.ambito, false),
       'Solicitud de compra Nº ' || s.numero || ' aprobada: pedir presupuestos',
       'Solicitud Nº ' || s.numero || ' lista para cotizar',
       '<p>Se necesita para el ' || to_char(s.fecha_necesidad, 'DD/MM/YYYY') || '.</p>',
-      '/compras/solicitudes/' || p_id, 'Cotizar');
+      '/compras/solicitudes?ver=' || p_id, 'Cotizar');
   end if;
 end $$;
 
