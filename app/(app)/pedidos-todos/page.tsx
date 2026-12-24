@@ -62,9 +62,9 @@ export default async function TodosLosPedidos({ searchParams }: { searchParams: 
       const t = totalPedido(p.pedido_cliente_items);
       return {
         key: `c:${p.id}`, href: `/pedidos-clientes/${p.id}`, origen: 'cliente' as const, numero: p.numero, fecha: p.enviado_en.slice(0, 10),
-        quien: nombreCli(p), distribuidor: p.distribuidores?.razon_social ?? '', distribuidor_id: p.distribuidor_id, estado: p.estado, situacion: situacionDe(p.estado),
-        detalle: 'Portal de clientes', unidades: t.unidades, importe: t.importe, sugerido: !p.confirmado_en,
-        seg: seguimientoCliente(p, p.distribuidores?.razon_social), hora: fechaHora(p.enviado_en), para: p.fecha_deseada,
+        quien: nombreCli(p), distribuidor: p.directo ? 'Descomunal (venta directa)' : p.distribuidores?.razon_social ?? '', distribuidor_id: p.distribuidor_id, estado: p.estado, situacion: situacionDe(p.estado),
+        detalle: p.pedido_origen_id ? 'Portal · resto de otro pedido' : 'Portal de clientes', unidades: t.unidades, importe: t.importe, sugerido: !p.confirmado_en,
+        seg: seguimientoCliente(p, p.directo ? 'Descomunal' : p.distribuidores?.razon_social), hora: fechaHora(p.enviado_en), para: p.fecha_deseada,
         productos: [...(p.pedido_cliente_items ?? [])].sort((a, b) => a.producto.localeCompare(b.producto)).map((i) => `${i.cantidad} × ${i.producto}`).join(' · '),
       };
     }),
