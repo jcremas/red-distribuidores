@@ -22,7 +22,7 @@ export function InsigniaSolicitud({ estado }: { estado: string }) {
 }
 
 const OC: Record<string, [string, Tono]> = {
-  borrador: ['Borrador', 'neutro'], emitida: ['Emitida', 'vino'], enviada: ['Enviada', 'info'], parcial: ['Recibida en parte', 'alerta'],
+  borrador: ['Por aprobar', 'alerta'], emitida: ['Emitida', 'vino'], enviada: ['Enviada', 'info'], parcial: ['Recibida en parte', 'alerta'],
   recibida: ['Recibida', 'ok'], cerrada: ['Cerrada', 'ok'], anulada: ['Anulada', 'neutro'],
 };
 export const ESTADOS_OC = Object.keys(OC);

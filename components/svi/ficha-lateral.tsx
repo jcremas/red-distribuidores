@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { X } from 'lucide-react';
 import { Suspense, type ReactNode } from 'react';
 import { AvisoHoja } from './aviso-hoja';
+import { FocoHoja } from './foco-hoja';
 
 /**
  * Panel lateral sobre la lista (la lista no se pierde). Se abre y cierra por la URL,
@@ -13,9 +14,10 @@ export function FichaLateral({ cerrar, titulo, children }: { cerrar: string; tit
       <Link href={cerrar} scroll={false} aria-label="Cerrar la ficha" className="absolute inset-0 bg-[rgb(20_10_14/0.45)] print:hidden" />
       <aside role="dialog" aria-modal="true" aria-label={titulo}
         className="svi-panel absolute inset-y-0 right-0 flex w-full max-w-3xl flex-col overflow-hidden border-l border-border bg-background shadow-lift">
-        <Link href={cerrar} scroll={false} aria-label="Cerrar" className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground print:hidden">
+        <Link href={cerrar} scroll={false} aria-label="Cerrar" className="absolute right-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground print:hidden">
           <X className="h-5 w-5" />
         </Link>
+        <FocoHoja cerrar={cerrar} />
         <Suspense><AvisoHoja /></Suspense>
         <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">{children}</div>
       </aside>

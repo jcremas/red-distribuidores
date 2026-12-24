@@ -10,7 +10,7 @@ import { sesionCompras, cantidad, plata, plataCorta, InsigniaOC, ESTADOS_OC, tex
 import { accionOrden, anularFactura, anularOrden, anularRecepcion, cerrarOrden, emitirOrden, facturarOrden, guardarOrden } from '../acciones';
 import { PanelRecibir } from '../recibir';
 
-type Sp = { ok?: string; error?: string; estado?: string; ver?: string; nuevo?: string; recibir?: string; facturar?: string; prov?: string };
+type Sp = { ok?: string; error?: string; estado?: string; ver?: string; nuevo?: string; recibir?: string; facturar?: string; prov?: string; sol?: string };
 type OC = { id: string; numero: number; codigo: string; estado: string; proveedor: string; proveedor_email: string | null; proveedor_id: string; deposito: string; deposito_id: string;
   fecha: string; fecha_entrega: string; forma_pago: string; dias_pago: number; condiciones: string | null; notas: string | null; lugar_entrega: string | null;
   neto: number; iva: number; total: number; recibido_pct: number | null; recibido_neto: number; facturado: number; facturado_neto: number; a_facturar_neto: number;
@@ -28,7 +28,7 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
   const filas = activo === 'todas' ? todas : activo === 'abiertas' ? todas.filter(abiertas) : todas.filter((o) => o.estado === activo);
   const url = (c: Partial<Sp>) => {
     const u = new URLSearchParams();
-    const b = { estado: sp.estado, ver: sp.ver, nuevo: sp.nuevo, recibir: sp.recibir, facturar: sp.facturar, ...c };
+    const b = { estado: sp.estado, ver: sp.ver, nuevo: sp.nuevo, recibir: sp.recibir, facturar: sp.facturar, sol: sp.sol, ...c };
     for (const [k, v] of Object.entries(b)) if (v) u.set(k, v);
     return `/compras/ordenes${u.size ? `?${u}` : ''}`;
   };
@@ -65,7 +65,7 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
           </ul>
         )}
       </section>
-      {sp.nuevo && <NuevaOrden cerrar={url({ nuevo: undefined })} prov={sp.prov} />}
+      {sp.nuevo && <NuevaOrden cerrar={url({ nuevo: undefined, sol: undefined })} elegir={(id) => url({ nuevo: '1', sol: id })} prov={sp.prov} sol={sp.sol} />}
       {sel && !sp.recibir && !sp.facturar && <FichaOrden o={sel} url={url} admin={admin} />}
       {sel && sp.recibir && <PanelRecibir o={sel} cerrar={url({ recibir: undefined })} volver={url({ recibir: undefined })} />}
       {sel && sp.facturar && <PanelFacturar o={sel} cerrar={url({ facturar: undefined })} volver={url({ facturar: undefined })} />}
@@ -90,7 +90,7 @@ async function FichaOrden({ o, url, admin }: { o: OC; url: (c: Partial<Sp>) => s
       pie={o.estado === 'borrador' ? (
         <form action={emitirOrden} className="flex w-full gap-2">
           <input type="hidden" name="id" value={o.id} /><input type="hidden" name="volver" value={volver} />
-          <button type="submit" className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90">Emitir orden</button>
+          <button type="submit" className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90">Aprobar y emitir</button>
         </form>
       ) : recibible ? (
         <>
@@ -169,49 +169,121 @@ async function FichaOrden({ o, url, admin }: { o: OC; url: (c: Partial<Sp>) => s
   );
 }
 
-async function NuevaOrden({ cerrar, prov }: { cerrar: string; prov?: string }) {
+// Las acciones leen coma decimal y punto de miles (es-AR): precargar con coma.
+const coma = (n: number) => String(n).replace('.', ',');
+type SolPend = { id: string; numero: number; estado: string; fecha_necesidad: string; urgente: boolean; motivo: string | null; detalle: string | null; renglones: number; solicitado_por_nombre: string | null };
+type RenglonPre = { insumo_id: string | null; solicitud_item_id?: string; descripcion: string; unidad: string; cantidad: number; precio?: number; iva?: number };
+
+// Circuito: solicitud → aprobación → orden de compra (desde la solicitud) → aprobación y emisión.
+// La orden directa (sin solicitud) sigue disponible para compras chicas o urgentes.
+async function NuevaOrden({ cerrar, elegir, prov, sol }: { cerrar: string; elegir: (id: string) => string; prov?: string; sol?: string }) {
   const { supabase } = await sesionCompras();
-  const [{ data: provs }, { data: deps }, { data: ins }, { data: cfg }] = await Promise.all([
+  const [{ data: provs }, { data: deps }, { data: ins }, { data: cfg }, { data: pend }] = await Promise.all([
     supabase.from('proveedores').select('id,razon_social,dias_pago').eq('activo', true).order('razon_social'),
     supabase.from('depositos').select('id,nombre').eq('activo', true).eq('tipo', 'propio').order('nombre'),
     supabase.from('insumos').select('id,nombre,unidad').eq('activo', true).order('nombre'),
     supabase.from('config_compras').select('deposito_recepcion_id').maybeSingle(),
+    supabase.from('v_solicitudes_compra').select('id,numero,estado,fecha_necesidad,urgente,motivo,detalle,renglones,solicitado_por_nombre').in('estado', ['aprobada', 'en_compras']).order('fecha_necesidad'),
   ]);
+  const pendientes = (pend ?? []) as SolPend[];
+  const elegida = sol ? pendientes.find((s) => s.id === sol) ?? null : null;
+  let pre: RenglonPre[] = [];
+  let provSug = prov;
+  let condiciones: string | undefined;
+  let fp: string | undefined;
+  let dias: number | undefined;
+  if (elegida) {
+    const [{ data: its }, { data: cots }] = await Promise.all([
+      supabase.from('solicitud_compra_items').select('id,insumo_id,nombre,unidad,cantidad').eq('solicitud_id', elegida.id),
+      supabase.from('v_cotizaciones_compra').select('id,proveedor_id,total,vencida,renglones_cotizados,renglones_solicitud,forma_pago,dias_pago').eq('solicitud_id', elegida.id),
+    ]);
+    // Si hay presupuestos completos y vigentes, el más barato propone proveedor, precios y condiciones de pago.
+    const mejor = ((cots ?? []) as { id: string; proveedor_id: string; total: number; vencida: boolean; renglones_cotizados: number; renglones_solicitud: number; forma_pago: string | null; dias_pago: number | null }[])
+      .filter((c) => c.renglones_cotizados === c.renglones_solicitud && !c.vencida).sort((x, y) => x.total - y.total)[0];
+    const precios = new Map<string, { p: number; iva: number }>();
+    if (mejor) {
+      const { data: ps } = await supabase.from('cotizacion_compra_items').select('item_id,precio_unitario,alicuota_iva').eq('cotizacion_id', mejor.id);
+      for (const x of ps ?? []) precios.set(x.item_id, { p: Number(x.precio_unitario), iva: Number(x.alicuota_iva) });
+      provSug = provSug ?? mejor.proveedor_id;
+      fp = mejor.forma_pago ?? undefined;
+      dias = mejor.dias_pago ?? undefined;
+      condiciones = `Según presupuesto elegido de la solicitud ${codigoSC(elegida.numero)}.`;
+    }
+    pre = ((its ?? []) as { id: string; insumo_id: string | null; nombre: string; unidad: string; cantidad: number }[]).map((i) => ({
+      insumo_id: i.insumo_id, solicitud_item_id: i.id, descripcion: i.nombre, unidad: i.unidad, cantidad: Number(i.cantidad),
+      precio: precios.get(i.id)?.p, iva: precios.get(i.id)?.iva,
+    }));
+  }
   const en7 = new Date(Date.parse(`${hoy()}T12:00:00Z`) + 7 * 864e5).toISOString().slice(0, 10);
+  const entrega = elegida && elegida.fecha_necesidad >= hoy() ? elegida.fecha_necesidad : en7;
+  const filas = Math.max(elegida ? pre.length : 6, 1);
   return (
-    <Hoja cerrar={cerrar} sobre="Registrar" titulo="Orden de compra" bajada="Sin solicitud previa (compras directas). Queda en borrador hasta emitirla." ancho="lg"
-      pie={<PieRegistrar cerrar={cerrar} form="form-oc" guardar="Guardar borrador" />}>
+    <Hoja cerrar={cerrar} sobre="Registrar" titulo="Orden de compra"
+      bajada={elegida ? <>Desde la solicitud <b>{codigoSC(elegida.numero)}</b>. Queda por aprobar: se aprueba al emitirla.</> : 'Elegí una solicitud aprobada o hacé una compra directa. Queda por aprobar: se aprueba al emitirla.'}
+      ancho="lg" pie={<PieRegistrar cerrar={cerrar} form="form-oc" guardar="Guardar para aprobar" />}>
+      <section aria-labelledby="sol-pend">
+        <h3 id="sol-pend" className="mb-2 text-sm font-semibold">Solicitudes aprobadas sin orden <span className="font-normal text-muted-foreground">· {pendientes.length}</span></h3>
+        {!pendientes.length ? (
+          <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground">No hay solicitudes aprobadas pendientes. Podés hacer una compra directa.</p>
+        ) : (
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+            {pendientes.map((s) => (
+              <li key={s.id}>
+                <Link href={elegir(s.id === sol ? '' : s.id)} scroll={false} aria-current={s.id === sol ? 'true' : undefined}
+                  className={`flex min-h-[52px] items-center gap-3 px-3 py-2 text-sm transition hover:bg-accent/50 ${s.id === sol ? 'bg-primary/10' : ''}`}>
+                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${s.id === sol ? 'border-primary bg-primary text-primary-foreground' : 'border-border'}`} aria-hidden>{s.id === sol ? '✓' : ''}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{codigoSC(s.numero)} {s.urgente && <Insignia tono="peligro">Urgente</Insignia>}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{s.detalle ?? s.motivo ?? `${s.renglones} renglones`}{s.solicitado_por_nombre ? ` · ${s.solicitado_por_nombre}` : ''}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">para el {fecha(s.fecha_necesidad)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <form id="form-oc" action={guardarOrden} className="space-y-4">
-        <input type="hidden" name="volver" value={cerrar} />
-        <Campo etiqueta="Proveedor"><select name="proveedor_id" required defaultValue={prov ?? ''} className={CAMPO}><option value="">Elegí una opción</option>{(provs ?? []).map((p) => <option key={p.id} value={p.id}>{p.razon_social}</option>)}</select></Campo>
-        <div className="grid grid-cols-2 gap-3">
-          <Campo etiqueta="Entrega a más tardar"><input type="date" name="fecha_entrega" required min={hoy()} defaultValue={en7} className={CAMPO} /></Campo>
+        <input type="hidden" name="volver" value={elegida ? elegir(elegida.id) : cerrar} />
+        {elegida && <input type="hidden" name="solicitud_id" value={elegida.id} />}
+        <Campo etiqueta="Proveedor"><select name="proveedor_id" required defaultValue={provSug ?? ''} key={provSug ?? 'x'} className={CAMPO}><option value="">Elegí una opción</option>{(provs ?? []).map((p) => <option key={p.id} value={p.id}>{p.razon_social}</option>)}</select></Campo>
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+          <Campo etiqueta="Entrega a más tardar"><input type="date" name="fecha_entrega" required min={hoy()} defaultValue={entrega} key={entrega} className={CAMPO} /></Campo>
           <Campo etiqueta="Depósito de entrega"><select name="deposito_id" required defaultValue={cfg?.deposito_recepcion_id ?? ''} className={CAMPO}><option value="">Elegí</option>{(deps ?? []).map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}</select></Campo>
-          <Campo etiqueta="Forma de pago"><input name="forma_pago" required list="fp" defaultValue="Transferencia" className={CAMPO} /><datalist id="fp">{FORMAS_PAGO.map((x) => <option key={x} value={x} />)}</datalist></Campo>
-          <Campo etiqueta="Plazo de pago" unidad="días"><input name="dias_pago" inputMode="numeric" placeholder="el del proveedor" className={`${CAMPO} pr-14`} /></Campo>
+          <Campo etiqueta="Forma de pago"><input name="forma_pago" required list="fp" defaultValue={fp ?? 'Transferencia'} key={fp ?? 'fp'} className={CAMPO} /><datalist id="fp">{FORMAS_PAGO.map((x) => <option key={x} value={x} />)}</datalist></Campo>
+          <Campo etiqueta="Plazo de pago" unidad="días"><input name="dias_pago" inputMode="numeric" placeholder="el del proveedor" defaultValue={dias ?? ''} key={dias ?? 'd'} className={`${CAMPO} pr-14`} /></Campo>
         </div>
         <fieldset className="space-y-2">
-          <legend className="mb-1 text-xs font-medium text-muted-foreground">Renglones (precio unitario sin IVA)</legend>
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="grid grid-cols-[1fr_5rem_6.5rem_4.8rem] gap-2">
-              <select name={`item_${i}_insumo_id`} className={CAMPO} defaultValue="" aria-label="Insumo"><option value="">{i === 0 ? 'Insumo' : 'Insumo (opcional)'}</option>{(ins ?? []).map((x) => <option key={x.id} value={x.id}>{x.nombre} ({x.unidad})</option>)}</select>
-              <input name={`item_${i}_cantidad`} inputMode="decimal" placeholder="Cant." className={CAMPO} aria-label="Cantidad" />
-              <input name={`item_${i}_precio_unitario`} inputMode="decimal" placeholder="$ unit." className={CAMPO} aria-label="Precio unitario" />
-              <select name={`item_${i}_alicuota_iva`} className={CAMPO} aria-label="IVA">{IVAS.map((v) => <option key={v} value={v}>{v} %</option>)}</select>
-            </div>
-          ))}
+          <legend className="mb-1 text-xs font-medium text-muted-foreground">Renglones (precio unitario sin IVA){elegida ? ' · de la solicitud' : ''}</legend>
+          {Array.from({ length: filas }).map((_, i) => {
+            const r = pre[i];
+            return (
+              <div key={`${sol ?? 'directa'}-${i}`} className="grid grid-cols-[1fr_5rem_6.5rem_4.8rem] gap-2">
+                {r?.solicitud_item_id && <input type="hidden" name={`item_${i}_solicitud_item_id`} value={r.solicitud_item_id} />}
+                {r && !r.insumo_id ? (
+                  <><input name={`item_${i}_descripcion`} defaultValue={r.descripcion} className={CAMPO} aria-label="Descripción" /><input type="hidden" name={`item_${i}_unidad`} value={r.unidad} /></>
+                ) : (
+                  <select name={`item_${i}_insumo_id`} className={CAMPO} defaultValue={r?.insumo_id ?? ''} aria-label="Insumo"><option value="">{i === 0 ? 'Insumo' : 'Insumo (opcional)'}</option>{(ins ?? []).map((x) => <option key={x.id} value={x.id}>{x.nombre} ({x.unidad})</option>)}</select>
+                )}
+                <input name={`item_${i}_cantidad`} inputMode="decimal" placeholder="Cant." defaultValue={r ? coma(r.cantidad) : ''} className={CAMPO} aria-label="Cantidad" />
+                <input name={`item_${i}_precio_unitario`} inputMode="decimal" placeholder="$ unit." defaultValue={r?.precio != null ? coma(r.precio) : ''} className={CAMPO} aria-label="Precio unitario" />
+                <select name={`item_${i}_alicuota_iva`} className={CAMPO} defaultValue={String(r?.iva ?? 21)} aria-label="IVA">{IVAS.map((v) => <option key={v} value={v}>{v} %</option>)}</select>
+              </div>
+            );
+          })}
+          {elegida && pre.some((r) => r.precio == null) && <p className="text-xs text-muted-foreground">Sin presupuesto completo: completá los precios, o cargá presupuestos en la solicitud y creá la orden desde el mejor.</p>}
           <details className="rounded-lg border border-dashed border-border p-3 text-sm">
             <summary className="cursor-pointer text-muted-foreground">Un servicio o algo que no es un insumo</summary>
             <div className="mt-2 grid grid-cols-[1fr_5rem_6.5rem_4.8rem] gap-2">
-              <input name="item_9_descripcion" placeholder="Descripción" className={CAMPO} />
-              <input name="item_9_cantidad" inputMode="decimal" placeholder="Cant." className={CAMPO} />
-              <input name="item_9_precio_unitario" inputMode="decimal" placeholder="$ unit." className={CAMPO} />
-              <select name="item_9_alicuota_iva" className={CAMPO}>{IVAS.map((v) => <option key={v} value={v}>{v} %</option>)}</select>
+              <input name="item_49_descripcion" placeholder="Descripción" className={CAMPO} />
+              <input name="item_49_cantidad" inputMode="decimal" placeholder="Cant." className={CAMPO} />
+              <input name="item_49_precio_unitario" inputMode="decimal" placeholder="$ unit." className={CAMPO} />
+              <select name="item_49_alicuota_iva" className={CAMPO}>{IVAS.map((v) => <option key={v} value={v}>{v} %</option>)}</select>
             </div>
           </details>
         </fieldset>
         <Campo etiqueta="Lugar de entrega (si no es el depósito)"><input name="lugar_entrega" className={CAMPO} /></Campo>
-        <Campo etiqueta="Condiciones"><textarea name="condiciones" rows={2} className={`${CAMPO} h-auto py-2`} placeholder="Ej.: flete a cargo del proveedor, entrega en horario de 8 a 16" /></Campo>
+        <Campo etiqueta="Condiciones"><textarea name="condiciones" rows={2} defaultValue={condiciones} key={condiciones ?? 'c'} className={`${CAMPO} h-auto py-2`} placeholder="Ej.: flete a cargo del proveedor, entrega en horario de 8 a 16" /></Campo>
       </form>
     </Hoja>
   );
