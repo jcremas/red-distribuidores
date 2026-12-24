@@ -3410,3 +3410,138 @@ select 1/0 where jsonb_array_length(informe_inv(current_date - 30, current_date)
 rollback to savepoint s;
 \set ON_ERROR_STOP 1
 rollback;
+
+\echo '== 65. Compras: solicitud → aprobación → cotización → OC → recepción → factura (tres vías) y necesidades'
+begin;
+update config_avisos set activo = true;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000651', 'enologo65@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000652', 'operario65@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000653', 'enologo65b@prueba.com');
+update perfiles set rol = 'enologo' where id in ('00000000-0000-0000-0000-000000000651', '00000000-0000-0000-0000-000000000653');
+update perfiles set rol = 'operario_bodega' where id = '00000000-0000-0000-0000-000000000652';
+insert into proveedores (razon_social, email, dias_pago) values ('Enológica 65 SA', 'ventas@enologica65.com', 30), ('Química 65 SRL', 'q@q65.com', 15);
+select id as prov65 from proveedores where razon_social = 'Enológica 65 SA' \gset
+select id as prov65b from proveedores where razon_social = 'Química 65 SRL' \gset
+insert into insumos (codigo, nombre, unidad, stock_minimo, plazo_reposicion_dias) values ('MBS65', 'Metabisulfito 65', 'kg', 20, 10);
+select id as ins65 from insumos where codigo = 'MBS65' \gset
+select id as dep65 from depositos where tipo = 'propio' order by created_at limit 1 \gset
+
+set local role authenticated;
+\echo '-- el operario pide 25 kg de metabisulfito (sin precios)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000652';
+select crear_solicitud_compra(jsonb_build_object('ambito','bodega','fecha_necesidad', current_date + 20, 'motivo','Sulfitado post FML',
+  'items', jsonb_build_array(jsonb_build_object('insumo_id', :'ins65', 'cantidad', 25)))) as sol65 \gset
+select estado, renglones, detalle from v_solicitudes_compra where id = :'sol65';
+\echo '-- el operario no ve órdenes de compra ni cotizaciones (0 filas)'
+select (select count(*) from ordenes_compra) as oc, (select count(*) from cotizaciones_compra) as cot;
+\echo '-- avisos a aprobadores (admins y enólogos)'
+reset role;
+select count(*) > 0 as avisado from avisos where tipo = 'solicitud_compra' and referencia_id = :'sol65';
+set local role authenticated;
+
+\echo '-- aprueba otro enólogo'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000651';
+select resolver_solicitud_compra(:'sol65', true, 'OK, urgente');
+select estado, resuelto_por_nombre is not null as firmado from v_solicitudes_compra where id = :'sol65';
+
+\echo '-- compras (admin) carga dos cotizaciones y arma la OC desde la mejor'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select id as item65 from solicitud_compra_items where solicitud_id = :'sol65' \gset
+select guardar_cotizacion_compra(jsonb_build_object('solicitud_id', :'sol65', 'proveedor_id', :'prov65', 'plazo_entrega_dias', 5, 'forma_pago','Transferencia', 'dias_pago', 30,
+  'items', jsonb_build_array(jsonb_build_object('item_id', :'item65', 'precio_unitario', 1000, 'alicuota_iva', 21)))) as cot65 \gset
+select guardar_cotizacion_compra(jsonb_build_object('solicitud_id', :'sol65', 'proveedor_id', :'prov65b', 'plazo_entrega_dias', 3, 'forma_pago','eCheq 30 días',
+  'items', jsonb_build_array(jsonb_build_object('item_id', :'item65', 'precio_unitario', 1100)))) is not null as cot_b;
+select proveedor, neto, total, renglones_cotizados from v_cotizaciones_compra where solicitud_id = :'sol65' order by neto;
+select guardar_orden_compra(jsonb_build_object('cotizacion_id', :'cot65', 'deposito_id', :'dep65')) as oc65 \gset
+select codigo, estado, neto, iva, total, forma_pago, dias_pago from v_ordenes_compra where id = :'oc65';
+select estado from solicitudes_compra where id = :'sol65';
+select emitir_orden_compra(:'oc65');
+select enviar_orden_compra(:'oc65', 'ventas@enologica65.com');
+select estado, email_envio from ordenes_compra where id = :'oc65';
+select count(*) as email_oc, bool_and(html like '%OC-%' and html like '%Metabisulfito 65%') as html_ok from avisos where tipo = 'orden_compra' and referencia_id = :'oc65';
+
+\echo '-- el operario recibe 15 kg (parcial) contra la OC, sin precios'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000652';
+select count(*) as renglones_a_recibir from ordenes_compra_a_recibir() where orden_id = :'oc65';
+select orden_item_id as oi65 from ordenes_compra_a_recibir() where orden_id = :'oc65' \gset
+select recibir_orden_compra(:'oc65', jsonb_build_object('remito','R-0001-123', 'items', jsonb_build_array(jsonb_build_object('orden_item_id', :'oi65', 'cantidad', 15)))) is not null as rec1;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select estado, recibido_pct from v_ordenes_compra where id = :'oc65';
+select sum(cantidad) as stock_mbs from movimientos_deposito where insumo_id = :'ins65';
+\echo '-- necesidades: con 15 en stock y 10 en camino no falta (mínimo 20)'
+select stock, en_camino, faltante, estado from v_necesidades_compra where insumo_id = :'ins65';
+\echo '-- factura por lo recibido (15 × 1000 = 15.000 neto) → cuenta del proveedor'
+select facturar_orden_compra(:'oc65', jsonb_build_object('numero','A-0001-00000065','neto',15000,'iva',3150)) is not null as fac1;
+select tipo, importe, vencimiento = current_date + 30 as vence_ok, orden_compra_id = :'oc65' as vinculada from cc_proveedores where proveedor_id = :'prov65';
+select facturado, a_facturar_neto from v_ordenes_compra where id = :'oc65';
+\echo '-- recibe el resto y se factura; la OC queda cerrada'
+select recibir_orden_compra(:'oc65', jsonb_build_object('items', jsonb_build_array(jsonb_build_object('orden_item_id', :'oi65', 'cantidad', 10)))) is not null as rec2;
+select facturar_orden_compra(:'oc65', jsonb_build_object('numero','A-0001-00000066','neto',10000,'iva',2100)) is not null as fac2;
+select estado from ordenes_compra where id = :'oc65';
+
+\echo '-- embotellado planificado: la receta pide insumos y aparecen en necesidades con fecha para pedir'
+insert into insumos (codigo, nombre, unidad, plazo_reposicion_dias) values ('COR65', 'Corcho 65', 'u', 30);
+select id as cor65 from insumos where codigo = 'COR65' \gset
+select id as prod65 from productos order by created_at limit 1 \gset
+insert into recetas (producto_id, insumo_id, cantidad) values (:'prod65', :'cor65', 1) on conflict do nothing;
+reset role;
+insert into lotes_vino (nombre, color) values ('Lote 65', 'tinto') returning id as lote65 \gset
+insert into embotellados (codigo, fecha_plan, lote_id, producto_id, producto_nombre, formato_ml, deposito_id, deposito_nombre, botellas_plan)
+select 'E65-TEST', current_date + 40, :'lote65', :'prod65', 'x', 750, :'dep65', 'x', 600;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select necesidad_plan, faltante, sugerido, fecha_pedir = current_date + 40 - 30 - 7 as fecha_ok, estado from v_necesidades_compra where insumo_id = :'cor65';
+
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- (debe fallar) el enólogo no aprueba su propia solicitud'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000651';
+select resolver_solicitud_compra(crear_solicitud_compra(jsonb_build_object('fecha_necesidad', current_date + 5,
+  'items', jsonb_build_array(jsonb_build_object('nombre','Bentonita','cantidad',5)))), true, null);
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) rechazar sin motivo'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000652';
+select crear_solicitud_compra(jsonb_build_object('fecha_necesidad', current_date + 5, 'items', jsonb_build_array(jsonb_build_object('nombre','Bentonita','cantidad',5)))) as s2 \gset
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000651';
+select resolver_solicitud_compra(:'s2', false, ' ');
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) un distribuidor no pide compras'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select crear_solicitud_compra(jsonb_build_object('fecha_necesidad', current_date + 5, 'items', jsonb_build_array(jsonb_build_object('nombre','x','cantidad',1))));
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) recibir más de lo pedido (+10 % de tolerancia)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select guardar_orden_compra(jsonb_build_object('proveedor_id', :'prov65', 'deposito_id', :'dep65', 'forma_pago', 'Contado', 'fecha_entrega', current_date + 3,
+  'items', jsonb_build_array(jsonb_build_object('insumo_id', :'ins65', 'cantidad', 10, 'precio_unitario', 1000)))) as oc2 \gset
+select emitir_orden_compra(:'oc2');
+select recibir_orden_compra(:'oc2', jsonb_build_object('items', jsonb_build_array(jsonb_build_object('orden_item_id', (select id from orden_compra_items where orden_id = :'oc2'), 'cantidad', 12))));
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar, P0B49) factura con diferencia de precio sin motivo; con motivo pasa'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select guardar_orden_compra(jsonb_build_object('proveedor_id', :'prov65', 'deposito_id', :'dep65', 'forma_pago', 'Contado', 'fecha_entrega', current_date + 3,
+  'items', jsonb_build_array(jsonb_build_object('insumo_id', :'ins65', 'cantidad', 10, 'precio_unitario', 1000)))) as oc3 \gset
+select emitir_orden_compra(:'oc3');
+select recibir_orden_compra(:'oc3', jsonb_build_object('items', jsonb_build_array(jsonb_build_object('orden_item_id', (select id from orden_compra_items where orden_id = :'oc3'), 'cantidad', 10)))) is not null;
+savepoint s2;
+select facturar_orden_compra(:'oc3', jsonb_build_object('numero','B-1','neto',11000,'iva',0));
+rollback to savepoint s2;
+select facturar_orden_compra(:'oc3', jsonb_build_object('numero','B-1','neto',11000,'iva',0,'aceptar_diferencia','Aumento de lista aceptado')) is not null as con_motivo_ok;
+select diferencia_pct, diferencia_aceptada from facturas_compra where orden_id = :'oc3';
+select 1/0;
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) un vendedor emite una OC por encima del monto sin admin'
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000654', 'vendedor65@prueba.com');
+update perfiles set rol = 'vendedor' where id = '00000000-0000-0000-0000-000000000654';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000654';
+select emitir_orden_compra(guardar_orden_compra(jsonb_build_object('proveedor_id', :'prov65', 'deposito_id', :'dep65', 'forma_pago', 'Contado', 'fecha_entrega', current_date + 3,
+  'items', jsonb_build_array(jsonb_build_object('descripcion', 'Filtros', 'cantidad', 1, 'precio_unitario', 500)))));
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+rollback;

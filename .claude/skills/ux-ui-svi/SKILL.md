@@ -37,6 +37,17 @@ flujo de pantalla.
    que hoy.
 8. **Español rioplatense con vos**, frases cortas, sin jerga técnica de sistemas.
 
+## 1b. Regla de Javier: todo en la misma pantalla (obligatoria al rediseñar)
+
+Javier pidió revisar TODAS las interfaces con esta regla, sin perder ningún proceso (mismas funciones de la base, mismas validaciones):
+
+- **Lista + ficha lateral.** Toda lista (pedidos, distribuidores, lotes, órdenes, solicitudes, OC…) abre el detalle en un panel a la derecha (`FichaLateral`, por URL `?ver=<id>` o `?lote=`), sobre la lista atenuada. La ficha resume con 3 KPIs grandes (Cormorant), un bloque de datos clave en 2 columnas, las 2 acciones principales como botones (primario bordó + borde) y lo último relacionado (p. ej. últimos pedidos con su insignia de estado). La página de detalle completa sigue existiendo y se enlaza ("Ficha completa").
+- **Alta y registros cortos en panel lateral.** "Nuevo pedido", "Registrar pago", "Nueva solicitud", etc. se abren en un panel a la derecha (`?nuevo=1`) con encabezado "REGISTRAR" + título + bajada, campos apilados de ancho completo (selects con chevron, unidad dentro del input), un total calculado en una franja `bg-muted`, y pie fijo con **Cancelar** (borde) y **Guardar** (primario) a mitad de ancho cada uno. Formularios largos (pedido con muchos renglones) pueden seguir en su página, pero arrancan desde el panel.
+- **Chips de estado con contador** arriba de cada lista: "Todos · 30", "Por confirmar · 5"… el activo relleno bordó. Encabezado con "N registros · $ total".
+- **Filas ricas**: código en negrita, nombre + ubicación en gris debajo, fechas, insignia de riesgo ("● Riesgo") junto a la fecha comprometida, estado como insignia, importe alineado a la derecha.
+- **Entidades como tarjetas** cuando importan sus números (distribuidores, proveedores, depósitos): nombre, ubicación con ícono, insignia de alerta ("● Con vencido"), 3 cifras (venta anual, deuda, rotación) y una barra de "uso del límite" (verde < 80 %, ámbar ≥ 80 %, rojo > 100 %). Clic abre la ficha lateral.
+- Desplegables (`<details>` o selects) para acciones secundarias en vez de botones sueltos.
+
 ## 2. Paleta y tokens
 
 - Bordó `#8C2B3A` (primary, acción principal, tinto)
