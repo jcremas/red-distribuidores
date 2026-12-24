@@ -81,7 +81,7 @@ export function GuiaEstilos({ ruta, sp }: { ruta: string; sp: { hoja?: string; q
       </div>
       <Panel titulo="Iconos del menú" bajada="Uno por destino: la barra compacta y la barra inferior los usan." className="mb-6">
         <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-          {['Panel', 'Pedidos', 'Cuenta corriente', 'Distribuidores', 'Lotes de vino', 'Vasijas', 'Órdenes de trabajo', 'Solicitudes de compra', 'Cashflow', 'Cheques'].map((l) => { const I = iconoDe(l); return <span key={l} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-1"><I className="h-4 w-4" />{l}</span>; })}
+          {[['/', 'Panel'], ['/pedidos', 'Pedidos'], ['/cuenta-corriente', 'Cuenta corriente'], ['/distribuidores', 'Distribuidores'], ['/bodega/lotes', 'Lotes de vino'], ['/bodega/vasijas', 'Vasijas'], ['/bodega/ordenes', 'Órdenes de trabajo'], ['/compras/solicitudes', 'Solicitudes de compra'], ['/cashflow', 'Cashflow'], ['/cheques', 'Cheques']].map(([h, l]) => { const I = iconoDe(h); return <span key={h} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-1"><I className="h-4 w-4" />{l}</span>; })}
         </div>
       </Panel>
 

@@ -1,45 +1,124 @@
 import {
-  Activity, ArrowRightLeft, BadgePercent, Banknote, BarChart3, Barrel, BookOpen, Box, Boxes, Briefcase, Building2, Calculator,
-  CalendarClock, CircleDollarSign, ClipboardCheck, ClipboardList, Combine, Contact, CreditCard, Download, Droplets, Factory,
-  FileSpreadsheet, FileText, FlaskConical, FlaskRound, Gauge, GitMerge, Grape, Grid2x2, HandCoins, HandHelping, Handshake, Home,
-  Landmark, LayoutDashboard, LineChart, ListChecks, Mail, Map, Megaphone, Microscope, Package, PackageCheck, PackageSearch,
-  Palette, Receipt, Repeat, Route, Scale, Settings, Share2, ShieldCheck, ShoppingCart, Sparkles, Store, Swords, Tags, Thermometer,
-  TrendingDown, Truck, Upload, UserCog, Users, Wallet, Warehouse, Waves, Wheat, WifiOff, Wine, type LucideIcon,
+  ArrowRightLeft, BadgeDollarSign, Banknote, Blend, BookOpen, Boxes, BriefcaseBusiness, Building2, Calculator, ChartLine, ChartNoAxesCombined, CirclePlus, ClipboardCheck, ClipboardList, ClipboardPlus, CloudOff, ContactRound, Cylinder, Download, Factory, FileChartColumn, FileCheck2, FilePlus2, FileSpreadsheet, FlaskConical, GitBranch, Grape, Grid2x2, Handshake, Home, Layers, LayoutDashboard, Lightbulb, ListOrdered, ListTodo, ListTree, Mail, Megaphone, Network, Package, PackageCheck, PackagePlus, Percent, ReceiptText, Scale, ScanSearch, Settings, ShoppingCart, Store, Tags, TestTubes, Thermometer, TrendingDown, Truck, UserCog, UserPlus, Users, Wallet, Warehouse, Wine, type LucideIcon,
 } from 'lucide-react';
 
-// Un icono por destino del menú (por etiqueta). Lo usan la barra lateral (también compacta), la barra inferior y «Más».
-const POR_ETIQUETA: Record<string, LucideIcon> = {
-  Inicio: Home, Panel: Home, 'Tablero de control': LayoutDashboard, Estadísticas: BarChart3, 'Mis estadísticas': BarChart3,
-  CRM: Contact, Pedidos: ShoppingCart, 'Mis pedidos': ShoppingCart, 'Hacer pedido': ShoppingCart, 'Stock visible para la red': Warehouse,
-  'Stock de la bodega': Warehouse, 'Pedidos de clientes': Store, 'Ventas de distribuidores': Receipt, 'Registrar ventas': Receipt,
-  Campañas: Megaphone, 'Campañas vigentes': Megaphone, 'Promociones vigentes': BadgePercent, Promociones: BadgePercent,
-  'Apoyo comercial': HandHelping, 'Material descargable': Download, Material: Download, Referidos: Share2, Competencia: Swords,
-  'Precios competencia': Swords, 'Stock en la red': Boxes, 'Mi stock': Boxes, 'Conteos y devoluciones': ListChecks,
-  'Conteo y devoluciones': ListChecks, 'Cuenta corriente': Wallet, 'Mi cuenta corriente': Wallet, 'A facturar': FileText,
-  Distribuidores: Truck, Clientes: Users, 'Mis clientes': Users, Productos: Package, 'Listas de precios': Tags, 'Lista de precios': Tags,
-  'Listas de clientes': Tags, 'Listas para mis clientes': Tags, 'Catálogo y precios': Tags, 'Mis compras': Receipt,
-  'Etapas del CRM': Route, Usuarios: UserCog, 'Avisos por email': Mail,
-  'Tablero de compras': LayoutDashboard, 'Solicitudes de compra': ClipboardCheck, 'Órdenes de compra': FileText,
-  'Recibir mercadería': PackageCheck, 'Necesidades de compra': PackageSearch, Proveedores: Briefcase, 'Configuración de compras': Settings,
-  'Insumos y recetas': FlaskRound, Depósitos: Warehouse, Producción: Factory, Cashflow: LineChart, 'Pagos y pendientes': CreditCard,
-  Cheques: Banknote, Comisiones: HandCoins, 'Costos y gastos': Calculator,
-  Mapa: Grid2x2, 'Río del vino': Waves, Tablero: Gauge, Vendimia: Grape, 'Pesadas de uva': Scale, Fermentaciones: Thermometer,
-  'Lotes de vino': Wine, 'Movimientos de vino': ArrowRightLeft, 'Registrar movimiento': ArrowRightLeft, 'Muestras de granel': FlaskConical,
-  Cortes: GitMerge, Embotellado: Wine, 'Análisis y catas': Microscope, Recomendaciones: Sparkles, Vasijas: Droplets,
-  'Barricas y rellenos': Barrel, 'Inventario físico': ListChecks, Establecimientos: Building2, 'Órdenes de trabajo': ClipboardList,
-  'Informe para el INV': ShieldCheck, 'Insumos de bodega': Box, 'Pedidos de insumos': ShoppingCart, 'Liquidaciones de uva': Wheat,
-  Costos: CircleDollarSign, 'Importar planillas': Upload, 'Cargas sin conexión': WifiOff, 'Guía de estilos': Palette,
-  // Registrar
-  Trasiego: ArrowRightLeft, Merma: TrendingDown, Análisis: Microscope, 'Control de fermentación': Thermometer, 'Pesada de uva': Scale,
-  'Relleno de barricas': Barrel, 'Uso de insumo': FlaskRound, Cata: Wine, 'Orden de trabajo': ClipboardList, 'Pedido de insumos': ShoppingCart,
-  Pedido: ShoppingCart, Pago: CreditCard, 'Informar un pago': CreditCard, 'Solicitud de compra': ClipboardCheck, 'Orden de compra': FileText,
+// Registro de íconos SVI por destino (ruta), del skill Navegación SVI v2 (catálogo del repositorio).
+// Lo comparten la barra expandida, la compacta, la barra inferior del celular, «Más» y Registrar.
+// Destino nuevo: agregalo acá; la prueba de navegación falla si un destino del menú no tiene ícono.
+const POR_RUTA: Record<string, LucideIcon> = {
+  '/': Home,
+  '/tablero': LayoutDashboard,
+  '/estadisticas': ChartNoAxesCombined,
+  '/crm': ContactRound,
+  '/pedidos': ShoppingCart,
+  '/stock-bodega': Warehouse,
+  '/pedidos-clientes': ClipboardList,
+  '/ventas': BadgeDollarSign,
+  '/campanas': Megaphone,
+  '/apoyo': Handshake,
+  '/material': Download,
+  '/referidos': UserPlus,
+  '/competencia': ScanSearch,
+  '/stock': Boxes,
+  '/conteos': ClipboardCheck,
+  '/cuenta-corriente': ReceiptText,
+  '/cuenta-corriente/a-facturar': FilePlus2,
+  '/distribuidores': Store,
+  '/clientes': Users,
+  '/productos': Package,
+  '/listas': Tags,
+  '/listas-clientes': ListOrdered,
+  '/crm/etapas': ListTree,
+  '/usuarios': UserCog,
+  '/avisos': Mail,
+  '/compras': LayoutDashboard,
+  '/compras/solicitudes': ClipboardPlus,
+  '/compras/ordenes': FileCheck2,
+  '/compras/recepciones': PackageCheck,
+  '/compras/necesidades': ListTodo,
+  '/proveedores': Truck,
+  '/compras/configuracion': Settings,
+  '/insumos': FlaskConical,
+  '/depositos': Warehouse,
+  '/produccion': Factory,
+  '/cashflow': ChartLine,
+  '/pagos': Wallet,
+  '/cheques': Banknote,
+  '/comisiones': Percent,
+  '/costos': Calculator,
+  '/bodega/inicio': Home,
+  '/bodega': Grid2x2,
+  '/bodega/rio': GitBranch,
+  '/bodega/tablero': LayoutDashboard,
+  '/bodega/vendimia': Grape,
+  '/bodega/vendimia/recepciones': Scale,
+  '/bodega/fermentaciones': Thermometer,
+  '/bodega/lotes': Layers,
+  '/bodega/movimientos': ArrowRightLeft,
+  '/bodega/movimientos/nuevo': CirclePlus,
+  '/bodega/muestras': TestTubes,
+  '/bodega/cortes': Blend,
+  '/bodega/embotellados': PackageCheck,
+  '/bodega/analisis': FlaskConical,
+  '/bodega/recomendaciones': Lightbulb,
+  '/bodega/vasijas': Cylinder,
+  '/bodega/barricas': Cylinder,
+  '/bodega/inventario': ClipboardCheck,
+  '/bodega/establecimientos': Building2,
+  '/bodega/ordenes': ClipboardList,
+  '/bodega/inv': FileChartColumn,
+  '/bodega/insumos': PackagePlus,
+  '/bodega/liquidaciones': BadgeDollarSign,
+  '/bodega/costos': Calculator,
+  '/bodega/importar': FileSpreadsheet,
+  '/bodega/sin-conexion': CloudOff,
+  '/bodega/movimientos/nuevo?tipo=trasiego': ArrowRightLeft,
+  '/bodega/movimientos/nuevo?tipo=merma': TrendingDown,
+  '/bodega/analisis/nuevo': FlaskConical,
+  '/bodega/catas/nueva': Wine,
+  '/bodega/ordenes?nueva=1': ClipboardPlus,
+  '/compras/solicitudes?nuevo=1': ClipboardPlus,
+  '/pedidos/nuevo': ShoppingCart,
+  '/pagos/nuevo': Wallet,
+  '/compras/ordenes?nuevo=1': FilePlus2,
+  '/cliente': Home,
+  '/cliente/catalogo': BookOpen,
+  '/cliente/stock': Warehouse,
+  '/cliente/promociones': Megaphone,
+  '/cliente/apoyo': Handshake,
+  '/cliente/material': Download,
+  '/cliente/pedidos/nuevo': ShoppingCart,
+  '/cliente/pedidos': ShoppingCart,
+  '/cliente/compras': ReceiptText,
+  '/guia-estilos': BookOpen,
 };
 
-export function iconoDe(etiqueta: string): LucideIcon {
-  return POR_ETIQUETA[etiqueta] ?? (/(stock|depósito)/i.test(etiqueta) ? Warehouse : /(pago|cobr)/i.test(etiqueta) ? CreditCard
-    : /(compra|pedido)/i.test(etiqueta) ? ShoppingCart : /(informe|planilla)/i.test(etiqueta) ? FileSpreadsheet
-    : /(costo|precio)/i.test(etiqueta) ? Calculator : /(orden)/i.test(etiqueta) ? ClipboardList : /(vino|lote)/i.test(etiqueta) ? Wine
-    : /(combin|corte)/i.test(etiqueta) ? Combine : /(agenda|plan)/i.test(etiqueta) ? CalendarClock : /(acuerdo)/i.test(etiqueta) ? Handshake
-    : /(estad|gráf)/i.test(etiqueta) ? Activity : /(repet)/i.test(etiqueta) ? Repeat : /(ayuda|guía)/i.test(etiqueta) ? BookOpen
-    : /(banco)/i.test(etiqueta) ? Landmark : /(mapa)/i.test(etiqueta) ? Map : Box);
+const POR_ESPACIO: Record<string, LucideIcon> = {
+  red: Network,
+  admin: BriefcaseBusiness,
+  bodega: Wine,
+  cliente: Store,
+};
+
+// Parámetros que identifican una acción (Trasiego ≠ Merma); los demás (filtros) se ignoran.
+const PARAMS_ACCION = ['tipo', 'nueva', 'nuevo'];
+function claves(href: string): string[] {
+  const [ruta, query = ''] = href.split('?');
+  const q = new URLSearchParams(query);
+  const sig = PARAMS_ACCION.filter((p) => q.has(p)).map((p) => `${p}=${q.get(p)}`).join('&');
+  return sig ? [`${ruta}?${sig}`, ruta] : [ruta];
+}
+
+/** Ícono de un destino o acción del menú, por su ruta. */
+export function iconoDe(href: string): LucideIcon {
+  for (const k of claves(href)) if (POR_RUTA[k]) return POR_RUTA[k];
+  return ListTree;
+}
+/** Ícono del espacio de trabajo (Red, Administración, Bodega, Portal). */
+export function iconoEspacio(id: string): LucideIcon {
+  return POR_ESPACIO[id] ?? Network;
+}
+/** Rutas sin ícono propio: la prueba de navegación exige que sea una lista vacía. */
+export function sinIcono(hrefs: string[]) {
+  return hrefs.filter((h) => !claves(h).some((k) => POR_RUTA[k]));
 }
