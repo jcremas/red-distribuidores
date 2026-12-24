@@ -6,12 +6,13 @@ import { Aviso, Badge, BotonLink, Card, PageHeader, Tabla, Vacio } from '@/compo
 import { VasijaDibujo, type VasijaMapa } from '@/components/bodega';
 import { FormVasija, type Sector } from '../form-vasija';
 import { FormMedir } from '../../inventario/form-medir';
+import { TablaAforo, type PuntoAforo } from '../aforo';
 
-export default async function Vasija({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
+export default async function Vasija({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; cm?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const { supabase, enologo, operaBodega } = await sesionBodega();
-  const [{ data: v }, { data: raw }, { data: ex }, { data: secs }, { data: items }, { data: enInv }] = await Promise.all([
+  const [{ data: v }, { data: raw }, { data: ex }, { data: secs }, { data: items }, { data: enInv }, { data: aforo }] = await Promise.all([
     supabase.from('v_vasijas').select('*').eq('id', id).maybeSingle(),
     supabase.from('vasijas').select('*').eq('id', id).maybeSingle(),
     supabase.from('v_existencias').select('lote_id,saldo,reservado,disponible').eq('vasija_id', id),
@@ -19,7 +20,16 @@ export default async function Vasija({ params, searchParams }: { params: Promise
     supabase.from('movimiento_vino_items').select('movimiento_id,lote_id,litros').eq('vasija_id', id),
     supabase.from('inventario_vino_items').select('inventario_id,litros_medidos,metodo,nota,lote_id,inventarios_vino!inner(numero,estado)')
       .eq('vasija_id', id).eq('inventarios_vino.estado', 'abierto').maybeSingle(),
+    supabase.from('vasijas_aforo').select('altura_cm,litros').eq('vasija_id', id).order('altura_cm').limit(2001),
   ]);
+  // Conversión de varilla a litros con la tabla de aforo (0046)
+  const cmPedido = sp.cm?.trim() ? Number(sp.cm.replace(',', '.')) : null;
+  let convertido: number | null = null;
+  let errorConv: string | null = null;
+  if (cmPedido !== null && (aforo?.length ?? 0) > 1) {
+    const { data: l, error: e } = await supabase.rpc('litros_aforo', { p_vasija: id, p_cm: cmPedido });
+    if (e) errorConv = e.message; else convertido = Number(l);
+  }
   if (!v || !raw) notFound();
   const vacia = Number(v.litros) === 0;
   const { data: lotesVivos } = enInv && vacia && operaBodega
@@ -52,7 +62,7 @@ export default async function Vasija({ params, searchParams }: { params: Promise
           <FormMedir
             inventarioId={enInv.inventario_id} vasijaId={v.id} codigo={v.codigo} medido={enInv.litros_medidos == null ? null : Number(enInv.litros_medidos)}
             metodo={enInv.metodo} nota={enInv.nota} loteId={enInv.lote_id} vacia={vacia} lotes={lotesVivos ?? []}
-            volver={`/bodega/vasijas/${v.id}`}
+            volver={`/bodega/vasijas/${v.id}`} aforo={(aforo?.length ?? 0) > 1}
           />
           <p className="mt-2 text-xs text-neutral-500">
             Según el sistema tiene {litros(v.litros)}. <Link href={`/bodega/inventario/${enInv.inventario_id}?f=pendientes`} className="link">Ver las que faltan medir</Link>
@@ -127,6 +137,14 @@ export default async function Vasija({ params, searchParams }: { params: Promise
             </tbody>
           </Tabla>
         )}
+      </Card>
+
+      <Card titulo="Tabla de aforo" className="mb-6">
+        <TablaAforo
+          vasijaId={v.id} capacidad={Number(raw.capacidad_l)} puntos={(aforo ?? []) as PuntoAforo[]}
+          medida={raw.aforo_medida === 'vacio' ? 'vacio' : 'altura'} alturaTotal={raw.aforo_altura_cm == null ? null : Number(raw.aforo_altura_cm)}
+          fechaAforo={raw.aforo_fecha} origen={raw.aforo_origen} cm={sp.cm} resultado={convertido} errorConv={errorConv} editable={enologo}
+        />
       </Card>
 
       <Card titulo={enologo ? 'Datos de la vasija' : 'Datos de la vasija (los edita el enólogo)'}>

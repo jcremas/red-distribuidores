@@ -22,9 +22,15 @@ export default async function Inventario({ params, searchParams }: { params: Pro
   const abierto = inv.estado === 'abierto';
   const items = its ?? [];
   const necesitaLotes = abierto && items.some((i) => Number(i.saldo_actual) === 0);
-  const { data: lotes } = necesitaLotes
-    ? await supabase.from('v_lotes').select('id,codigo,nombre').gt('litros', 0).order('codigo')
-    : { data: [] as { id: string; codigo: string; nombre: string | null }[] };
+  const [{ data: lotes }, { data: conAforo }] = await Promise.all([
+    necesitaLotes
+      ? supabase.from('v_lotes').select('id,codigo,nombre').gt('litros', 0).order('codigo')
+      : Promise.resolve({ data: [] as { id: string; codigo: string; nombre: string | null }[] }),
+    abierto && items.length
+      ? supabase.from('vasijas').select('id').not('aforo_fecha', 'is', null)
+      : Promise.resolve({ data: [] as { id: string }[] }),
+  ]);
+  const aforadas = new Set((conAforo ?? []).map((v) => v.id));
 
   const filtro = sp.f === 'pendientes' ? 'pendientes' : sp.f === 'diferencias' ? 'diferencias' : 'todas';
   const filas = items.filter((i) =>
@@ -114,7 +120,7 @@ export default async function Inventario({ params, searchParams }: { params: Pro
                         <FormMedir
                           inventarioId={id} vasijaId={i.vasija_id} codigo={i.codigo} medido={i.litros_medidos == null ? null : Number(i.litros_medidos)}
                           metodo={i.metodo} nota={i.nota} loteId={i.lote_id} vacia={Number(i.saldo_actual) === 0}
-                          lotes={lotes ?? []} volver={ruta} compacto
+                          lotes={lotes ?? []} volver={ruta} compacto aforo={aforadas.has(i.vasija_id)}
                         />
                       ) : (
                         <span className="text-sm text-neutral-600">
