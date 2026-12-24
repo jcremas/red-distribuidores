@@ -101,3 +101,11 @@ abriste, va como "sin probar".
 Revertí el PR entero (`git revert` del merge en una rama nueva, con su PR). No
 arregles en caliente sobre `main`. Como una migración visual no toca la base,
 revertir no deja datos a medio camino.
+
+## Lotes de seguimiento de pedidos
+
+Aplicá la matriz y las pruebas de [seguimiento-pedidos.md](seguimiento-pedidos.md): dos circuitos verificados, selección por tipo real de pedido, estados excepcionales, permisos por cuenta, celular y concordancia entre tarjeta/lista/detalle.
+
+## Lotes de tienda, productos e imágenes
+
+Aplicá la matriz previa y las pruebas de [tienda-carrito-y-productos.md](tienda-carrito-y-productos.md): un solo pedido por confirmación, precio y stock resueltos en el servidor, carrito que no se pierde ante un error, aislamiento entre clientes, alta/edición/desactivación por rol, original idéntico al archivo subido, alternativa cuando no hay imagen, celular con cámara y ninguna pantalla con pagos.

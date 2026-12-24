@@ -1,0 +1,36 @@
+import { toast } from "sonner";
+import type { Origen } from "@/components/svi/producto-tarjeta";
+import type { Producto } from "@/data/types";
+import { usePortal } from "@/lib/store-portal";
+
+const cuantas = (cajas: number) => (cajas === 1 ? "1 caja" : `${cajas} cajas`);
+
+/** Suma al pedido, lanza la animación hacia el carrito y deja deshacer desde el aviso. */
+export function useAgregarAlCarrito() {
+  const agregar = usePortal((s) => s.agregar);
+  const restaurar = usePortal((s) => s.restaurar);
+  const lanzar = usePortal((s) => s.lanzarVuelo);
+  return (producto: Producto, cajas: number, origen?: Origen) => {
+    const antes = usePortal.getState().carrito;
+    agregar(producto.id, cajas);
+    if (origen) lanzar(origen.x, origen.y, producto.color);
+    toast.success(`Sumaste ${cuantas(cajas)} de ${producto.marca} ${producto.nombre}`, {
+      action: { label: "Deshacer", onClick: () => restaurar(antes) },
+    });
+  };
+}
+
+/** Cambia la cantidad; si llega a cero lo quita y ofrece deshacer. */
+export function useCambiarCajas() {
+  const fijar = usePortal((s) => s.fijarCajas);
+  const restaurar = usePortal((s) => s.restaurar);
+  return (producto: Producto, cajas: number) => {
+    const antes = usePortal.getState().carrito;
+    fijar(producto.id, cajas);
+    if (cajas <= 0) {
+      toast(`Quitaste ${producto.marca} ${producto.nombre}`, {
+        action: { label: "Deshacer", onClick: () => restaurar(antes) },
+      });
+    }
+  };
+}

@@ -1,0 +1,118 @@
+import { create } from "zustand";
+import { HOY } from "@/data/seed-bodega";
+import { CLIENTE_ACTUAL, pedidosClientes, totalDeCajas } from "@/data/seed-portal";
+import type { ColorVino, ItemCajas, PedidoCliente } from "@/data/types";
+import { puedeCancelar, puedeDerivar, puedeRechazar, siguienteEstadoCliente } from "@/lib/selectores";
+
+export interface DatosEntrega {
+  direccion: string;
+  fechaDeseada: string;
+  observaciones: string;
+}
+
+interface Vuelo {
+  clave: number;
+  x: number;
+  y: number;
+  color: ColorVino;
+}
+
+interface EstadoPortal {
+  clienteId: string;
+  carrito: ItemCajas[];
+  carritoAbierto: boolean;
+  pedidos: PedidoCliente[];
+  vuelo: Vuelo | null;
+
+  setCarritoAbierto: (v: boolean) => void;
+  agregar: (productoId: string, cajas?: number) => void;
+  fijarCajas: (productoId: string, cajas: number) => void;
+  restaurar: (items: ItemCajas[]) => void;
+  lanzarVuelo: (x: number, y: number, color: ColorVino) => void;
+  terminarVuelo: () => void;
+
+  /** Genera el pedido con lo que hay en el carrito. Devuelve el número, o null si está vacío. */
+  confirmarPedido: (datos: DatosEntrega) => string | null;
+  cancelar: (id: string) => void;
+  repetir: (id: string) => void;
+
+  derivar: (id: string, distribuidorId: string, nota: string) => void;
+  avanzar: (id: string) => void;
+  rechazar: (id: string, motivo: string) => void;
+}
+
+export const usePortal = create<EstadoPortal>((set, get) => {
+  const cambiar = (id: string, cambio: (p: PedidoCliente) => PedidoCliente) =>
+    set((s) => ({ pedidos: s.pedidos.map((p) => (p.id === id ? cambio(p) : p)) }));
+
+  return {
+    clienteId: CLIENTE_ACTUAL,
+    carrito: [],
+    carritoAbierto: false,
+    pedidos: pedidosClientes,
+    vuelo: null,
+
+    setCarritoAbierto: (carritoAbierto) => set({ carritoAbierto }),
+
+    agregar: (productoId, cajas = 1) =>
+      set((s) => ({
+        carrito: s.carrito.some((i) => i.productoId === productoId)
+          ? s.carrito.map((i) => (i.productoId === productoId ? { ...i, cajas: i.cajas + cajas } : i))
+          : [...s.carrito, { productoId, cajas }],
+      })),
+
+    fijarCajas: (productoId, cajas) =>
+      set((s) => ({
+        carrito:
+          cajas <= 0
+            ? s.carrito.filter((i) => i.productoId !== productoId)
+            : s.carrito.map((i) => (i.productoId === productoId ? { ...i, cajas } : i)),
+      })),
+
+    restaurar: (carrito) => set({ carrito }),
+
+    lanzarVuelo: (x, y, color) => set((s) => ({ vuelo: { clave: (s.vuelo?.clave ?? 0) + 1, x, y, color } })),
+    terminarVuelo: () => set({ vuelo: null }),
+
+    confirmarPedido: (datos) => {
+      const s = get();
+      if (s.carrito.length === 0) return null;
+      const mayor = s.pedidos.reduce((m, p) => Math.max(m, Number(p.id.slice(3))), 0);
+      const nuevo: PedidoCliente = {
+        id: `PC-${mayor + 1}`,
+        clienteId: s.clienteId,
+        distribuidorId: null,
+        fecha: HOY,
+        fechaDeseada: datos.fechaDeseada,
+        estado: "Enviado",
+        items: s.carrito,
+        total: totalDeCajas(s.carrito),
+        direccion: datos.direccion,
+        observaciones: datos.observaciones,
+        nota: "",
+        motivo: "",
+      };
+      set({ pedidos: [nuevo, ...s.pedidos], carrito: [], carritoAbierto: false });
+      return nuevo.id;
+    },
+
+    cancelar: (id) => cambiar(id, (p) => (puedeCancelar(p) ? { ...p, estado: "Cancelado" } : p)),
+
+    repetir: (id) => {
+      const pedido = get().pedidos.find((p) => p.id === id);
+      if (!pedido) return;
+      for (const it of pedido.items) get().agregar(it.productoId, it.cajas);
+    },
+
+    derivar: (id, distribuidorId, nota) =>
+      cambiar(id, (p) => (puedeDerivar(p) ? { ...p, estado: "Derivado", distribuidorId, nota } : p)),
+
+    avanzar: (id) =>
+      cambiar(id, (p) => {
+        const siguiente = siguienteEstadoCliente(p.estado);
+        return siguiente ? { ...p, estado: siguiente } : p;
+      }),
+
+    rechazar: (id, motivo) => cambiar(id, (p) => (puedeRechazar(p) ? { ...p, estado: "Rechazado", motivo } : p)),
+  };
+});

@@ -1,6 +1,6 @@
 ---
 name: migracion-svi
-description: Procedimiento para migrar el Sistema Vitivinícola Integral (repositorio red-distribuidores, Next.js 15 + Supabase) al estilo 3.0 pantalla por pantalla sin perder ningún proceso, y para sumarle fluidez y los gráficos de vasija. Usalo cuando el pedido sea "migrá esta pantalla", "pasá X al estilo nuevo", "terminá la migración visual", "sacá los neutral-/grises viejos", "agregá los dibujos de vasija", "hacé la interfaz más fluida", "acciones rápidas", "selección múltiple", "deshacer", "que los gráficos se animen", "que las barras crezcan hasta su valor", "mejorá las pantallas de inicio", "tarjetas especiales", "animá trasiegos y cortes según la selección" o "revisá que no se rompió nada al rediseñar". El estilo en sí (paleta, tipografía, componentes) está en el skill ux-ui-svi; este skill dice en qué orden, con qué equivalencias y con qué pruebas se cambia cada pantalla.
+description: Migrá la interfaz del Sistema Vitivinícola Integral por etapas sin alterar procesos ni permisos. Usá esta skill para rediseñar pantallas, navegación, vasijas, gráficos animados, trasiegos y cortes, inicios, tarjetas, vistas Tablero/Lista, informes de Red/Bodega/Administración y el portal con carrito sin pagos, seguimiento por solicitante, alta de productos e imágenes originales. Consultá las referencias y verificá cada lote en PC y celular, claro/nocturno y con los roles reales.
 ---
 
 # Migración SVI: del estilo anterior al 3.0, sin romper nada
@@ -56,6 +56,14 @@ reglas que mandan sobre cualquier cosa de este skill:
    y PC, roles.
 7. **Abrí el PR** con la tabla antes/después del auditor y lo que probaste y
    lo que no.
+
+## Tienda: carrito, alta de productos e imagen original
+
+Seguí [referencias/tienda-carrito-y-productos.md](referencias/tienda-carrito-y-productos.md): carrito como el del prototipo (botón con contador, panel «Tu pedido», «Revisá y confirmá»), sin pagos y generando el pedido por el circuito real; alta y edición de productos con vista previa; subida de la foto original sin modificarla, con versiones livianas para mostrar. Precio, stock y permisos los resuelve el servidor. Si faltan tablas, permisos o almacenamiento, proponé y esperá aprobación.
+
+## Seguimiento gráfico de pedidos por solicitante
+
+Seguí [referencias/seguimiento-pedidos.md](referencias/seguimiento-pedidos.md): aspecto de «Mis pedidos», configuración según circuito real de cliente final o distribuidor, permisos intactos y recorrido legible en celular. No inventes etapas para igualar ambos circuitos.
 
 ## Informes por espacio y celular
 

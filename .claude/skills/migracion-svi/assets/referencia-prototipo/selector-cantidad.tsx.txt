@@ -1,0 +1,42 @@
+import { Minus, Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+/** Selector de cantidad en el lugar: al llegar al mínimo, el menos sigue activo para poder quitar. */
+export function SelectorCantidad({
+  valor,
+  alCambiar,
+  unidad = "cajas",
+  min = 0,
+  max = 999,
+  grande = false,
+  className,
+}: {
+  valor: number;
+  alCambiar: (v: number) => void;
+  unidad?: string;
+  min?: number;
+  max?: number;
+  grande?: boolean;
+  className?: string;
+}) {
+  const boton =
+    "grid cursor-pointer place-items-center text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40";
+  const lado = grande ? "size-11" : "size-9";
+  return (
+    <div
+      role="group"
+      aria-label={`Cantidad de ${unidad}`}
+      className={cn("inline-flex items-center overflow-hidden rounded-lg border bg-card", className)}
+    >
+      <button type="button" aria-label={`Quitar una (${unidad})`} disabled={valor <= min} onClick={() => alCambiar(valor - 1)} className={cn(boton, lado)}>
+        <Minus className="size-4" />
+      </button>
+      <span aria-live="polite" className={cn("min-w-9 px-1 text-center text-sm font-semibold", grande && "min-w-12 text-base")}>
+        {valor}
+      </span>
+      <button type="button" aria-label={`Sumar una (${unidad})`} disabled={valor >= max} onClick={() => alCambiar(valor + 1)} className={cn(boton, lado)}>
+        <Plus className="size-4" />
+      </button>
+    </div>
+  );
+}
