@@ -47,6 +47,7 @@ const POR_RUTA: Record<string, LucideIcon> = {
   '/comisiones': Percent,
   '/costos': Calculator,
   '/bodega/inicio': Home,
+  '/administracion': Home,
   '/bodega': Grid2x2,
   '/bodega/rio': GitBranch,
   '/bodega/tablero': LayoutDashboard,

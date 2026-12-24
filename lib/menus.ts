@@ -81,13 +81,14 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
 ];
 
 // Espacio Administración (capítulo administrativo, solo internos): compras, abastecimiento, producción y finanzas.
-export const PREFIJOS_ADMIN = ['/compras', '/proveedores', '/depositos', '/insumos', '/produccion', '/cashflow', '/pagos', '/cheques', '/comisiones', '/costos'];
+export const PREFIJOS_ADMIN = ['/administracion', '/compras', '/proveedores', '/depositos', '/insumos', '/produccion', '/cashflow', '/pagos', '/cheques', '/comisiones', '/costos'];
 function menuAdministracion(admin: boolean): Grupo[] {
   return [
-    { items: [{ href: '/compras', label: 'Tablero de compras' }] },
+    { items: [{ href: '/administracion', label: 'Inicio' }] },
     {
       titulo: 'Compras',
       items: [
+        { href: '/compras', label: 'Tablero de compras' },
         { href: '/compras/solicitudes', label: 'Solicitudes de compra' },
         { href: '/compras/ordenes', label: 'Órdenes de compra' },
         { href: '/compras/recepciones', label: 'Recibir mercadería' },
@@ -191,7 +192,7 @@ const ABAJO_BODEGA: Item[] = [
 ];
 // Celular: tres accesos por espacio + «Más» (todas las secciones).
 const ABAJO_RED: Item[] = [{ href: '/', label: 'Panel', corto: 'Inicio' }, { href: '/pedidos', label: 'Pedidos' }, { href: '/cuenta-corriente', label: 'Cuenta corriente', corto: 'Cta. cte.' }];
-const ABAJO_ADMIN: Item[] = [{ href: '/compras', label: 'Tablero de compras', corto: 'Compras' }, { href: '/compras/ordenes', label: 'Órdenes de compra', corto: 'Órdenes' }, { href: '/pagos', label: 'Pagos y pendientes', corto: 'Pagos' }];
+const ABAJO_ADMIN: Item[] = [{ href: '/administracion', label: 'Inicio' }, { href: '/compras/ordenes', label: 'Órdenes de compra', corto: 'Órdenes' }, { href: '/pagos', label: 'Pagos y pendientes', corto: 'Pagos' }];
 const ABAJO_DIST: Item[] = [{ href: '/', label: 'Inicio' }, { href: '/pedidos', label: 'Mis pedidos', corto: 'Pedidos' }, { href: '/cuenta-corriente', label: 'Mi cuenta corriente', corto: 'Mi cuenta' }];
 const espacioBodega = (interno: boolean, enologo: boolean): Espacio => ({
   id: 'bodega', titulo: 'Bodega', corto: 'Bodega', inicio: '/bodega/inicio', prefijo: '/bodega', grupos: menuBodega(interno),
@@ -231,7 +232,7 @@ export function armarEspacios({ interno, admin, enologo, soloBodega, esDirecto }
           registrar: [{ href: '/pedidos/nuevo', label: 'Pedido' }, { href: '/pagos/nuevo', label: 'Pago' }], abajo: ABAJO_RED,
         },
         {
-          id: 'admin', titulo: 'Administración', corto: 'Admin', inicio: '/compras', prefijos: PREFIJOS_ADMIN, grupos: menuAdministracion(admin),
+          id: 'admin', titulo: 'Administración', corto: 'Admin', inicio: '/administracion', prefijos: PREFIJOS_ADMIN, grupos: menuAdministracion(admin),
           registrar: [{ href: '/compras/solicitudes?nuevo=1', label: 'Solicitud de compra' }, { href: '/compras/ordenes?nuevo=1', label: 'Orden de compra' }, { href: '/pagos/nuevo', label: 'Pago' }],
           abajo: ABAJO_ADMIN,
         },
