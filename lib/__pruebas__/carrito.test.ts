@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sumar, fijar, leer, disponibles, botellas, total, paraEnviar, enCajas } from '../carrito.ts';
+import { sumar, fijar, leer, disponibles, botellas, total, paraEnviar, enCajas, aCajaCompleta, ajustarACajas } from '../carrito.ts';
 
 test('sumar agrega y acumula', () => {
   let c = sumar([], 'a', 6);
@@ -37,8 +37,20 @@ test('paraEnviar manda botellas, sin precios', () => {
 });
 
 test('enCajas', () => {
-  assert.equal(enCajas(12, 6), '2 cajas');
+  assert.equal(enCajas(12, 6), '2 cajas (12 botellas)');
   assert.equal(enCajas(7, 6), '1 caja + 1 botella');
   assert.equal(enCajas(3, 6), '3 botellas');
   assert.equal(enCajas(1, 1), '1 botella');
+});
+
+test('por caja cerrada: redondea a la caja completa de arriba', () => {
+  assert.equal(aCajaCompleta(1, 6), 6);
+  assert.equal(aCajaCompleta(7, 6), 12);
+  assert.equal(aCajaCompleta(8, 4), 8);
+  assert.equal(aCajaCompleta(0, 6), 0);
+  assert.equal(aCajaCompleta(5, 1), 5);
+  assert.equal(aCajaCompleta(99999, 6) % 6, 0);
+  assert.deepEqual(ajustarACajas([{ producto_id: 'a', unidades: 3 }, { producto_id: 'b', unidades: 5 }], (id) => (id === 'a' ? 6 : 4)),
+    [{ producto_id: 'a', unidades: 6 }, { producto_id: 'b', unidades: 8 }]);
+  assert.equal(enCajas(12, 6), '2 cajas (12 botellas)');
 });

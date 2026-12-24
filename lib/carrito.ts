@@ -56,6 +56,17 @@ export function total(c: Carrito, precio: (id: string) => number | null) {
 /** Lo que se manda a crearPedidoCliente: el mismo formato que el formulario anterior (botellas). */
 export const paraEnviar = (c: Carrito) => JSON.stringify(c.map((r) => ({ producto_id: r.producto_id, cantidad: r.unidades })));
 
+/** En la tienda se compra por caja cerrada: lleva las botellas a la caja completa de arriba (7 con caja x 6 → 12). */
+export function aCajaCompleta(unidades: number, porCaja: number) {
+  const u = limpiar(unidades);
+  if (porCaja <= 1 || u === 0) return u;
+  return Math.min(Math.ceil(u / porCaja) * porCaja, Math.floor(MAX_UNIDADES / porCaja) * porCaja);
+}
+
+/** Pasa todo el carrito a cajas completas (lo guardado antes de esta regla, o un «repetir pedido» con sueltas). */
+export const ajustarACajas = (c: Carrito, porCaja: (id: string) => number) =>
+  c.map((r) => ({ ...r, unidades: aCajaCompleta(r.unidades, porCaja(r.producto_id)) })).filter((r) => r.unidades > 0);
+
 /** «2 cajas + 3 botellas» a partir de botellas y botellas por caja. */
 export function enCajas(unidades: number, porCaja: number) {
   if (porCaja <= 1) return `${unidades} ${unidades === 1 ? 'botella' : 'botellas'}`;
@@ -64,6 +75,7 @@ export function enCajas(unidades: number, porCaja: number) {
   const p: string[] = [];
   if (cajas) p.push(`${cajas} ${cajas === 1 ? 'caja' : 'cajas'}`);
   if (sueltas) p.push(`${sueltas} ${sueltas === 1 ? 'botella' : 'botellas'}`);
+  if (cajas && !sueltas) return `${p[0]} (${unidades} botellas)`;
   return p.join(' + ') || '0 botellas';
 }
 
