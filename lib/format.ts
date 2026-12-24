@@ -22,6 +22,11 @@ export function cajas(unidades: number, porCaja = 6) {
 export const hoy = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10); // hora Argentina
 
 export const etiquetas: Record<string, string> = {
+  // Envíos y conceptos (0054, 0055)
+  programado: 'Programado',
+  en_viaje: 'En viaje',
+  embalaje: 'Embalaje',
+  urgente: 'Entrega urgente',
   // Bodega (0027)
   enologo: 'Enólogo',
   operario_bodega: 'Operario de bodega',

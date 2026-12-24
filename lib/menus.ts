@@ -12,6 +12,7 @@ const MENU_INTERNO: Grupo[] = [
       { href: '/pedidos', label: 'Pedidos' },
       { href: '/stock-bodega', label: 'Stock visible para la red' },
       { href: '/pedidos-clientes', label: 'Pedidos de clientes' },
+      { href: '/envios', label: 'Envíos y transportistas' },
       { href: '/ventas', label: 'Ventas de distribuidores' },
       { href: '/campanas', label: 'Campañas' },
       { href: '/apoyo', label: 'Apoyo comercial' },

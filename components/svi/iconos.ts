@@ -14,6 +14,7 @@ const POR_RUTA: Record<string, LucideIcon> = {
   '/stock-bodega': Warehouse,
   '/pedidos-clientes': ClipboardList,
   '/pedidos-todos': ListOrdered,
+  '/envios': PackageCheck,
   '/ventas': BadgeDollarSign,
   '/campanas': Megaphone,
   '/apoyo': Handshake,
@@ -93,6 +94,7 @@ const POR_RUTA: Record<string, LucideIcon> = {
   '/cliente/pedidos/nuevo': ShoppingCart,
   '/cliente/pedidos': ShoppingCart,
   '/cliente/compras': ReceiptText,
+  '/cliente/mi-cuenta': Wallet,
   '/guia-estilos': BookOpen,
 };
 

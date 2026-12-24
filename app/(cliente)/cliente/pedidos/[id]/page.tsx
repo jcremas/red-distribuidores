@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { sesionCliente } from '@/lib/auth';
-import { fecha, numero, pesos } from '@/lib/format';
+import { et, fecha, numero, pesos } from '@/lib/format';
 import { precioItem, totalPedido, type PedidoCliente } from '@/lib/portal';
 import { seguimientoCliente, siguientePaso } from '@/lib/seguimiento';
 import { Aviso } from '@/components/ui';
@@ -22,6 +22,8 @@ export default async function PedidoDelCliente({ params, searchParams }: { param
   const items = [...(p.pedido_cliente_items ?? [])].sort((a, b) => a.producto.localeCompare(b.producto));
   const t = totalPedido(items);
   const confirmado = !!p.confirmado_en;
+  const { data: env } = p.directo ? await supabase.rpc('envios_seguimiento', { p_pedidos_cliente: [p.id] }) : { data: [] };
+  const envios = (env ?? []) as { envio_id: string; numero: number; transportista: string; estado: string; fecha: string; remito: string | null; seguimiento: string | null }[];
   const s = seguimientoCliente(p, p.derivado_en ? (p.directo ? 'Descomunal' : cliente.distribuidor) : null);
   const sigue = siguientePaso(s, p.directo ? 'Descomunal' : cliente.distribuidor);
 
@@ -36,6 +38,17 @@ export default async function PedidoDelCliente({ params, searchParams }: { param
         <RecorridoPedido s={s} />
         {sigue && <p className="text-sm text-foreground"><span className="font-medium">Qué sigue:</span> {sigue}</p>}
       </section>
+      {!!envios.length && (
+        <section className="card-soft space-y-2 p-5">
+          <h2 className="text-[15px] font-semibold text-foreground">Envío</h2>
+          {envios.map((e) => (
+            <p key={e.envio_id} className="text-sm text-foreground">
+              {e.transportista} · {fecha(e.fecha)} · <b>{et(e.estado)}</b>
+              {e.remito && <> · Remito {e.remito}</>}{e.seguimiento && <> · N° de seguimiento <b>{e.seguimiento}</b></>}
+            </p>
+          ))}
+        </section>
+      )}
       {p.nota_bodega && <p className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground"><b>Nota de la bodega:</b> {p.nota_bodega}</p>}
       <section className="card-soft">
         <header className="border-b border-border px-5 py-4"><h2 className="text-[15px] font-semibold text-foreground">Productos</h2></header>
@@ -54,7 +67,8 @@ export default async function PedidoDelCliente({ params, searchParams }: { param
         </footer>
       </section>
       {p.observaciones && <p className="text-sm text-muted-foreground"><b className="text-foreground">Tus observaciones:</b> {p.observaciones}</p>}
-      {!confirmado && <p className="text-xs text-muted-foreground">El precio final te lo confirma tu distribuidor.</p>}
+      {!confirmado && <p className="text-xs text-muted-foreground">El precio final te lo confirma {p.directo ? 'la bodega' : 'tu distribuidor'}.</p>}
+      {p.directo && confirmado && <p className="text-xs text-muted-foreground">Es una compra directa a Descomunal: la factura y tu saldo están en <Link className="link" href="/cliente/mi-cuenta">Mi cuenta</Link>.</p>}
       {p.estado === 'enviado' && (
         <form action={cancelarPedidoCliente}>
           <input type="hidden" name="id" value={p.id} />

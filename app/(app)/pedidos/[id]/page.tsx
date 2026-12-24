@@ -4,7 +4,7 @@ import { sesion } from '@/lib/auth';
 import { cajas, et, fecha, hoy, pesos, nf } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar, Imprimir } from '@/components/client';
-import { cambiarEstadoPedido, entregarPedido, facturarPedido, quitarItemPedido, responderPropuesta, responderSinStock } from '../../acciones';
+import { agregarCargoPedido, avanzarEnvio, cambiarEstadoPedido, entregarPedido, facturarPedido, guardarEnvio, quitarCargoPedido, quitarItemPedido, responderPropuesta, responderSinStock } from '../../acciones';
 import { BotonValor } from '@/components/boton-valor';
 
 export default async function Pedido({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -21,6 +21,19 @@ export default async function Pedido({ params, searchParams }: { params: Promise
     interno ? supabase.from('depositos').select('id,nombre').eq('activo', true).order('tipo').order('nombre') : Promise.resolve({ data: [] as { id: string; nombre: string }[] }),
     supabase.rpc('depositos_red'),
   ]);
+  type Envio = { id?: string; envio_id?: string; numero: number; transportista: string; estado: string; fecha: string; remito: string | null; seguimiento: string | null; costo_estimado?: number | null; factura?: string | null };
+  const [{ data: cargos }, { data: vinculo }, { data: enviosData }, { data: transportistas }] = await Promise.all([
+    supabase.from('pedido_cargos').select('id,tipo,concepto,importe,automatico').eq('pedido_id', id).order('created_at'),
+    supabase.from('pedidos').select('pedido_cliente_id, pedidos_cliente(numero, clientes(razon_social))').eq('id', id).maybeSingle(),
+    interno
+      ? supabase.from('v_envios').select('id,numero,transportista,estado,fecha,remito,seguimiento,costo_estimado,factura').eq('pedido_id', id).order('numero')
+      : supabase.rpc('envios_seguimiento', { p_pedidos: [id] }),
+    interno ? supabase.from('proveedores').select('id,razon_social').eq('transportista', true).eq('activo', true).order('razon_social') : Promise.resolve({ data: [] }),
+  ]);
+  const envios = (enviosData ?? []) as Envio[];
+  const totalCargos = (cargos ?? []).reduce((a, c) => a + Number(c.importe), 0);
+  const totalFactura = Number(p.total) + totalCargos;
+  const vc = vinculo as unknown as { pedido_cliente_id: string | null; pedidos_cliente: { numero: number; clientes: { razon_social: string } | null } | null } | null;
   const { data: lotesBot } = p.estado === 'entregado' && p.deposito_id ? await supabase.rpc('lotes_botella_pedido', { p_pedido: id }) : { data: null };
   const lotesBotella = (lotesBot ?? []) as { producto: string; lote_botella: string | null; lote_etiqueta: string | null; fecha_embotellado: string | null; botellas: number }[];
   const depNombre = (depositos ?? []).concat((depsRed ?? []) as { id: string; nombre: string }[]).find((d) => d.id === p.deposito_id)?.nombre;
@@ -72,6 +85,43 @@ export default async function Pedido({ params, searchParams }: { params: Promise
             </tr>
           </tbody>
         </Tabla>
+        {(!!cargos?.length || (interno && p.modalidad === 'firme' && p.estado !== 'anulado' && !factura)) && (
+          <div className="mt-4 border-t border-border pt-3">
+            <h3 className="text-sm font-semibold">Otros conceptos de la factura</h3>
+            {!!cargos?.length && (
+              <ul className="mt-2 space-y-1 text-sm">
+                {cargos.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span>{c.concepto} <span className="text-xs text-muted-foreground">({et(c.tipo)}{c.automatico ? ', automático' : ''})</span></span>
+                    <span className="flex items-center gap-3">
+                      <span className="tabular-nums">{pesos(c.importe)}</span>
+                      {interno && !factura && (
+                        <form action={quitarCargoPedido} className="print:hidden">
+                          <input type="hidden" name="id" value={id} /><input type="hidden" name="cargo_id" value={c.id} />
+                          <button className="text-xs text-muted-foreground hover:text-destructive">Quitar</button>
+                        </form>
+                      )}
+                    </span>
+                  </li>
+                ))}
+                <li className="flex justify-between border-t border-border pt-1 font-semibold"><span>Total a facturar</span><span className="tabular-nums">{pesos(totalFactura)}</span></li>
+              </ul>
+            )}
+            {interno && p.modalidad === 'firme' && p.estado !== 'anulado' && !factura && (
+              <form action={agregarCargoPedido} className="mt-3 flex flex-wrap items-end gap-2 print:hidden">
+                <input type="hidden" name="id" value={id} />
+                <Campo label="Tipo">
+                  <select name="tipo" className="input" defaultValue="flete">
+                    <option value="flete">Flete</option><option value="embalaje">Embalaje</option><option value="urgente">Entrega urgente</option><option value="otro">Otro</option>
+                  </select>
+                </Campo>
+                <Campo label="Concepto (sale en la factura)"><input name="concepto" required className="input w-64" placeholder="Embalaje de regalo, envío en el día…" /></Campo>
+                <Campo label="Importe"><input name="importe" type="number" min={0.01} step="0.01" required className="input w-32" /></Campo>
+                <Enviar>Agregar</Enviar>
+              </form>
+            )}
+          </div>
+        )}
         {p.observaciones && <p className="mt-3 text-sm text-muted-foreground">Obs.: {p.observaciones}</p>}
         {(p.estado === 'entregado' || factura) && (
           <p className="mt-3 text-sm text-muted-foreground">
@@ -100,6 +150,69 @@ export default async function Pedido({ params, searchParams }: { params: Promise
               ))}
             </tbody>
           </Tabla>
+        </Card>
+      )}
+
+      {vc?.pedido_cliente_id && interno && (
+        <p className="mt-4 rounded-lg border border-border bg-card px-4 py-2 text-sm">
+          Venta directa del <Link className="link" href={`/pedidos-clientes/${vc.pedido_cliente_id}`}>pedido de cliente #{vc.pedidos_cliente?.numero}</Link>
+          {vc.pedidos_cliente?.clientes?.razon_social ? ` de ${vc.pedidos_cliente.clientes.razon_social}` : ''}: el cliente sigue este pedido desde su portal.
+        </p>
+      )}
+
+      {(!!envios.length || (interno && abierto)) && (
+        <Card titulo="Envío" className="mt-6">
+          {envios.length ? (
+            <ul className="space-y-3 text-sm">
+              {envios.map((e) => (
+                <li key={e.id ?? e.envio_id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Envío #{e.numero} · <b>{e.transportista}</b> · {fecha(e.fecha)} · <Badge estado={e.estado}>{et(e.estado)}</Badge>
+                    {e.remito && <> · Remito {e.remito}</>}{e.seguimiento && <> · Seguimiento {e.seguimiento}</>}
+                    {interno && e.costo_estimado != null && <> · Flete estimado {pesos(Number(e.costo_estimado))}</>}
+                    {interno && e.factura && <> · Factura {e.factura}</>}
+                  </span>
+                  {interno && ['programado', 'en_viaje'].includes(e.estado) && (
+                    <form action={avanzarEnvio} className="flex gap-2 print:hidden">
+                      <input type="hidden" name="envio_id" value={e.id} /><input type="hidden" name="volver" value={`/pedidos/${id}`} />
+                      {e.estado === 'programado' && <BotonValor name="estado" value="en_viaje" className="btn-sec">En viaje</BotonValor>}
+                      <BotonValor name="estado" value="entregado" className="btn-sec">Entregado</BotonValor>
+                      {!e.factura && <BotonValor name="estado" value="anulado" className="btn-sec">Anular</BotonValor>}
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Sin transportista asignado.</p>
+          )}
+          {interno && abierto && (
+            transportistas?.length ? (
+              <form action={guardarEnvio} className="mt-4 flex flex-wrap items-end gap-2 print:hidden">
+                <input type="hidden" name="pedido_id" value={id} />
+                <Campo label="Transportista">
+                  <select name="transportista_id" required className="input">
+                    {transportistas.map((t) => <option key={t.id} value={t.id}>{t.razon_social}</option>)}
+                  </select>
+                </Campo>
+                {!!depositos?.length && (
+                  <Campo label="Sale del depósito">
+                    <select name="deposito_id" className="input" defaultValue={p.deposito_id ?? ''}>
+                      <option value="">El del pedido</option>
+                      {depositos.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
+                    </select>
+                  </Campo>
+                )}
+                <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
+                <Campo label="Flete estimado" ayuda="Queda a pagar hasta que llegue su factura."><input name="costo_estimado" type="number" min={0} step="0.01" className="input w-32" /></Campo>
+                <Campo label="Remito"><input name="remito" className="input w-32" /></Campo>
+                <Campo label="N° de seguimiento"><input name="seguimiento" className="input w-36" /></Campo>
+                <Enviar>Asignar transportista</Enviar>
+              </form>
+            ) : (
+              <p className="mt-3 text-xs text-muted-foreground">Para asignar un envío, marcá un proveedor como transportista en <Link className="link" href="/envios">Envíos</Link>.</p>
+            )
+          )}
         </Card>
       )}
 
@@ -154,7 +267,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
                 <Campo label="N° de factura *"><input name="numero" required className="input" placeholder="A-0001-00001234" /></Campo>
                 <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
                 <Campo label="Vencimiento" ayuda="Vacío: fecha + plazo de pago del distribuidor."><input type="date" name="vencimiento" className="input" /></Campo>
-                <Enviar confirmar={`¿Facturar el pedido #${p.numero} por ${pesos(p.total)}?`}>Facturar</Enviar>
+                <Enviar confirmar={`¿Facturar el pedido #${p.numero} por ${pesos(totalFactura)}?`}>Facturar</Enviar>
               </form>
             </Card>
           )}

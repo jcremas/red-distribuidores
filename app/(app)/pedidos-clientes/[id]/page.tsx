@@ -6,7 +6,7 @@ import { precioItem, totalPedido, type PedidoCliente } from '@/lib/portal';
 import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { Seguimiento } from '@/components/pedidos-cliente';
-import { confirmarPedidoCliente, derivarPedidoCliente, editarPedidoCliente, entregarPedidoCliente, rechazarPedidoCliente } from '../../acciones';
+import { confirmarPedidoCliente, confirmarVentaDirecta, derivarPedidoCliente, editarPedidoCliente, entregarPedidoCliente, rechazarPedidoCliente } from '../../acciones';
 
 type Cli = { razon_social: string; localidad: string | null; direccion: string | null; contacto: string | null; telefono: string | null; email: string | null };
 
@@ -40,11 +40,16 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
   const original = (p as { distribuidor_original_id?: string | null }).distribuidor_original_id;
   const directo = !!p.directo;
   const quien = directo ? 'Descomunal (venta directa)' : p.distribuidores?.razon_social;
-  const [{ data: cajas }, { data: deps }, { data: restos }, { data: origen }] = await Promise.all([
+  const confirmaDirecto = interno && directo && p.estado === 'derivado';
+  const [{ data: cajas }, { data: deps }, { data: restos }, { data: origen }, { data: listas }, { data: cuenta }, { data: cfg }, { data: pedidosBodega }] = await Promise.all([
     supabase.from('productos').select('id,unidades_por_caja').in('id', items.map((i) => i.producto_id)),
-    interno && directo && p.estado === 'confirmado' ? supabase.from('depositos').select('id,nombre').eq('activo', true).neq('tipo', 'proveedor').order('nombre') : Promise.resolve({ data: [] }),
+    confirmaDirecto ? supabase.from('depositos').select('id,nombre').eq('activo', true).order('tipo').order('nombre') : Promise.resolve({ data: [] }),
     supabase.from('pedidos_cliente').select('id,numero,estado').eq('pedido_origen_id', p.id),
     p.pedido_origen_id ? supabase.from('pedidos_cliente').select('id,numero').eq('id', p.pedido_origen_id).maybeSingle() : Promise.resolve({ data: null }),
+    confirmaDirecto ? supabase.from('listas_precio').select('id,nombre').order('nombre') : Promise.resolve({ data: [] }),
+    confirmaDirecto ? supabase.from('distribuidores').select('id,razon_social,lista_precio_id').eq('cliente_id', p.cliente_id).maybeSingle() : Promise.resolve({ data: null }),
+    confirmaDirecto ? supabase.from('config_venta_directa').select('pct_distribuidor,flete_importe,flete_gratis_desde').maybeSingle() : Promise.resolve({ data: null }),
+    interno && directo ? supabase.from('pedidos').select('id,numero,estado,sin_stock').eq('pedido_cliente_id', p.id).order('numero') : Promise.resolve({ data: [] }),
   ]);
   const caja = (prod: string) => Math.max(1, Number((cajas ?? []).find((c) => c.id === prod)?.unidades_por_caja ?? 1));
   const { data: distOriginal } = interno && original ? await supabase.from('distribuidores').select('razon_social').eq('id', original).maybeSingle() : { data: null };
@@ -153,7 +158,54 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
             </Card>
           )}
 
-          {confirmable && (
+          {confirmaDirecto && (
+            <Card titulo="Confirmar la venta directa">
+              <form action={confirmarVentaDirecta} className="space-y-3">
+                <input type="hidden" name="id" value={p.id} />
+                <p className="text-xs text-muted-foreground">
+                  Se arma el pedido de la bodega a la cuenta directa del cliente. El precio sale de su lista; la deuda nace con la factura.
+                  {cuenta ? <> Cuenta: <Link className="link" href={`/distribuidores/${cuenta.id}`}>{cuenta.razon_social}</Link>.</> : ' Es su primera compra directa: se le crea la cuenta (contado).'}
+                </p>
+                <Campo label={`Lista de precios${cuenta?.lista_precio_id ? '' : ' *'}`} ayuda="La de este cliente (por zona, volumen…).">
+                  <select name="lista_id" required={!cuenta?.lista_precio_id} defaultValue={cuenta?.lista_precio_id ?? ''} className="input w-full">
+                    <option value="">Elegí la lista</option>
+                    {(listas ?? []).map((l) => <option key={l.id} value={l.id}>{l.nombre}</option>)}
+                  </select>
+                </Campo>
+                <Campo label="Sale del depósito *">
+                  <select name="deposito_id" required className="input w-full">
+                    <option value="">Elegí el depósito</option>
+                    {(deps ?? []).map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
+                  </select>
+                </Campo>
+                <Campo label="% para el distribuidor del cliente" ayuda="Nota de crédito en su cuenta al facturar. Puede ser 0.">
+                  <input name="pct_distribuidor" type="number" min={0} max={100} step="0.5" defaultValue={Number(cfg?.pct_distribuidor ?? 0)} className="input w-full" />
+                </Campo>
+                {items.map((i) => (
+                  <Campo key={i.id} label={`${i.producto} · pidió ${i.cantidad} u.${caja(i.producto_id) > 1 ? ` (caja de ${caja(i.producto_id)})` : ''}`}>
+                    <input name={`cant_${i.id}`} type="number" min={0} max={i.cantidad} step={caja(i.producto_id)} defaultValue={i.cantidad} className="input w-full" />
+                  </Campo>
+                ))}
+                {Number(cfg?.flete_importe ?? 0) > 0 && (
+                  <p className="text-xs text-muted-foreground">Flete {pesos(Number(cfg?.flete_importe))}{cfg?.flete_gratis_desde != null ? `, sin cargo desde ${pesos(Number(cfg.flete_gratis_desde))}` : ''}: se agrega solo si corresponde.</p>
+                )}
+                <Enviar>Confirmar venta directa</Enviar>
+              </form>
+            </Card>
+          )}
+
+          {!!pedidosBodega?.length && (
+            <Card titulo="Pedido de la bodega">
+              <ul className="space-y-1 text-sm">
+                {pedidosBodega.map((pb) => (
+                  <li key={pb.id}><Link className="link" href={`/pedidos/${pb.id}`}>Pedido #{pb.numero}</Link> · {pb.estado}{pb.sin_stock ? ' · sin stock' : ''}</li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-muted-foreground">La entrega, la factura, los conceptos y el envío se hacen ahí. Este pedido se actualiza solo.</p>
+            </Card>
+          )}
+
+          {confirmable && !directo && (
             <Card titulo="Confirmar">
               <form action={confirmarPedidoCliente} className="space-y-3">
                 <input type="hidden" name="id" value={p.id} />
@@ -176,23 +228,13 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
             </Card>
           )}
 
-          {entregable && (
+          {entregable && !directo && (
             <Card titulo="Entregar">
               <form action={entregarPedidoCliente} className="space-y-3">
                 <input type="hidden" name="id" value={p.id} />
                 <Campo label="Fecha de entrega"><input type="date" name="fecha" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
-                {directo && (
-                  <Campo label="Depósito de la bodega *">
-                    <select name="deposito" required className="input w-full">
-                      <option value="">Elegí el depósito</option>
-                      {(deps ?? []).map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
-                    </select>
-                  </Campo>
-                )}
-                <Campo label="Comprobante" ayuda={directo ? 'Factura o remito de la bodega al cliente' : 'Tu factura o remito al cliente'}><input name="comprobante" className="input w-full" /></Campo>
-                <p className="text-xs text-muted-foreground">{directo
-                  ? 'Se descuenta del depósito elegido. Es venta directa: no pasa por la cuenta corriente de ningún distribuidor (el cobro, por ahora, va por fuera).'
-                  : 'Se registra la venta al cliente y se descuenta el stock: primero lo que tenés en firme y el resto de consignación.'}</p>
+                <Campo label="Comprobante" ayuda="Tu factura o remito al cliente"><input name="comprobante" className="input w-full" /></Campo>
+                <p className="text-xs text-muted-foreground">{'Se registra la venta al cliente y se descuenta el stock: primero lo que tenés en firme y el resto de consignación.'}</p>
                 <Enviar confirmar="¿Marcar como entregado y registrar la venta?">Marcar entregado</Enviar>
               </form>
             </Card>
