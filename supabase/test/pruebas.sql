@@ -2998,3 +2998,149 @@ select coalesce(sum(reservado), 0) as reservado_despues from v_existencias where
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select count(*) as cortes_distribuidor from cortes_vino;
 rollback;
+
+\echo '== 60. Bodega: costo por lote (origen, insumos, elaboración, guarda, financiero) y costo del vino embotellado'
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000601', 'enologo60@prueba.com'),
+                                          ('00000000-0000-0000-0000-000000000602', 'operario60@prueba.com');
+update perfiles set rol = 'enologo' where id = '00000000-0000-0000-0000-000000000601';
+update perfiles set rol = 'operario_bodega' where id = '00000000-0000-0000-0000-000000000602';
+insert into depositos (nombre, tipo) values ('Insumos bodega 60', 'propio'), ('Depósito 60', 'propio');
+select id as dep60i from depositos where nombre = 'Insumos bodega 60' \gset
+select id as dep60 from depositos where nombre = 'Depósito 60' \gset
+select id as prod60 from productos where sku = 'TN-CF' \gset
+insert into insumos (codigo, nombre, categoria, unidad, categoria_id)
+  values ('MB60', 'Metabisulfito 60', 'otro', 'kg', (select id from categorias_insumo where nombre = 'Sulfitos (SO₂)')),
+         ('BT60', 'Botella 60', 'botella', 'u', (select id from categorias_insumo where clave = 'botella'));
+insert into historial_costos_insumos (insumo_id, vigente_desde, costo) select id, current_date - 100, 2000 from insumos where codigo = 'MB60';
+insert into recetas (producto_id, insumo_id, cantidad) select :'prod60', id, 1 from insumos where codigo = 'BT60';
+insert into proveedores (razon_social) values ('Productor 60');
+select id as prov60 from proveedores where razon_social = 'Productor 60' \gset
+set local role authenticated;
+\echo '-- las categorías enológicas son de bodega; la botella sigue en la Red'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select ambito, count(*) from categorias_insumo group by ambito order by ambito;
+\echo '-- admin: depósito de insumos de bodega, tarifas y precio de la uva propia'
+update config_costos_bodega set deposito_insumos_id = :'dep60i';
+select mover_deposito(:'dep60i', 'ingreso', current_date - 90, jsonb_build_array(
+  jsonb_build_object('insumo_id', (select id from insumos where codigo = 'MB60'), 'cantidad', 10)));
+select mover_deposito(:'dep60', 'ingreso', current_date - 90, jsonb_build_array(
+  jsonb_build_object('insumo_id', (select id from insumos where codigo = 'BT60'), 'cantidad', 1000)));
+insert into tarifas_costo_bodega (vigente_desde, elaboracion_kg, guarda_litro_mes, guarda_barrica_litro_mes, tasa_anual)
+  values (current_date - 100, 50, 3, 9, 36.5);
+insert into costos_uva_propia (campania, varietal, precio_kg) values (extract(year from current_date - 50)::int, '', 300),
+                                                                    (extract(year from current_date - 50)::int, 'Malbec', 320);
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000601';
+select importar_vasijas('[{"establecimiento":"Bodega 60","sector":"Nave","codigo":"V60-1","tipo":"tanque","capacidad_l":"2000"},
+                          {"establecimiento":"Bodega 60","sector":"Nave","codigo":"V60-2","tipo":"tanque","capacidad_l":"2000"},
+                          {"establecimiento":"Bodega 60","sector":"Nave","codigo":"V60-3","tipo":"tanque","capacidad_l":"2000"},
+                          {"establecimiento":"Bodega 60","sector":"Nave","codigo":"V60-4","tipo":"tanque","capacidad_l":"2000"},
+                          {"establecimiento":"Bodega 60","sector":"Nave","codigo":"V60-5","tipo":"tanque","capacidad_l":"2000"}]'::jsonb, false) is not null as vasijas_ok;
+select id as v601 from vasijas where codigo = 'V60-1' \gset
+select id as v602 from vasijas where codigo = 'V60-2' \gset
+select id as v603 from vasijas where codigo = 'V60-3' \gset
+select id as v604 from vasijas where codigo = 'V60-4' \gset
+select id as v605 from vasijas where codigo = 'V60-5' \gset
+\echo '-- lote A: saldo inicial 1000 L hace 60 días (el admin le pone 1000 $/L)'
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto', current_date - 60,
+  'nuevo_lote', jsonb_build_object('nombre','CF 60','color','tinto','estado','listo',
+     'composicion', jsonb_build_array(jsonb_build_object('varietal','Cabernet Franc','anada',2024,'pct',100))),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v601','litros',1000))), true)->>'lote_id' as la \gset
+\echo '-- lote D: saldo inicial sin precio (queda incompleto) y lote de terceros (no se costea)'
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto', current_date - 10,
+  'nuevo_lote', jsonb_build_object('nombre','Sin precio 60','color','tinto'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v604','litros',200))), true)->>'lote_id' as ld \gset
+select registrar_movimiento_vino(jsonb_build_object('tipo','saldo_inicial','fecha_efecto', current_date - 10,
+  'nuevo_lote', jsonb_build_object('nombre','Terceros 60','color','tinto','regimen','terceros','propietario_id', :'prov60'),
+  'items', jsonb_build_array(jsonb_build_object('lote','nuevo','vasija_id',:'v605','litros',300))), true)->>'lote_id' as lt \gset
+\echo '-- lote B: 1000 kg de Malbec propio encubados hace 50 días en 700 L'
+insert into recepciones_uva (fecha, regimen, varietal, bruto_kg) values (current_date - 50, 'propio', 'Malbec', 1000);
+select id as r60 from recepciones_uva where varietal = 'Malbec' and fecha = current_date - 50 and bruto_kg = 1000 \gset
+select encubar_uva(jsonb_build_object('recepciones', jsonb_build_array(:'r60'), 'fecha', current_date - 50,
+  'nombre', 'Malbec 60', 'color', 'tinto',
+  'items', jsonb_build_array(jsonb_build_object('vasija_id', :'v602', 'litros', 700))), true)->>'lote_id' as lb \gset
+\echo '-- el operario usa 0,5 kg de metabisulfito en el lote A ayer (descuenta stock)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000602';
+select registrar_uso_insumo(jsonb_build_object('lote_id', :'la', 'insumo_id', (select id from insumos_bodega() where codigo = 'MB60'),
+  'cantidad', 0.5, 'fecha', current_date - 1))->>'usos' as usos;
+select codigo, unidad, stock from insumos_bodega() where codigo = 'MB60';
+\echo '-- un tratamiento con insumo que después se anula: el uso se anula y vuelve el stock'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000601';
+select registrar_movimiento_vino(jsonb_build_object('tipo','tratamiento','detalle', jsonb_build_object('producto','Metabisulfito'),
+  'items', jsonb_build_array(jsonb_build_object('lote_id', :'lb', 'vasija_id', :'v602', 'litros', 0))), true)->>'id' as mt \gset
+select registrar_uso_insumo(jsonb_build_object('movimiento_id', :'mt', 'insumo_id', (select id from insumos_bodega() where codigo = 'MB60'), 'cantidad', 2))->>'usos' as usos_mov;
+select stock as stock_con_tratamiento from insumos_bodega() where codigo = 'MB60';
+select anular_movimiento_vino(:'mt', 'Me equivoqué');
+select anulado, motivo_anulacion like 'Se anuló el movimiento%' as motivo from usos_insumo_bodega where movimiento_id = :'mt';
+select stock as stock_despues from insumos_bodega() where codigo = 'MB60';
+\echo '-- hoy: merma de 100 L en A y división de 350 L de B'
+select registrar_movimiento_vino(jsonb_build_object('tipo','merma','merma_tipo','evaporacion',
+  'items', jsonb_build_array(jsonb_build_object('lote_id', :'la', 'vasija_id', :'v601', 'litros', -100))), true)->>'estado' as merma;
+select registrar_movimiento_vino(jsonb_build_object('tipo','division','nuevo_lote', jsonb_build_object('nombre','Malbec 60 parte'),
+  'items', jsonb_build_array(jsonb_build_object('lote_id', :'lb', 'vasija_id', :'v602', 'litros', -350),
+                             jsonb_build_object('lote','nuevo', 'vasija_id', :'v603', 'litros', 350))), true)->>'lote_id' as lb2 \gset
+\echo '-- el admin carga el precio de origen del lote A y ve los costos'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into costos_origen_lote (lote_id, precio_litro) values (:'la', 1000);
+-- A: origen 1.000.000; guarda 60 d × 1000 L × 3 $/mes = 6.000; financiero 10.000 + 1.001.000 × 5 % = 60.050; insumos 1.000
+-- B: uva 1000 kg × 320 (Malbec) = 320.000; elaboración 1000 × 50 = 50.000; guarda 3.500; financiero 370.000 × 5 % = 18.500 → 392.000, la mitad pasa al sublote
+select nombre, litros, origen, insumos, elaboracion, guarda, financiero, total, costo_litro, incompleto
+  from costos_lotes() order by nombre;
+\echo '-- los litros del cálculo coinciden con las existencias'
+select count(*) as lotes_distintos from costos_lotes() c
+ where c.litros <> (select coalesce(sum(saldo), 0) from v_existencias e where e.lote_id = c.lote_id);
+select count(*) as terceros_en_costos from costos_lotes() where lote_id = :'lt';
+\echo '-- embotellado de 600 botellas (450 L) del lote A: se lleva la mitad del costo'
+select planificar_embotellado(jsonb_build_object('lote_id', :'la', 'producto_id', :'prod60', 'deposito_id', :'dep60',
+  'botellas_plan', 600, 'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v601', 'litros', 450)))) as e60 \gset
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000601';
+select registrar_embotellado(:'e60', jsonb_build_object('fecha', current_date, 'botellas', 600, 'aceptar_alertas', true,
+  'vasijas', jsonb_build_array(jsonb_build_object('vasija_id', :'v601', 'litros', 450))))->>'merma_l' as merma_embotellado;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select litros, costo_vino, costo_litro, costo_botella, incompleto from costos_embotellados();
+select costo_vino_sugerido(:'prod60')->>'costo_botella' as sugerido_botella;
+select litros, total from costos_lotes(current_date, :'la');
+\echo '-- cargo a mano sobre el lote D y su costo en una fecha anterior'
+insert into costos_lote_cargos (lote_id, fecha, concepto, importe, descripcion) values (:'ld', current_date, 'otros', 5000, 'Flete');
+select otros, incompleto from costos_lotes(current_date, :'ld');
+select litros as litros_a_hace_30 from costos_lotes(current_date - 30, :'la');
+\set ON_ERROR_STOP 0
+savepoint s;
+\echo '-- (debe fallar) el enólogo no ve costos'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000601';
+select count(*) from costos_lotes();
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) el enólogo no carga precios de origen'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000601';
+insert into costos_origen_lote (lote_id, precio_litro) values (:'ld', 10);
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) un insumo de la Red no se usa en bodega'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000602';
+select registrar_uso_insumo(jsonb_build_object('lote_id', :'la', 'insumo_id', (select id from insumos where codigo = 'BT60'), 'cantidad', 1));
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) más de lo que hay en el depósito de bodega'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000602';
+select registrar_uso_insumo(jsonb_build_object('lote_id', :'la', 'insumo_id', (select id from insumos_bodega() where codigo = 'MB60'), 'cantidad', 100));
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) el operario no anula un uso'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000602';
+select anular_uso_insumo((select id from usos_insumo_bodega where lote_id = :'la' limit 1), 'no');
+rollback to savepoint s;
+savepoint s;
+\echo '-- (debe fallar) nadie ejecuta el cálculo interno'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select _calcular_costos_bodega(current_date);
+rollback to savepoint s;
+\set ON_ERROR_STOP 1
+\echo '-- el enólogo anula el uso del lote A; un distribuidor no ve usos ni tarifas'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000601';
+select anular_uso_insumo((select id from usos_insumo_bodega where lote_id = :'la' and not anulado), 'Cargado de más');
+select stock as stock_final from insumos_bodega() where codigo = 'MB60';
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select (select count(*) from usos_insumo_bodega) as usos_dist, (select count(*) from tarifas_costo_bodega) as tarifas_dist,
+       (select count(*) from costos_uva_propia) as uva_dist;
+rollback;

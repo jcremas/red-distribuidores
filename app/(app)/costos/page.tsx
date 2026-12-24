@@ -20,6 +20,9 @@ export default async function Costos({ searchParams }: { searchParams: Promise<{
     supabase.from('distribuidores').select('id,razon_social').order('razon_social'),
   ]);
   const sel = costos?.find((c) => c.producto_id === sp.p);
+  // Costo del vino según el último embotellado del producto (bodega, 0043): solo sugerencia
+  const { data: vinoSug } = sel ? await supabase.rpc('costo_vino_sugerido', { p_producto: sel.producto_id }) : { data: null };
+  const sug = vinoSug as { codigo: string; fecha: string; lote: string; botellas: number; costo_litro: number; costo_botella: number; incompleto: boolean } | null;
   const filasComp = [...(comps ?? []), ...Array.from({ length: Math.max(3, 8 - (comps?.length ?? 0)) }, () => null)];
 
   return (
@@ -53,6 +56,14 @@ export default async function Costos({ searchParams }: { searchParams: Promise<{
         <Card titulo={sel ? `Composición del costo · ${sel.nombre}` : 'Composición del costo'}>
           {sel ? (
             <>
+              {sug && (
+                <div className="mb-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+                  <b>Sugerencia para el renglón “Vino”:</b> {pesos(sug.costo_botella)} por botella ({pesos(sug.costo_litro)}/L), según el embotellado{' '}
+                  <Link href="/bodega/costos?tab=embotellados" className="link">{sug.codigo}</Link> del {fecha(sug.fecha)} (lote {sug.lote}).
+                  {sug.incompleto && <span className="text-amber-800"> Ojo: al lote le falta algún precio, el costo está incompleto.</span>}
+                  <span className="block text-xs text-sky-800">Es el costo del vino en bodega (origen, insumos enológicos, elaboración, guarda y financiero). Los insumos secos van en sus propios renglones.</span>
+                </div>
+              )}
               <form action={guardarComponentes} className="space-y-2">
                 <input type="hidden" name="producto_id" value={sel.producto_id} />
                 <datalist id="conceptos">{SUGERIDOS.map((s) => <option key={s} value={s} />)}</datalist>
