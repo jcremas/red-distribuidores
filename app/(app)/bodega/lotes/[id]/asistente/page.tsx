@@ -7,6 +7,7 @@ import { Enviar } from '@/components/client';
 import { iaConfigurada } from '@/lib/ia/asistente';
 import type { RespuestaIA } from '@/lib/ia/esquema';
 import { consultarAsistenteLote, crearOrdenAsistente, decidirConsultaIA, guardarConfigIA } from '../../../acciones';
+import { BotonValor } from '@/components/boton-valor';
 
 // La consulta al asistente puede tardar un par de minutos.
 export const maxDuration = 300;
@@ -94,8 +95,8 @@ function Respuesta({ c, loteId, enologo }: { c: Consulta; loteId: string; enolog
           <Campo label="¿Sirvió? (ayuda a evaluar el asistente)" className="min-w-64 flex-1">
             <input name="nota_decision" defaultValue={c.nota_decision ?? ''} className="input w-full" placeholder="Comentario opcional: qué estuvo bien o mal" />
           </Campo>
-          <button name="decision" value="util" className={c.decision === 'util' ? 'btn' : 'btn-sec'}>Sirvió</button>
-          <button name="decision" value="no_util" className={c.decision === 'no_util' ? 'btn' : 'btn-sec'}>No sirvió</button>
+          <BotonValor name="decision" value="util" className={c.decision === 'util' ? 'btn' : 'btn-sec'}>Sirvió</BotonValor>
+          <BotonValor name="decision" value="no_util" className={c.decision === 'no_util' ? 'btn' : 'btn-sec'}>No sirvió</BotonValor>
         </form>
       ) : (
         c.decision !== 'pendiente' && <p className="text-xs">{c.decision === 'util' ? 'Le sirvió' : 'No le sirvió'} a {c.decidida_por_nombre}{c.nota_decision ? `: ${c.nota_decision}` : ''}</p>

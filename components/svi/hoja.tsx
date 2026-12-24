@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { AvisoHoja } from './aviso-hoja';
 
 /**
  * Panel lateral del estilo 3.0 (el `Sheet` del prototipo), abierto por URL: la lista de atrás no se pierde,
@@ -26,6 +27,7 @@ export function Hoja({ cerrar, sobre, titulo, bajada, insignias, pie, ancho = 'm
           <h2 className="font-display text-3xl font-semibold leading-tight text-foreground">{titulo}</h2>
           {bajada && <p className="mt-1 text-sm text-muted-foreground">{bajada}</p>}
         </header>
+        <Suspense><AvisoHoja /></Suspense>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">{children}</div>
         {pie && <footer className="flex gap-2 border-t border-border px-6 py-4">{pie}</footer>}
       </aside>

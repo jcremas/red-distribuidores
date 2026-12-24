@@ -6,7 +6,7 @@ import { Encabezado, Vacio, BOTON } from '@/components/svi/pagina';
 import { Insignia } from '@/components/svi/insignias';
 import { CAMPO, Campo, ChipsEstado, Dato, Hoja, LineaDeTiempo, NumeroGrande, PieRegistrar } from '@/components/svi/hoja';
 import { sesionCompras, codigoSC, cantidad, plata, InsigniaSolicitud, ESTADOS_SOLICITUD, textoSolicitud, IVAS, FORMAS_PAGO } from '../comun';
-import { borrarCotizacion, cancelarSolicitud, crearSolicitud, guardarCotizacion, ordenDesdeCotizacion, resolverSolicitud } from '../acciones';
+import { borrarCotizacion, cancelarSolicitud, crearSolicitud, guardarCotizacion, ordenDesdeCotizacion, aprobarSolicitud, rechazarSolicitud } from '../acciones';
 
 type Sp = { ok?: string; error?: string; estado?: string; ver?: string; nuevo?: string; cotizar?: string; ot?: string; emb?: string };
 type Sol = { id: string; numero: number; estado: string; ambito: string; urgente: boolean; fecha_necesidad: string; motivo: string | null; detalle: string | null;
@@ -196,13 +196,13 @@ async function FichaSolicitud({ s, sp, url, interno, admin, enologo, uid }: { s:
       </div>
 
       {puedeAprobar && (
-        <form action={resolverSolicitud} className="space-y-2 rounded-xl border border-warning/35 bg-warning/10 p-4">
+        <form action={aprobarSolicitud} className="space-y-2 rounded-xl border border-warning/35 bg-warning/10 p-4">
           <input type="hidden" name="id" value={s.id} /><input type="hidden" name="volver" value={volver} />
           <p className="text-sm font-medium">Esta solicitud espera tu aprobación</p>
           <textarea name="respuesta" rows={2} placeholder="Nota (obligatoria para rechazar)" className={`${CAMPO} h-auto py-2`} />
           <div className="flex gap-2">
-            <button name="decision" value="aprobar" className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90">Aprobar</button>
-            <button name="decision" value="rechazar" className="inline-flex h-11 flex-1 items-center justify-center rounded-lg border border-border bg-card text-sm font-medium hover:bg-accent">Rechazar</button>
+            <button type="submit" formAction={aprobarSolicitud} className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90">Aprobar</button>
+            <button type="submit" formAction={rechazarSolicitud} className="inline-flex h-11 flex-1 items-center justify-center rounded-lg border border-border bg-card text-sm font-medium hover:bg-accent">Rechazar</button>
           </div>
         </form>
       )}

@@ -7,7 +7,7 @@ import { Encabezado, Vacio, BOTON } from '@/components/svi/pagina';
 import { Insignia } from '@/components/svi/insignias';
 import { CAMPO, Campo, ChipsEstado, Dato, Hoja, LineaDeTiempo, NumeroGrande, PieRegistrar } from '@/components/svi/hoja';
 import { sesionCompras, cantidad, plata, plataCorta, InsigniaOC, ESTADOS_OC, textoOC, IVAS, FORMAS_PAGO, codigoSC } from '../comun';
-import { accionOrden, anularFactura, anularRecepcion, facturarOrden, guardarOrden } from '../acciones';
+import { accionOrden, anularFactura, anularOrden, anularRecepcion, cerrarOrden, emitirOrden, facturarOrden, guardarOrden } from '../acciones';
 import { PanelRecibir } from '../recibir';
 
 type Sp = { ok?: string; error?: string; estado?: string; ver?: string; nuevo?: string; recibir?: string; facturar?: string; prov?: string };
@@ -88,9 +88,9 @@ async function FichaOrden({ o, url, admin }: { o: OC; url: (c: Partial<Sp>) => s
       insignias={<><InsigniaOC estado={o.estado} />{o.atrasada && <Insignia tono="peligro" punto>Entrega atrasada</Insignia>}</>}
       bajada={<>{o.proveedor} · entrega {fecha(o.fecha_entrega)} en {o.lugar_entrega ?? o.deposito}</>}
       pie={o.estado === 'borrador' ? (
-        <form action={accionOrden} className="flex w-full gap-2">
+        <form action={emitirOrden} className="flex w-full gap-2">
           <input type="hidden" name="id" value={o.id} /><input type="hidden" name="volver" value={volver} />
-          <button name="accion" value="emitir" className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90">Emitir orden</button>
+          <button type="submit" className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90">Emitir orden</button>
         </form>
       ) : recibible ? (
         <>
@@ -158,8 +158,8 @@ async function FichaOrden({ o, url, admin }: { o: OC; url: (c: Partial<Sp>) => s
             <input type="hidden" name="id" value={o.id} /><input type="hidden" name="volver" value={volver} />
             <input name="motivo" required placeholder="Motivo" className={CAMPO} />
             <div className="flex gap-2">
-              {o.estado === 'parcial' && <button name="accion" value="cerrar" className="h-10 flex-1 rounded-lg border border-border hover:bg-accent">Cerrar (no llega el resto)</button>}
-              {(admin || o.estado === 'borrador') && <button name="accion" value="anular" className="h-10 flex-1 rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10">Anular orden</button>}
+              {o.estado === 'parcial' && <button type="submit" formAction={cerrarOrden} className="h-10 flex-1 rounded-lg border border-border hover:bg-accent">Cerrar (no llega el resto)</button>}
+              {(admin || o.estado === 'borrador') && <button type="submit" formAction={anularOrden} className="h-10 flex-1 rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10">Anular orden</button>}
             </div>
           </form>
         </details>
