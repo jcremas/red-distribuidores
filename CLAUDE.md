@@ -93,6 +93,7 @@ App para gestionar la red de distribuidores oficiales de Descomunal (marcas Traj
 - Next 15: `params` y `searchParams` son Promises (`await`).
 - Verificar con `npm run build` antes de dar algo por terminado.
 - **Versión**: cada PR sube la versión *minor* de `package.json` (1.1.0, 1.2.0…; *patch* para arreglos). La app muestra versión, PR, commit y fecha de compilación (`lib/version.ts`, variables calculadas en `next.config.mjs` desde las `VERCEL_*`), y un distintivo "Prueba" en las Preview.
+- Pantallas y componentes nuevos: seguir el skill `.claude/skills/ux-ui-svi` (estilo 3.0 del prototipo de Lovable).
 
 ## Despliegue actual
 - **Supabase**: proyecto `red-distribuidores` (ref `jbmwjvspzxjzftehoqrj`, región sa-east-1, org "jcremas pricing app"). Usa las claves nuevas: publicable `sb_publishable_...` y secreta `sb_secret_...` (no las legacy).
