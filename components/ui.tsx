@@ -106,5 +106,6 @@ export function Aviso({ sp }: { sp: { ok?: string; error?: string } }) {
 }
 
 export function Filtros({ children }: { children: ReactNode }) {
-  return <form className="mb-4 flex flex-wrap items-end gap-3">{children}</form>;
+  // En el celular cada campo ocupa su parte del ancho (dos por renglón) y el botón queda abajo.
+  return <form className="mb-4 flex flex-wrap items-end gap-3 max-sm:[&>label]:min-w-[8.5rem] max-sm:[&>label]:flex-1 max-sm:[&_.input]:w-full max-sm:[&>button]:w-full">{children}</form>;
 }

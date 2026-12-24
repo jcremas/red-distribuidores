@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, kg, litros } from '@/lib/format';
-import { Aviso, BotonLink, Card, PageHeader, Vacio } from '@/components/ui';
+import { Aviso, Card } from '@/components/ui';
+import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
+import { Grape } from 'lucide-react';
 import { Sparkline, colorVino } from '@/components/bodega';
 import { FormControl } from './form-control';
 
@@ -26,15 +28,13 @@ export default async function Fermentaciones({ searchParams }: { searchParams: P
   const serie = (lote: string, k: 'densidad' | 'temperatura') => (ctrl ?? []).filter((c) => c.lote_id === lote && c[k] != null).map((c) => Number(c[k]));
 
   return (
-    <>
-      <PageHeader
-        titulo="Fermentaciones"
-        sub="Los lotes en mosto o fermentando, con su última medición. La curva de densidad muestra cómo baja el azúcar."
-        acciones={<BotonLink href="/bodega/vendimia" variante="secundario">Vendimia</BotonLink>}
-      />
+    <div className="font-svi">
+      <Encabezado sobre="Bodega · Elaboración" titulo="Fermentaciones"
+        bajada="Los lotes en mosto o fermentando, con su última medición. La curva de densidad muestra cómo baja el azúcar."
+        acciones={<Link href="/bodega/vendimia" className={BOTON.borde}><Grape className="h-4 w-4" aria-hidden /> Vendimia</Link>} />
       <Aviso sp={sp} />
       {!F.length ? (
-        <Card><Vacio>No hay lotes en elaboración. Se crean al encubar la uva desde Vendimia.</Vacio></Card>
+        <Card><Vacio titulo="No hay lotes en elaboración" texto="Se crean al encubar la uva desde Vendimia." /></Card>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {F.map((f) => {
@@ -50,29 +50,29 @@ export default async function Fermentaciones({ searchParams }: { searchParams: P
                       <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ background: colorVino(f.color) }} />
                       {f.codigo}{f.nombre && ` · ${f.nombre}`}
                     </Link>
-                    <div className="text-xs text-neutral-500">
+                    <div className="text-xs text-muted-foreground">
                       {et(f.estado)} · {f.vasijas_codigos ?? 'sin vasija'} · {litros(f.litros)}{f.kg ? ` · ${kg(f.kg)} de uva` : ''}{f.inicio ? ` · desde ${fecha(f.inicio)}` : ''}
                       {f.propietario !== 'Bodega' && ` · de ${f.propietario}`}
                     </div>
-                    <div className="text-xs text-neutral-500">{f.composicion}</div>
+                    <div className="text-xs text-muted-foreground">{f.composicion}</div>
                   </div>
-                  <div className={`text-right text-xs ${h != null && h > 24 ? 'text-amber-700' : 'text-neutral-500'}`}>
+                  <div className={`text-right text-xs ${h != null && h > 24 ? 'font-medium text-warning-foreground' : 'text-muted-foreground'}`}>
                     {h == null ? 'Sin mediciones' : h < 1 ? 'Medido hace menos de 1 h' : `Último control hace ${h} h`}
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <div className="text-xs text-neutral-500">Densidad</div>
+                    <div className="text-xs text-muted-foreground">Densidad</div>
                     <div className="flex items-center gap-3"><span className="text-lg font-semibold tabular-nums">{dens(f.densidad)}</span><Sparkline valores={d} titulo={`Densidad de ${f.codigo}: ${d.length} mediciones`} /></div>
                   </div>
                   <div>
-                    <div className="text-xs text-neutral-500">Temperatura</div>
+                    <div className="text-xs text-muted-foreground">Temperatura</div>
                     <div className="flex items-center gap-3"><span className="text-lg font-semibold tabular-nums">{f.temperatura != null ? `${Number(f.temperatura).toLocaleString('es-AR')} °C` : '—'}</span><Sparkline valores={t} color="#8a5a1f" titulo={`Temperatura de ${f.codigo}: ${t.length} mediciones`} /></div>
                   </div>
                 </div>
                 {operaBodega && (
                   <details className="mt-3">
-                    <summary className="cursor-pointer text-xs link">Cargar control</summary>
+                    <summary className={`${BOTON.borde} cursor-pointer list-none`}>Cargar control</summary>
                     <div className="mt-3"><FormControl loteId={f.lote_id} vasijas={vasijas} volver="/bodega/fermentaciones" /></div>
                   </details>
                 )}
@@ -81,6 +81,6 @@ export default async function Fermentaciones({ searchParams }: { searchParams: P
           })}
         </div>
       )}
-    </>
+    </div>
   );
 }
