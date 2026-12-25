@@ -1,4 +1,5 @@
 import { FormOffline } from '@/components/sin-conexion';
+import { traerTodo } from '@/lib/traer-todo';
 import Link from 'next/link';
 import { Grape, Plus, Scale, Hourglass, Truck } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
@@ -35,8 +36,10 @@ export default async function Recepciones({ searchParams }: { searchParams: Prom
   const { supabase, operaBodega, enologo, perfil } = await sesionBodega();
   const actual = Number(hoy().slice(0, 4));
   const c = /^\d{4}$/.test(sp.c ?? '') ? Number(sp.c) : actual;
-  const [{ data: recs }, { data: productores }, { data: acuerdos }] = await Promise.all([
-    supabase.from('v_recepciones').select('*').eq('campania', c).order('numero', { ascending: false }).limit(1000),
+  const [recs, { data: productores }, { data: acuerdos }] = await Promise.all([
+    // Toda la campaña en tandas: una vendimia puede pasar de 1000 pesadas (indicadores y CSV completos).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_recepciones').select('*').eq('campania', c).order('numero', { ascending: false }).order('id')),
     operaBodega ? supabase.rpc('propietarios_bodega') : Promise.resolve({ data: [] }),
     supabase.from('v_acuerdos_uva').select('id,proveedor_id,tipo,varietal,origen,campania,kg_estimados,kg_recibidos').eq('activo', true).eq('campania', actual),
   ]);

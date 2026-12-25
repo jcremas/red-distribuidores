@@ -1,4 +1,5 @@
 import { sesion } from '@/lib/auth';
+import { traerTodo } from '@/lib/traer-todo';
 import { cartera } from '@/lib/cartera';
 import { FiltroCartera } from '@/components/cartera';
 import { cajas, et, fecha, numero, pesos } from '@/lib/format';
@@ -10,11 +11,16 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
   const sp = await searchParams;
   const { supabase, interno, user } = await sesion();
   const c = interno ? await cartera(supabase, sp.v, user.id) : null;
-  let q = supabase.from('v_stock_detalle').select('*').order('distribuidor').order('producto');
-  if (sp.d) q = q.eq('distribuidor_id', sp.d);
-  if (c?.ids) q = q.in('distribuidor_id', c.ids);
-  const [{ data }, { data: ds }, { data: productos }, { data: minimos }, { data: movs }] = await Promise.all([
-    q,
+  // Distribuidores × productos puede pasar de 1000 filas: se lee todo en tandas (totales y exportación completos).
+  const consulta = () => {
+    let q = supabase.from('v_stock_detalle').select('*').order('distribuidor').order('producto').order('distribuidor_id').order('producto_id');
+    if (sp.d) q = q.eq('distribuidor_id', sp.d);
+    if (c?.ids) q = q.in('distribuidor_id', c.ids);
+    return q;
+  };
+  const [data, { data: ds }, { data: productos }, { data: minimos }, { data: movs }] = await Promise.all([
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(consulta),
     interno ? supabase.from('distribuidores').select('id,razon_social').eq('tipo', 'distribuidor').order('razon_social') : Promise.resolve({ data: [] }),
     supabase.from('productos').select('id,nombre,stock_minimo').eq('activo', true).order('nombre'),
     supabase.from('stock_minimos').select('distribuidor_id,producto_id,minimo'),

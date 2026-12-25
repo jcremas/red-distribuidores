@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, numero, pesos } from '@/lib/format';
 import { Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
@@ -59,7 +60,9 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
   const [{ data: mensual }, { data: porDist }, { data: porCliente }, { data: deudaCli }, { data: deudaProv }] = await Promise.all([
     supabase.rpc('est_facturacion', { p_desde: `${anioActual - 4}-01-01`, p_hasta: h, p_dim: 'mes', p_tipo: tipo }),
     supabase.rpc('est_facturacion', { p_desde: desdeAnio, p_hasta: hastaAnio, p_dim: 'distribuidor', p_tipo: tipo }),
-    supabase.rpc('est_sellout', { p_desde: desdeAnio, p_hasta: hastaAnio, p_dim: 'cliente' }),
+    // Por cliente puede pasar de 1000 renglones: en tandas, para que el ranking y su total no queden cortados.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.rpc('est_sellout', { p_desde: desdeAnio, p_hasta: hastaAnio, p_dim: 'cliente' }).order('clave')).then((data) => ({ data })),
     supabase.rpc('est_antiguedad_deuda', { p_tipo: 'clientes' }),
     supabase.rpc('est_antiguedad_deuda', { p_tipo: 'proveedores' }),
   ]);

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
@@ -34,7 +35,7 @@ export default async function Comisiones({ searchParams }: { searchParams: Promi
     supabase.from('comisiones_vendedores').select('vendedor_id, vigente_desde, pct, perfiles!comisiones_vendedores_vendedor_id_fkey(nombre)').order('vigente_desde', { ascending: false }),
     admin ? supabase.from('perfiles').select('id,nombre,rol').in('rol', ['admin', 'vendedor']).eq('activo', true).order('nombre') : Promise.resolve({ data: [] as { id: string; nombre: string; rol: string }[] }),
     sel
-      ? supabase.from('v_comisiones_facturas').select('*').eq('vendedor_id', sel).order('fecha', { ascending: false }).limit(1000)
+      ? traerTodo<Factura>(() => supabase.from('v_comisiones_facturas').select('*').eq('vendedor_id', sel).order('fecha', { ascending: false }).order('id')).then((data) => ({ data }))
       : Promise.resolve({ data: [] as Factura[] }),
     supabase
       .from('v_comisiones_liquidaciones')

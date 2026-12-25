@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
+import { exportarCompleto } from '@/app/(app)/exportar';
 
 export function Enviar({ children, confirmar, variante = 'primario' }: { children: React.ReactNode; confirmar?: string; variante?: 'primario' | 'secundario' | 'peligro' }) {
   const { pending } = useFormStatus();
@@ -143,27 +144,51 @@ export function Imprimir() {
 }
 
 /** Descarga una tabla como CSV (se abre en Excel) */
-export function ExportarCSV({ nombre, filas }: { nombre: string; filas: Record<string, unknown>[] }) {
+function descargarCSV(nombre: string, filas: Record<string, unknown>[]) {
+  const cols = Object.keys(filas[0]);
+  const esc = (v: unknown) => {
+    const s = v == null ? '' : String(v);
+    return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = '\ufeff' + [cols.join(';'), ...filas.map((f) => cols.map((c) => esc(f[c])).join(';'))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `${nombre}.csv`;
+  a.click();
+}
+
+/**
+ * Botón «Exportar a Excel» (CSV con ;).
+ * - `filas`: exporta esas filas (solo para conjuntos que la pantalla ya trae completos).
+ * - `exportar`: pide al servidor TODOS los registros que cumplen los filtros (en tandas de 1000),
+ *   aunque la pantalla muestre solo los últimos. Usar en toda lista con tope.
+ */
+export function ExportarCSV({ nombre, filas, exportar }: { nombre: string; filas?: Record<string, unknown>[]; exportar?: { clave: string; filtros?: Record<string, string | undefined> } }) {
+  const [estado, setEstado] = useState<{ cargando?: boolean; aviso?: string; error?: boolean }>({});
   return (
-    <button
-      type="button"
-      className="btn-sec print:hidden"
-      onClick={() => {
-        if (!filas.length) return;
-        const cols = Object.keys(filas[0]);
-        const esc = (v: unknown) => {
-          const s = v == null ? '' : String(v);
-          return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-        };
-        const csv = '﻿' + [cols.join(';'), ...filas.map((f) => cols.map((c) => esc(f[c])).join(';'))].join('\n');
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-        a.download = `${nombre}.csv`;
-        a.click();
-      }}
-    >
-      Exportar a Excel
-    </button>
+    <span className="inline-flex flex-wrap items-center gap-2 print:hidden">
+      <button
+        type="button"
+        className="btn-sec"
+        disabled={estado.cargando}
+        aria-busy={estado.cargando || undefined}
+        onClick={async () => {
+          if (!exportar) {
+            if (filas?.length) descargarCSV(nombre, filas);
+            return;
+          }
+          setEstado({ cargando: true });
+          const r = await exportarCompleto(exportar.clave, exportar.filtros ?? {}).catch(() => ({ ok: false as const, error: 'No se pudo exportar. Probá de nuevo.' }));
+          if (!r.ok) return setEstado({ aviso: r.error, error: true });
+          if (!r.filas.length) return setEstado({ aviso: 'No hay registros para exportar con estos filtros.' });
+          descargarCSV(nombre, r.filas);
+          setEstado({ aviso: `${r.filas.length.toLocaleString('es-AR')} renglones exportados` });
+        }}
+      >
+        {estado.cargando ? 'Preparando…' : 'Exportar a Excel'}
+      </button>
+      {estado.aviso && <span role="status" className={`text-xs ${estado.error ? 'text-destructive' : 'text-muted-foreground'}`}>{estado.aviso}</span>}
+    </span>
   );
 }
 

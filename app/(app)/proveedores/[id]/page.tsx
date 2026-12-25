@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { notFound } from 'next/navigation';
 import { sesionInterna } from '@/lib/auth';
 import { MEDIOS, cant, et, fecha, hoy, pesos } from '@/lib/format';
@@ -19,10 +20,12 @@ export default async function Proveedor({
   const sp = await searchParams;
   const { supabase } = await sesionInterna();
   const cats = await categoriasInsumo(supabase);
-  const [{ data: p }, { data: s }, { data: movs }, { data: pagos }, { data: facturas }, { data: deps }] = await Promise.all([
+  const [{ data: p }, { data: s }, movs, { data: pagos }, { data: facturas }, { data: deps }] = await Promise.all([
     supabase.from('proveedores').select('*').eq('id', id).single(),
     supabase.from('v_saldos_proveedores').select('*').eq('proveedor_id', id).single(),
-    supabase.from('cc_proveedores').select('*').eq('proveedor_id', id).order('fecha').order('created_at'),
+    // Todos los movimientos en tandas: el saldo acumulado necesita la cuenta completa.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('cc_proveedores').select('*').eq('proveedor_id', id).order('fecha').order('created_at').order('id')),
     supabase.from('v_pagos_emitidos').select('*').eq('proveedor_id', id).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(100),
     supabase.from('v_facturas_proveedores').select('*').eq('proveedor_id', id).order('vencimiento', { ascending: false }).limit(200),
     supabase.from('depositos').select('id,nombre').eq('proveedor_id', id),

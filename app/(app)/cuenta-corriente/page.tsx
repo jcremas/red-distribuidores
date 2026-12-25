@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { resumenAFacturar } from '@/lib/resumenes';
 import { sesion } from '@/lib/auth';
 import { cartera as carteraVendedor } from '@/lib/cartera';
@@ -252,9 +253,11 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
   }
 
   // ----- Cuenta de un distribuidor -----
-  const [{ data: s }, { data: movs }, { data: pagos }, { data: facturas }, af] = await Promise.all([
+  const [{ data: s }, movs, { data: pagos }, { data: facturas }, af] = await Promise.all([
     supabase.from('v_saldos').select('*').eq('distribuidor_id', d!).single(),
-    supabase.from('cc_movimientos').select('*').eq('distribuidor_id', d!).order('fecha').order('created_at'),
+    // Todos los movimientos en tandas: el saldo acumulado de cada renglón necesita la cuenta completa.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('cc_movimientos').select('*').eq('distribuidor_id', d!).order('fecha').order('created_at').order('id')),
     supabase.from('pagos').select('*').eq('distribuidor_id', d!).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(100),
     supabase.from('v_facturas').select('*').eq('distribuidor_id', d!).order('vencimiento', { ascending: false }).limit(200),
     resumenAFacturar(supabase, [d!]),

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
@@ -13,9 +14,11 @@ type Item = {
 export default async function AFacturar({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
   const { supabase } = await sesionInterna();
-  const [{ data: pedidos }, { data: consig }] = await Promise.all([
-    supabase.from('v_pedidos_a_facturar').select('*').order('fecha'),
-    supabase.from('v_consignacion_a_facturar').select('*').order('fecha').limit(1000),
+  // Se lee todo en tandas: con más de 1000 renglones la lista, los totales y el CSV quedarían cortados.
+  const [pedidos, consig] = await Promise.all([
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_pedidos_a_facturar').select('*').order('fecha').order('id')),
+    traerTodo<Item>(() => supabase.from('v_consignacion_a_facturar').select('*').order('fecha').order('venta_item_id')),
   ]);
   const items = (consig ?? []) as Item[];
   const porDist = new Map<string, { nombre: string; items: Item[]; total: number; unidades: number }>();
