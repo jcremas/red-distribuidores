@@ -1,5 +1,5 @@
 import {
-  ArrowRightLeft, BadgeDollarSign, Banknote, Blend, BookOpen, Boxes, BriefcaseBusiness, Building2, Calculator, ChartLine, ChartNoAxesCombined, CirclePlus, ClipboardCheck, ClipboardList, ClipboardPlus, CloudOff, ContactRound, Cylinder, Download, Factory, FileChartColumn, FileCheck2, FilePlus2, FileSpreadsheet, FlaskConical, GitBranch, Grape, Grid2x2, Handshake, Home, Layers, LayoutDashboard, Lightbulb, ListOrdered, ListTodo, ListTree, Mail, Megaphone, Network, Package, PackageCheck, PackagePlus, Percent, ReceiptText, Scale, ScanSearch, Settings, ShoppingCart, Store, Tags, TestTubes, Thermometer, TrendingDown, Truck, UserCog, UserPlus, Users, Wallet, Warehouse, Wine, type LucideIcon,
+  ArrowRightLeft, BadgeDollarSign, Banknote, Blend, BookOpen, Boxes, BriefcaseBusiness, Building2, Calculator, ChartLine, ChartNoAxesCombined, CirclePlus, ClipboardCheck, ClipboardList, ClipboardPlus, CloudOff, ContactRound, Cylinder, Download, Factory, FileChartColumn, FileCheck2, FilePlus2, FileSpreadsheet, FlaskConical, GitBranch, Grape, Grid2x2, Handshake, Home, Layers, LayoutDashboard, Lightbulb, ListOrdered, ListTodo, ListTree, Mail, Megaphone, Network, Package, PackageCheck, PackagePlus, Percent, ReceiptText, Scale, ScanSearch, Settings, ShoppingBag, ShoppingCart, Store, Tags, TestTubes, Thermometer, TrendingDown, Truck, UserCog, UserPlus, Users, Wallet, Warehouse, Wine, type LucideIcon,
 } from 'lucide-react';
 
 // Registro de íconos SVI por destino (ruta), del skill Navegación SVI v2 (catálogo del repositorio).
@@ -13,7 +13,7 @@ const POR_RUTA: Record<string, LucideIcon> = {
   '/pedidos': ShoppingCart,
   '/stock-bodega': Warehouse,
   '/pedidos-clientes': ClipboardList,
-  '/pedidos-todos': ListOrdered,
+  '/pedidos-todos': ShoppingCart,
   '/envios': PackageCheck,
   '/ventas': BadgeDollarSign,
   '/campanas': Megaphone,
@@ -82,6 +82,7 @@ const POR_RUTA: Record<string, LucideIcon> = {
   '/bodega/ordenes?nueva=1': ClipboardPlus,
   '/compras/solicitudes?nuevo=1': ClipboardPlus,
   '/pedidos/nuevo': ShoppingCart,
+  '/pedidos/tienda': ShoppingBag,
   '/pagos/nuevo': Wallet,
   '/compras/ordenes?nuevo=1': FilePlus2,
   '/cliente': Store,

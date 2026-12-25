@@ -1,8 +1,8 @@
 {
- "pantallas": 127,
- "coherentes": 23,
+ "pantallas": 129,
+ "coherentes": 24,
  "conteo": {
-  "E1": 87,
+  "E1": 86,
   "E2": 6,
   "K1": 29,
   "B1": 51,
@@ -12,11 +12,9 @@
   "N2": 3,
   "C1": 7,
   "D1": 1,
-  "U1": 38
+  "U1": 40
  },
  "repetidos": [
-  "Distribuidor: ListOrdered → /pedidos-todos, /listas-clientes",
-  "Revendedor directo: ShoppingCart → /pedidos/nuevo, /pedidos",
   "Bodega: PackageCheck → /bodega/embotellados, /compras/recepciones",
   "Bodega: Cylinder → /bodega/vasijas, /bodega/barricas",
   "Portal: ShoppingCart → /cliente/pedidos, /cliente/pedidos/nuevo"
@@ -578,10 +576,7 @@
    "ruta": "/cliente",
    "archivo": "app/(cliente)/cliente/page.tsx",
    "hallazgos": {},
-   "otros": [
-    "marca",
-    "color"
-   ]
+   "otros": []
   },
   {
    "ruta": "/cliente/apoyo",
@@ -683,9 +678,7 @@
   {
    "ruta": "/cliente/stock",
    "archivo": "app/(cliente)/cliente/stock/page.tsx",
-   "hallazgos": {
-    "E1": true
-   },
+   "hallazgos": {},
    "otros": []
   },
   {
@@ -1149,7 +1142,8 @@
     "U1": "d, s"
    },
    "otros": [
-    "origen"
+    "origen",
+    "toca"
    ]
   },
   {
@@ -1168,6 +1162,28 @@
    "archivo": "app/(app)/pedidos/nuevo/page.tsx",
    "hallazgos": {},
    "otros": []
+  },
+  {
+   "ruta": "/pedidos/tienda",
+   "archivo": "app/(app)/pedidos/tienda/page.tsx",
+   "hallazgos": {
+    "U1": "d"
+   },
+   "otros": [
+    "dep",
+    "marca",
+    "color"
+   ]
+  },
+  {
+   "ruta": "/pedidos/tienda/confirmar",
+   "archivo": "app/(app)/pedidos/tienda/confirmar/page.tsx",
+   "hallazgos": {
+    "U1": "d"
+   },
+   "otros": [
+    "dep"
+   ]
   },
   {
    "ruta": "/produccion",

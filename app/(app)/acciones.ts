@@ -392,7 +392,8 @@ export async function crearPedido(f: FormData) {
 export async function enviarPedido(f: FormData) {
   const { supabase } = await sesion();
   const dep = txt(f, 'deposito_id');
-  const vuelta = `/pedidos?nuevo=1${dep ? `&dep=${dep}` : ''}`;
+  // La tienda del distribuidor manda `volver` (su «Revisá y confirmá»); el panel de Pedidos, no.
+  const vuelta = volverA(f, `/pedidos?nuevo=1${dep ? `&dep=${dep}` : ''}`);
   const lista = items(f);
   if (!lista.length) volver(vuelta, { error: 'Agregá al menos un producto' });
   const { data, error } = await supabase.rpc('enviar_pedido', {
