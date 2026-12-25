@@ -54,6 +54,7 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
       { href: '/ventas', label: 'Mis ventas' },
       { href: '/stock', label: 'Mi stock' },
       { href: '/stock-bodega', label: 'Stock de la bodega' },
+      { href: '/pedidos/tienda', label: 'Hacer un pedido' },
       { href: '/pedidos', label: 'Mis pedidos' },
       { href: '/pedidos-clientes', label: 'Pedidos de clientes' },
       { href: '/pedidos-todos', label: 'Todos los pedidos' },
@@ -212,7 +213,7 @@ const MENU_DIRECTO: Grupo[] = [
     titulo: 'Compras',
     items: [
       { href: '/stock-bodega', label: 'Stock de la bodega' },
-      { href: '/pedidos/nuevo', label: 'Hacer pedido' },
+      { href: '/pedidos/tienda', label: 'Hacer un pedido' },
       { href: '/pedidos', label: 'Mis pedidos' },
     ],
   },
@@ -247,6 +248,6 @@ export function armarEspacios({ interno, admin, enologo, soloBodega, esDirecto }
     : soloBodega
     ? [espacioBodega(false, enologo)]
     : [{ id: 'red', titulo: 'Red de Distribuidores', corto: 'Red', inicio: '/', grupos: esDirecto ? MENU_DIRECTO : MENU_DISTRIBUIDOR,
-        registrar: [{ href: '/pedidos/nuevo', label: 'Pedido' }, { href: '/pagos/nuevo', label: 'Informar un pago' }], abajo: ABAJO_DIST }];
+        registrar: [{ href: '/pedidos/tienda', label: 'Pedido' }, { href: '/pagos/nuevo', label: 'Informar un pago' }], abajo: ABAJO_DIST }];
 
 }

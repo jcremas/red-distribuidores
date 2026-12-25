@@ -11,7 +11,13 @@ export type ProductoTienda = {
   id: string; sku: string; nombre: string; marca: string; linea: string | null; varietal: string | null;
   formato_ml: number; por_caja: number; precio: number | null; publico: number | null;
   color?: string | null; foto?: string | null; descripcion?: string | null;
+  /** Disponible en el depósito elegido (tienda del distribuidor); undefined = no se muestra. */
+  disponible?: number | null;
 };
+
+/** Adónde llevan los enlaces del carrito y qué aclara su pie: cambia entre el portal de clientes y la tienda del distribuidor. */
+export type RutasCarrito = { catalogo: string; confirmar: string; nota: string };
+const RUTAS_CLIENTE: RutasCarrito = { catalogo: '/cliente', confirmar: '/cliente/pedidos/nuevo', nota: 'No se paga en línea: tu distribuidor confirma el precio final y la entrega.' };
 
 type Aviso = { clave: number; texto: string; antes?: Carrito };
 type Ctx = {
@@ -20,6 +26,7 @@ type Ctx = {
   cambiar: (p: ProductoTienda, unidades: number) => void;
   vaciar: () => void;
   abierto: boolean; abrir: (v: boolean) => void;
+  rutas: RutasCarrito;
 };
 const C = createContext<Ctx | null>(null);
 export const useCarrito = () => {
@@ -30,8 +37,10 @@ export const useCarrito = () => {
 
 const quieto = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function CarritoProvider({ clienteId, productos, children }: { clienteId: string; productos: ProductoTienda[]; children: ReactNode }) {
-  const clave = claveCarrito(clienteId);
+export function CarritoProvider({ clienteId, clave: claveDada, rutas = RUTAS_CLIENTE, productos, children }: {
+  clienteId?: string; clave?: string; rutas?: RutasCarrito; productos: ProductoTienda[]; children: ReactNode;
+}) {
+  const clave = claveDada ?? claveCarrito(clienteId ?? '');
   const mapa = useMemo(() => new Map(productos.map((p) => [p.id, p])), [productos]);
   const ids = useMemo(() => new Set(mapa.keys()), [mapa]);
   const porCaja = useCallback((id: string) => mapa.get(id)?.por_caja ?? 1, [mapa]);
@@ -91,7 +100,7 @@ export function CarritoProvider({ clienteId, productos, children }: { clienteId:
 
   const vaciar = useCallback(() => guardar([]), [guardar]);
 
-  const valor = useMemo(() => ({ carrito, productos: mapa, listo, agregar, cambiar, vaciar, abierto, abrir }), [carrito, mapa, listo, agregar, cambiar, vaciar, abierto]);
+  const valor = useMemo(() => ({ carrito, productos: mapa, listo, agregar, cambiar, vaciar, abierto, abrir, rutas }), [carrito, mapa, listo, agregar, cambiar, vaciar, abierto, rutas]);
 
   return (
     <C.Provider value={valor}>
@@ -182,7 +191,7 @@ export function ControlProducto({ id }: { id: string }) {
 
 /** Panel lateral «Tu pedido» (pantalla completa en el celular). */
 function PanelCarrito() {
-  const { carrito, productos, cambiar, abrir } = useCarrito();
+  const { carrito, productos, cambiar, abrir, rutas } = useCarrito();
   const cerrarRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     cerrarRef.current?.focus();
@@ -212,7 +221,7 @@ function PanelCarrito() {
               <ShoppingBag className="h-10 w-10 text-muted-foreground" aria-hidden />
               <p className="font-display text-2xl text-foreground">Tu pedido está vacío</p>
               <p className="max-w-xs text-sm text-muted-foreground">Elegí vinos del catálogo y sumá las cajas que necesites.</p>
-              <Link href="/cliente" onClick={() => abrir(false)} className="mt-2 inline-flex h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Ir al catálogo</Link>
+              <Link href={rutas.catalogo} onClick={() => abrir(false)} className="mt-2 inline-flex h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Ir al catálogo</Link>
             </div>
           ) : (
             <ul className="divide-y divide-border">
@@ -245,8 +254,8 @@ function PanelCarrito() {
               <span className="text-sm text-muted-foreground">Total de referencia</span>
               <span className="font-display text-3xl font-semibold tabular-nums text-foreground">{t == null ? 'A confirmar' : pesos(t)}</span>
             </div>
-            <p className="text-xs text-muted-foreground">No se paga en línea: tu distribuidor confirma el precio final y la entrega.</p>
-            <Link href="/cliente/pedidos/nuevo" onClick={() => abrir(false)} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-base font-medium text-primary-foreground hover:bg-primary/90">
+            <p className="text-xs text-muted-foreground">{rutas.nota}</p>
+            <Link href={rutas.confirmar} onClick={() => abrir(false)} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-base font-medium text-primary-foreground hover:bg-primary/90">
               Revisar y confirmar <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </footer>

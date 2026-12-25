@@ -6,6 +6,10 @@ import { Aviso, Badge, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar, Imprimir } from '@/components/client';
 import { agregarCargoPedido, avanzarEnvio, cambiarEstadoPedido, entregarPedido, facturarPedido, guardarEnvio, quitarCargoPedido, quitarItemPedido, responderPropuesta, responderSinStock } from '../../acciones';
 import { BotonValor } from '@/components/boton-valor';
+import { RecorridoPedido } from '@/components/svi/seguimiento';
+import { VaciarCarritoGuardado } from '@/components/tienda/confirmar';
+import { seguimientoDistribuidor, siguientePasoInterno } from '@/lib/seguimiento';
+import { claveCarritoRed } from '../tienda/datos';
 
 export default async function Pedido({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
@@ -52,6 +56,19 @@ export default async function Pedido({ params, searchParams }: { params: Promise
         acciones={<>{p.sin_stock && <Badge tono="vino">Sin stock</Badge>}<Badge estado={p.modalidad}>{et(p.modalidad)}</Badge><Badge estado={p.estado}>{et(p.estado)}</Badge><Imprimir /></>}
       />
       <Aviso sp={sp} />
+      {!interno && sp.ok && <VaciarCarritoGuardado clave={claveCarritoRed(p.distribuidor_id)} />}
+      {(() => {
+        const s = seguimientoDistribuidor(p);
+        const sigue = p.sin_stock && p.estado_stock !== 'aceptado' && p.estado !== 'anulado'
+          ? (interno ? 'Responder si se puede tener para la fecha pedida.' : 'La bodega te responde si puede tenerlo para la fecha que pediste.')
+          : siguientePasoInterno(s, 'distribuidor', p.distribuidor, interno);
+        return (
+          <section className="card-soft mb-6 space-y-3 p-5 print:hidden">
+            <RecorridoPedido s={s} />
+            {sigue && <p className="text-sm text-foreground"><span className="font-medium">Qué sigue:</span> {sigue}</p>}
+          </section>
+        );
+      })()}
       <Card>
         <Tabla>
           <thead><tr><th>Producto</th><th className="num">Cantidad (paga)</th><th className="num">Sin cargo</th><th className="num">Precio lista (unidad)</th><th className="num">Desc.</th><th className="num">Precio neto (unidad)</th><th className="num">Subtotal</th><th>Campaña</th>{editable && <th></th>}</tr></thead>
