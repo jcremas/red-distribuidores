@@ -137,7 +137,7 @@ export default async function TodosLosPedidos({ searchParams }: { searchParams: 
     conD ? traerTodo<PD>(tocaD) : Promise.resolve([] as PD[]),
     usarC ? traerTodo<PC>(tocaC) : Promise.resolve([] as PC[]),
     Promise.all([contar(), ...SITUACIONES.map((x) => contar(x.id))]),
-    interno ? supabase.from('distribuidores').select('id,razon_social').order('razon_social').limit(1000) : Promise.resolve({ data: [] as { id: string; razon_social: string }[] }),
+    interno ? traerTodo<{ id: string; razon_social: string }>(() => supabase.from('distribuidores').select('id,razon_social').order('razon_social').order('id')).then((data) => ({ data })) : Promise.resolve({ data: [] as { id: string; razon_social: string }[] }),
   ]);
 
   // clientes de pedidos derivados a otro distribuidor (el distribuidor no lee esa ficha, 0052)

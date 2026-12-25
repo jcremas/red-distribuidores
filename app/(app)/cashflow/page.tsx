@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { resumenAFacturar } from '@/lib/resumenes';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, nf, pesos } from '@/lib/format';
@@ -47,7 +48,8 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
     supabase.from('v_saldos_fondos').select('*').order('activa', { ascending: false }).order('nombre'),
     supabase.from('ingresos_previstos').select('*').eq('realizado', false).order('fecha').limit(200),
     sp.ver && finVer
-      ? supabase.rpc('cashflow_movimientos', { ...params, p_hasta: finVer < hasta ? finVer : hasta }).gte('fecha', sp.ver).limit(1000)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ? traerTodo<any>(() => supabase.rpc('cashflow_movimientos', { ...params, p_hasta: finVer < hasta ? finVer : hasta }).gte('fecha', sp.ver).order('fecha').order('origen').order('ref').order('concepto')).then((data) => ({ data }))
       : Promise.resolve({ data: null }),
     resumenAFacturar(supabase),
   ]);

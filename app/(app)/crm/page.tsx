@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { consultaOportunidades } from '@/lib/consultas/crm';
 import { sesionInterna } from '@/lib/auth';
 import { TIPOS_CUENTA, et, fecha, hoy, pesos } from '@/lib/format';
@@ -17,9 +18,14 @@ export default async function Crm({
   const { supabase, user, admin } = await sesionInterna();
   const responsable = sp.r === 'todos' ? null : sp.r ?? user.id;
 
-  const qOpo = consultaOportunidades(supabase, { responsable, tipo: sp.tipo }).limit(500);
-  let qTar = supabase.from('v_crm_tareas').select('*').order('fecha').limit(100);
-  if (responsable) qTar = qTar.eq('responsable_id', responsable);
+  // Embudo y tareas completos: los montos y los conteos de vencidas se calculan sobre esto
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const qOpo = traerTodo<any>(() => consultaOportunidades(supabase, { responsable, tipo: sp.tipo })).then((data) => ({ data }));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const qTar = traerTodo<any>(() => {
+    const q = supabase.from('v_crm_tareas').select('*').order('fecha').order('id');
+    return responsable ? q.eq('responsable_id', responsable) : q;
+  }).then((data) => ({ data }));
   const [{ data: etapas }, { data: opos }, { data: tareas }, { data: cuentas }, responsables] = await Promise.all([
     supabase.from('crm_etapas').select('*').order('orden'),
     qOpo,

@@ -23,7 +23,8 @@ export async function alarmasBodega(supabase: SB) {
   const h = hoy();
   const hace48 = new Date(Date.now() - 48 * 3600000).toISOString();
   const [{ data: recs }, { data: ferm }, { data: ords }, { data: pend }] = await Promise.all([
-    supabase.from('v_recomendaciones').select('*').eq('vigente', true).is('orden_id', null).limit(500),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_recomendaciones').select('*').eq('vigente', true).is('orden_id', null).order('lote_id').order('regla_id')).then((data) => ({ data })),
     supabase.from('v_fermentaciones').select('lote_id,codigo,nombre,color,ultimo_control,densidad,temperatura,vasijas_codigos'),
     supabase.from('v_ordenes_trabajo').select('id,numero,titulo,prioridad,fecha_programada,vencida,asignado_nombre,lote_codigo').in('estado', ['pendiente', 'en_curso'])
       .lte('fecha_programada', h).order('fecha_programada').limit(200),
