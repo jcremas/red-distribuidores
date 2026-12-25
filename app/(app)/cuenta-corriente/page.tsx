@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { resumenAFacturar } from '@/lib/resumenes';
 import { sesion } from '@/lib/auth';
 import { cartera as carteraVendedor } from '@/lib/cartera';
@@ -15,7 +16,7 @@ import { Kpi } from '@/components/svi/kpi';
 import { Insignia } from '@/components/svi/insignias';
 import { Aparecer, BOTON, Encabezado, Panel, Vacio as Vacio2 } from '@/components/svi/pagina';
 import { Dato, Hoja, NumeroGrande } from '@/components/svi/hoja';
-import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, SelectorVista, armarUrl } from '@/components/svi/lista';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, Paginador, SelectorVista, armarUrl } from '@/components/svi/lista';
 
 const masDias = (n: number) => {
   const d = new Date(hoy() + 'T12:00:00');
@@ -54,7 +55,7 @@ function FormPago({ distribuidores, d, interno, usuario }: { distribuidores: { i
   );
 }
 
-export default async function CuentaCorriente({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; facturas?: string; v?: string; q?: string; f?: string; ver?: string; pago?: string; pd?: string; vista?: string }> }) {
+export default async function CuentaCorriente({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; facturas?: string; v?: string; q?: string; f?: string; ver?: string; pago?: string; pd?: string; vista?: string; pagina?: string; pagos_pagina?: string }> }) {
   const sp = await searchParams;
   const { supabase, interno, user } = await sesion();
   const { data: ds } = await supabase.from('distribuidores').select('id,razon_social').order('razon_social');
@@ -253,20 +254,33 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
   }
 
   // ----- Cuenta de un distribuidor -----
-  const [{ data: s }, movs, { data: pagos }, { data: facturas }, af] = await Promise.all([
+  const verTodas = sp.facturas === 'todas';
+  const paginaPagos = numeroPagina(sp.pagos_pagina);
+  const [{ data: s }, movs, { data: pagos, count: totalPagos }, facturas, af] = await Promise.all([
     supabase.from('v_saldos').select('*').eq('distribuidor_id', d!).single(),
     // Todos los movimientos en tandas: el saldo acumulado de cada renglón necesita la cuenta completa.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     traerTodo<any>(() => supabase.from('cc_movimientos').select('*').eq('distribuidor_id', d!).order('fecha').order('created_at').order('id')),
-    supabase.from('pagos').select('*').eq('distribuidor_id', d!).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(100),
-    supabase.from('v_facturas').select('*').eq('distribuidor_id', d!).order('vencimiento', { ascending: false }).limit(200),
+    // pagos de a 50 por página (cada uno puede firmar el enlace de su comprobante)
+    supabase.from('pagos').select('*', { count: 'exact' }).eq('distribuidor_id', d!).order('fecha', { ascending: false }).order('created_at', { ascending: false }).order('id').range(...rangoPagina(paginaPagos)),
+    // las facturas pendientes (o todas) completas: antes las más viejas podían quedar fuera del tope
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => {
+      const q = supabase.from('v_facturas').select('*').eq('distribuidor_id', d!).order('vencimiento', { ascending: false }).order('id');
+      return verTodas ? q : q.or('estado.is.null,estado.neq.pagada');
+    }),
     resumenAFacturar(supabase, [d!]),
   ]);
   const enlacePagos = await enlacesComprobantes(supabase, (pagos ?? []).map((p) => p.comprobante_archivo));
-  const [verTodas, pendientesFact] = [sp.facturas === 'todas', (facturas ?? []).filter((f) => f.estado !== 'pagada')];
-  const facturasVisibles = verTodas ? facturas ?? [] : pendientesFact;
+  const facturasVisibles = facturas;
   let acum = 0;
+  // el saldo acumulado se calcula con todos los movimientos; la pantalla muestra una página (o todos, para imprimir)
   const filas = (movs ?? []).map((m) => ({ ...m, saldo: (acum += Number(m.importe)) })).reverse();
+  const todosMovs = sp.pagina === 'todas';
+  const paginaMovs = numeroPagina(sp.pagina);
+  const [desdeM, hastaM] = rangoPagina(paginaMovs);
+  const filasVisibles = todosMovs ? filas : filas.slice(desdeM, hastaM + 1);
+  const enlace = armarUrl('/cuenta-corriente', { d: interno ? d : undefined, facturas: sp.facturas, pagina: sp.pagina, pagos_pagina: sp.pagos_pagina });
   const hoyStr = hoy();
 
   return (
@@ -293,10 +307,10 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
         </p>
       ) : null}
       <Card
-        titulo={verTodas ? `Facturas (${facturas?.length ?? 0})` : `Facturas pendientes (${pendientesFact.length})`}
+        titulo={verTodas ? `Facturas (${facturas.length})` : `Facturas pendientes (${facturas.length})`}
         className="mb-6"
         acciones={
-          <Link href={`?${interno ? `d=${d}&` : ''}${verTodas ? '' : 'facturas=todas'}`} className="link text-xs">
+          <Link href={enlace({ facturas: verTodas ? undefined : 'todas' })} scroll={false} className="link text-xs">
             {verTodas ? 'Ver solo pendientes' : 'Ver todas, incluidas las pagadas'}
           </Link>
         }
@@ -321,11 +335,13 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
         <p className="mt-2 text-xs text-muted-foreground">Los pagos y notas de crédito cancelan primero las facturas que vencen antes.</p>
       </Card>
 
-      <Card titulo="Movimientos">
+      <Card titulo="Movimientos" acciones={filas.length > POR_PAGINA ? (
+        <Link href={enlace({ pagina: todosMovs ? undefined : 'todas' })} scroll={false} className="link text-xs">{todosMovs ? 'Ver de a 50' : `Ver los ${filas.length} (para imprimir)`}</Link>
+      ) : undefined}>
         <Tabla>
           <thead><tr><th>Fecha</th><th>Concepto</th><th>Comprobante</th><th>Vence</th><th className="num">Debe</th><th className="num">Haber</th><th className="num">Saldo</th></tr></thead>
           <tbody>
-            {filas.map((m) => (
+            {filasVisibles.map((m) => (
               <tr key={m.id}>
                 <td>{fecha(m.fecha)}</td>
                 <td>{et(m.tipo)}<div className="max-w-sm truncate text-xs text-muted-foreground">{m.descripcion}</div></td>
@@ -339,6 +355,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
           </tbody>
         </Tabla>
         {!filas.length && <Vacio>Sin movimientos.</Vacio>}
+        {!todosMovs && <Paginador total={filas.length} pagina={paginaMovs} porPagina={POR_PAGINA} href={(n) => enlace({ pagina: n > 1 ? String(n) : undefined })} />}
       </Card>
 
       <Card titulo="Pagos" className="mt-6">
@@ -360,6 +377,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
           </tbody>
         </Tabla>
         {!pagos?.length && <Vacio>Sin pagos registrados.</Vacio>}
+        <Paginador total={totalPagos ?? 0} pagina={paginaPagos} porPagina={POR_PAGINA} href={(n) => enlace({ pagos_pagina: n > 1 ? String(n) : undefined })} />
       </Card>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">

@@ -2,21 +2,22 @@ import Link from 'next/link';
 import { RepeticionTrasvase } from '@/components/svi/trasvase';
 import { CalendarRange, Plus } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
-import { et, fecha, litros, TIPOS_MOV_VINO } from '@/lib/format';
+import { et, fecha, litros, nf, TIPOS_MOV_VINO } from '@/lib/format';
 import { Aviso } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
 import { Insignia } from '@/components/svi/insignias';
 import type { Tono } from '@/components/svi/tonos';
 import { CAMPO, Campo, Dato, Hoja } from '@/components/svi/hoja';
-import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, Paginador, armarUrl } from '@/components/svi/lista';
 import { anularMovimientoVino, confirmarMovimientoVino } from '../acciones';
-import { TIPOS_MOVIMIENTO, consultaMovimientos, filtrarMovimientosPorTexto } from '@/lib/consultas/bodega';
+import { TIPOS_MOVIMIENTO, consultaMovimientos } from '@/lib/consultas/bodega';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 
 // Movimientos de vino (estilo Administración): pendientes de confirmar arriba, búsqueda (número, lote,
 // motivo), chips por estado y por tipo, período en un desplegable, tabla (PC) o tarjetas (celular) y
 // ficha lateral ?ver= con el detalle y Anular. Lo confirmado se anula con un contramovimiento.
-type Sp = { ok?: string; error?: string; estado?: string; tipo?: string; n?: string; desde?: string; hasta?: string; q?: string; ver?: string };
+type Sp = { ok?: string; error?: string; estado?: string; tipo?: string; n?: string; desde?: string; hasta?: string; q?: string; ver?: string; pagina?: string };
 type M = {
   id: string; numero: number; fecha_efecto: string; tipo: string; merma_tipo: string | null; estado: string; anulado_por_mov: string | null;
   resumen: string | null; detalle: unknown; litros_salen: number | null; litros_entran: number | null; motivo: string | null; notas: string | null;
@@ -32,16 +33,22 @@ const cantidad = (m: M) => litros(m.litros_salen ?? m.litros_entran ?? 0);
 export default async function Movimientos({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, enologo, operaBodega, perfil } = await sesionBodega();
-  const q = consultaMovimientos(supabase, sp).limit(300);
-  const [{ data: movs }, { data: pend }, { data: elegido }] = await Promise.all([
+  const pagina = numeroPagina(sp.pagina);
+  const q = consultaMovimientos(supabase, sp, '*', { count: 'exact' }).range(...rangoPagina(pagina));
+  const [{ data: movs, count, error }, { data: pend }, { data: elegido }] = await Promise.all([
     q,
     supabase.from('v_movimientos_vino').select('*').eq('estado', 'pendiente').order('numero'),
     sp.ver ? supabase.from('v_movimientos_vino').select('*').eq('id', sp.ver).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  const filas = filtrarMovimientosPorTexto((movs ?? []) as M[], sp);
+  // una página que ya no existe (PGRST103) se muestra vacía, con «Anterior»
+  if (error && error.code !== 'PGRST103') throw new Error(error.message);
+  const filas = (movs ?? []) as unknown as M[];
+  const total = count ?? 0;
   const pendientes = (pend ?? []) as M[];
-  const base = { estado: sp.estado, tipo: sp.tipo, desde: sp.desde, hasta: sp.hasta, q: sp.q, n: sp.n, ver: sp.ver };
+  const base = { estado: sp.estado, tipo: sp.tipo, desde: sp.desde, hasta: sp.hasta, q: sp.q, n: sp.n, ver: sp.ver, pagina: sp.pagina };
   const url = armarUrl('/bodega/movimientos', base);
+  // cambiar un filtro vuelve a la primera página; abrir una ficha la conserva
+  const filtro = (cambios: Record<string, string | undefined>) => url({ ...cambios, pagina: undefined });
   const lista = url({ ver: undefined });
   const sel = elegido as M | null;
   const periodo = sp.desde || sp.hasta;
@@ -81,7 +88,7 @@ export default async function Movimientos({ searchParams }: { searchParams: Prom
       )}
 
       <BarraLista ruta="/bodega/movimientos" params={base} q={sp.q} placeholder="Buscá por número, lote, motivo o persona…"
-        total={<>{filas.length} {filas.length === 1 ? 'movimiento' : 'movimientos'}{filas.length === 300 ? ' (los últimos 300)' : ''}</>}
+        total={<>{nf(total)} {total === 1 ? 'movimiento' : 'movimientos'}</>}
         acciones={
           <details className="relative">
             <summary className={`${BOTON.borde} cursor-pointer list-none ${periodo ? 'border-primary text-primary' : ''}`}><CalendarRange className="h-4 w-4" aria-hidden />{periodo ? `${sp.desde ? fecha(sp.desde) : '…'} – ${sp.hasta ? fecha(sp.hasta) : '…'}` : 'Período'}</summary>
@@ -94,10 +101,10 @@ export default async function Movimientos({ searchParams }: { searchParams: Prom
           </details>
         }
         chips={<>
-          {ESTADOS.map(([e, t]) => <Chip key={e} href={url({ estado: sp.estado === e ? undefined : e, ver: undefined })} activo={sp.estado === e}>{t}{e === 'pendiente' && pendientes.length ? <span className="tabular-nums opacity-70">{pendientes.length}</span> : null}</Chip>)}
+          {ESTADOS.map(([e, t]) => <Chip key={e} href={filtro({ estado: sp.estado === e ? undefined : e, ver: undefined })} activo={sp.estado === e}>{t}{e === 'pendiente' && pendientes.length ? <span className="tabular-nums opacity-70">{pendientes.length}</span> : null}</Chip>)}
           <span className="mx-1 self-center text-muted-foreground/50" aria-hidden>|</span>
           {(sp.tipo ? [sp.tipo] : ['trasiego', 'corte', 'tratamiento', 'merma', 'ingreso', 'salida', 'ajuste']).map((t) => (
-            <Chip key={t} href={url({ tipo: sp.tipo === t ? undefined : t, ver: undefined })} activo={sp.tipo === t}>{et(t)}</Chip>
+            <Chip key={t} href={filtro({ tipo: sp.tipo === t ? undefined : t, ver: undefined })} activo={sp.tipo === t}>{et(t)}</Chip>
           ))}
         </>} />
 
@@ -131,6 +138,7 @@ export default async function Movimientos({ searchParams }: { searchParams: Prom
               cifra={cantidad(m)} subcifra={fecha(m.fecha_efecto)} />
           </li>
         ))} />
+      <Paginador total={total} pagina={pagina} porPagina={POR_PAGINA} href={(n) => url({ pagina: n > 1 ? String(n) : undefined, ver: undefined })} />
 
       {sel && <FichaMovimiento m={sel} volver={url({})} cerrar={lista} enologo={enologo} esAutor={sel.creado_por === perfil.id} />}
     </div>
