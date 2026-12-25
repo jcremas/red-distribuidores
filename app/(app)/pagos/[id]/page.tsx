@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { notFound } from 'next/navigation';
 import { sesionInterna } from '@/lib/auth';
 import { CATEGORIAS_PAGO, et, fecha, hoy, pesos } from '@/lib/format';
@@ -19,13 +20,19 @@ export default async function Pago({
   const { data: p } = await supabase.from('v_pagos_emitidos').select('*').eq('id', id).maybeSingle();
   if (!p) notFound();
 
-  let qFac = supabase.from('v_facturas_proveedores').select('*').eq('tipo', 'factura').order('vencimiento').limit(300);
-  qFac = p.proveedor_id ? qFac.eq('proveedor_id', p.proveedor_id) : qFac.gt('pendiente', 0);
+  // Todas las facturas y pendientes a los que se puede aplicar (antes se cortaba en 300)
+  const armarFac = () => {
+    const q = supabase.from('v_facturas_proveedores').select('*').eq('tipo', 'factura').order('vencimiento').order('id');
+    return p.proveedor_id ? q.eq('proveedor_id', p.proveedor_id) : q.gt('pendiente', 0);
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const qFac = traerTodo<any>(armarFac).then((data) => ({ data }));
   const [{ data: apps }, { data: cheques }, { data: facturasRaw }, { data: pendientes }, { data: proveedores }] = await Promise.all([
     supabase.from('v_aplicaciones_pago').select('*').eq('pago_id', id).order('created_at'),
     supabase.from('v_cheques').select('*').eq('pago_emitido_id', id).order('fecha_pago'),
     qFac,
-    p.proveedor_id ? Promise.resolve({ data: [] }) : supabase.from('v_pendientes_pago').select('*').gt('saldo', 0).order('vencimiento').limit(300),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    p.proveedor_id ? Promise.resolve({ data: [] }) : traerTodo<any>(() => supabase.from('v_pendientes_pago').select('*').gt('saldo', 0).order('vencimiento').order('id')).then((data) => ({ data })),
     p.proveedor_id ? Promise.resolve({ data: [] }) : supabase.from('proveedores').select('id,razon_social').eq('activo', true).order('razon_social'),
   ]);
   // A mano solo se puede aplicar lo que la factura no tiene ya aplicado a mano

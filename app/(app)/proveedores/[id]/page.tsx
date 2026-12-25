@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { notFound } from 'next/navigation';
+import { Paginador, armarUrl } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { sesionInterna } from '@/lib/auth';
 import { MEDIOS, cant, et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
@@ -14,20 +16,22 @@ export default async function Proveedor({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ok?: string; error?: string; facturas?: string; editar?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; facturas?: string; editar?: string; pagos_pagina?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
   const { supabase } = await sesionInterna();
   const cats = await categoriasInsumo(supabase);
-  const [{ data: p }, { data: s }, movs, { data: pagos }, { data: facturas }, { data: deps }] = await Promise.all([
+  const [{ data: p }, { data: s }, movs, { data: pagos, count: totalPagos }, { data: facturas }, { data: deps }] = await Promise.all([
     supabase.from('proveedores').select('*').eq('id', id).single(),
     supabase.from('v_saldos_proveedores').select('*').eq('proveedor_id', id).single(),
     // Todos los movimientos en tandas: el saldo acumulado necesita la cuenta completa.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     traerTodo<any>(() => supabase.from('cc_proveedores').select('*').eq('proveedor_id', id).order('fecha').order('created_at').order('id')),
-    supabase.from('v_pagos_emitidos').select('*').eq('proveedor_id', id).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(100),
-    supabase.from('v_facturas_proveedores').select('*').eq('proveedor_id', id).order('vencimiento', { ascending: false }).limit(200),
+    supabase.from('v_pagos_emitidos').select('*', { count: 'exact' }).eq('proveedor_id', id).order('fecha', { ascending: false }).order('created_at', { ascending: false }).order('id').range(...rangoPagina(numeroPagina(sp.pagos_pagina))),
+    // todas las facturas (antes las últimas 200: las pendientes viejas quedaban afuera)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_facturas_proveedores').select('*').eq('proveedor_id', id).order('vencimiento', { ascending: false }).order('id')).then((data) => ({ data })),
     supabase.from('depositos').select('id,nombre').eq('proveedor_id', id),
   ]);
   if (!p) notFound();
@@ -102,7 +106,7 @@ export default async function Proveedor({
         {!filas.length && <Vacio>Sin movimientos.</Vacio>}
       </Card>
 
-      <Card titulo="Pagos" className="mt-6">
+      <Card titulo={`Pagos (${totalPagos ?? 0})`} className="mt-6">
         <Tabla>
           <thead><tr><th>Fecha</th><th>Tipo</th><th>Número</th><th>Banco</th><th>Vencimiento</th><th className="num">Importe</th><th className="num">Aplicado a facturas</th><th></th></tr></thead>
           <tbody>
@@ -121,6 +125,7 @@ export default async function Proveedor({
           </tbody>
         </Tabla>
         {!pagos?.length && <Vacio>Sin pagos registrados.</Vacio>}
+        <Paginador total={totalPagos ?? 0} pagina={numeroPagina(sp.pagos_pagina)} porPagina={POR_PAGINA} href={(n) => armarUrl(`/proveedores/${id}`, { facturas: sp.facturas, pagos_pagina: n > 1 ? String(n) : undefined })({})} />
         <p className="mt-2 text-xs text-muted-foreground">Acá se ven los pagos cargados a nombre del proveedor. Los pagos cargados sin proveedor y aplicados a sus facturas aparecen en los movimientos de la cuenta.</p>
       </Card>
 

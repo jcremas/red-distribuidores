@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { consultaCuentasCrm } from '@/lib/consultas/crm';
 import { sesionInterna } from '@/lib/auth';
 import { TIPOS_CUENTA, et, fecha, hoy, pesos } from '@/lib/format';
@@ -11,13 +12,16 @@ import { FormCuenta } from './FormCuenta';
 export default async function Cuentas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; tipo?: string; q?: string; r?: string; inactivas?: string }> }) {
   const sp = await searchParams;
   const { supabase, user } = await sesionInterna();
-  const q = consultaCuentasCrm(supabase, sp).limit(1000);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const q = traerTodo<any>(() => consultaCuentasCrm(supabase, sp)).then((data) => ({ data }));
   const [{ data: cuentas }, responsables, { data: clientes }, { data: distribuidores }, { data: yaVinculadas }] = await Promise.all([
     q,
     responsablesInternos(supabase),
-    supabase.from('clientes').select('id,razon_social,distribuidores(razon_social)').eq('activo', true).order('razon_social').limit(1000),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('clientes').select('id,razon_social,distribuidores(razon_social)').eq('activo', true).order('razon_social').order('id')).then((data) => ({ data })),
     supabase.from('distribuidores').select('id,razon_social').order('razon_social'),
-    supabase.from('crm_cuentas').select('cliente_id,distribuidor_id'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('crm_cuentas').select('cliente_id,distribuidor_id').order('id')).then((data) => ({ data })),
   ]);
   const usados = new Set((yaVinculadas ?? []).flatMap((x) => [x.cliente_id, x.distribuidor_id]).filter(Boolean));
   const hoyStr = hoy();
