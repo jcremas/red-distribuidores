@@ -2,13 +2,14 @@ import Link from 'next/link';
 import { ArrowRight, Plus } from 'lucide-react';
 import { sesionCliente } from '@/lib/auth';
 import { fecha, numero, pesos } from '@/lib/format';
-import { fechaHora, totalPedido, type PedidoCliente } from '@/lib/portal';
+import { fechaHora, fotosPorProducto, totalPedido, type PedidoCliente, type PrecioCliente } from '@/lib/portal';
 import { seguimientoCliente, siguientePaso } from '@/lib/seguimiento';
 import { Aviso } from '@/components/ui';
 import { Aparecer, BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
 import { Chip, armarUrl } from '@/components/svi/lista';
 import { RecorridoPedido } from '@/components/svi/seguimiento';
 import { VolverAPedir } from '@/components/tienda/confirmar';
+import { MiniaturaProducto } from '@/components/tienda/foto-producto';
 
 const FILTROS = [
   { id: 'curso', texto: 'En curso', estados: ['enviado', 'derivado', 'confirmado'] },
@@ -19,7 +20,11 @@ const FILTROS = [
 export default async function MisPedidos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; f?: string }> }) {
   const sp = await searchParams;
   const { supabase, cliente } = await sesionCliente();
-  const { data } = await supabase.from('pedidos_cliente').select('*, pedido_cliente_items(*)').order('numero', { ascending: false }).limit(200);
+  const [{ data }, { data: precios }] = await Promise.all([
+    supabase.from('pedidos_cliente').select('*, pedido_cliente_items(*)').order('numero', { ascending: false }).limit(200),
+    supabase.rpc('precios_cliente'),
+  ]);
+  const fotos = fotosPorProducto(precios as PrecioCliente[] | null);
   const todos = (data ?? []) as PedidoCliente[];
   const filtro = FILTROS.find((x) => x.id === sp.f);
   const P = filtro ? todos.filter((p) => filtro.estados.includes(p.estado)) : todos;
@@ -61,7 +66,14 @@ export default async function MisPedidos({ searchParams }: { searchParams: Promi
                     </header>
                     <RecorridoPedido s={s} compacto />
                     {sigue && <p className="text-sm text-foreground"><span className="font-medium">Qué sigue:</span> {sigue}</p>}
-                    <p className="truncate text-xs text-muted-foreground">{items.map((x) => `${x.cantidad} × ${x.producto}`).join(' · ')}</p>
+                    <div className="flex items-center gap-3">
+                      {items.length > 0 && (
+                        <span className="flex shrink-0 -space-x-2">
+                          {items.slice(0, 4).map((x) => <MiniaturaProducto key={x.id} p={fotos.get(x.producto_id)} className="h-11 w-8 ring-2 ring-card" />)}
+                        </span>
+                      )}
+                      <p className="min-w-0 truncate text-xs text-muted-foreground">{items.map((x) => `${x.cantidad} × ${x.producto}`).join(' · ')}</p>
+                    </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <Link href={`/cliente/pedidos/${p.id}`} className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Ver detalle <ArrowRight className="h-4 w-4" aria-hidden /></Link>
                       {items.length > 0 && <VolverAPedir items={items.map((x) => ({ producto_id: x.producto_id, cantidad: x.cantidad }))} />}
