@@ -3,13 +3,14 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { sesionCliente } from '@/lib/auth';
 import { et, fecha, numero, pesos } from '@/lib/format';
-import { precioItem, totalPedido, type PedidoCliente } from '@/lib/portal';
+import { fotosPorProducto, precioItem, totalPedido, type PedidoCliente, type PrecioCliente } from '@/lib/portal';
 import { seguimientoCliente, siguientePaso } from '@/lib/seguimiento';
 import { Aviso } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { Encabezado } from '@/components/svi/pagina';
 import { RecorridoPedido } from '@/components/svi/seguimiento';
 import { VaciarSiConfirmado, VolverAPedir } from '@/components/tienda/confirmar';
+import { MiniaturaProducto } from '@/components/tienda/foto-producto';
 import { cancelarPedidoCliente } from '@/app/(app)/acciones';
 
 export default async function PedidoDelCliente({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
@@ -22,7 +23,11 @@ export default async function PedidoDelCliente({ params, searchParams }: { param
   const items = [...(p.pedido_cliente_items ?? [])].sort((a, b) => a.producto.localeCompare(b.producto));
   const t = totalPedido(items);
   const confirmado = !!p.confirmado_en;
-  const { data: env } = p.directo ? await supabase.rpc('envios_seguimiento', { p_pedidos_cliente: [p.id] }) : { data: [] };
+  const [{ data: env }, { data: precios }] = await Promise.all([
+    p.directo ? supabase.rpc('envios_seguimiento', { p_pedidos_cliente: [p.id] }) : Promise.resolve({ data: [] }),
+    supabase.rpc('precios_cliente'),
+  ]);
+  const fotos = fotosPorProducto(precios as PrecioCliente[] | null);
   const envios = (env ?? []) as { envio_id: string; numero: number; transportista: string; estado: string; fecha: string; remito: string | null; seguimiento: string | null }[];
   const s = seguimientoCliente(p, p.derivado_en ? (p.directo ? 'Descomunal' : cliente.distribuidor) : null);
   const sigue = siguientePaso(s, p.directo ? 'Descomunal' : cliente.distribuidor);
@@ -54,10 +59,12 @@ export default async function PedidoDelCliente({ params, searchParams }: { param
         <header className="border-b border-border px-5 py-4"><h2 className="text-[15px] font-semibold text-foreground">Productos</h2></header>
         <ul className="divide-y divide-border px-5">
           {items.map((i) => (
-            <li key={i.id} className="flex flex-wrap items-baseline justify-between gap-2 py-3 text-sm">
-              <span className="min-w-0 flex-1 text-foreground">{i.producto}</span>
-              <span className="tabular-nums text-muted-foreground">{numero(i.cantidad)} × {precioItem(i) ? pesos(precioItem(i)) : '—'}</span>
-              <span className="w-28 text-right font-medium tabular-nums text-foreground">{precioItem(i) ? pesos(i.cantidad * precioItem(i)) : '—'}</span>
+            <li key={i.id} className="flex items-center gap-3 py-3 text-sm">
+              <MiniaturaProducto p={fotos.get(i.producto_id)} />
+              <span className="min-w-0 flex-1 break-words text-foreground">{i.producto}
+                <span className="block tabular-nums text-xs text-muted-foreground">{numero(i.cantidad)} × {precioItem(i) ? pesos(precioItem(i)) : '—'}</span>
+              </span>
+              <span className="shrink-0 text-right font-medium tabular-nums text-foreground">{precioItem(i) ? pesos(i.cantidad * precioItem(i)) : '—'}</span>
             </li>
           ))}
         </ul>

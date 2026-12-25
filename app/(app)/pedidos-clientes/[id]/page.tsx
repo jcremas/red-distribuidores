@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { fecha, hoy, numero, pesos } from '@/lib/format';
-import { precioItem, totalPedido, type PedidoCliente } from '@/lib/portal';
+import { precioItem, totalPedido, urlFotoProducto, type PedidoCliente } from '@/lib/portal';
+import { MiniaturaProducto } from '@/components/tienda/foto-producto';
 import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { Seguimiento } from '@/components/pedidos-cliente';
@@ -42,7 +43,7 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
   const quien = directo ? 'Descomunal (venta directa)' : p.distribuidores?.razon_social;
   const confirmaDirecto = interno && directo && p.estado === 'derivado';
   const [{ data: cajas }, { data: deps }, { data: restos }, { data: origen }, { data: listas }, { data: cuenta }, { data: cfg }, { data: pedidosBodega }] = await Promise.all([
-    supabase.from('productos').select('id,unidades_por_caja').in('id', items.map((i) => i.producto_id)),
+    supabase.from('productos').select('id,unidades_por_caja,marca,nombre,varietal,color,imagen,imagen_alt').in('id', items.map((i) => i.producto_id)),
     confirmaDirecto ? supabase.from('depositos').select('id,nombre').eq('activo', true).order('tipo').order('nombre') : Promise.resolve({ data: [] }),
     supabase.from('pedidos_cliente').select('id,numero,estado').eq('pedido_origen_id', p.id),
     p.pedido_origen_id ? supabase.from('pedidos_cliente').select('id,numero').eq('id', p.pedido_origen_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -51,6 +52,10 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
     confirmaDirecto ? supabase.from('config_venta_directa').select('pct_distribuidor,flete_importe,flete_gratis_desde').maybeSingle() : Promise.resolve({ data: null }),
     interno && directo ? supabase.from('pedidos').select('id,numero,estado,sin_stock').eq('pedido_cliente_id', p.id).order('numero') : Promise.resolve({ data: [] }),
   ]);
+  const foto = (prod: string) => {
+    const c = (cajas ?? []).find((x) => x.id === prod);
+    return c ? { marca: c.marca, nombre: c.nombre, varietal: c.varietal, color: c.color, foto: urlFotoProducto(c.imagen), alt: c.imagen_alt } : null;
+  };
   const caja = (prod: string) => Math.max(1, Number((cajas ?? []).find((c) => c.id === prod)?.unidades_por_caja ?? 1));
   const { data: distOriginal } = interno && original ? await supabase.from('distribuidores').select('razon_social').eq('id', original).maybeSingle() : { data: null };
   const st = (prod: string) => (stock ?? []).find((s) => s.producto_id === prod) as { firme: number; consignacion: number } | undefined;
@@ -93,7 +98,7 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
                   const falta = (s?.firme ?? 0) + (s?.consignacion ?? 0) < i.cantidad;
                   return (
                     <tr key={i.id}>
-                      <td>{i.producto}<div className="text-xs text-muted-foreground">{i.sku}</div></td>
+                      <td><div className="flex items-center gap-3"><MiniaturaProducto p={foto(i.producto_id)} className="h-10 w-7" /><div>{i.producto}<div className="text-xs text-muted-foreground">{i.sku}</div></div></div></td>
                       <td className="num">
                         {editable ? <input name={`cant_${i.producto_id}`} type="number" min={0} defaultValue={i.cantidad} className="input w-24 py-1 text-right" /> : numero(i.cantidad)}
                         {i.cantidad_pedida && i.cantidad_pedida !== i.cantidad ? <div className="text-xs text-muted-foreground">pidió {numero(i.cantidad_pedida)}</div> : null}

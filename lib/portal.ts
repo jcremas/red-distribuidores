@@ -111,6 +111,10 @@ export const productoTienda = (p: PrecioCliente, c?: CartelCliente) => ({
   cartel: c?.cartel ?? null, es_promo: c?.es_promo ?? false, situacion: c?.situacion ?? null,
 });
 
+/** Foto (o datos de la botella) por producto, para las miniaturas de los pedidos. */
+export const fotosPorProducto = (precios: PrecioCliente[] | null) =>
+  new Map((precios ?? []).map((p) => [p.producto_id, { marca: p.marca, nombre: p.nombre, varietal: p.varietal, color: p.color ?? null, foto: urlFotoProducto(p.imagen), alt: p.imagen_alt ?? null }]));
+
 /** Catálogo con sus carteles: junta precios_cliente() y carteles_cliente() por producto. */
 export const productosTienda = (precios: PrecioCliente[] | null, carteles: CartelCliente[] | null) => {
   const c = new Map((carteles ?? []).map((x) => [x.producto_id, x]));
