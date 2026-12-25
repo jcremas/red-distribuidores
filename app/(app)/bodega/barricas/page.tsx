@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { randomUUID } from 'crypto';
 import { Droplets, Timer, Wine, Container } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
@@ -23,8 +24,10 @@ export default async function Barricas({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const { supabase, enologo, operaBodega } = await sesionBodega();
   const [{ data: bs }, { data: origenes }, { data: rels }] = await Promise.all([
-    supabase.from('v_barricas').select('*').eq('activo', true).order('grupo').order('orden').order('codigo'),
-    supabase.from('v_vasijas').select('id,codigo,tipo,litros,lote_id,lote_codigo,lotes').gt('litros', 0).eq('activo', true).order('codigo'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_barricas').select('*').eq('activo', true).order('grupo').order('orden').order('codigo').order('id')).then((data) => ({ data })),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_vasijas').select('id,codigo,tipo,litros,lote_id,lote_codigo,lotes').gt('litros', 0).eq('activo', true).order('codigo').order('id')).then((data) => ({ data })),
     supabase.from('v_rellenos').select('*').order('numero', { ascending: false }).limit(60),
   ]);
   const todas = bs ?? [];

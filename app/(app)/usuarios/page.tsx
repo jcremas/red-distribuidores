@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesion } from '@/lib/auth';
 import { et, fecha } from '@/lib/format';
 import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
@@ -11,9 +12,11 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
   const { supabase, admin, user } = await sesion();
   if (!admin) redirect('/');
   const [{ data: perfiles }, { data: ds }, { data: cls }, { data: solicitudes }, { data: registros }] = await Promise.all([
-    supabase.from('perfiles').select('*').order('rol').order('nombre'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('perfiles').select('*').order('rol').order('nombre').order('id')).then((data) => ({ data })),
     supabase.from('distribuidores').select('id,razon_social,contacto,email').order('razon_social'),
-    supabase.from('clientes').select('id,razon_social,contacto,email,distribuidores(razon_social)').eq('activo', true).order('razon_social'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('clientes').select('id,razon_social,contacto,email,distribuidores(razon_social)').eq('activo', true).order('razon_social').order('id')).then((data) => ({ data })),
     supabase.from('solicitudes_acceso').select('*, clientes(razon_social), distribuidores(razon_social)').eq('estado', 'pendiente').order('created_at'),
     supabase.from('solicitudes_registro').select('*').eq('estado', 'pendiente').order('created_at'),
   ]);

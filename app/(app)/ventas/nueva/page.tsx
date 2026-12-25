@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesion } from '@/lib/auth';
 import { hoy } from '@/lib/format';
 import { Aviso, Campo, Card, PageHeader } from '@/components/ui';
@@ -11,7 +12,8 @@ export default async function NuevaVenta({ searchParams }: { searchParams: Promi
   const [{ data: productos }, { data: ds }, { data: clientes }, { data: stock }, { data: precios }] = await Promise.all([
     supabase.from('productos').select('id,sku,nombre').eq('activo', true).order('marca').order('nombre'),
     supabase.from('distribuidores').select('id,razon_social').eq('activo', true).order('razon_social'),
-    supabase.from('clientes').select('id,razon_social,distribuidor_id').eq('activo', true).order('razon_social'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('clientes').select('id,razon_social,distribuidor_id').eq('activo', true).order('razon_social').order('id')).then((data) => ({ data })),
     interno ? Promise.resolve({ data: [] }) : supabase.from('v_stock').select('producto_id,firme,consignacion'),
     interno ? Promise.resolve({ data: [] }) : supabase.from('lista_precio_items').select('producto_id,precio_sugerido_mayorista'),
   ]);

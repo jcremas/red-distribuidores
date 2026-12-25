@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { redirect } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
@@ -15,8 +16,10 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
   const [{ data: listas }, { data: ds }, { data: items }, { data: clientes }, { data: modelos }] = await Promise.all([
     q,
     interno ? supabase.from('distribuidores').select('id,razon_social').eq('tipo', 'distribuidor').eq('activo', true).order('razon_social') : Promise.resolve({ data: [] }),
-    supabase.from('lista_cliente_items').select('lista_id'),
-    supabase.from('clientes').select('lista_cliente_id').not('lista_cliente_id', 'is', null),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('lista_cliente_items').select('lista_id').order('lista_id').order('producto_id')).then((data) => ({ data })),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('clientes').select('lista_cliente_id').not('lista_cliente_id', 'is', null).order('id')).then((data) => ({ data })),
     supabase.from('modelos_lista_cliente').select('*').order('nombre'),
   ]);
   const M = modelos ?? [];

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { Container, Droplets, Gauge, Plus, QrCode, Wine } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
 import { et, litros, numero } from '@/lib/format';
@@ -47,7 +48,8 @@ export default async function Vasijas({ searchParams }: { searchParams: Promise<
   const { supabase, enologo } = await sesionBodega();
   const bajas = sp.f === 'bajas';
   const [{ data: vs }, { data: secs }, { count: nBajas }] = await Promise.all([
-    supabase.from('v_vasijas').select('*').eq('activo', !bajas).order('establecimiento').order('sector_orden').order('orden').order('codigo'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_vasijas').select('*').eq('activo', !bajas).order('establecimiento').order('sector_orden').order('orden').order('codigo').order('id')).then((data) => ({ data })),
     supabase.from('sectores').select('id,nombre,activo,establecimientos(nombre)').eq('activo', true).order('orden'),
     supabase.from('vasijas').select('id', { count: 'exact', head: true }).eq('activo', false),
   ]);

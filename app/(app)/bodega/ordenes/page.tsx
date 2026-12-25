@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { CalendarClock, Columns3, List, Plus } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, PRIORIDADES, TIPOS_ORDEN } from '@/lib/format';
@@ -47,8 +48,10 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
   const [{ data: ords }, { data: personal }, { data: vasijas }, { data: lotes }] = await Promise.all([
     supabase.from('v_ordenes_trabajo').select('*').order('fecha_programada', { ascending: true, nullsFirst: false }).order('numero', { ascending: false }).limit(500),
     enologo ? supabase.rpc('personal_bodega') : Promise.resolve({ data: [] as { id: string; nombre: string; rol: string }[] }),
-    enologo ? supabase.from('v_vasijas').select('id,codigo,lote_codigo').eq('activo', true).order('codigo') : Promise.resolve({ data: [] as { id: string; codigo: string; lote_codigo: string | null }[] }),
-    enologo ? supabase.from('v_lotes').select('id,codigo,nombre').gt('litros', 0).order('codigo') : Promise.resolve({ data: [] as { id: string; codigo: string; nombre: string | null }[] }),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    enologo ? traerTodo<any>(() => supabase.from('v_vasijas').select('id,codigo,lote_codigo').eq('activo', true).order('codigo').order('id')).then((data) => ({ data })) : Promise.resolve({ data: [] as { id: string; codigo: string; lote_codigo: string | null }[] }),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    enologo ? traerTodo<any>(() => supabase.from('v_lotes').select('id,codigo,nombre').gt('litros', 0).order('codigo').order('id')).then((data) => ({ data })) : Promise.resolve({ data: [] as { id: string; codigo: string; nombre: string | null }[] }),
   ]);
   const todas = (ords ?? []) as O[];
   const texto = (sp.q ?? '').trim().toLowerCase();

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, litros, numero } from '@/lib/format';
 import { Plus } from 'lucide-react';
@@ -16,8 +17,10 @@ export default async function MapaBodega({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const { supabase, operaBodega } = await sesionBodega();
   const [{ data: vs }, { data: lotes }, { data: pend }, { data: ultimos }, { data: ests }] = await Promise.all([
-    supabase.from('v_vasijas').select('*').eq('activo', true).order('establecimiento').order('sector_orden').order('sector').order('orden').order('codigo'),
-    supabase.from('v_lotes').select('id,codigo,nombre,estado,color,regimen,propietario,litros').gt('litros', 0),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_vasijas').select('*').eq('activo', true).order('establecimiento').order('sector_orden').order('sector').order('orden').order('codigo').order('id')).then((data) => ({ data })),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_lotes').select('id,codigo,nombre,estado,color,regimen,propietario,litros').gt('litros', 0).order('id')).then((data) => ({ data })),
     supabase.from('movimientos_vino').select('id', { count: 'exact', head: false }).eq('estado', 'pendiente'),
     supabase.from('v_movimientos_vino').select('id,numero,tipo,estado,fecha_efecto,resumen,lotes,anulado_por_mov').order('numero', { ascending: false }).limit(8),
     supabase.from('establecimientos').select('id,localidad'),

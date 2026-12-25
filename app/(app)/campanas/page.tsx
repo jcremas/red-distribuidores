@@ -1,4 +1,5 @@
 import { sesion } from '@/lib/auth';
+import { traerTodo } from '@/lib/traer-todo';
 import { et, fecha, hoy, nf } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
@@ -14,7 +15,8 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
     qc,
     supabase.from('productos').select('id,nombre').eq('activo', true).order('nombre'),
     interno ? supabase.from('distribuidores').select('id,razon_social').eq('activo', true).order('razon_social') : Promise.resolve({ data: [] }),
-    interno ? supabase.from('pedido_items').select('campana_id, cantidad, subtotal, precio_lista, pedidos!inner(estado)').not('campana_id', 'is', null).eq('pedidos.estado', 'entregado') : Promise.resolve({ data: [] }),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    interno ? traerTodo<any>(() => supabase.from('pedido_items').select('campana_id, cantidad, subtotal, precio_lista, pedidos!inner(estado)').not('campana_id', 'is', null).eq('pedidos.estado', 'entregado').order('id')).then((data) => ({ data })) : Promise.resolve({ data: [] }),
   ]);
   const h = hoy();
   const resultado = (id: string) => {
