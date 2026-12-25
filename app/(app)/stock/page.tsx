@@ -4,7 +4,7 @@ import { FiltroCartera } from '@/components/cartera';
 import { cajas, et, fecha, numero, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
-import { ajustarStock } from '../acciones';
+import { ajustarStock, guardarStockMinimo } from '../acciones';
 
 export default async function Stock({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; modalidad?: string; v?: string }> }) {
   const sp = await searchParams;
@@ -13,10 +13,11 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
   let q = supabase.from('v_stock_detalle').select('*').order('distribuidor').order('producto');
   if (sp.d) q = q.eq('distribuidor_id', sp.d);
   if (c?.ids) q = q.in('distribuidor_id', c.ids);
-  const [{ data }, { data: ds }, { data: productos }, { data: movs }] = await Promise.all([
+  const [{ data }, { data: ds }, { data: productos }, { data: minimos }, { data: movs }] = await Promise.all([
     q,
     interno ? supabase.from('distribuidores').select('id,razon_social').eq('tipo', 'distribuidor').order('razon_social') : Promise.resolve({ data: [] }),
-    interno ? supabase.from('productos').select('id,nombre').eq('activo', true).order('nombre') : Promise.resolve({ data: [] }),
+    supabase.from('productos').select('id,nombre,stock_minimo').eq('activo', true).order('nombre'),
+    supabase.from('stock_minimos').select('distribuidor_id,producto_id,minimo'),
     (sp.d || !interno)
       ? (() => {
           let m = supabase.from('movimientos_stock').select('*, productos(nombre)').order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(40);
@@ -27,6 +28,10 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
   ]);
   let filas = (data ?? []).filter((r) => r.total !== 0 || r.firme !== 0 || r.consignacion !== 0);
   if (sp.modalidad === 'consignacion') filas = filas.filter((r) => r.consignacion > 0);
+  // Mínimo de cada renglón: el del distribuidor o, si no tiene, el general del producto (0056)
+  const propio = new Map((minimos ?? []).map((m) => [m.distribuidor_id + m.producto_id, m.minimo as number]));
+  const general = new Map((productos ?? []).map((p) => [p.id as string, p.stock_minimo as number | null]));
+  const minimoDe = (r: { distribuidor_id: string; producto_id: string }) => propio.get(r.distribuidor_id + r.producto_id) ?? general.get(r.producto_id) ?? null;
   const sum = (k: string) => filas.reduce((s, r) => s + Number(r[k] ?? 0), 0);
 
   // Totales por producto en toda la red
@@ -87,10 +92,11 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
       <Card titulo={interno ? 'Detalle por distribuidor' : undefined}>
         <Tabla>
           <thead>
-            <tr>{interno && <th>Distribuidor</th>}<th>Producto</th><th className="num">Firme</th><th className="num">Consig.</th><th className="num">Total</th><th className="num">Cajas</th><th className="num">Venta 30d</th><th className="num">Cobertura</th><th className="num">Valor consig.</th><th>Últ. mov.</th></tr>
+            <tr>{interno && <th>Distribuidor</th>}<th>Producto</th><th className="num">Firme</th><th className="num">Consig.</th><th className="num">Total</th><th className="num">Cajas</th><th className="num">Mínimo</th><th className="num">Venta 30d</th><th className="num">Cobertura</th><th className="num">Valor consig.</th><th>Últ. mov.</th></tr>
           </thead>
           <tbody>
             {filas.map((r) => {
+              const minimo = minimoDe(r);
               const bajo = r.dias_cobertura !== null && r.dias_cobertura < r.cobertura_objetivo_dias / 2;
               return (
                 <tr key={r.distribuidor_id + r.producto_id}>
@@ -100,6 +106,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
                   <td className="num">{r.consignacion}</td>
                   <td className="num font-medium">{r.total}</td>
                   <td className="num">{cajas(r.total, r.unidades_por_caja)}</td>
+                  <td className="num whitespace-nowrap">{minimo ?? '—'}{minimo != null && r.total < minimo && <span className="ml-1.5"><Badge tono="ambar">Quedan pocas</Badge></span>}</td>
                   <td className="num">{r.vendidas_30d}</td>
                   <td className="num">{r.dias_cobertura === null ? '—' : <span className={bajo ? 'font-medium text-destructive' : ''}>{r.dias_cobertura} d</span>}</td>
                   <td className="num">{pesos(r.valor_consignacion)}</td>
@@ -129,6 +136,16 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
           </Tabla>
         </Card>
       )}
+
+      <Card titulo="Stock mínimo por producto" className="mt-6">
+        <form action={guardarStockMinimo} className="flex flex-wrap items-end gap-3">
+          {interno && <Campo label="Distribuidor"><select name="distribuidor_id" required defaultValue={sp.d ?? ''} className="input"><option value="">Elegí…</option>{ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}</select></Campo>}
+          <Campo label="Producto"><select name="producto_id" required className="input"><option value="">Elegí…</option>{productos?.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></Campo>
+          <Campo label="Mínimo (botellas)"><input name="minimo" type="number" min={1} step={1} className="input w-32" /></Campo>
+          <Enviar variante="secundario">Guardar mínimo</Enviar>
+        </form>
+        <p className="mt-2 text-xs text-muted-foreground">Por debajo del mínimo, {interno ? 'sus' : 'tus'} clientes ven «Últimas cajas» en la tienda; si no llega a una caja, «Sin stock». Lo confirmado y no entregado se descuenta. Dejalo vacío para volver al mínimo general del producto.</p>
+      </Card>
 
       {interno && (
         <Card titulo="Ajuste manual de stock" className="mt-6">

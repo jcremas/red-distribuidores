@@ -29,9 +29,17 @@ export function FormProducto({ p }: { p?: any }) {
         <Campo label="Texto para la tienda" ayuda="Lo ve el cliente en la tienda del portal. Hasta 600 caracteres.">
           <textarea name="descripcion_tienda" maxLength={600} rows={2} defaultValue={p?.descripcion_tienda ?? ''} className="input min-h-[44px] w-full py-2" />
         </Campo>
-        <div className="sm:col-span-2 lg:col-span-1">
+        <div className="sm:col-span-2 lg:col-span-1 lg:row-span-2">
           <span className="mb-1 block text-xs font-medium text-muted-foreground">Foto original</span>
           <SubirFotoProducto actual={urlFotoProducto(p?.imagen)} />
+        </div>
+        <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+          <Campo label="Cartel en la tienda" ayuda="Arriba de la foto. Hasta 18 letras. Si hay una campaña vigente para el cliente, se ve la campaña.">
+            <input name="cartel_tienda" maxLength={18} defaultValue={p?.cartel_tienda ?? ''} placeholder="Destacado, Nuevo…" className="input w-full" />
+          </Campo>
+          <Campo label="Stock mínimo (botellas)" ayuda="Por debajo, la tienda dice «Últimas cajas». Valor general: cada distribuidor puede tener el suyo.">
+            <input name="stock_minimo" type="number" min={1} step={1} defaultValue={p?.stock_minimo ?? ''} className="input w-full" />
+          </Campo>
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">

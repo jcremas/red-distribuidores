@@ -16,6 +16,14 @@ export type PrecioCliente = {
   descripcion_tienda?: string | null;
 };
 
+/** carteles_cliente() (0056): un renglón por producto. La base decide; acá no se calcula stock ni campañas. */
+export type CartelCliente = {
+  producto_id: string;
+  cartel: string | null;
+  es_promo: boolean;
+  situacion: 'disponible' | 'ultimas' | 'sin_stock' | null; // null: su distribuidor no muestra stock
+};
+
 export type PromoCliente = {
   campana_id: string;
   nombre: string;
@@ -94,9 +102,16 @@ export const fechaHora = (ts: string | null | undefined) =>
 export const urlFotoProducto = (ruta: string | null | undefined) =>
   ruta ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/productos/${ruta.split('/').map(encodeURIComponent).join('/')}` : null;
 
-export const productoTienda = (p: PrecioCliente) => ({
+export const productoTienda = (p: PrecioCliente, c?: CartelCliente) => ({
   id: p.producto_id, sku: p.sku, nombre: p.nombre, marca: p.marca, linea: p.linea, varietal: p.varietal,
   formato_ml: p.formato_ml, por_caja: p.unidades_por_caja,
   precio: p.precio_lista ?? p.precio_sugerido_mayorista ?? null, publico: p.precio_sugerido_publico ?? null,
   color: p.color ?? null, foto: urlFotoProducto(p.imagen), descripcion: p.descripcion_tienda ?? null,
+  cartel: c?.cartel ?? null, es_promo: c?.es_promo ?? false, situacion: c?.situacion ?? null,
 });
+
+/** Catálogo con sus carteles: junta precios_cliente() y carteles_cliente() por producto. */
+export const productosTienda = (precios: PrecioCliente[] | null, carteles: CartelCliente[] | null) => {
+  const c = new Map((carteles ?? []).map((x) => [x.producto_id, x]));
+  return (precios ?? []).map((p) => productoTienda(p, c.get(p.producto_id)));
+};

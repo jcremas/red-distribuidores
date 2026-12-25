@@ -3,6 +3,7 @@ import { LayoutGrid, List, Search } from 'lucide-react';
 import { pesos } from '@/lib/format';
 import { Aparecer, Vacio } from '@/components/svi/pagina';
 import { Chip, armarUrl } from '@/components/svi/lista';
+import { CartelArriba, CartelStock } from '@/components/svi/cartel';
 import { FotoProducto } from './foto-producto';
 import { ControlProducto, type ProductoTienda } from './carrito';
 
@@ -54,7 +55,7 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
       <p className="text-lg font-semibold tabular-nums leading-tight text-foreground">{pesos(p.precio)} <span className="text-xs font-normal text-muted-foreground">la botella</span></p>
       <p className="text-xs text-muted-foreground">{etiquetaPrecio}{p.por_caja > 1 ? ` · caja x ${p.por_caja}: ${pesos(p.precio * p.por_caja)}` : ''}</p>
     </>;
-  const punto = (p: ProductoTienda) => p.color && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: `oklch(var(--wine-${p.color}))` }} aria-label={`Vino ${p.color}`} />;
+  const punto = (p: ProductoTienda) => p.color && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: `oklch(var(--wine-${p.color}))` }} role="img" aria-label={`Vino ${p.color}`} />;
 
   return (
     <>
@@ -114,6 +115,7 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
                 <p className="flex items-center gap-1.5 truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{punto(p)}{p.marca}{p.linea ? ` · ${p.linea}` : ''}</p>
                 <p className="truncate font-medium text-foreground">{p.nombre}{p.varietal ? <span className="font-normal text-muted-foreground"> · {p.varietal}</span> : null}</p>
                 <Disponible p={p} />
+                {p.situacion && <div className="mt-1"><CartelStock situacion={p.situacion} /></div>}
               </div>
               <div className="col-start-2 md:col-start-auto">{precio(p)}</div>
               <div className="col-start-2 md:col-start-auto"><ControlProducto id={p.id} /></div>
@@ -127,18 +129,20 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
               <Aparecer orden={i} className="h-full">
                 <article className="card-soft group flex h-full flex-col overflow-hidden">
                   <div className="relative grid h-48 place-items-center bg-gradient-to-b from-muted to-card sm:h-56">
-                    <span className="absolute left-3 top-3 rounded-full bg-card/90 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{p.formato_ml} ml</span>
+                    <CartelArriba>{p.cartel}</CartelArriba>
                     <FotoProducto p={p} className="h-40 transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none sm:h-48" />
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5 p-4">
                     <p className="flex items-center gap-1.5 truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{punto(p)}{p.marca}{p.linea ? ` · ${p.linea}` : ''}</p>
                     <h2 className="font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl">{p.nombre}</h2>
-                    {p.varietal && <p className="text-xs text-muted-foreground">{p.varietal}</p>}
+                    <p className="text-xs text-muted-foreground">{p.varietal ? `${p.varietal} · ` : ''}{p.formato_ml} ml</p>
                     {p.descripcion && <p className="line-clamp-3 text-sm text-foreground/80">{p.descripcion}</p>}
                     <div className="mt-auto pt-2">
                       {precio(p)}
                       {p.publico != null && <p className="text-xs text-muted-foreground">Público sugerido: {pesos(p.publico)}</p>}
                       <Disponible p={p} />
+                      {p.es_promo && <p className="mt-1 text-xs text-muted-foreground">Promoción: se aplica cuando tu distribuidor confirma. <Link href="/cliente/promociones" className="font-medium text-primary hover:underline">Ver condiciones</Link></p>}
+                      {p.situacion && <div className="mt-2 min-h-[22px]"><CartelStock situacion={p.situacion} /></div>}
                     </div>
                     <div className="pt-2"><ControlProducto id={p.id} /></div>
                   </div>

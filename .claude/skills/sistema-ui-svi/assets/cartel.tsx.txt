@@ -21,3 +21,9 @@ export function CartelStock({ situacion }: { situacion?: SituacionStock | null }
   if (situacion === 'sin_stock') return <Insignia tono="neutro" punto>Sin stock</Insignia>;
   return null;
 }
+
+/** En el carrito y al confirmar: lo «Sin stock» se puede pedir igual (decisión de Javier). */
+export function AvisoSinStock({ situacion }: { situacion?: SituacionStock | null }) {
+  if (situacion !== 'sin_stock') return null;
+  return <p className="mt-0.5 text-xs text-foreground"><span className="font-medium">Sin stock por ahora.</span> Podés pedirlo igual: tu distribuidor te confirma cuándo lo tiene.</p>;
+}

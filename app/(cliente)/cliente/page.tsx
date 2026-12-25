@@ -1,5 +1,5 @@
 import { sesionCliente } from '@/lib/auth';
-import { productoTienda, type PrecioCliente } from '@/lib/portal';
+import { productosTienda, type CartelCliente, type PrecioCliente } from '@/lib/portal';
 import { ExportarCSV } from '@/components/client';
 import { Aparecer } from '@/components/svi/pagina';
 import { Catalogo, type SpCatalogo } from '@/components/tienda/catalogo';
@@ -12,13 +12,14 @@ import { VolverAPedir } from '@/components/tienda/confirmar';
 export default async function Tienda({ searchParams }: { searchParams: Promise<SpCatalogo> }) {
   const sp = await searchParams;
   const { supabase, cliente, perfil } = await sesionCliente();
-  const [{ data }, { data: ultimo }] = await Promise.all([
+  const [{ data }, { data: ultimo }, { data: carteles }] = await Promise.all([
     supabase.rpc('precios_cliente'),
     supabase.from('pedidos_cliente').select('numero, pedido_cliente_items(producto_id, cantidad)').not('estado', 'in', '(cancelado,rechazado)').order('numero', { ascending: false }).limit(1).maybeSingle(),
+    supabase.rpc('carteles_cliente'),
   ]);
   const repetir = ((ultimo?.pedido_cliente_items ?? []) as { producto_id: string; cantidad: number }[]);
   const crudos = (data ?? []) as PrecioCliente[];
-  const P = crudos.map(productoTienda);
+  const P = productosTienda(crudos, carteles as CartelCliente[] | null);
   const conLista = crudos.some((p) => p.precio_lista != null);
   const vitrina = P.slice(0, 3);
   const etq = conLista ? 'Tu precio' : 'Mayorista';

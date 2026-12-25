@@ -7,6 +7,7 @@ import { Insignia, PuntoVino, InsigniaPrioridad } from './insignias';
 import { CAMPO, Campo, ChipsEstado, Dato, Hoja, LineaDeTiempo, NumeroGrande, PieRegistrar } from './hoja';
 import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from './lista';
 import { iconoDe } from './iconos';
+import { AvisoSinStock, CartelArriba, CartelStock } from './cartel';
 import { GrillaVasijas, LeyendaVino, type VasijaFicha } from './mapa-nave';
 import { RecorridoPedido } from './seguimiento';
 import { EsqueletoPantalla } from './estados';
@@ -71,6 +72,17 @@ export function GuiaEstilos({ ruta, sp }: { ruta: string; sp: { hoja?: string; q
           </div>
         </Panel>
       </div>
+
+      <h2 className="mb-3 font-display text-2xl font-semibold">Carteles sobre tarjetas con imagen</h2>
+      <p className="mb-3 text-sm text-muted-foreground">Uno comercial arriba y uno de stock abajo. Los decide la base (carteles_cliente); «Disponible» no lleva cartel.</p>
+      <ul className="mb-6 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
+        {([['10 % off', 'disponible'], ['11 + 1', 'ultimas'], ['Destacado', 'sin_stock'], [null, 'disponible']] as const).map(([texto, situacion], i) => (
+          <li key={i} className="card-soft overflow-hidden">
+            <div className="relative h-24 bg-gradient-to-b from-muted to-card"><CartelArriba>{texto}</CartelArriba></div>
+            <div className="space-y-2 p-4"><p className="text-sm font-medium">Vino de muestra {i + 1}</p><CartelStock situacion={situacion} /><AvisoSinStock situacion={situacion} /></div>
+          </li>
+        ))}
+      </ul>
 
       <h2 className="mb-3 font-display text-2xl font-semibold">Indicadores (muestra)</h2>
       <div className="mb-6 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
