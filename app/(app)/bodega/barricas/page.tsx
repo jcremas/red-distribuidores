@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { limpiarBusqueda } from '@/lib/busqueda';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { traerTodo } from '@/lib/traer-todo';
 import { randomUUID } from 'crypto';
 import { Droplets, Timer, Wine, Container } from 'lucide-react';
@@ -11,24 +13,23 @@ import { Encabezado, Panel, Vacio } from '@/components/svi/pagina';
 import { Kpi } from '@/components/svi/kpi';
 import { Insignia } from '@/components/svi/insignias';
 import { CAMPO, Campo } from '@/components/svi/hoja';
-import { FilaTarjeta, ListaAdaptable } from '@/components/svi/lista';
+import { FilaTarjeta, ListaAdaptable, Paginador } from '@/components/svi/lista';
 import { actualizarGrupoBarricas, rellenarBarricas } from '../acciones';
 
 // Barricas y rellenos (estilo Administración): indicadores, grupos en tarjetas (?g=), el relleno del grupo
 // elegido con una fila por barrica (sirve igual en el celular), cambio de todo el grupo y últimos rellenos.
-type Sp = { ok?: string; error?: string; g?: string };
+type Sp = { ok?: string; error?: string; g?: string; pagina?: string };
 const SIN = '__sin';
 const dias = (d: string | null) => (d ? Math.floor((Date.parse(hoy()) - Date.parse(d)) / 864e5) : null);
 
 export default async function Barricas({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, enologo, operaBodega } = await sesionBodega();
-  const [{ data: bs }, { data: origenes }, { data: rels }] = await Promise.all([
+  const [{ data: bs }, { data: origenes }] = await Promise.all([
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     traerTodo<any>(() => supabase.from('v_barricas').select('*').eq('activo', true).order('grupo').order('orden').order('codigo').order('id')).then((data) => ({ data })),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     traerTodo<any>(() => supabase.from('v_vasijas').select('id,codigo,tipo,litros,lote_id,lote_codigo,lotes').gt('litros', 0).eq('activo', true).order('codigo').order('id')).then((data) => ({ data })),
-    supabase.from('v_rellenos').select('*').order('numero', { ascending: false }).limit(60),
   ]);
   const todas = bs ?? [];
   const clave = (g: string | null) => g ?? SIN;
@@ -45,6 +46,13 @@ export default async function Barricas({ searchParams }: { searchParams: Promise
     };
   });
   const sel = sp.g && grupos.some((x) => x.g === sp.g) ? sp.g : null;
+  // Rellenos de a 50 (los del grupo elegido se filtran en la base; abajo se confirma el nombre exacto)
+  const pagina = numeroPagina(sp.pagina);
+  const grupoLimpio = sel && sel !== SIN ? limpiarBusqueda(sel) : '';
+  let qRel = supabase.from('v_rellenos').select('*', { count: 'exact' });
+  if (sel === SIN) qRel = qRel.is('grupos', null);
+  else if (grupoLimpio) qRel = qRel.ilike('grupos', `%${grupoLimpio}%`);
+  const { data: rels, count: totalRellenos } = await qRel.order('numero', { ascending: false }).order('id').range(...rangoPagina(pagina));
   const delGrupo = sel ? todas.filter((b) => clave(b.grupo) === sel) : [];
   const loteGrupo = (() => {
     const m = new Map<string, number>();
@@ -196,6 +204,7 @@ export default async function Barricas({ searchParams }: { searchParams: Promise
               cifra={litros(r.litros)} subcifra={fecha(r.fecha)} />
           </li>
         ))} />
+      <Paginador total={totalRellenos ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={(n) => `/bodega/barricas?${new URLSearchParams({ ...(sp.g ? { g: sp.g } : {}), ...(n > 1 ? { pagina: String(n) } : {}) })}`} />
     </div>
   );
 }

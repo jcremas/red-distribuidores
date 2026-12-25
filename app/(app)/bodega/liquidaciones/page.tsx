@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { Paginador } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { traerTodo } from '@/lib/traer-todo';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
@@ -7,17 +9,21 @@ import { Aviso, Badge, BotonLink, Card, PageHeader, Stat, Tabla, Vacio } from '@
 import { Enviar, ExportarCSV } from '@/components/client';
 import { anularLiquidacionUva } from '../acciones';
 
-export default async function Liquidaciones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+export default async function Liquidaciones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; pagina?: string }> }) {
   const sp = await searchParams;
   const { supabase, interno } = await sesionBodega();
   if (!interno) redirect('/bodega');
-  const [pend, { data: liqs }, { data: vino }, { data: terceros }] = await Promise.all([
+  const pagina = numeroPagina(sp.pagina);
+  const [pend, { data: liqs, count }, totales, { data: vino }, { data: terceros }] = await Promise.all([
     // Todo lo pendiente en tandas: los totales por productor no pueden quedar cortados en 1000 pesadas.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     traerTodo<any>(() => supabase.from('v_uva_a_liquidar').select('id,proveedor_id,productor,regimen,neto_kg,litros,estado,campania').order('fecha').order('id')),
-    supabase.from('v_liquidaciones_uva').select('*').order('numero', { ascending: false }).limit(300),
+    supabase.from('v_liquidaciones_uva').select('*', { count: 'exact' }).order('numero', { ascending: false }).order('id').range(...rangoPagina(pagina)),
+    // los totales sobre todas las liquidaciones vigentes, no solo las de la página
+    traerTodo<{ tipo: string; importe: number; saldo: number; vino_importe: number | null }>(() => supabase.from('v_liquidaciones_uva').select('tipo,importe,saldo,vino_importe').eq('anulada', false).order('id')),
     supabase.from('v_vino_recibido_sin_liquidar').select('*').order('numero'),
-    supabase.from('v_lotes').select('propietario_id,propietario,litros').eq('regimen', 'terceros').gt('litros', 0),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_lotes').select('propietario_id,propietario,litros').eq('regimen', 'terceros').gt('litros', 0).order('id')).then((data) => ({ data })),
   ]);
 
   // a liquidar, agrupado por productor y tipo
@@ -32,7 +38,7 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
     grupos.set(k, g);
   }
   const G = [...grupos.values()].sort((a, b) => a.productor.localeCompare(b.productor));
-  const vigentes = (liqs ?? []).filter((l) => !l.anulada);
+  const vigentes = totales;
   const aPagar = vigentes.filter((l) => l.tipo === 'compra').reduce((s, l) => s + Number(l.importe), 0);
   const aCobrar = vigentes.filter((l) => l.tipo === 'elaboracion').reduce((s, l) => s + Number(l.saldo), 0);
   const enVino = vigentes.reduce((s, l) => s + Number(l.vino_importe ?? 0), 0);
@@ -136,6 +142,7 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
           </Tabla>
         )}
       </Card>
+      <Paginador total={count ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={(n) => (n > 1 ? `/bodega/liquidaciones?pagina=${n}` : '/bodega/liquidaciones')} />
     </>
   );
 }

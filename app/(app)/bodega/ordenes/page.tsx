@@ -9,13 +9,15 @@ import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
 import { Insignia } from '@/components/svi/insignias';
 import type { Tono } from '@/components/svi/tonos';
 import { CAMPO, Campo, Dato, Hoja, PieRegistrar } from '@/components/svi/hoja';
-import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, Paginador, armarUrl } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
+import { limpiarBusqueda, orIlike } from '@/lib/busqueda';
 import { avanzarOrden, guardarOrden } from '../acciones';
 
 // Órdenes de trabajo (estilo Administración): tablero por estado (Pendientes / En curso) o lista,
 // chips con conteo (Abiertas, Mías, Vencidas, Hechas, Todas), ficha lateral ?ver= con todas las acciones
 // y alta/edición en panel (?nueva=1 / ?editar=id). Las acciones son las mismas de siempre.
-type Sp = { ok?: string; error?: string; ver?: string; editar?: string; nueva?: string; f?: string; q?: string; vista?: string };
+type Sp = { ok?: string; error?: string; ver?: string; editar?: string; nueva?: string; f?: string; q?: string; vista?: string; pagina?: string };
 type O = {
   id: string; numero: number; titulo: string; tipo: string; prioridad: string; estado: string; descripcion: string | null;
   fecha_programada: string | null; vencida: boolean; asignado_a: string | null; asignado_nombre: string | null;
@@ -45,28 +47,52 @@ const Marcas = ({ o }: { o: O }) => (
 export default async function Ordenes({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, perfil, enologo, operaBodega } = await sesionBodega();
-  const [{ data: ords }, { data: personal }, { data: vasijas }, { data: lotes }] = await Promise.all([
-    supabase.from('v_ordenes_trabajo').select('*').order('fecha_programada', { ascending: true, nullsFirst: false }).order('numero', { ascending: false }).limit(500),
+  // Las abiertas se leen todas (tablero y conteos); las hechas o canceladas, de a 50 en la base.
+  const vista = VISTAS.find((v) => v.id === sp.f) ?? VISTAS[0];
+  const historial = vista.id === 'hechas' || vista.id === 'todas';
+  const pagina = numeroPagina(sp.pagina);
+  const busca = limpiarBusqueda(sp.q);
+  const nro = /^\d+$/.test(busca) ? Number(busca) : null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const buscar = (q: any) => (nro != null ? q.eq('numero', nro) : busca ? q.or(orIlike(['titulo', 'vasijas', 'lote_codigo', 'asignado_nombre'], busca)) : q);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const cerradas = (q: any, todas: boolean) => (todas ? q : q.not('estado', 'in', '(pendiente,en_curso)'));
+  const [abiertas, pag, nHechas, nTodas, { data: personal }, { data: vasijas }, { data: lotes }] = await Promise.all([
+    traerTodo<O>(() => supabase.from('v_ordenes_trabajo').select('*').in('estado', ['pendiente', 'en_curso']).order('fecha_programada', { ascending: true, nullsFirst: false }).order('numero', { ascending: false }).order('id')),
+    historial
+      ? buscar(cerradas(supabase.from('v_ordenes_trabajo').select('*', { count: 'exact' }), vista.id === 'todas')).order('numero', { ascending: false }).order('id').range(...rangoPagina(pagina))
+      : Promise.resolve({ data: [], count: 0 }),
+    buscar(cerradas(supabase.from('v_ordenes_trabajo').select('id', { count: 'exact', head: true }), false)),
+    buscar(supabase.from('v_ordenes_trabajo').select('id', { count: 'exact', head: true })),
     enologo ? supabase.rpc('personal_bodega') : Promise.resolve({ data: [] as { id: string; nombre: string; rol: string }[] }),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     enologo ? traerTodo<any>(() => supabase.from('v_vasijas').select('id,codigo,lote_codigo').eq('activo', true).order('codigo').order('id')).then((data) => ({ data })) : Promise.resolve({ data: [] as { id: string; codigo: string; lote_codigo: string | null }[] }),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     enologo ? traerTodo<any>(() => supabase.from('v_lotes').select('id,codigo,nombre').gt('litros', 0).order('codigo').order('id')).then((data) => ({ data })) : Promise.resolve({ data: [] as { id: string; codigo: string; nombre: string | null }[] }),
   ]);
-  const todas = (ords ?? []) as O[];
+  const deLaPagina = ((pag.data ?? []) as O[]);
+  const totalHistorial = (pag.count ?? 0) as number;
   const texto = (sp.q ?? '').trim().toLowerCase();
-  const buscadas = todas.filter((o) => !texto || String(o.numero) === texto || [o.titulo, o.vasijas, o.lote_codigo, o.asignado_nombre, et(o.tipo)].some((x) => x?.toLowerCase().includes(texto)));
-  const vista = VISTAS.find((v) => v.id === sp.f) ?? VISTAS[0];
-  const filas = buscadas.filter((o) => vista.f(o, perfil.id)).sort((a, b) =>
-    ABIERTA(a) && ABIERTA(b) ? Number(b.vencida) - Number(a.vencida) || prio(a.prioridad) - prio(b.prioridad) : 0);
+  const buscadas = abiertas.filter((o) => !texto || String(o.numero) === texto || [o.titulo, o.vasijas, o.lote_codigo, o.asignado_nombre, et(o.tipo)].some((x) => x?.toLowerCase().includes(texto)));
+  const filas = historial ? deLaPagina : buscadas.filter((o) => vista.f(o, perfil.id)).sort((a, b) =>
+    Number(b.vencida) - Number(a.vencida) || prio(a.prioridad) - prio(b.prioridad));
+  const conteo = (id: string) => (id === 'hechas' ? nHechas.count ?? 0 : id === 'todas' ? nTodas.count ?? 0 : buscadas.filter((o) => VISTAS.find((v) => v.id === id)!.f(o, perfil.id)).length) as number;
+  // La ficha o la edición pueden ser de una orden que no está en esta página
+  const buscarUna = async (id?: string) => {
+    if (!id) return undefined;
+    const ya = [...abiertas, ...deLaPagina].find((o) => o.id === id);
+    if (ya) return ya;
+    const { data } = await supabase.from('v_ordenes_trabajo').select('*').eq('id', id).maybeSingle();
+    return (data ?? undefined) as O | undefined;
+  };
   const conTablero = !['hechas', 'todas'].includes(vista.id);
   const tablero = conTablero && sp.vista !== 'lista';
-  const base = { f: sp.f, q: sp.q, vista: sp.vista, ver: sp.ver };
+  const base = { f: sp.f, q: sp.q, vista: sp.vista, ver: sp.ver, pagina: sp.pagina };
   const url = armarUrl('/bodega/ordenes', base);
   const lista = url({ ver: undefined, nueva: undefined, editar: undefined });
-  const sel = sp.ver ? todas.find((o) => o.id === sp.ver) : undefined;
-  const editar = enologo && sp.editar ? todas.find((o) => o.id === sp.editar) ?? null : null;
-  const vencidas = todas.filter((o) => ABIERTA(o) && o.vencida).length;
+  const sel = await buscarUna(sp.ver);
+  const editar = enologo && sp.editar ? (await buscarUna(sp.editar)) ?? null : null;
+  const vencidas = abiertas.filter((o) => o.vencida).length;
   const boton = (activo: boolean) => `inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-3 text-sm ${activo ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`;
 
   const tarjeta = (o: O) => (
@@ -86,7 +112,7 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
         acciones={enologo ? <Link href={url({ nueva: '1', ver: undefined })} scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Nueva orden</Link> : undefined} />
       <Aviso sp={sp} />
       <BarraLista ruta="/bodega/ordenes" params={base} q={sp.q} placeholder="Buscá por número, tarea, vasija, lote o persona…"
-        total={<>{filas.length} {filas.length === 1 ? 'orden' : 'órdenes'}{vencidas > 0 && <> · <span className="text-destructive">{vencidas} vencidas</span></>}</>}
+        total={<>{historial ? totalHistorial : filas.length} {(historial ? totalHistorial : filas.length) === 1 ? 'orden' : 'órdenes'}{vencidas > 0 && <> · <span className="text-destructive">{vencidas} vencidas</span></>}</>}
         acciones={conTablero ? (
           <div className="flex rounded-lg border border-border bg-card p-0.5" role="group" aria-label="Cómo mostrar">
             <Link href={url({ vista: undefined, ver: undefined })} scroll={false} aria-current={tablero ? 'true' : undefined} className={boton(tablero)}><Columns3 className="h-4 w-4" aria-hidden />Tablero</Link>
@@ -94,8 +120,8 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
           </div>
         ) : undefined}
         chips={VISTAS.map((v) => (
-          <Chip key={v.id} href={url({ f: v.id === 'abiertas' || vista.id === v.id ? undefined : v.id, ver: undefined })} activo={vista.id === v.id && v.id !== 'abiertas'}>
-            {v.texto} <span className="tabular-nums opacity-70">{buscadas.filter((o) => v.f(o, perfil.id)).length}</span>
+          <Chip key={v.id} href={url({ f: v.id === 'abiertas' || vista.id === v.id ? undefined : v.id, ver: undefined, pagina: undefined })} activo={vista.id === v.id && v.id !== 'abiertas'}>
+            {v.texto} <span className="tabular-nums opacity-70">{conteo(v.id)}</span>
           </Chip>
         ))} />
 
@@ -141,6 +167,7 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
           }
           tarjetas={filas.map(tarjeta)} />
       )}
+      {historial && <Paginador total={totalHistorial} pagina={pagina} porPagina={POR_PAGINA} href={(n) => url({ pagina: n > 1 ? String(n) : undefined, ver: undefined })} />}
 
       {sel && <FichaOrden o={sel} volver={url({})} cerrar={lista} uid={perfil.id} enologo={enologo} operaBodega={operaBodega} />}
 

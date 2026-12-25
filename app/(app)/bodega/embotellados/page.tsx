@@ -6,28 +6,42 @@ import { Aviso } from '@/components/ui';
 import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
 import { Insignia } from '@/components/svi/insignias';
 import { tonoEstado } from '@/components/svi/tonos';
-import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, Paginador, armarUrl } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
+import { limpiarBusqueda, orIlike } from '@/lib/busqueda';
 
 // Embotellado (estilo Administración): búsqueda, chips por estado, tabla (PC) o tarjetas (celular).
 // Controles, registro y trazabilidad siguen en /bodega/embotellados/[id].
-type Sp = { ok?: string; error?: string; estado?: string; q?: string };
+type Sp = { ok?: string; error?: string; estado?: string; q?: string; pagina?: string };
 type E = {
   id: string; codigo: string; lote_etiqueta: string | null; fecha: string | null; fecha_plan: string | null; lote_id: string; lote_codigo: string; lote_nombre: string | null;
   producto_nombre: string; formato_ml: number; botellas: number | null; botellas_plan: number; litros_usados: number | null; litros_vasijas: number; merma_l: number | null;
   deposito_nombre: string; estado: string;
 };
 const ESTADOS = [['activos', 'Planificados y embotellados'], ['planificado', 'Planificados'], ['embotellado', 'Embotellados'], ['anulado', 'Anulados'], ['todos', 'Todos']] as const;
-const en = (x: E, e: string) => (e === 'todos' ? true : e === 'activos' ? x.estado !== 'anulado' : x.estado === e);
 
 export default async function Embotellados({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, interno } = await sesionBodega();
   const estado = sp.estado ?? 'activos';
-  const { data } = await supabase.from('v_embotellados').select('*').order('created_at', { ascending: false }).limit(500);
-  const q = (sp.q ?? '').trim().toLowerCase();
-  const buscados = ((data ?? []) as E[]).filter((e) => !q || [e.codigo, e.lote_etiqueta, e.lote_codigo, e.lote_nombre, e.producto_nombre].some((x) => x?.toLowerCase().includes(q)));
-  const lista = buscados.filter((e) => en(e, estado));
-  const base = { estado: sp.estado, q: sp.q };
+  // De a 50 por página: el estado y la búsqueda se filtran en la base, y cada chip cuenta en la base.
+  const busca = limpiarBusqueda(sp.q);
+  const pagina = numeroPagina(sp.pagina);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const filtrar = (q: any, e: string) => {
+    if (busca) q = q.or(orIlike(['codigo', 'lote_etiqueta', 'lote_codigo', 'lote_nombre', 'producto_nombre'], busca));
+    if (e === 'activos') q = q.neq('estado', 'anulado');
+    else if (e !== 'todos') q = q.eq('estado', e);
+    return q;
+  };
+  const [{ data, count }, ...conteos] = await Promise.all([
+    filtrar(supabase.from('v_embotellados').select('*', { count: 'exact' }), estado).order('created_at', { ascending: false }).order('id').range(...rangoPagina(pagina)),
+    ...ESTADOS.map(([e]) => filtrar(supabase.from('v_embotellados').select('id', { count: 'exact', head: true }), e)),
+  ]);
+  const cuenta = (e: string) => (conteos[ESTADOS.findIndex(([x]) => x === e)]?.count ?? 0) as number;
+  const lista = (data ?? []) as E[];
+  const total = (count ?? 0) as number;
+  const base = { estado: sp.estado, q: sp.q, pagina: sp.pagina };
   const url = armarUrl('/bodega/embotellados', base);
   const botellas = (e: E) => numero(e.botellas ?? e.botellas_plan);
 
@@ -38,10 +52,10 @@ export default async function Embotellados({ searchParams }: { searchParams: Pro
         acciones={interno ? <Link href="/bodega/embotellados/nuevo" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Planificar embotellado</Link> : undefined} />
       <Aviso sp={sp} />
       <BarraLista ruta="/bodega/embotellados" params={base} q={sp.q} placeholder="Buscá por lote de botella, lote de vino o producto…"
-        total={<>{lista.length} {lista.length === 1 ? 'embotellado' : 'embotellados'}</>}
-        chips={ESTADOS.map(([e, t]) => <Chip key={e} href={url({ estado: e === 'activos' || estado === e ? undefined : e })} activo={estado === e && e !== 'activos'}>{t} <span className="tabular-nums opacity-70">{buscados.filter((x) => en(x, e)).length}</span></Chip>)} />
+        total={<>{total} {total === 1 ? 'embotellado' : 'embotellados'}</>}
+        chips={ESTADOS.map(([e, t]) => <Chip key={e} href={url({ estado: e === 'activos' || estado === e ? undefined : e, pagina: undefined })} activo={estado === e && e !== 'activos'}>{t} <span className="tabular-nums opacity-70">{cuenta(e)}</span></Chip>)} />
       <ListaAdaptable
-        vacio={!lista.length ? <Vacio titulo="No hay embotellados" texto={interno && !buscados.length ? 'Planificá el primero desde un lote listo para embotellar.' : undefined} /> : undefined}
+        vacio={!lista.length ? <Vacio titulo="No hay embotellados" texto={interno && !cuenta('todos') ? 'Planificá el primero desde un lote listo para embotellar.' : undefined} /> : undefined}
         tabla={
           <table className="w-full text-sm">
             <thead className="text-left text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
@@ -72,6 +86,7 @@ export default async function Embotellados({ searchParams }: { searchParams: Pro
               cifra={`${botellas(e)} bot.`} subcifra={`${fecha(e.fecha ?? e.fecha_plan)}${e.fecha ? '' : ' (previsto)'}`} />
           </li>
         ))} />
+      <Paginador total={total} pagina={pagina} porPagina={POR_PAGINA} href={(n) => url({ pagina: n > 1 ? String(n) : undefined })} />
     </div>
   );
 }
