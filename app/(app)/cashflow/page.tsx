@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { resumenAFacturar } from '@/lib/resumenes';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, nf, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
@@ -41,17 +42,16 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
 
   const { supabase } = await sesionInterna();
   const finVer = sp.ver ? (porMes ? sumarDias(sumarMeses(sp.ver, 1), -1) : sumarDias(sp.ver, 6)) : null;
-  const [{ data: resumen, error }, { data: cuentas }, { data: ingresos }, { data: detalle }, { data: pedAF }, { data: consAF }] = await Promise.all([
+  const [{ data: resumen, error }, { data: cuentas }, { data: ingresos }, { data: detalle }, af] = await Promise.all([
     supabase.rpc('cashflow_resumen', { ...params, p_periodo: porMes ? 'mes' : 'semana' }),
     supabase.from('v_saldos_fondos').select('*').order('activa', { ascending: false }).order('nombre'),
     supabase.from('ingresos_previstos').select('*').eq('realizado', false).order('fecha').limit(200),
     sp.ver && finVer
       ? supabase.rpc('cashflow_movimientos', { ...params, p_hasta: finVer < hasta ? finVer : hasta }).gte('fecha', sp.ver).limit(1000)
       : Promise.resolve({ data: null }),
-    supabase.from('v_pedidos_a_facturar').select('importe').eq('estado', 'entregado'),
-    supabase.from('v_consignacion_a_facturar').select('importe').limit(5000),
+    resumenAFacturar(supabase),
   ]);
-  const aFacturar = [...(pedAF ?? []), ...(consAF ?? [])].reduce((s, x) => s + Number(x.importe), 0);
+  const aFacturar = af.pedidos_importe + af.consignacion_importe;
 
   const activas = (cuentas ?? []).filter((c) => c.activa);
   const disponible = activas.reduce((s, c) => s + Number(c.saldo), 0);

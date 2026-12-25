@@ -1,15 +1,11 @@
 import Link from 'next/link';
 import { sesionInterna } from '@/lib/auth';
+import { resumenPendientesPago } from '@/lib/resumenes';
 import { CATEGORIAS_PAGO, FRECUENCIAS, et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, BotonLink, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { anularPendiente, crearPendientes, editarPendiente } from '../acciones';
 
-const masDias = (n: number) => {
-  const d = new Date(hoy() + 'T12:00:00');
-  d.setDate(d.getDate() + n);
-  return d.toISOString().slice(0, 10);
-};
 
 type SP = { ok?: string; error?: string; v?: string; todos?: string; editar?: string };
 
@@ -21,18 +17,14 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
 
   let qPend = supabase.from('v_pendientes_pago').select('*').order('vencimiento').order('cuota').limit(500);
   if (!todos) qPend = qPend.gt('saldo', 0);
-  const [{ data: pendientes }, { data: abiertos }, { data: pagos }, { data: editar }] = await Promise.all([
+  const [{ data: pendientes }, rp, { data: pagos }, { data: editar }] = await Promise.all([
     qPend,
-    supabase.from('v_pendientes_pago').select('saldo,vencimiento').gt('saldo', 0).limit(2000),
+    resumenPendientesPago(supabase, hoy()),
     supabase.from('v_pagos_emitidos').select('*').order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(300),
     sp.editar ? supabase.from('pendientes_pago').select('*').eq('id', sp.editar).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
-  const h = hoy();
-  const en30 = masDias(30);
-  const vencido = (abiertos ?? []).filter((p) => p.vencimiento < h).reduce((s, p) => s + Number(p.saldo), 0);
-  const proximos = (abiertos ?? []).filter((p) => p.vencimiento >= h && p.vencimiento <= en30).reduce((s, p) => s + Number(p.saldo), 0);
-  const total = (abiertos ?? []).reduce((s, p) => s + Number(p.saldo), 0);
+  const { vencido, proximos_30: proximos, total } = rp;
   const sinAplicar = (pagos ?? []).filter((p) => !p.proveedor_id && Number(p.sin_aplicar) > 0);
 
   const tab = (v: string, t: string) => (
@@ -55,7 +47,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
       <div className="mb-6 grid gap-3 sm:grid-cols-4">
         <Stat label="Pendientes vencidos" valor={pesos(vencido)} tono={vencido > 0 ? 'alerta' : 'ok'} />
         <Stat label="Vencen en 30 días" valor={pesos(proximos)} />
-        <Stat label="Total pendiente" valor={pesos(total)} detalle={`${abiertos?.length ?? 0} vencimientos`} />
+        <Stat label="Total pendiente" valor={pesos(total)} detalle={`${rp.cantidad} vencimientos`} />
         <Stat
           label="Pagos sin aplicar"
           valor={pesos(sinAplicar.reduce((s, p) => s + Number(p.sin_aplicar), 0))}

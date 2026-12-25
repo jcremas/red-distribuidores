@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, pesos } from '@/lib/format';
+import { resumenCheques } from '@/lib/resumenes';
 import { Aviso, Badge, BotonLink, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { cambiarEstadoCheque, cargarChequeTercero, incorporarCheques } from '../acciones';
@@ -25,15 +26,14 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
   const { supabase } = await sesionInterna();
   let q = supabase.from('v_cheques').select('*').eq('tipo', cfg.tipo).order('fecha_pago', { ascending: !!cfg.estados }).limit(500);
   if (cfg.estados) q = q.in('estado', cfg.estados);
-  const [{ data }, { data: abiertos }] = await Promise.all([
+  const [{ data }, abiertos] = await Promise.all([
     q,
-    supabase.from('cheques').select('tipo,estado,importe,fecha_pago').in('estado', ['en_cartera', 'depositado', 'emitido']).limit(2000),
+    resumenCheques(supabase, hoy()),
   ]);
   const cheques = (data ?? []) as Cheque[];
-  const suma = (f: (c: { tipo: string; estado: string; fecha_pago: string }) => boolean) =>
-    (abiertos ?? []).filter(f).reduce((s, c) => s + Number(c.importe), 0);
-  const h = hoy();
-  const en30 = new Date(new Date(h + 'T12:00:00').getTime() + 30 * 86400000).toISOString().slice(0, 10);
+  // Totales sumados en la base (0058): importe_30 = lo que vence hasta dentro de 30 días.
+  const suma = (f: (c: { tipo: string; estado: string }) => boolean, k: 'importe' | 'importe_30' = 'importe') =>
+    abiertos.filter(f).reduce((s, c) => s + c[k], 0);
   const volver = vista === 'cartera' ? '/cheques' : `/cheques?v=${vista}`;
 
   const accion = (c: Cheque, estado: string, texto: string, peligro = false) => (
@@ -61,8 +61,8 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
       <div className="mb-6 grid gap-3 sm:grid-cols-4">
         <Stat label="En cartera" valor={pesos(suma((c) => c.estado === 'en_cartera'))} detalle="Disponibles para depositar o endosar" />
         <Stat label="Depositados (a acreditar)" valor={pesos(suma((c) => c.estado === 'depositado'))} />
-        <Stat label="Propios a debitar" valor={pesos(suma((c) => c.estado === 'emitido'))} tono={suma((c) => c.estado === 'emitido' && c.fecha_pago <= en30) > 0 ? 'alerta' : 'neutro'} detalle={`${pesos(suma((c) => c.estado === 'emitido' && c.fecha_pago <= en30))} en los próximos 30 días`} />
-        <Stat label="Terceros a cobrar en 30 días" valor={pesos(suma((c) => c.tipo === 'tercero' && c.fecha_pago <= en30))} />
+        <Stat label="Propios a debitar" valor={pesos(suma((c) => c.estado === 'emitido'))} tono={suma((c) => c.estado === 'emitido', 'importe_30') > 0 ? 'alerta' : 'neutro'} detalle={`${pesos(suma((c) => c.estado === 'emitido', 'importe_30'))} en los próximos 30 días`} />
+        <Stat label="Terceros a cobrar en 30 días" valor={pesos(suma((c) => c.tipo === 'tercero', 'importe_30'))} />
       </div>
 
       <div className="mb-4 flex flex-wrap gap-1 print:hidden">
