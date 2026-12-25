@@ -21,6 +21,21 @@ function forma(tipo: string | null) {
 
 function Vasija({ n, fase, lado }: { n: NodoEscena; fase: Fase; lado: 'origen' | 'destino' }) {
   const pct = fase === 'antes' ? n.pctAntes : n.pctDespues;
+  if (n.tipo === 'lote') {
+    // corte planificado: el origen es un lote; sus vasijas las elige el sistema al aprobar
+    return (
+      <figure className="flex min-w-0 flex-col items-center gap-1.5">
+        <div className="flex h-16 w-24 flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary/60 bg-primary/10 sm:w-28" aria-hidden>
+          <span className="text-xs font-semibold text-foreground">{n.codigo}</span>
+          <span className="text-[11px] text-muted-foreground">lote</span>
+        </div>
+        <figcaption className="text-center text-xs leading-tight">
+          {n.antes != null && n.despues != null && <span className="block font-medium tabular-nums text-foreground">{fmt(n.antes)} → {fmt(n.despues)} L</span>}
+          <span className="block tabular-nums text-muted-foreground">aporta {fmt(n.litros)} L</span>
+        </figcaption>
+      </figure>
+    );
+  }
   return (
     <figure className="flex min-w-0 flex-col items-center gap-1.5">
       <div className={`relative h-24 w-20 overflow-hidden border-2 border-muted-foreground/60 bg-muted sm:h-28 sm:w-24 ${forma(n.tipo)}`} aria-hidden>
@@ -30,7 +45,7 @@ function Vasija({ n, fase, lado }: { n: NodoEscena; fase: Fase; lado: 'origen' |
         <span className="absolute inset-x-0 top-1.5 text-center text-xs font-semibold text-foreground">{n.codigo}</span>
       </div>
       <figcaption className="text-center text-xs leading-tight">
-        <span className="block font-medium tabular-nums text-foreground">{fmt(n.antes)} → {fmt(n.despues)} L</span>
+        <span className="block font-medium tabular-nums text-foreground">{n.despues == null ? `${fmt(n.antes)} L ahora` : `${fmt(n.antes)} → ${fmt(n.despues)} L`}</span>
         <span className="block tabular-nums text-muted-foreground">{lado === 'origen' ? 'sale' : 'entra'} {fmt(n.litros)} L{n.pctDespues != null ? ` · queda al ${fmt(n.pctDespues)} %` : ''}</span>
       </figcaption>
     </figure>
@@ -95,7 +110,7 @@ export function EscenaTrasvase({ escena, rotulo, auto = false }: { escena: Escen
 
       {escena.aportes.length > 1 && (
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          {escena.aportes.map((a, i) => <li key={i} className="tabular-nums"><b className="font-medium text-foreground">{a.lote}</b> ({a.vasija}): {fmt(a.litros)} L · {fmt(a.pct)} %</li>)}
+          {escena.aportes.map((a, i) => <li key={i} className="tabular-nums"><b className="font-medium text-foreground">{a.lote}</b>{a.vasija ? ` (${a.vasija})` : ''}: {fmt(a.litros)} L · {fmt(a.pct)} %</li>)}
         </ul>
       )}
       <p className={`mt-3 text-sm ${puede ? 'text-muted-foreground' : 'font-medium text-destructive'}`} aria-live="polite">{resumenEscena(escena)}</p>
@@ -109,29 +124,53 @@ export function EscenaTrasvase({ escena, rotulo, auto = false }: { escena: Escen
 // lectura permitida por RLS a quien ve la bodega). Si no está, no se muestra nada.
 const CLAVE = 'svi-trasvase-ultimo';
 const VIGENCIA_MS = 10 * 60 * 1000;
-type Guardada = { id_cliente: string; escena: Escena; t: number };
+type Guardada = { clave: string; escena: Escena; t: number };
 
-export function guardarEscenaParaRepetir(id_cliente: string, escena: Escena) {
+export function guardarEscenaParaRepetir(clave: string, escena: Escena) {
   try {
     if (escena.estado !== 'ok') { sessionStorage.removeItem(CLAVE); return; }
-    sessionStorage.setItem(CLAVE, JSON.stringify({ id_cliente, escena, t: Date.now() } satisfies Guardada));
+    sessionStorage.setItem(CLAVE, JSON.stringify({ clave, escena, t: Date.now() } satisfies Guardada));
   } catch { /* sin almacenamiento: no hay repetición */ }
 }
 
-export function RepeticionTrasvase() {
-  const [datos, setDatos] = useState<{ escena: Escena; numero: number; estado: string } | null>(null);
+/**
+ * Sin props: movimiento cargado a mano; la clave guardada es su id_cliente y se consulta movimientos_vino.
+ * Con `clave` y `confirmado`: la página ya sabe por la base que la operación quedó hecha (p. ej. un corte
+ * planificado en estado ejecutado) y solo se repite si lo guardado es de esa misma clave.
+ */
+export function RepeticionTrasvase({ clave, confirmado }: { clave?: string; confirmado?: string } = {}) {
+  const [datos, setDatos] = useState<{ escena: Escena; rotulo: string } | null>(null);
   useEffect(() => {
     let g: Guardada | null = null;
     try { g = JSON.parse(sessionStorage.getItem(CLAVE) ?? 'null'); } catch { g = null; }
-    if (!g || Date.now() - g.t > VIGENCIA_MS || !new URLSearchParams(location.search).get('ok')) return;
+    if (!g || !g.clave || Date.now() - g.t > VIGENCIA_MS || !new URLSearchParams(location.search).get('ok')) return;
     const guardada = g;
-    createClient().from('movimientos_vino').select('numero,estado').eq('id_cliente', guardada.id_cliente).maybeSingle()
+    if (clave) {
+      if (guardada.clave !== clave || !confirmado) return;
+      sessionStorage.removeItem(CLAVE);
+      setDatos({ escena: guardada.escena, rotulo: `${confirmado} · representación visual` });
+      return;
+    }
+    if (guardada.clave.includes(':')) return; // es de otra pantalla
+    createClient().from('movimientos_vino').select('numero,estado').eq('id_cliente', guardada.clave).maybeSingle()
       .then(({ data }) => {
         sessionStorage.removeItem(CLAVE); // una sola vez
-        if (data && data.estado !== 'anulado') setDatos({ escena: guardada.escena, numero: data.numero, estado: data.estado });
+        if (data && data.estado !== 'anulado') setDatos({ escena: guardada.escena, rotulo: `Operación registrada · Nº ${data.numero}${data.estado === 'pendiente' ? ' · pendiente de confirmación' : ''} · representación visual` });
       });
-  }, []);
+  }, [clave, confirmado]);
   if (!datos) return null;
-  const rotulo = `Operación registrada · Nº ${datos.numero}${datos.estado === 'pendiente' ? ' · pendiente de confirmación' : ''} · representación visual`;
-  return <div className="mb-5"><EscenaTrasvase escena={datos.escena} rotulo={rotulo} auto /></div>;
+  return <div className="mb-5"><EscenaTrasvase escena={datos.escena} rotulo={datos.rotulo} auto /></div>;
+}
+
+/** Va dentro de un formulario: al enviarlo con señal guarda la escena para repetirla al volver. */
+export function GuardarEscenaAlEnviar({ clave, escena }: { clave: string; escena: Escena }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const form = ref.current?.closest('form');
+    if (!form) return;
+    const alEnviar = () => { if (navigator.onLine) guardarEscenaParaRepetir(clave, escena); };
+    form.addEventListener('submit', alEnviar);
+    return () => form.removeEventListener('submit', alEnviar);
+  }, [clave, escena]);
+  return <span ref={ref} hidden />;
 }

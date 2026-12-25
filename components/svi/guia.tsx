@@ -12,7 +12,7 @@ import { GrillaVasijas, LeyendaVino, type VasijaFicha } from './mapa-nave';
 import { RecorridoPedido } from './seguimiento';
 import { EsqueletoPantalla } from './estados';
 import { EscenaTrasvase } from './trasvase';
-import { armarEscena, type VasijaEscena } from '@/lib/escena-trasvase';
+import { armarEscena, armarEscenaCorte, type VasijaEscena } from '@/lib/escena-trasvase';
 import { Botella } from '../tienda/botella';
 import { seguimientoCliente } from '@/lib/seguimiento';
 
@@ -122,6 +122,7 @@ export function GuiaEstilos({ ruta, sp }: { ruta: string; sp: { hoja?: string; q
           <EscenaTrasvase rotulo="Vista previa · no registrada" escena={armarEscena([{ vasija_id: 't1', lote: 'L00-0001', litros: 60 }, { vasija_id: 't2', lote: 'L00-0002', litros: 40 }], [{ vasija_id: 'p1', litros: 100 }], TRASVASE_MUESTRA)} />
           <EscenaTrasvase rotulo="Vista previa · no registrada" escena={armarEscena([{ vasija_id: 'p1', lote: 'L00-0001', litros: 150 }], [{ vasija_id: 'b1', litros: 150 }], TRASVASE_MUESTRA)} />
           <EscenaTrasvase rotulo="Vista previa · no registrada" escena={armarEscena([{ vasija_id: 'b1', lote: 'L00-0001', litros: 60 }], [{ vasija_id: 'x', litros: 60 }], TRASVASE_MUESTRA)} />
+          <EscenaTrasvase rotulo="Corte planificado · vista previa" escena={armarEscenaCorte([{ codigo: 'L00-0001', litrosLote: 900, litros: 600 }, { codigo: 'L00-0002', litrosLote: 400, litros: 400 }], [{ vasija_id: 'p1', litros: 600 }, { vasija_id: 't2', litros: 400 }], TRASVASE_MUESTRA)} />
         </div>
       </Panel>
       <Panel titulo="Cargando" bajada="Esqueleto con la forma de la pantalla (loading.tsx de cada grupo de rutas). El error usa ErrorPantalla con Reintentar." className="mb-6">

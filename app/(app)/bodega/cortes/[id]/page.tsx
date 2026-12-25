@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { EscenaTrasvase, GuardarEscenaAlEnviar, RepeticionTrasvase } from '@/components/svi/trasvase';
+import { armarEscenaCorte } from '@/lib/escena-trasvase';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, litros, numero, nf } from '@/lib/format';
@@ -60,7 +62,7 @@ export default async function Corte({ params, searchParams }: { params: Promise<
   const [{ data: lotesInfo }, { data: candidatos }, { data: vasijas }, { data: ultimos }] = await Promise.all([
     loteIds.length ? supabase.from('v_lotes').select('id,codigo,nombre,estado,color,composicion,litros,reservado').in('id', loteIds) : Promise.resolve({ data: [] as never[] }),
     editable ? supabase.from('v_lotes').select('id,codigo,nombre,composicion,litros,reservado').is('propietario_id', null).gt('litros', 0).order('codigo') : Promise.resolve({ data: [] as never[] }),
-    editable || (cd ?? []).length ? supabase.from('v_vasijas').select('id,codigo,capacidad_l,litros,lote_id,lote_codigo,estado,activo').order('codigo') : Promise.resolve({ data: [] as never[] }),
+    editable || (cd ?? []).length ? supabase.from('v_vasijas').select('id,codigo,tipo,capacidad_l,litros,lote_id,lote_codigo,estado,activo').order('codigo') : Promise.resolve({ data: [] as never[] }),
     loteIds.length ? supabase.from('v_analisis_ultimos').select('lote_id,codigo,valor').in('lote_id', loteIds) : Promise.resolve({ data: [] as never[] }),
   ]);
   const info = new Map((lotesInfo ?? []).map((l) => [l.id, l]));
@@ -73,6 +75,14 @@ export default async function Corte({ params, searchParams }: { params: Promise<
   const bloqueos = controles.filter((x) => x.nivel === 'bloqueo');
   const composicion = (comp ?? []) as Comp[];
   const vasijasLibres = (vasijas ?? []).filter((v) => v.activo && v.estado === 'operativa' && (Number(v.litros) === 0 || loteIds.includes(v.lote_id ?? '')) && !(cd ?? []).some((d) => d.vasija_id === v.id));
+  // Vista previa (solo dibujo): lotes → vasijas de destino, con lo guardado en el corte
+  const escena = c.estado === 'borrador' || c.estado === 'aprobado'
+    ? armarEscenaCorte(
+        comps.map((x) => ({ codigo: info.get(x.lote_id)?.codigo ?? '?', litrosLote: info.get(x.lote_id)?.litros == null ? null : Number(info.get(x.lote_id)!.litros), litros: Number(x.litros) })),
+        (cd ?? []).map((d) => ({ vasija_id: d.vasija_id, litros: Number(d.litros) })),
+        new Map((vasijas ?? []).map((v) => [v.id, { codigo: v.codigo, tipo: v.tipo ?? null, capacidad: v.capacidad_l == null ? null : Number(v.capacidad_l), litros: v.litros == null ? null : Number(v.litros), lote: v.lote_codigo ?? null }])),
+      )
+    : null;
   const loteCols = ['alcohol', 'acidez_total', 'ph', 'so2_libre', 'so2_total'];
 
   // Optimizador (GET: no guarda nada hasta que se aplica una sugerencia)
@@ -107,6 +117,7 @@ export default async function Corte({ params, searchParams }: { params: Promise<
         </>}
       />
       <Aviso sp={sp} />
+      {sp.ok && c.estado === 'ejecutado' && <RepeticionTrasvase clave={`corte:${c.id}`} confirmado={`Corte ejecutado · ${c.codigo}`} />}
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Litros del corte" valor={litros(total)} detalle={`${comps.filter((x) => Number(x.litros) > 0).length} lotes con litros`} />
@@ -240,6 +251,12 @@ export default async function Corte({ params, searchParams }: { params: Promise<
           <p className="mt-2 text-sm text-muted-foreground">Destino: {(cd ?? []).map((d) => `${vas.get(d.vasija_id)?.codigo ?? '—'} (${litros(d.litros)})`).join(' · ') || '—'}</p>
           {c.notas && <p className="mt-1 text-sm text-muted-foreground">{c.notas}</p>}
         </Card>
+      )}
+
+      {escena && escena.estado !== 'vacia' && (
+        <div className="mb-6">
+          <EscenaTrasvase escena={escena} rotulo={c.estado === 'aprobado' ? 'Vista previa · aprobado, falta registrar que se hizo' : `Vista previa · no registrada${editable ? ' · según lo guardado' : ''}`} />
+        </div>
       )}
 
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
@@ -412,6 +429,7 @@ export default async function Corte({ params, searchParams }: { params: Promise<
           {enologo ? (
             <form action={ejecutarCorte} className="space-y-2">
               <input type="hidden" name="id" value={c.id} />
+              {escena?.estado === 'ok' && <GuardarEscenaAlEnviar clave={`corte:${c.id}`} escena={escena} />}
               <p className="text-sm text-muted-foreground">Cuando el vino ya está en la vasija de destino, confirmá: el movimiento pasa a confirmado y el lote {c.lote_codigo} queda con el vino. Si un componente se queda sin vino, pasa a agotado.</p>
               <Enviar confirmar="¿Confirmar que el corte se hizo?">Registrar corte hecho</Enviar>
             </form>
