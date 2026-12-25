@@ -174,19 +174,19 @@ export function Shell({ espacios, nombre, sub, salir, buscar, alarmas, cuenta = 
       )}
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-background/90 px-3 backdrop-blur print:hidden sm:px-6 md:h-16">
-          <button type="button" onClick={() => setMovil(true)} aria-label="Abrir el menú" className="hidden h-10 w-10 items-center justify-center rounded-lg text-foreground hover:bg-accent md:inline-flex lg:hidden"><Menu className="h-5 w-5" /></button>
+          <button type="button" onClick={() => setMovil(true)} aria-label="Abrir el menú" className="hidden h-11 w-11 items-center justify-center rounded-lg text-foreground hover:bg-accent md:inline-flex lg:hidden"><Menu className="h-5 w-5" /></button>
           <div className="min-w-0 flex-1"><Paleta pantallas={pantallas} buscar={buscar} /></div>
           {espacio.registrar.length > 0 && (
             <div ref={caja} className="relative hidden md:block">
               <button type="button" onClick={() => setRegistrar(!registrar)} aria-expanded={registrar} aria-haspopup="menu"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                className="inline-flex h-11 lg:h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <Plus className="h-4 w-4" aria-hidden />Registrar
               </button>
               {registrar && menuRegistrar(false)}
             </div>
           )}
           {alarmas && (
-            <Link href={alarmas.href} aria-label={`Alarmas: ${alarmas.cantidad}`} title="Alarmas" className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
+            <Link href={alarmas.href} aria-label={`Alarmas: ${alarmas.cantidad}`} title="Alarmas" className="relative inline-flex h-11 w-11 lg:h-10 lg:w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
               <Bell className="h-[18px] w-[18px]" aria-hidden />
               {alarmas.cantidad > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-destructive px-1 text-center text-[10px] font-semibold leading-[18px] text-sidebar-foreground dark:text-sidebar">{alarmas.cantidad > 99 ? '99+' : alarmas.cantidad}</span>}
             </Link>

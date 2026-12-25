@@ -135,7 +135,7 @@ export function BotonCarrito() {
   const n = botellas(carrito);
   return (
     <button type="button" onClick={() => abrir(true)} aria-label={`Tu pedido: ${n} ${n === 1 ? 'botella' : 'botellas'}`}
-      className="relative inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-sm font-medium text-foreground transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3">
+      className="relative inline-flex h-11 lg:h-10 items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-sm font-medium text-foreground transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3">
       <ShoppingBag className="h-[18px] w-[18px]" aria-hidden data-carrito-destino="" />
       <span className="hidden sm:inline">Tu pedido</span>
       {listo && n > 0 && (
