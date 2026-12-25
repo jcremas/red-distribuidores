@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { Paginador } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionBodega } from '@/lib/auth';
 import { fecha, hoy, nf } from '@/lib/format';
@@ -10,13 +12,14 @@ type InsumoBodega = { id: string; codigo: string; nombre: string; unidad: string
 
 const cant = (n: number | string | null | undefined) => (n == null ? '—' : nf(Number(n), { maximumFractionDigits: 3 }));
 
-export default async function InsumosBodega({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; lote?: string }> }) {
+export default async function InsumosBodega({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; lote?: string; pagina?: string }> }) {
   const sp = await searchParams;
   const { supabase, operaBodega, enologo, interno } = await sesionBodega();
-  const [{ data: ins }, { data: usos }, { data: lotes }] = await Promise.all([
+  const pagina = numeroPagina(sp.pagina);
+  const [{ data: ins }, { data: usos, count: totalUsos }, { data: lotes }] = await Promise.all([
     supabase.rpc('insumos_bodega'),
-    supabase.from('usos_insumo_bodega').select('id,numero,fecha,lote_id,movimiento_id,insumo_nombre,unidad,cantidad,notas,anulado,motivo_anulacion')
-      .order('fecha', { ascending: false }).order('numero', { ascending: false }).limit(200),
+    supabase.from('usos_insumo_bodega').select('id,numero,fecha,lote_id,movimiento_id,insumo_nombre,unidad,cantidad,notas,anulado,motivo_anulacion', { count: 'exact' })
+      .order('fecha', { ascending: false }).order('numero', { ascending: false }).order('id').range(...rangoPagina(pagina)),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     traerTodo<any>(() => supabase.from('v_lotes').select('id,codigo,nombre,litros').gt('litros', 0).order('codigo').order('id')).then((data) => ({ data })),
   ]);
@@ -90,7 +93,7 @@ export default async function InsumosBodega({ searchParams }: { searchParams: Pr
         )}
       </div>
 
-      <Card titulo="Usos registrados" className="mt-6">
+      <Card titulo={`Usos registrados (${totalUsos ?? 0})`} className="mt-6">
         {!usos?.length ? <Vacio>Todavía no se registraron usos.</Vacio> : (
           <Tabla>
             <thead><tr><th>Nº</th><th>Fecha</th><th>Lote</th><th>Insumo</th><th className="text-right">Cantidad</th><th>Notas</th><th></th></tr></thead>
@@ -121,6 +124,7 @@ export default async function InsumosBodega({ searchParams }: { searchParams: Pr
           </Tabla>
         )}
       </Card>
+      <Paginador total={totalUsos ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={(n) => `/bodega/insumos?${new URLSearchParams({ ...(sp.lote ? { lote: sp.lote } : {}), ...(n > 1 ? { pagina: String(n) } : {}) })}`} />
     </>
   );
 }

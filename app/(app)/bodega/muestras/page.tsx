@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { Plus } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
 import { COLORES_VINO, ETAPAS_MUESTRA, et, fecha, hoy, litros, numero } from '@/lib/format';
@@ -28,8 +29,10 @@ export default async function Muestras({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const { supabase, interno, operaBodega } = await sesionBodega();
   const [{ data }, { data: pre }] = await Promise.all([
-    supabase.from('v_muestras_vino').select('*').order('fecha_recepcion', { ascending: false }).order('numero', { ascending: false }).limit(500),
-    interno ? supabase.from('muestras_vino_precios').select('*') : Promise.resolve({ data: [] as Precio[] }),
+    // todas (se ordenan por puntaje o precio en pantalla): antes se cortaba en 500
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_muestras_vino').select('*').order('fecha_recepcion', { ascending: false }).order('numero', { ascending: false }).order('id')).then((data) => ({ data })),
+    interno ? traerTodo<Precio>(() => supabase.from('muestras_vino_precios').select('*').order('muestra_id')).then((data) => ({ data })) : Promise.resolve({ data: [] as Precio[] }),
   ]);
   const precios = new Map(((pre ?? []) as Precio[]).map((p) => [p.muestra_id, p]));
   const todas = (data ?? []) as Muestra[];

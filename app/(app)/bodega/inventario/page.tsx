@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { Paginador } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { Plus, QrCode } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, litros, numero } from '@/lib/format';
@@ -20,16 +22,18 @@ const alcance = (i: I) => (i.sector ? `${i.establecimiento} · ${i.sector}` : i.
 const pct = (i: I) => Math.round((Number(i.medidas) * 100) / Math.max(1, Number(i.vasijas)));
 const difTexto = (d: number) => `${d > 0 ? '+' : ''}${litros(d)}`;
 
-export default async function Inventarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; nuevo?: string }> }) {
+export default async function Inventarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; nuevo?: string; pagina?: string }> }) {
   const sp = await searchParams;
   const { supabase, enologo } = await sesionBodega();
-  const [{ data: invs }, { data: ests }, { data: secs }] = await Promise.all([
-    supabase.from('v_inventarios_vino').select('*').order('numero', { ascending: false }).limit(100),
+  const pagina = numeroPagina(sp.pagina);
+  const [{ data: invs, count }, { data: abiertosData }, { data: ests }, { data: secs }] = await Promise.all([
+    supabase.from('v_inventarios_vino').select('*', { count: 'exact' }).order('numero', { ascending: false }).order('id').range(...rangoPagina(pagina)),
+    supabase.from('v_inventarios_vino').select('*').eq('estado', 'abierto').order('numero', { ascending: false }),
     supabase.from('establecimientos').select('id,nombre').eq('activo', true).order('nombre'),
     supabase.from('sectores').select('id,nombre,establecimiento_id').eq('activo', true).order('orden'),
   ]);
   const todos = (invs ?? []) as I[];
-  const abiertos = todos.filter((i) => i.estado === 'abierto');
+  const abiertos = (abiertosData ?? []) as I[];
 
   return (
     <div className="font-svi">
@@ -96,6 +100,8 @@ export default async function Inventarios({ searchParams }: { searchParams: Prom
             </li>
           );
         })} />
+
+      <Paginador total={count ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={(n) => (n > 1 ? `/bodega/inventario?pagina=${n}` : '/bodega/inventario')} />
 
       {enologo && sp.nuevo === '1' && (
         <Hoja cerrar="/bodega/inventario" sobre="Inventario físico" titulo="Abrir un inventario"

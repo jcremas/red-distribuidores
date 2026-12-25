@@ -6,27 +6,41 @@ import { Aviso } from '@/components/ui';
 import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
 import { Insignia } from '@/components/svi/insignias';
 import { tonoEstado } from '@/components/svi/tonos';
-import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, Paginador, armarUrl } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
+import { limpiarBusqueda, orIlike } from '@/lib/busqueda';
 
 // Cortes (estilo Administración): búsqueda, chips por estado con conteo, tabla (PC) o tarjetas (celular).
 // La planificación, el optimizador y la aprobación siguen en /bodega/cortes/[id].
-type Sp = { ok?: string; error?: string; estado?: string; q?: string };
+type Sp = { ok?: string; error?: string; estado?: string; q?: string; pagina?: string };
 type C = {
   id: string; codigo: string; nombre: string | null; estado: string; lotes_codigos: string | null; litros: number; prueba_fecha: string | null;
   prueba_puntaje: number | null; lote_id: string | null; lote_codigo: string | null; creado_por_nombre: string | null; created_at: string;
 };
 const ESTADOS = [['activos', 'En curso'], ['borrador', 'Borradores'], ['aprobado', 'Por ejecutar'], ['ejecutado', 'Ejecutados'], ['descartado', 'Descartados'], ['todos', 'Todos']] as const;
-const en = (c: C, e: string) => (e === 'todos' ? true : e === 'activos' ? ['borrador', 'aprobado'].includes(c.estado) : c.estado === e);
 
 export default async function Cortes({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, enologo } = await sesionBodega();
   const estado = sp.estado ?? 'activos';
-  const { data } = await supabase.from('v_cortes').select('*').order('created_at', { ascending: false }).limit(500);
-  const q = (sp.q ?? '').trim().toLowerCase();
-  const buscados = ((data ?? []) as C[]).filter((c) => !q || [c.codigo, c.nombre, c.lotes_codigos, c.lote_codigo].some((x) => x?.toLowerCase().includes(q)));
-  const lista = buscados.filter((c) => en(c, estado));
-  const base = { estado: sp.estado, q: sp.q };
+  // De a 50 por página: el estado y la búsqueda se filtran en la base, y cada chip cuenta en la base.
+  const busca = limpiarBusqueda(sp.q);
+  const pagina = numeroPagina(sp.pagina);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const filtrar = (q: any, e: string) => {
+    if (busca) q = q.or(orIlike(['codigo', 'nombre', 'lotes_codigos', 'lote_codigo'], busca));
+    if (e === 'activos') q = q.in('estado', ['borrador', 'aprobado']);
+    else if (e !== 'todos') q = q.eq('estado', e);
+    return q;
+  };
+  const [{ data, count }, ...conteos] = await Promise.all([
+    filtrar(supabase.from('v_cortes').select('*', { count: 'exact' }), estado).order('created_at', { ascending: false }).order('id').range(...rangoPagina(pagina)),
+    ...ESTADOS.map(([e]) => filtrar(supabase.from('v_cortes').select('id', { count: 'exact', head: true }), e)),
+  ]);
+  const cuenta = (e: string) => (conteos[ESTADOS.findIndex(([x]) => x === e)]?.count ?? 0) as number;
+  const lista = (data ?? []) as C[];
+  const total = (count ?? 0) as number;
+  const base = { estado: sp.estado, q: sp.q, pagina: sp.pagina };
   const url = armarUrl('/bodega/cortes', base);
 
   return (
@@ -36,8 +50,8 @@ export default async function Cortes({ searchParams }: { searchParams: Promise<S
         acciones={enologo ? <Link href="/bodega/cortes/nuevo" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Planificar corte</Link> : undefined} />
       <Aviso sp={sp} />
       <BarraLista ruta="/bodega/cortes" params={base} q={sp.q} placeholder="Buscá por código, nombre o lote…"
-        total={<>{lista.length} {lista.length === 1 ? 'corte' : 'cortes'}</>}
-        chips={ESTADOS.map(([e, t]) => <Chip key={e} href={url({ estado: e === 'activos' || estado === e ? undefined : e })} activo={estado === e && e !== 'activos'}>{t} <span className="tabular-nums opacity-70">{buscados.filter((c) => en(c, e)).length}</span></Chip>)} />
+        total={<>{total} {total === 1 ? 'corte' : 'cortes'}</>}
+        chips={ESTADOS.map(([e, t]) => <Chip key={e} href={url({ estado: e === 'activos' || estado === e ? undefined : e, pagina: undefined })} activo={estado === e && e !== 'activos'}>{t} <span className="tabular-nums opacity-70">{cuenta(e)}</span></Chip>)} />
       <ListaAdaptable
         vacio={!lista.length ? <Vacio titulo={estado === 'activos' ? 'No hay cortes en curso' : 'No hay cortes con ese estado'} texto={enologo && estado === 'activos' ? 'Planificá uno con «Planificar corte» o desde la ficha de un lote.' : undefined} /> : undefined}
         tabla={
@@ -68,6 +82,7 @@ export default async function Cortes({ searchParams }: { searchParams: Promise<S
               cifra={litros(c.litros)} subcifra={fecha(c.created_at)} />
           </li>
         ))} />
+      <Paginador total={total} pagina={pagina} porPagina={POR_PAGINA} href={(n) => url({ pagina: n > 1 ? String(n) : undefined })} />
     </div>
   );
 }
