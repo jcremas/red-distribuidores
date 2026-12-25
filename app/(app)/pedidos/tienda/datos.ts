@@ -26,7 +26,7 @@ export async function datosTienda(depId?: string, distId?: string) {
   let qLista = supabase.from('lista_precio_items').select('producto_id,precio_distribuidor,precio_sugerido_publico');
   if (s.interno) qLista = qLista.eq('lista_id', elegido?.lista_precio_id ?? '00000000-0000-0000-0000-000000000000');
   const [{ data: prods }, { data: lpi }, { data: depsData }, { data: campanas }] = await Promise.all([
-    supabase.from('productos').select('id,sku,nombre,marca,linea,varietal,formato_ml,unidades_por_caja,color,imagen,descripcion_tienda').eq('activo', true),
+    supabase.from('productos').select('id,sku,nombre,marca,linea,varietal,formato_ml,unidades_por_caja,color,imagen,imagen_alt,descripcion_tienda').eq('activo', true).eq('en_tienda', true),
     qLista,
     supabase.rpc('depositos_red'),
     supabase.from('campanas').select('nombre,descripcion').eq('audiencia', 'distribuidores').eq('activa', true).lte('desde', hoy()).gte('hasta', hoy()),
@@ -42,7 +42,7 @@ export async function datosTienda(depId?: string, distId?: string) {
       id: p.id, sku: p.sku, nombre: p.nombre, marca: p.marca, linea: p.linea, varietal: p.varietal,
       formato_ml: p.formato_ml, por_caja: p.unidades_por_caja ?? 1,
       precio: Number(precios.get(p.id)!.precio_distribuidor), publico: precios.get(p.id)!.precio_sugerido_publico == null ? null : Number(precios.get(p.id)!.precio_sugerido_publico),
-      color: p.color ?? null, foto: urlFotoProducto(p.imagen), descripcion: p.descripcion_tienda ?? null,
+      color: p.color ?? null, foto: urlFotoProducto(p.imagen), alt: p.imagen_alt ?? null, descripcion: p.descripcion_tienda ?? null,
       ...(dep ? { disponible: disp.get(p.id) ?? 0 } : {}),
     }));
   return {

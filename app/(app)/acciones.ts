@@ -121,8 +121,10 @@ export async function guardarProducto(f: FormData) {
     descripcion_tienda: txt(f, 'descripcion_tienda'),
     cartel_tienda: txt(f, 'cartel_tienda'), // 0056
     stock_minimo: nro(f, 'stock_minimo'),
+    en_tienda: f.get('en_tienda') ? true : false, // 0057: borrador = no aparece en las tiendas
+    imagen_alt: txt(f, 'imagen_alt'),
     // foto (0050): una nueva reemplaza; "quitar" la borra; si no, queda la que estaba
-    ...(txt(f, 'imagen') ? { imagen: txt(f, 'imagen') } : f.get('quitar_imagen') ? { imagen: null } : {}),
+    ...(txt(f, 'imagen') ? { imagen: txt(f, 'imagen'), imagen_original: txt(f, 'imagen_original') } : f.get('quitar_imagen') ? { imagen: null, imagen_original: null } : {}),
   };
   const { error } = id
     ? await supabase.from('productos').update(datos).eq('id', id)

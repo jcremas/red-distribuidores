@@ -11,24 +11,24 @@ import { FormProducto } from './form-producto';
 
 export type SP = { ok?: string; error?: string; q?: string; estado?: string; tab?: string; vista?: string; nuevo?: string; editar?: string };
 
-const ESTADOS: [string, string][] = [['activos', 'Activos'], ['inactivos', 'Inactivos'], ['sin_foto', 'Sin foto'], ['sin_texto', 'Sin texto para la tienda']];
+const ESTADOS: [string, string][] = [['activos', 'Activos'], ['inactivos', 'Inactivos'], ['borradores', 'Borradores'], ['sin_foto', 'Sin foto'], ['sin_texto', 'Sin texto para la tienda']];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Lista de productos (Tarjetas | Lista) y panel de alta/edición. Sin consultas: la página le pasa las filas.
-export function VistaProductos({ ps, sp }: { ps: any[]; sp: SP }) {
+export function VistaProductos({ ps, sp, original }: { ps: any[]; sp: SP; original?: string | null }) {
   const marcas = [...new Set(ps.map((p) => p.marca as string))];
   const base = { q: sp.q, estado: sp.estado, tab: sp.tab, vista: sp.vista };
   const url = armarUrl('/productos', base);
   const lista = sp.vista === 'lista';
 
   const cumple = (p: (typeof ps)[number], e?: string) =>
-    e === 'activos' ? p.activo : e === 'inactivos' ? !p.activo : e === 'sin_foto' ? !p.imagen : e === 'sin_texto' ? !p.descripcion_tienda : true;
+    e === 'activos' ? p.activo : e === 'inactivos' ? !p.activo : e === 'borradores' ? p.activo && p.en_tienda === false : e === 'sin_foto' ? !p.imagen : e === 'sin_texto' ? !p.descripcion_tienda : true;
   const q = (sp.q ?? '').trim().toLowerCase();
   const filas = ps.filter((p) => cumple(p, sp.estado) && (!sp.tab || p.marca === sp.tab)
     && (!q || [p.nombre, p.marca, p.sku, p.varietal].some((x) => String(x ?? '').toLowerCase().includes(q))));
   const editando = sp.editar ? ps.find((p) => p.id === sp.editar) : undefined;
-  const foto = (p: (typeof ps)[number]) => ({ marca: p.marca, nombre: p.nombre, varietal: p.varietal, color: p.color, foto: urlFotoProducto(p.imagen) ?? null });
-  const estadoDe = (p: (typeof ps)[number]) => (p.activo ? (p.imagen ? null : <Insignia tono="alerta">Sin foto</Insignia>) : <Insignia>Inactivo</Insignia>);
+  const foto = (p: (typeof ps)[number]) => ({ marca: p.marca, nombre: p.nombre, varietal: p.varietal, color: p.color, foto: urlFotoProducto(p.imagen) ?? null, alt: p.imagen_alt ?? null });
+  const estadoDe = (p: (typeof ps)[number]) => (p.activo ? (p.en_tienda === false ? <Insignia tono="info">Borrador</Insignia> : p.imagen ? null : <Insignia tono="alerta">Sin foto</Insignia>) : <Insignia>Inactivo</Insignia>);
 
   return (
     <>
@@ -104,7 +104,7 @@ export function VistaProductos({ ps, sp }: { ps: any[]; sp: SP }) {
           titulo={editando ? `${editando.marca} ${editando.nombre}` : 'Nuevo producto'}
           insignias={editando && !editando.activo ? <Insignia>Inactivo</Insignia> : undefined}
           bajada={editando ? <>SKU <span className="font-mono">{editando.sku}</span>. Editar no cambia los pedidos ya hechos.</> : 'Lo obligatorio primero. El alta no crea stock: entra por embotellado o ingreso.'}>
-          <FormProducto p={editando} cerrar={url({ nuevo: undefined, editar: undefined })} />
+          <FormProducto p={editando} original={original} cerrar={url({ nuevo: undefined, editar: undefined })} />
         </Hoja>
       )}
     </>

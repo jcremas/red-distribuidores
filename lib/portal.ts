@@ -14,6 +14,7 @@ export type PrecioCliente = {
   color?: string | null; // 0050: tinto | blanco | rosado | naranjo
   imagen?: string | null; // 0050: ruta en el bucket público productos
   descripcion_tienda?: string | null;
+  imagen_alt?: string | null; // 0057: texto alternativo de la foto
 };
 
 /** carteles_cliente() (0056): un renglón por producto. La base decide; acá no se calcula stock ni campañas. */
@@ -106,7 +107,7 @@ export const productoTienda = (p: PrecioCliente, c?: CartelCliente) => ({
   id: p.producto_id, sku: p.sku, nombre: p.nombre, marca: p.marca, linea: p.linea, varietal: p.varietal,
   formato_ml: p.formato_ml, por_caja: p.unidades_por_caja,
   precio: p.precio_lista ?? p.precio_sugerido_mayorista ?? null, publico: p.precio_sugerido_publico ?? null,
-  color: p.color ?? null, foto: urlFotoProducto(p.imagen), descripcion: p.descripcion_tienda ?? null,
+  color: p.color ?? null, foto: urlFotoProducto(p.imagen), alt: p.imagen_alt ?? null, descripcion: p.descripcion_tienda ?? null,
   cartel: c?.cartel ?? null, es_promo: c?.es_promo ?? false, situacion: c?.situacion ?? null,
 });
 

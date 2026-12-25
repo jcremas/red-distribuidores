@@ -9,7 +9,7 @@ import { FotoProducto } from './foto-producto';
 // Solo dibuja: no guarda nada. El precio depende de la lista de cada cliente, por eso no se muestra.
 export const EVENTO_FOTO = 'svi-foto-producto';
 
-type Datos = { marca: string; nombre: string; varietal: string; color: string; descripcion: string; cartel: string; formato: number; porCaja: number; foto: string | null };
+type Datos = { marca: string; nombre: string; varietal: string; color: string; descripcion: string; cartel: string; formato: number; porCaja: number; foto: string | null; alt?: string; borrador?: boolean };
 
 export function VistaPreviaProducto({ inicial }: { inicial: Datos }) {
   const [d, setD] = useState<Datos>(inicial);
@@ -20,7 +20,8 @@ export function VistaPreviaProducto({ inicial }: { inicial: Datos }) {
     if (!form) return;
     const leer = () => {
       const v = (n: string) => ((form.elements.namedItem(n) as HTMLInputElement | null)?.value ?? '').trim();
-      setD((x) => ({ ...x, marca: v('marca'), nombre: v('nombre'), varietal: v('varietal'), color: v('color'), descripcion: v('descripcion_tienda'), cartel: v('cartel_tienda'), porCaja: Number(v('unidades_por_caja')) || 0 }));
+      setD((x) => ({ ...x, marca: v('marca'), nombre: v('nombre'), varietal: v('varietal'), color: v('color'), descripcion: v('descripcion_tienda'), cartel: v('cartel_tienda'), porCaja: Number(v('unidades_por_caja')) || 0, alt: v('imagen_alt'),
+        borrador: (form.elements.namedItem('en_tienda') as HTMLInputElement | null)?.checked === false }));
     };
     const foto = (e: Event) => setD((x) => ({ ...x, foto: (e as CustomEvent<string | null>).detail }));
     form.addEventListener('input', leer);
@@ -32,10 +33,11 @@ export function VistaPreviaProducto({ inicial }: { inicial: Datos }) {
   return (
     <div ref={ref} aria-live="polite">
       <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Así lo ve el cliente</p>
+      {d.borrador && <p className="mb-2 rounded-md border border-border bg-muted px-2 py-1.5 text-xs text-foreground">Borrador: hoy no aparece en la tienda.</p>}
       <article className="card-soft flex flex-col overflow-hidden">
         <div className="relative grid h-48 place-items-center bg-gradient-to-b from-muted to-card">
           <CartelArriba>{d.cartel}</CartelArriba>
-          <FotoProducto p={{ marca: d.marca || 'Marca', nombre: d.nombre, varietal: d.varietal, color: d.color || null, foto: d.foto }} className="h-40" />
+          <FotoProducto p={{ marca: d.marca || 'Marca', nombre: d.nombre, varietal: d.varietal, color: d.color || null, foto: d.foto, alt: d.alt }} className="h-40" />
         </div>
         <div className="flex flex-col gap-1.5 p-4">
           <p className="flex items-center gap-1.5 truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">

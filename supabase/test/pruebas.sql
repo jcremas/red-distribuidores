@@ -3551,7 +3551,7 @@ rollback to savepoint s;
 \echo '== 66. Tienda: color, foto y texto del producto (0050) =='
 update productos set color = 'tinto', imagen = 'x/foto.jpg', descripcion_tienda = 'Malbec de altura' where id = (select id from productos order by sku limit 1);
 select color = 'tinto' and imagen = 'x/foto.jpg' as color_y_foto from productos where id = (select id from productos order by sku limit 1);
-select count(*) = 14 as precios_cliente_14_columnas from information_schema.routines r join information_schema.parameters pa on pa.specific_name = r.specific_name where r.routine_name = 'precios_cliente' and pa.parameter_mode = 'OUT';
+select count(*) = 15 as precios_cliente_15_columnas from information_schema.routines r join information_schema.parameters pa on pa.specific_name = r.specific_name where r.routine_name = 'precios_cliente' and pa.parameter_mode = 'OUT';
 savepoint s66;
 \set ON_ERROR_STOP 0
 \echo 'debe fallar: color inexistente'
@@ -3801,4 +3801,34 @@ update distribuidores set muestra_stock = false where id = :'db';
 update campanas set activa = false;
 set local role authenticated;
 select count(situacion) = 0 as apagado_sin_situacion, count(*) filter (where cartel = 'Destacado') = 1 as texto_manual from carteles_cliente();
+rollback;
+
+\echo '72) Productos (0057): borrador fuera de la tienda, foto original y texto alternativo'
+begin;
+select distribuidor_id as da, id as ca from clientes where distribuidor_id=(select distribuidor_id from clientes group by 1 order by count(*) desc limit 1) limit 1 \gset
+select lista_precio_id as l from distribuidores where id=:'da' \gset
+insert into auth.users(id,email) values('00000000-0000-0000-0000-0000000000a7','a7@x.x');
+insert into perfiles(id,nombre,rol,activo,cliente_id) values('00000000-0000-0000-0000-0000000000a7','x','cliente',true,:'ca') on conflict (id) do update set rol='cliente',activo=true,cliente_id=:'ca',distribuidor_id=null;
+insert into productos(sku,nombre,marca,unidades_por_caja) select 'B'||g,'B'||g,'B',6 from generate_series(1,2) g;
+insert into lista_precio_items(lista_id,producto_id,precio_distribuidor,precio_sugerido_mayorista) select :'l',id,1,2 from productos where marca='B';
+update productos set en_tienda=false, imagen_original='x/original.jpg', imagen_alt='Botella B2' where sku='B2';
+select bool_and(en_tienda) as arranca_publicado from productos where sku<>'B2';
+create temp table nb as select id,sku from productos where marca='B'; grant select on nb to authenticated;
+set local role authenticated;
+set local request.jwt.claim.sub='00000000-0000-0000-0000-0000000000a7';
+select string_agg(nb.sku, ',' order by nb.sku) = 'B1' as borrador_no_se_ve from precios_cliente() pc join nb on nb.id = pc.producto_id;
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id',(select id from nb where sku='B1'),'cantidad',6))) is not null as publicado_se_pide;
+savepoint s72;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: el cliente no pide un borrador'
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id',(select id from nb where sku='B2'),'cantidad',6)));
+rollback to savepoint s72;
+\set ON_ERROR_STOP 1
+reset role;
+savepoint s72b;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: texto alternativo de más de 200'
+update productos set imagen_alt = repeat('x', 201) where sku='B1';
+rollback to savepoint s72b;
+\set ON_ERROR_STOP 1
 rollback;
