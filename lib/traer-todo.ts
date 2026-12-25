@@ -21,3 +21,16 @@ export async function traerTodo<T>(armar: () => Tanda<T>, tope = TOPE_FILAS): Pr
     if (filas.length >= tope) throw new DemasiadasFilas(`Hay más de ${tope.toLocaleString('es-AR')} registros: acotá con los filtros (fechas, distribuidor) y volvé a exportar.`);
   }
 }
+
+/** Las primeras `n` filas en tandas de 1000 (para páginas profundas de una lista que une dos consultas). */
+export async function traerPrimeros<T>(armar: () => Tanda<T>, n: number): Promise<T[]> {
+  const filas: T[] = [];
+  for (let desde = 0; desde < n; desde += TANDA) {
+    const hasta = Math.min(desde + TANDA, n) - 1;
+    const { data, error } = await armar().range(desde, hasta);
+    if (error) throw new Error(error.message);
+    filas.push(...(data ?? []));
+    if (!data || data.length < hasta - desde + 1) break;
+  }
+  return filas;
+}

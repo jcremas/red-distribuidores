@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { traerTodo, DemasiadasFilas } from '../traer-todo.ts';
+import { traerTodo, traerPrimeros, DemasiadasFilas } from '../traer-todo.ts';
 
 // Imita la API de Supabase: devuelve como máximo 1000 filas por pedido, según el rango.
 const fuente = (n: number, error?: string) => {
@@ -40,4 +40,17 @@ test('un error de la base se informa, no se devuelve un total parcial', async ()
 
 test('más del tope pide acotar con filtros', async () => {
   await assert.rejects(traerTodo(fuente(5000).armar, 3000), DemasiadasFilas);
+});
+
+test('traerPrimeros trae solo las primeras n, en tandas', async () => {
+  const { armar, pedidos } = fuente(5000);
+  const filas = await traerPrimeros(armar, 1500);
+  assert.equal(filas.length, 1500);
+  assert.deepEqual(pedidos, [[0, 999], [1000, 1499]]);
+});
+
+test('traerPrimeros para cuando la consulta tiene menos', async () => {
+  const { armar, pedidos } = fuente(120);
+  assert.equal((await traerPrimeros(armar, 1000)).length, 120);
+  assert.equal(pedidos.length, 1);
 });

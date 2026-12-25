@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { Search, X, ChevronRight, LayoutGrid, List } from 'lucide-react';
+import { Search, X, ChevronRight, ChevronLeft, LayoutGrid, List } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { nf } from '@/lib/format';
 
 /**
  * Barra de una colección (estilo 3.0): búsqueda local + filtros (chips) + total de lo visible + Limpiar.
@@ -11,7 +12,8 @@ export function BarraLista({ ruta, params, q, placeholder = 'Buscá…', chips, 
   ruta: string; params: Record<string, string | undefined>; q?: string; placeholder?: string;
   chips?: ReactNode; total?: ReactNode; acciones?: ReactNode;
 }) {
-  const otros = Object.entries(params).filter(([k, v]) => k !== 'q' && v && !['ok', 'error', 'ver', 'nuevo'].includes(k));
+  // buscar vuelve a la primera página
+  const otros = Object.entries(params).filter(([k, v]) => k !== 'q' && v && !['ok', 'error', 'ver', 'nuevo', 'pagina'].includes(k));
   const hay = !!q || otros.some(([k]) => !['vista'].includes(k));
   return (
     <div className="mb-4 space-y-3">
@@ -103,5 +105,31 @@ export function SelectorVista({ lista, hrefTarjetas, hrefLista, textoTarjetas = 
       <Link href={hrefTarjetas} scroll={false} aria-current={!lista ? 'true' : undefined} className={boton(!lista)}><LayoutGrid className="h-4 w-4" aria-hidden />{textoTarjetas}</Link>
       <Link href={hrefLista} scroll={false} aria-current={lista ? 'true' : undefined} className={boton(lista)}><List className="h-4 w-4" aria-hidden />{textoLista}</Link>
     </div>
+  );
+}
+
+/**
+ * Paginador de una lista (parámetro `pagina` en la URL). «51–100 de 1.234», Anterior / Siguiente.
+ * `href(n)` arma el enlace a la página n conservando los filtros. Con una sola página no muestra nada.
+ */
+export function Paginador({ total, pagina, porPagina, href }: { total: number; pagina: number; porPagina: number; href: (n: number) => string }) {
+  const ultima = Math.max(1, Math.ceil(total / porPagina));
+  if (total <= porPagina && pagina === 1) return null;
+  const desde = Math.min(total, (pagina - 1) * porPagina + 1);
+  const hasta = Math.min(total, pagina * porPagina);
+  const boton = 'inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1 rounded-lg border border-border bg-card px-3 text-sm font-medium transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  return (
+    <nav aria-label="Páginas de la lista" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+      <p className="tabular-nums text-muted-foreground">{total ? `${nf(desde)}–${nf(hasta)} de ${nf(total)}` : 'Sin resultados en esta página'}</p>
+      <div className="flex items-center gap-2">
+        {pagina > 1
+          ? <Link href={href(pagina - 1)} rel="prev" className={boton}><ChevronLeft className="h-4 w-4" aria-hidden />Anterior</Link>
+          : <span className={`${boton} pointer-events-none opacity-40`} aria-disabled="true"><ChevronLeft className="h-4 w-4" aria-hidden />Anterior</span>}
+        <span className="tabular-nums text-muted-foreground">Página {nf(Math.min(pagina, ultima))} de {nf(ultima)}</span>
+        {pagina < ultima
+          ? <Link href={href(pagina + 1)} rel="next" className={boton}>Siguiente<ChevronRight className="h-4 w-4" aria-hidden /></Link>
+          : <span className={`${boton} pointer-events-none opacity-40`} aria-disabled="true">Siguiente<ChevronRight className="h-4 w-4" aria-hidden /></span>}
+      </div>
+    </nav>
   );
 }

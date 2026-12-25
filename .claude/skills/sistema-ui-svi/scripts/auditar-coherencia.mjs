@@ -28,7 +28,7 @@ const CODIGOS = {
   T1: 'tabla sin versión para celular', F1: 'filtros viejos (Filtros)', N1: 'el título no coincide con el menú', N2: 'detalle sin enlace de vuelta',
   C1: 'tabla de tonos propia', D1: 'formato de número o fecha propio', U1: 'parámetros de URL fuera del contrato',
 };
-const CONTRATO = new Set(['ok', 'error', 'q', 'estado', 'vista', 'cartera', 'desde', 'hasta', 'orden', 'ver', 'nuevo', 'editar', 'tab', 'distribuidor', 'tipo']);
+const CONTRATO = new Set(['ok', 'error', 'q', 'estado', 'vista', 'cartera', 'desde', 'hasta', 'orden', 'ver', 'nuevo', 'editar', 'tab', 'distribuidor', 'tipo', 'pagina']);
 const FUERA = new Set(['v', 'e', 'f', 's', 'c', 'p', 'r', 'g', 'd', 'nueva', 'pago', 'etapa', 't']);
 
 // ---- menús: ruta → nombres

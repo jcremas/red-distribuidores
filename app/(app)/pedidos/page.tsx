@@ -2,18 +2,19 @@ import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { sesion } from '@/lib/auth';
 import { cartera } from '@/lib/cartera';
-import { et, fecha, pesos } from '@/lib/format';
+import { et, fecha, nf, pesos } from '@/lib/format';
 import { Aviso } from '@/components/ui';
 import { Aparecer, BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
 import { Insignia } from '@/components/svi/insignias';
 import type { Tono } from '@/components/svi/tonos';
 import { Dato, Hoja, NumeroGrande } from '@/components/svi/hoja';
 import { HojaNuevoPedido } from './form-pedido';
-import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, Paginador, armarUrl } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 
 // Pedidos (estilo Administración): lista con chips por etapa, búsqueda y ficha lateral (?ver=).
 // Las acciones (confirmar, entregar, facturar, responder sin stock) siguen en /pedidos/[id].
-type Sp = { ok?: string; error?: string; d?: string; estado?: string; v?: string; q?: string; ver?: string; nuevo?: string; dep?: string };
+type Sp = { ok?: string; error?: string; d?: string; estado?: string; v?: string; q?: string; ver?: string; nuevo?: string; dep?: string; pagina?: string };
 type Pedido = {
   id: string; numero: number; fecha: string; distribuidor: string; distribuidor_id: string; modalidad: string; estado: string;
   sin_stock: boolean; estado_stock: string | null; entrega: string | null; fecha_retiro: string | null; fecha_necesidad: string | null;
@@ -22,40 +23,67 @@ type Pedido = {
 const TONO: Record<string, Tono> = { solicitado: 'alerta', borrador: 'neutro', confirmado: 'info', entregado: 'ok', anulado: 'neutro' };
 const InsigniaPedido = ({ estado }: { estado: string }) => <Insignia tono={TONO[estado] ?? 'neutro'} punto>{et(estado)}</Insignia>;
 
-const ETAPAS: { id: string; texto: string; estados?: string[]; f?: (p: Pedido) => boolean }[] = [
+// Cada etapa es un filtro de la base: la lista se pagina y los conteos son de todos los pedidos, no de una página.
+const ABIERTOS = ['solicitado', 'borrador', 'confirmado'];
+const ETAPAS: { id: string; texto: string }[] = [
   { id: 'todos', texto: 'Todos' },
-  { id: 'abiertos', texto: 'Abiertos', estados: ['solicitado', 'borrador', 'confirmado'] },
-  { id: 'solicitado', texto: 'Por confirmar', estados: ['solicitado'] },
-  { id: 'confirmado', texto: 'Confirmados', estados: ['confirmado'] },
-  { id: 'sin_factura', texto: 'Sin facturar', f: (p) => p.modalidad === 'firme' && ['confirmado', 'entregado'].includes(p.estado) && !p.nro_factura },
-  { id: 'sin_stock', texto: 'Sin stock', f: (p) => p.sin_stock && ['solicitado', 'borrador', 'confirmado'].includes(p.estado) },
-  { id: 'entregado', texto: 'Entregados', estados: ['entregado'] },
-  { id: 'anulado', texto: 'Anulados', estados: ['anulado'] },
+  { id: 'abiertos', texto: 'Abiertos' },
+  { id: 'solicitado', texto: 'Por confirmar' },
+  { id: 'confirmado', texto: 'Confirmados' },
+  { id: 'sin_factura', texto: 'Sin facturar' },
+  { id: 'sin_stock', texto: 'Sin stock' },
+  { id: 'entregado', texto: 'Entregados' },
+  { id: 'anulado', texto: 'Anulados' },
 ];
-const enEtapa = (id: string) => (p: Pedido) => { const e = ETAPAS.find((x) => x.id === id); return !e || id === 'todos' ? true : e.f ? e.f(p) : e.estados!.includes(p.estado); };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function enEtapa<Q extends { in: any; eq: any; is: any }>(q: Q, id: string): Q {
+  switch (id) {
+    case 'abiertos': return q.in('estado', ABIERTOS);
+    case 'solicitado': case 'confirmado': case 'entregado': case 'anulado': return q.eq('estado', id);
+    case 'sin_factura': return q.eq('modalidad', 'firme').in('estado', ['confirmado', 'entregado']).is('nro_factura', null);
+    case 'sin_stock': return q.eq('sin_stock', true).in('estado', ABIERTOS);
+    default: return q;
+  }
+}
 
 export default async function Pedidos({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, interno, user } = await sesion();
   const c = interno ? await cartera(supabase, sp.v, user.id) : null;
-  let q = supabase.from('v_pedidos').select('*').order('numero', { ascending: false }).limit(400);
-  if (sp.d) q = q.eq('distribuidor_id', sp.d);
-  if (c?.ids) q = q.in('distribuidor_id', c.ids);
   const texto = (sp.q ?? '').trim();
-  if (/^#?\d+$/.test(texto)) q = q.eq('numero', Number(texto.replace('#', '')));
-  else if (texto) q = q.ilike('distribuidor', `%${texto.replace(/[%_,()\\]/g, ' ')}%`);
-  const [{ data }, { data: aResponder }] = await Promise.all([
-    q,
+  const etapa = ETAPAS.some((e) => e.id === sp.estado) ? sp.estado! : 'todos';
+  const pagina = numeroPagina(sp.pagina);
+  // Los mismos criterios (distribuidor, cartera, búsqueda) para la lista y para cada conteo.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const filtrar = (q: any) => {
+    if (sp.d) q = q.eq('distribuidor_id', sp.d);
+    if (c?.ids) q = q.in('distribuidor_id', c.ids);
+    if (/^#?\d+$/.test(texto)) q = q.eq('numero', Number(texto.replace('#', '')));
+    else if (texto) q = q.ilike('distribuidor', `%${texto.replace(/[%_,()\\]/g, ' ')}%`);
+    return q;
+  };
+  const [desde, hasta] = rangoPagina(pagina);
+  const lista = enEtapa(filtrar(supabase.from('v_pedidos').select('*', { count: 'exact' })), etapa)
+    .order('numero', { ascending: false }).order('id').range(desde, hasta);
+  const conteos = Promise.all(ETAPAS.map((e) => enEtapa(filtrar(supabase.from('v_pedidos').select('id', { count: 'exact', head: true })), e.id)
+    .then((r: { count: number | null }) => r.count ?? 0)));
+  const [{ data, count, error }, cuentas, { data: aResponder }] = await Promise.all([
+    lista,
+    conteos,
     supabase.from('v_pedidos').select('id,numero,distribuidor,fecha_necesidad,fecha_propuesta,unidades')
       .eq('sin_stock', true).in('estado', ['solicitado', 'borrador', 'confirmado'])
       .eq('estado_stock', interno ? 'pendiente' : 'propuesta').order('fecha_necesidad'),
   ]);
-  const todos = (data ?? []) as Pedido[];
-  const etapa = ETAPAS.some((e) => e.id === sp.estado) ? sp.estado! : 'todos';
-  const filas = todos.filter(enEtapa(etapa));
-  const base = { d: sp.d, estado: sp.estado, v: sp.v, q: sp.q, ver: sp.ver };
+  // una página que ya no existe (PGRST103) se muestra vacía, con «Anterior»
+  if (error && error.code !== 'PGRST103') throw new Error(error.message);
+  const filas = (data ?? []) as Pedido[];
+  const total = count ?? 0;
+  const cuenta = (id: string) => cuentas[ETAPAS.findIndex((e) => e.id === id)];
+  const base = { d: sp.d, estado: sp.estado, v: sp.v, q: sp.q, ver: sp.ver, pagina: sp.pagina };
+  // cambiar un filtro vuelve a la primera página; abrir una ficha la conserva
   const url = armarUrl('/pedidos', base);
-  const nombreD = sp.d ? todos[0]?.distribuidor ?? c?.ds.find((d) => d.id === sp.d)?.razon_social : null;
+  const filtro = (cambios: Record<string, string | undefined>) => url({ ...cambios, pagina: undefined });
+  const nombreD = sp.d ? filas[0]?.distribuidor ?? c?.ds.find((d) => d.id === sp.d)?.razon_social : null;
   const mia = c?.vendedores.some((x) => x.id === c.yo);
 
   return (
@@ -81,17 +109,17 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
       )}
 
       <BarraLista ruta="/pedidos" params={base} q={sp.q} placeholder={interno ? 'Buscá por número o distribuidor…' : 'Buscá por número…'}
-        total={`${filas.length} ${filas.length === 1 ? 'pedido' : 'pedidos'}`}
+        total={`${nf(total)} ${total === 1 ? 'pedido' : 'pedidos'}`}
         chips={<>
           {ETAPAS.map((e) => {
-            const n = todos.filter(enEtapa(e.id)).length;
+            const n = cuenta(e.id);
             if (!n && e.id !== 'todos' && e.id !== etapa) return null;
-            return <Chip key={e.id} href={url({ estado: e.id === 'todos' || e.id === etapa ? undefined : e.id, ver: undefined })} activo={e.id === etapa && e.id !== 'todos'}>{e.texto} <span className="ml-1 tabular-nums">{n}</span></Chip>;
+            return <Chip key={e.id} href={filtro({ estado: e.id === 'todos' || e.id === etapa ? undefined : e.id, ver: undefined })} activo={e.id === etapa && e.id !== 'todos'}>{e.texto} <span className="ml-1 tabular-nums">{nf(n)}</span></Chip>;
           })}
           {c && c.vendedores.length > 0 && (mia
-            ? <Chip href={url({ v: c.v === c.yo ? undefined : c.yo, ver: undefined })} activo={c.v === c.yo}>Mi cartera</Chip>
-            : c.v ? <Chip href={url({ v: undefined })} activo>Cartera de {c.vendedores.find((x) => x.id === c.v)?.nombre}</Chip> : null)}
-          {sp.d && <Chip href={url({ d: undefined, ver: undefined })} activo>{nombreD ?? 'Distribuidor'}</Chip>}
+            ? <Chip href={filtro({ v: c.v === c.yo ? undefined : c.yo, ver: undefined })} activo={c.v === c.yo}>Mi cartera</Chip>
+            : c.v ? <Chip href={filtro({ v: undefined })} activo>Cartera de {c.vendedores.find((x) => x.id === c.v)?.nombre}</Chip> : null)}
+          {sp.d && <Chip href={filtro({ d: undefined, ver: undefined })} activo>{nombreD ?? 'Distribuidor'}</Chip>}
         </>} />
 
       <ListaAdaptable
@@ -127,6 +155,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
             cifra={pesos(p.total)} subcifra={`${p.unidades} u.`} /></li>
         ))}
       />
+      <Paginador total={total} pagina={pagina} porPagina={POR_PAGINA} href={(n) => url({ pagina: n > 1 ? String(n) : undefined, ver: undefined })} />
 
       {sp.nuevo && <HojaNuevoPedido sp={sp} cerrar={url({})} />}
       {sp.ver && !sp.nuevo && <FichaPedido id={sp.ver} cerrar={url({ ver: undefined })} interno={interno} />}
