@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 /** Entrada suave escalonada (45 ms por elemento, máximo 12). */
 export function Aparecer({ orden = 0, className = '', children }: { orden?: number; className?: string; children: ReactNode }) {
-  const estilo: CSSProperties = { animationDelay: `${Math.min(orden, 12) * 45}ms` };
+  const estilo: CSSProperties = { animationDelay: `${Math.min(orden, 6) * 40}ms` };
   return <div className={`svi-aparecer ${className}`} style={estilo}>{children}</div>;
 }
 

@@ -182,7 +182,7 @@ export function Rio({ datos, resaltar }: { datos: RioDatos; resaltar?: string })
               d={`M${x0},${e.y0} C${mx},${e.y0} ${mx},${e.y1} ${x1},${e.y1} L${x1},${e.y1 + e.h} C${mx},${e.y1 + e.h} ${mx},${e.y0 + e.h} ${x0},${e.y0 + e.h} Z`}
               fill={e.color}
               fillOpacity={tenue(e) ? 0.1 : e.de.tipo === 'lote' && e.a.tipo === 'lote' && e.de.id === e.a.id ? 0.55 : 0.42}
-              className="transition-[fill-opacity] hover:[fill-opacity:0.8]"
+              className="svi-flujo transition-[fill-opacity] hover:[fill-opacity:0.8]"
             >
               <title>{e.titulo}</title>
             </path>

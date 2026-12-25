@@ -83,7 +83,7 @@ export default async function Acuerdos({ searchParams }: { searchParams: Promise
                     <td>
                       {pct != null && (
                         <span className="inline-flex items-center gap-2">
-                          <span className="inline-block h-2 w-24 rounded-full bg-muted"><span className="block h-2 rounded-full bg-primary" style={{ width: `${pct}%` }} /></span>
+                          <span className="inline-block h-2 w-24 rounded-full bg-muted"><span className="svi-barra-h block h-2 rounded-full bg-primary" style={{ width: `${pct}%` }} /></span>
                           <span className="text-xs tabular-nums text-muted-foreground">{Math.round(pct)}%</span>
                         </span>
                       )}

@@ -45,7 +45,7 @@ export function Barras({
               <rect x={m.l + i * paso} y={m.t} width={paso} height={H - m.t - m.b} fill="transparent">
                 <title>{`${d.etiqueta}: ${formato(d.valor)}${d.detalle ? ` · ${d.detalle}` : ''}`}</title>
               </rect>
-              <rect x={x} y={top} width={ancho} height={h} rx={4} className="svi-barra-v" style={{ animationDelay: `${Math.min(i * 40, 600)}ms`, transformOrigin: d.valor < 0 ? 'top' : 'bottom' }} fill={d.valor < 0 ? 'oklch(var(--warning))' : 'oklch(var(--primary))'} pointerEvents="none" />
+              <rect x={x} y={top} width={ancho} height={h} rx={4} className="svi-barra-v" style={{ animationDelay: `${Math.min(i * 30, 240)}ms`, transformOrigin: d.valor < 0 ? 'top' : 'bottom' }} fill={d.valor < 0 ? 'oklch(var(--warning))' : 'oklch(var(--primary))'} pointerEvents="none" />
               {etiquetar && (
                 <text x={x + ancho / 2} y={top - 5} textAnchor="middle" fontSize={11} className="svi-punto" fill="oklch(var(--foreground))">
                   {formato(d.valor)}
@@ -107,7 +107,7 @@ export function BarrasH({
             <span className="flex items-center gap-2">
               <span
                 className="svi-barra-h h-5 max-w-full rounded-r bg-primary/80"
-                style={{ width: `${(Math.max(0, d.valor) / max) * 85}%`, minWidth: d.valor > 0 ? 2 : 0, animationDelay: `${Math.min(i * 45, 600)}ms` }}
+                style={{ width: `${(Math.max(0, d.valor) / max) * 85}%`, minWidth: d.valor > 0 ? 2 : 0, animationDelay: `${Math.min(i * 30, 240)}ms` }}
               />
               <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{formato(d.valor)}</span>
             </span>

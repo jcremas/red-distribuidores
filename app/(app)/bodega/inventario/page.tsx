@@ -50,7 +50,7 @@ export default async function Inventarios({ searchParams }: { searchParams: Prom
                 <span className="text-sm tabular-nums text-muted-foreground">{pct(i)} %</span>
               </div>
               <div className="text-xs text-muted-foreground">{alcance(i)} · abierto el {fecha(i.fecha)}</div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-2 rounded-full bg-primary" style={{ width: `${pct(i)}%` }} /></div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="svi-barra-h h-2 rounded-full bg-primary" style={{ width: `${pct(i)}%` }} /></div>
               <div className="mt-1.5 text-xs tabular-nums text-muted-foreground">{numero(i.medidas)} de {numero(i.vasijas)} vasijas medidas · tocá para seguir midiendo</div>
             </Link>
           ))}
