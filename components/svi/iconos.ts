@@ -1,5 +1,5 @@
 import {
-  ArrowRightLeft, BadgeDollarSign, Banknote, Blend, BookOpen, Boxes, BriefcaseBusiness, Building2, Calculator, ChartLine, ChartNoAxesCombined, CirclePlus, ClipboardCheck, ClipboardList, ClipboardPlus, CloudOff, ContactRound, Cylinder, Download, Factory, FileChartColumn, FileCheck2, FilePlus2, FileSpreadsheet, FlaskConical, GitBranch, Grape, Grid2x2, Handshake, Home, Layers, LayoutDashboard, Lightbulb, ListOrdered, ListTodo, ListTree, Mail, Megaphone, Network, Package, PackageCheck, PackagePlus, Percent, ReceiptText, Scale, ScanSearch, Settings, ShoppingBag, ShoppingCart, Store, Tags, TestTubes, Thermometer, TrendingDown, Truck, UserCog, UserPlus, Users, Wallet, Warehouse, Wine, type LucideIcon,
+  ArrowRightLeft, BadgeDollarSign, Banknote, Blend, BookOpen, Boxes, BriefcaseBusiness, Building2, Calculator, ChartLine, ChartNoAxesCombined, CirclePlus, ClipboardCheck, ClipboardList, ClipboardPlus, CloudOff, ContactRound, Cylinder, Download, Factory, FileChartColumn, FileCheck2, FilePlus2, FileSpreadsheet, Files, FlaskConical, FolderOpen, GitBranch, Grape, Grid2x2, Handshake, Home, Layers, LayoutDashboard, Library, Lightbulb, ListOrdered, ListTodo, ListTree, Mail, Megaphone, Network, Package, PackageCheck, PackagePlus, Percent, ReceiptText, Scale, ScanSearch, Settings, ShoppingBag, ShoppingCart, Store, Tags, TestTubes, Thermometer, TrendingDown, Truck, UserCog, UserPlus, Users, Wallet, Warehouse, Wine, type LucideIcon,
 } from 'lucide-react';
 
 // Registro de íconos SVI por destino (ruta), del skill Navegación SVI v2 (catálogo del repositorio).
@@ -9,6 +9,9 @@ const POR_RUTA: Record<string, LucideIcon> = {
   '/': Home,
   '/tablero': LayoutDashboard,
   '/estadisticas': ChartNoAxesCombined,
+  '/informes': FolderOpen,
+  '/administracion/informes': Library,
+  '/bodega/informes': Files,
   '/crm': ContactRound,
   '/pedidos': ShoppingCart,
   '/stock-bodega': Warehouse,

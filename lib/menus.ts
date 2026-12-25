@@ -3,7 +3,7 @@ import type { Espacio, Grupo, Item } from '@/components/svi/shell';
 // Menús de cada espacio (Red, Administración, Bodega). Los usa el layout de (app) y la prueba de navegación.
 // Agregar una pantalla: sumarla al grupo que corresponde y darle ícono en components/svi/iconos.ts.
 const MENU_INTERNO: Grupo[] = [
-  { items: [{ href: '/', label: 'Inicio' }, { href: '/tablero', label: 'Tablero de control' }, { href: '/estadisticas', label: 'Estadísticas' }] },
+  { items: [{ href: '/', label: 'Inicio' }, { href: '/tablero', label: 'Tablero de control' }, { href: '/estadisticas', label: 'Estadísticas' }, { href: '/informes', label: 'Informes' }] },
   {
     titulo: 'Ventas',
     items: [
@@ -79,7 +79,7 @@ export const PREFIJOS_ADMIN = ['/administracion', '/compras', '/proveedores', '/
   '/productos', '/listas', '/listas-clientes', '/crm/etapas', '/usuarios', '/avisos', '/guia-estilos'];
 function menuAdministracion(admin: boolean): Grupo[] {
   return [
-    { items: [{ href: '/administracion', label: 'Inicio' }] },
+    { items: [{ href: '/administracion', label: 'Inicio' }, { href: '/administracion/informes', label: 'Informes' }] },
     {
       titulo: 'Compras',
       items: [
@@ -165,6 +165,7 @@ function menuBodega(interno: boolean): Grupo[] {
       titulo: 'Gestión',
       items: [
         { href: '/bodega/ordenes', label: 'Órdenes de trabajo' },
+        { href: '/bodega/informes', label: 'Informes' },
         { href: '/bodega/inv', label: 'Informe para el INV' },
         { href: '/bodega/insumos', label: 'Insumos de bodega' },
         { href: '/compras/solicitudes', label: 'Solicitudes de compra' },
