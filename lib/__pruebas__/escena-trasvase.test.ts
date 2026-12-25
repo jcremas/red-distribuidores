@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { armarEscena, resumenEscena, type VasijaEscena } from '../escena-trasvase.ts';
+import { armarEscena, armarEscenaCorte, resumenEscena, type VasijaEscena } from '../escena-trasvase.ts';
 
 // Casos sintéticos de presentación (operaciones-animadas.md), no datos de la bodega.
 const V = new Map<string, VasijaEscena>([
@@ -75,4 +75,27 @@ test('cambiar la selección cambia la firma (la escena se reinicia)', () => {
   const a = armarEscena([{ vasija_id: 'b1', lote: 'L', litros: 60 }], [{ vasija_id: 'p1', litros: 60 }], V);
   const b = armarEscena([{ vasija_id: 'b1', lote: 'L', litros: 50 }], [{ vasija_id: 'p1', litros: 50 }], V);
   assert.notEqual(a.firma, b.firma);
+});
+
+test('corte planificado: lotes sin nivel, destino con nivel y %', () => {
+  const vs = new Map([['p1', { codigo: 'P-12', tipo: 'pileta', capacidad: 1000, litros: 0, lote: null }]]);
+  const e = armarEscenaCorte([{ codigo: 'L26-0001', litrosLote: 900, litros: 600 }, { codigo: 'L26-0002', litrosLote: 400, litros: 400 }], [{ vasija_id: 'p1', litros: 1000 }], vs);
+  assert.equal(e.estado, 'ok');
+  assert.deepEqual(e.aportes.map((a) => a.pct), [60, 40]);
+  assert.equal(e.origenes[0].pctDespues, null);
+  assert.deepEqual([e.origenes[0].despues, e.destinos[0].pctDespues], [300, 100]);
+});
+
+test('corte planificado: destino con vino de un componente no se dibuja', () => {
+  const vs = new Map([['t1', { codigo: 'T-01', tipo: 'tanque', capacidad: 2000, litros: 900, lote: 'L26-0001' }]]);
+  const e = armarEscenaCorte([{ codigo: 'L26-0001', litrosLote: 900, litros: 600 }, { codigo: 'L26-0002', litrosLote: 400, litros: 400 }], [{ vasija_id: 't1', litros: 1000 }], vs);
+  assert.equal(e.estado, 'ok');
+  assert.equal(e.destinos[0].pctDespues, null);
+  assert.ok(e.nota);
+});
+
+test('corte planificado: lote sin vino suficiente y litros que no cuadran', () => {
+  const vs = new Map([['p1', { codigo: 'P-12', tipo: 'pileta', capacidad: 1000, litros: 0, lote: null }]]);
+  assert.equal(armarEscenaCorte([{ codigo: 'A', litrosLote: 100, litros: 600 }, { codigo: 'B', litrosLote: 400, litros: 400 }], [{ vasija_id: 'p1', litros: 1000 }], vs).estado, 'invalida');
+  assert.equal(armarEscenaCorte([{ codigo: 'A', litrosLote: 900, litros: 600 }], [{ vasija_id: 'p1', litros: 500 }], vs).estado, 'invalida');
 });
