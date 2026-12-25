@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { RepeticionTrasvase } from '@/components/svi/trasvase';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
@@ -25,10 +26,12 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
     supabase.from('v_existencias').select('vasija_id,saldo,reservado,disponible').eq('lote_id', id),
     supabase.from('lote_padres').select('padre_id,litros').eq('lote_id', id),
     supabase.from('lote_padres').select('lote_id,litros').eq('padre_id', id),
-    supabase.from('movimiento_vino_items').select('movimiento_id,vasija_id,litros').eq('lote_id', id),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('movimiento_vino_items').select('id,movimiento_id,vasija_id,litros').eq('lote_id', id).order('id')).then((data) => ({ data })),
   ]);
   const [{ data: controles }, { data: encubados }, { data: analisis }, { data: pars }, { data: catas }, { data: so2 }, { data: recs }] = await Promise.all([
-    supabase.from('controles_fermentacion').select('id,fecha,vasija_id,densidad,temperatura,brix,labor,producto,dosis,notas').eq('lote_id', id).order('fecha', { ascending: false }).limit(1000),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('controles_fermentacion').select('id,fecha,vasija_id,densidad,temperatura,brix,labor,producto,dosis,notas').eq('lote_id', id).order('fecha', { ascending: false }).order('id')).then((data) => ({ data })),
     supabase.from('v_encubados').select('id,numero,fecha,kg,litros,rendimiento,vigente,movimiento_estado,recepciones_numeros').eq('lote_id', id).order('numero'),
     supabase.from('v_analisis_vino').select('id,numero,vasija_codigo,fecha_muestra,laboratorio,protocolo,motivo,notas,valores,alertas_detalle,so2_molecular,creado_por_nombre').eq('lote_id', id).order('fecha_muestra', { ascending: false }).order('numero', { ascending: false }).limit(200),
     supabase.from('parametros_analisis').select('*').order('orden'),

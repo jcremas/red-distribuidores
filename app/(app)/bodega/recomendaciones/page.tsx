@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesionBodega } from '@/lib/auth';
 import { Aviso, BotonLink, Card, PageHeader, Vacio } from '@/components/ui';
 import { ListaRecomendaciones, type Recomendacion } from './lista';
@@ -7,7 +8,8 @@ export default async function Recomendaciones({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const { supabase, enologo } = await sesionBodega();
   const [{ data }, { data: pars }] = await Promise.all([
-    supabase.from('v_recomendaciones').select('*').limit(2000),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_recomendaciones').select('*').order('lote_id').order('regla_id')).then((data) => ({ data })),
     supabase.from('parametros_analisis').select('codigo,nombre'),
   ]);
   const nombres = Object.fromEntries((pars ?? []).map((p) => [p.codigo, p.nombre]));

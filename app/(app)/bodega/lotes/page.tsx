@@ -278,7 +278,7 @@ async function FichaLote({ l, tab, href, verCostos, operaBodega, enologo, ordene
 
 async function Movimientos({ loteId }: { loteId: string }) {
   const { supabase } = await sesionBodega();
-  const { data: items } = await supabase.from('movimiento_vino_items').select('movimiento_id,litros').eq('lote_id', loteId).limit(2000);
+  const items = await traerTodo<{ movimiento_id: string; litros: number }>(() => supabase.from('movimiento_vino_items').select('id,movimiento_id,litros').eq('lote_id', loteId).order('id'));
   const neto = new Map<string, number>();
   for (const i of items ?? []) neto.set(i.movimiento_id, (neto.get(i.movimiento_id) ?? 0) + Number(i.litros));
   const ids = [...neto.keys()];
