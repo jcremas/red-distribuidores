@@ -1,4 +1,6 @@
 import { sesion } from '@/lib/auth';
+import { Paginador, armarUrl } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { traerTodo } from '@/lib/traer-todo';
 import { et, TIPOS_APOYO } from '@/lib/format';
 import { Aviso, Filtros, PageHeader } from '@/components/ui';
@@ -6,16 +8,17 @@ import { ListaSolicitudes, NuevaSolicitud, type Solicitud } from '@/components/a
 
 const ESTADOS = ['nueva', 'en_curso', 'resuelta', 'rechazada'];
 
-export default async function Apoyo({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string; tipo?: string; d?: string }> }) {
+export default async function Apoyo({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string; tipo?: string; d?: string; pagina?: string }> }) {
   const sp = await searchParams;
   const { supabase, interno, esDirecto } = await sesion();
   const estado = sp.estado ?? (interno ? 'abiertas' : '');
-  let q = supabase.from('solicitudes_apoyo').select('*, clientes(razon_social), distribuidores(razon_social)').order('numero', { ascending: false }).limit(300);
+  const pagina = numeroPagina(sp.pagina);
+  let q = supabase.from('solicitudes_apoyo').select('*, clientes(razon_social), distribuidores(razon_social)', { count: 'exact' }).order('numero', { ascending: false }).order('id').range(...rangoPagina(pagina));
   if (estado === 'abiertas') q = q.in('estado', ['nueva', 'en_curso']);
   else if (estado) q = q.eq('estado', estado);
   if (sp.tipo) q = q.eq('tipo', sp.tipo);
   if (interno && sp.d) q = q.eq('distribuidor_id', sp.d);
-  const [{ data }, { data: ds }, { data: cls }] = await Promise.all([
+  const [{ data, count }, { data: ds }, { data: cls }] = await Promise.all([
     q,
     interno ? supabase.from('distribuidores').select('id,razon_social').eq('activo', true).order('razon_social') : Promise.resolve({ data: [] }),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -52,7 +55,8 @@ export default async function Apoyo({ searchParams }: { searchParams: Promise<{ 
         <button className="btn-sec">Filtrar</button>
       </Filtros>
       <div className="grid gap-6 xl:grid-cols-5">
-        <div className="xl:col-span-3"><ListaSolicitudes solicitudes={(data ?? []) as Solicitud[]} base="/apoyo" conQuien={interno || !esDirecto} /></div>
+        <div className="xl:col-span-3"><ListaSolicitudes solicitudes={(data ?? []) as Solicitud[]} base="/apoyo" conQuien={interno || !esDirecto} />
+          <Paginador total={count ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={(n) => armarUrl('/apoyo', { estado: sp.estado, tipo: sp.tipo, d: sp.d })({ pagina: n > 1 ? String(n) : undefined })} /></div>
         <div className="xl:col-span-2">
           <NuevaSolicitud
             titulo={interno ? 'Cargar una solicitud recibida por otro medio' : 'Pedir apoyo comercial'}

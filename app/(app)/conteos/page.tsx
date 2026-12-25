@@ -1,19 +1,25 @@
 import { sesion } from '@/lib/auth';
+import { Paginador, armarUrl } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ItemsEditor } from '@/components/client';
 import { crearConteo, crearDevolucion, revisarConteo, revisarDevolucion } from '../acciones';
 import { BotonValor } from '@/components/boton-valor';
 
-export default async function Conteos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string }> }) {
+export default async function Conteos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; conteos_pagina?: string; dev_pagina?: string }> }) {
   const sp = await searchParams;
   const { supabase, interno } = await sesion();
   const { data: ds } = await supabase.from('distribuidores').select('id,razon_social').order('razon_social');
   const d = interno ? sp.d : ds?.[0]?.id;
 
-  const [{ data: conteos }, { data: devs }, { data: productos }, { data: stock }] = await Promise.all([
-    supabase.from('conteos').select('*, distribuidores(razon_social), conteo_items(*, productos(nombre))').order('fecha', { ascending: false }).limit(30),
-    supabase.from('devoluciones').select('*, distribuidores(razon_social), devolucion_items(*, productos(nombre))').order('fecha', { ascending: false }).limit(30),
+  // Conteos y devoluciones de a 50 cada uno (antes, los últimos 30: uno pendiente más viejo no se veía)
+  const pc = numeroPagina(sp.conteos_pagina);
+  const pd = numeroPagina(sp.dev_pagina);
+  const enlace = armarUrl('/conteos', { d: sp.d, conteos_pagina: sp.conteos_pagina, dev_pagina: sp.dev_pagina });
+  const [{ data: conteos, count: nConteos }, { data: devs, count: nDevs }, { data: productos }, { data: stock }] = await Promise.all([
+    supabase.from('conteos').select('*, distribuidores(razon_social), conteo_items(*, productos(nombre))', { count: 'exact' }).order('fecha', { ascending: false }).order('id').range(...rangoPagina(pc)),
+    supabase.from('devoluciones').select('*, distribuidores(razon_social), devolucion_items(*, productos(nombre))', { count: 'exact' }).order('fecha', { ascending: false }).order('id').range(...rangoPagina(pd)),
     supabase.from('productos').select('id,sku,nombre').eq('activo', true).order('marca').order('nombre'),
     d ? supabase.from('v_stock').select('*').eq('distribuidor_id', d) : Promise.resolve({ data: [] }),
   ]);
@@ -115,6 +121,7 @@ export default async function Conteos({ searchParams }: { searchParams: Promise<
               })}
             </div>
           ) : <Vacio>Sin conteos.</Vacio>}
+          <Paginador total={nConteos ?? 0} pagina={pc} porPagina={POR_PAGINA} href={(n) => enlace({ conteos_pagina: n > 1 ? String(n) : undefined })} />
         </Card>
 
         <Card titulo="Devoluciones">
@@ -142,6 +149,7 @@ export default async function Conteos({ searchParams }: { searchParams: Promise<
               ))}
             </div>
           ) : <Vacio>Sin devoluciones.</Vacio>}
+          <Paginador total={nDevs ?? 0} pagina={pd} porPagina={POR_PAGINA} href={(n) => enlace({ dev_pagina: n > 1 ? String(n) : undefined })} />
         </Card>
       </div>
     </>

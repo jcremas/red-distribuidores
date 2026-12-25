@@ -12,9 +12,9 @@ export const VISTAS_CHEQUES: Record<string, { titulo: string; tipo: string; esta
 };
 export const vistaCheques = (v?: string) => (v && Object.hasOwn(VISTAS_CHEQUES, v) ? v : 'cartera');
 
-export function consultaCheques(supabase: SupabaseClient, vista: string) {
+export function consultaCheques(supabase: SupabaseClient, vista: string, opciones?: { count?: 'exact' }) {
   const cfg = VISTAS_CHEQUES[vistaCheques(vista)];
-  let q = supabase.from('v_cheques').select('*').eq('tipo', cfg.tipo).order('fecha_pago', { ascending: !!cfg.estados }).order('id');
+  let q = supabase.from('v_cheques').select('*', opciones).eq('tipo', cfg.tipo).order('fecha_pago', { ascending: !!cfg.estados }).order('id');
   if (cfg.estados) q = q.in('estado', cfg.estados);
   return q;
 }

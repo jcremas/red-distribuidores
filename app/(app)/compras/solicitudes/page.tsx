@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { Paginador } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { Plus } from 'lucide-react';
 import { fecha, hoy } from '@/lib/format';
 import { Aviso } from '@/components/ui';
@@ -8,7 +10,7 @@ import { CAMPO, Campo, ChipsEstado, Dato, Hoja, LineaDeTiempo, NumeroGrande, Pie
 import { sesionCompras, codigoSC, cantidad, plata, InsigniaSolicitud, ESTADOS_SOLICITUD, textoSolicitud, IVAS, FORMAS_PAGO } from '../comun';
 import { borrarCotizacion, cancelarSolicitud, crearSolicitud, guardarCotizacion, ordenDesdeCotizacion, aprobarSolicitud, rechazarSolicitud } from '../acciones';
 
-type Sp = { ok?: string; error?: string; estado?: string; ver?: string; nuevo?: string; cotizar?: string; ot?: string; emb?: string };
+type Sp = { pagina?: string; ok?: string; error?: string; estado?: string; ver?: string; nuevo?: string; cotizar?: string; ot?: string; emb?: string };
 type Sol = { id: string; numero: number; estado: string; ambito: string; urgente: boolean; fecha_necesidad: string; motivo: string | null; detalle: string | null;
   renglones: number; solicitado_por: string | null; solicitado_por_nombre: string | null; resuelto_por_nombre: string | null; resuelto_en: string | null;
   respuesta: string | null; created_at: string; atrasada: boolean; orden_trabajo_id: string | null; orden_trabajo_numero: number | null; embotellado_codigo: string | null };
@@ -16,27 +18,36 @@ type Sol = { id: string; numero: number; estado: string; ambito: string; urgente
 export default async function Solicitudes({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, interno, enologo, admin, user } = await sesionCompras();
-  const { data } = await supabase.from('v_solicitudes_compra').select('*').order('numero', { ascending: false }).limit(500);
-  const todas = (data ?? []) as Sol[];
+  // De a 50: el estado se filtra en la base y los chips cuentan en la base.
   const activo = sp.estado && ESTADOS_SOLICITUD.includes(sp.estado) ? sp.estado : 'todas';
-  const filas = activo === 'todas' ? todas : todas.filter((s) => s.estado === activo);
+  const pagina = numeroPagina(sp.pagina);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const enEstado = (q: any, e: string) => (e === 'todas' ? q : q.eq('estado', e));
+  const ids = ['todas', ...ESTADOS_SOLICITUD];
+  const [{ data, count }, ...conteos] = await Promise.all([
+    enEstado(supabase.from('v_solicitudes_compra').select('*', { count: 'exact' }), activo).order('numero', { ascending: false }).order('id').range(...rangoPagina(pagina)),
+    ...ids.map((e) => enEstado(supabase.from('v_solicitudes_compra').select('id', { count: 'exact', head: true }), e)),
+  ]);
+  const n = (e: string) => (conteos[ids.indexOf(e)]?.count ?? 0) as number;
+  const filas = (data ?? []) as Sol[];
   const url = (c: Partial<Sp>) => {
     const u = new URLSearchParams();
-    const b = { estado: sp.estado, ver: sp.ver, nuevo: sp.nuevo, cotizar: sp.cotizar, ...c };
+    const b = { estado: sp.estado, pagina: sp.pagina, ver: sp.ver, nuevo: sp.nuevo, cotizar: sp.cotizar, ...c };
     for (const [k, v] of Object.entries(b)) if (v) u.set(k, v);
     return `/compras/solicitudes${u.size ? `?${u}` : ''}`;
   };
-  const chips = [{ id: 'todas', texto: 'Todas', n: todas.length }, ...ESTADOS_SOLICITUD.filter((e) => todas.some((s) => s.estado === e)).map((e) => ({ id: e, texto: textoSolicitud(e), n: todas.filter((s) => s.estado === e).length }))];
-  const porAprobar = todas.filter((s) => s.estado === 'pendiente').length;
-  const sel = sp.ver ? todas.find((s) => s.id === sp.ver) ?? null : null;
+  const chips = [{ id: 'todas', texto: 'Todas', n: n('todas') }, ...ESTADOS_SOLICITUD.filter((e) => n(e) > 0).map((e) => ({ id: e, texto: textoSolicitud(e), n: n(e) }))];
+  const porAprobar = n('pendiente');
+  // la ficha puede ser de una solicitud que no está en esta página
+  const sel = sp.ver ? filas.find((s) => s.id === sp.ver) ?? ((await supabase.from('v_solicitudes_compra').select('*').eq('id', sp.ver).maybeSingle()).data as Sol | null) : null;
 
   return (
     <div className="font-svi">
       <Encabezado sobre="Compras" titulo="Solicitudes de compra"
-        bajada={<>{todas.length} solicitudes{porAprobar ? <> · <b className="text-foreground">{porAprobar} por aprobar</b></> : ''}</>}
+        bajada={<>{n('todas')} solicitudes{porAprobar ? <> · <b className="text-foreground">{porAprobar} por aprobar</b></> : ''}</>}
         acciones={<Link href={url({ nuevo: '1', ver: undefined })} scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" /> Nueva solicitud</Link>} />
       <Aviso sp={sp} />
-      <ChipsEstado opciones={chips} activo={activo} href={(id) => url({ estado: id === 'todas' ? undefined : id, ver: undefined })} />
+      <ChipsEstado opciones={chips} activo={activo} href={(id) => url({ estado: id === 'todas' ? undefined : id, ver: undefined, pagina: undefined })} />
       <section className="card-soft overflow-hidden">
         {!filas.length ? <div className="p-5"><Vacio titulo="Sin solicitudes" texto="Pedí insumos desde acá, desde una orden de trabajo o desde Necesidades." /></div> : (
           <ul className="divide-y divide-border">
@@ -58,6 +69,7 @@ export default async function Solicitudes({ searchParams }: { searchParams: Prom
           </ul>
         )}
       </section>
+      <Paginador total={(count ?? 0) as number} pagina={pagina} porPagina={POR_PAGINA} href={(k) => url({ pagina: k > 1 ? String(k) : undefined, ver: undefined, nuevo: undefined, cotizar: undefined })} />
 
       {sp.nuevo && <NuevaSolicitud sp={sp} cerrar={url({ nuevo: undefined })} interno={interno} />}
       {sel && <FichaSolicitud s={sel} sp={sp} url={url} interno={interno} admin={admin} enologo={enologo} uid={user.id} />}

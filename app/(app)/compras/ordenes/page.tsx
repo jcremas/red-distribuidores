@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { Paginador } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
+import { traerTodo } from '@/lib/traer-todo';
 import { redirect } from 'next/navigation';
 import { Plus, Send, PackageCheck, Receipt } from 'lucide-react';
 import { fecha, hoy } from '@/lib/format';
@@ -10,7 +13,7 @@ import { sesionCompras, cantidad, plata, plataCorta, InsigniaOC, ESTADOS_OC, tex
 import { accionOrden, anularFactura, anularOrden, anularRecepcion, cerrarOrden, emitirOrden, facturarOrden, guardarOrden } from '../acciones';
 import { PanelRecibir } from '../recibir';
 
-type Sp = { ok?: string; error?: string; estado?: string; ver?: string; nuevo?: string; recibir?: string; facturar?: string; prov?: string; sol?: string };
+type Sp = { ok?: string; error?: string; estado?: string; ver?: string; nuevo?: string; recibir?: string; facturar?: string; prov?: string; sol?: string; pagina?: string };
 type OC = { id: string; numero: number; codigo: string; estado: string; proveedor: string; proveedor_email: string | null; proveedor_id: string; deposito: string; deposito_id: string;
   fecha: string; fecha_entrega: string; forma_pago: string; dias_pago: number; condiciones: string | null; notas: string | null; lugar_entrega: string | null;
   neto: number; iva: number; total: number; recibido_pct: number | null; recibido_neto: number; facturado: number; facturado_neto: number; a_facturar_neto: number;
@@ -21,31 +24,41 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const { supabase, interno, admin } = await sesionCompras();
   if (!interno) redirect('/compras/recepciones');
-  const { data } = await supabase.from('v_ordenes_compra').select('*').order('numero', { ascending: false }).limit(500);
-  const todas = (data ?? []) as OC[];
+  // De a 50: el estado se filtra en la base, los chips cuentan en la base y el total suma todas las filtradas.
   const activo = sp.estado === 'abiertas' || (sp.estado && ESTADOS_OC.includes(sp.estado)) ? sp.estado : 'todas';
-  const abiertas = (o: OC) => ['emitida', 'enviada', 'parcial'].includes(o.estado);
-  const filas = activo === 'todas' ? todas : activo === 'abiertas' ? todas.filter(abiertas) : todas.filter((o) => o.estado === activo);
+  const pagina = numeroPagina(sp.pagina);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const enEstado = (q: any, e: string) => (e === 'todas' ? q : e === 'abiertas' ? q.in('estado', ['emitida', 'enviada', 'parcial']) : q.eq('estado', e));
+  const ids = ['todas', 'abiertas', ...ESTADOS_OC];
+  const [{ data, count }, sumas, ...conteos] = await Promise.all([
+    enEstado(supabase.from('v_ordenes_compra').select('*', { count: 'exact' }), activo ?? 'todas').order('numero', { ascending: false }).order('id').range(...rangoPagina(pagina)),
+    traerTodo<{ total: number }>(() => enEstado(supabase.from('v_ordenes_compra').select('total').neq('estado', 'anulada'), activo ?? 'todas').order('id')),
+    ...ids.map((e) => enEstado(supabase.from('v_ordenes_compra').select('id', { count: 'exact', head: true }), e)),
+  ]);
+  const n = (e: string) => (conteos[ids.indexOf(e)]?.count ?? 0) as number;
+  const filas = (data ?? []) as OC[];
+  const totalFilas = (count ?? 0) as number;
   const url = (c: Partial<Sp>) => {
     const u = new URLSearchParams();
-    const b = { estado: sp.estado, ver: sp.ver, nuevo: sp.nuevo, recibir: sp.recibir, facturar: sp.facturar, sol: sp.sol, ...c };
+    const b = { estado: sp.estado, pagina: sp.pagina, ver: sp.ver, nuevo: sp.nuevo, recibir: sp.recibir, facturar: sp.facturar, sol: sp.sol, ...c };
     for (const [k, v] of Object.entries(b)) if (v) u.set(k, v);
     return `/compras/ordenes${u.size ? `?${u}` : ''}`;
   };
   const chips = [
-    { id: 'todas', texto: 'Todas', n: todas.length },
-    { id: 'abiertas', texto: 'Por recibir', n: todas.filter(abiertas).length },
-    ...ESTADOS_OC.filter((e) => todas.some((o) => o.estado === e)).map((e) => ({ id: e, texto: textoOC(e), n: todas.filter((o) => o.estado === e).length })),
+    { id: 'todas', texto: 'Todas', n: n('todas') },
+    { id: 'abiertas', texto: 'Por recibir', n: n('abiertas') },
+    ...ESTADOS_OC.filter((e) => n(e) > 0).map((e) => ({ id: e, texto: textoOC(e), n: n(e) })),
   ];
-  const total = filas.filter((o) => o.estado !== 'anulada').reduce((s, o) => s + Number(o.total), 0);
-  const sel = sp.ver ? todas.find((o) => o.id === sp.ver) ?? null : null;
+  const total = sumas.reduce((s, o) => s + Number(o.total), 0);
+  // la ficha puede ser de una orden que no está en esta página
+  const sel = sp.ver ? filas.find((o) => o.id === sp.ver) ?? ((await supabase.from('v_ordenes_compra').select('*').eq('id', sp.ver).maybeSingle()).data as OC | null) : null;
 
   return (
     <div className="font-svi">
-      <Encabezado sobre="Compras" titulo="Órdenes de compra" bajada={`${filas.length} órdenes · ${plata(total)}`}
+      <Encabezado sobre="Compras" titulo="Órdenes de compra" bajada={`${totalFilas} órdenes · ${plata(total)}`}
         acciones={<Link href={url({ nuevo: '1', ver: undefined })} scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" /> Nueva orden</Link>} />
       <Aviso sp={sp} />
-      <ChipsEstado opciones={chips} activo={activo ?? 'todas'} href={(id) => url({ estado: id === 'todas' ? undefined : id, ver: undefined })} />
+      <ChipsEstado opciones={chips} activo={activo ?? 'todas'} href={(id) => url({ estado: id === 'todas' ? undefined : id, ver: undefined, pagina: undefined })} />
       <section className="card-soft overflow-hidden">
         {!filas.length ? <div className="p-5"><Vacio titulo="Sin órdenes" texto="Creá una orden desde una solicitud cotizada o con «Nueva orden»." /></div> : (
           <ul className="divide-y divide-border">
@@ -65,6 +78,7 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
           </ul>
         )}
       </section>
+      <Paginador total={totalFilas} pagina={pagina} porPagina={POR_PAGINA} href={(k) => url({ pagina: k > 1 ? String(k) : undefined, ver: undefined, nuevo: undefined, recibir: undefined, facturar: undefined })} />
       {sp.nuevo && <NuevaOrden cerrar={url({ nuevo: undefined, sol: undefined })} elegir={(id) => url({ nuevo: '1', sol: id })} prov={sp.prov} sol={sp.sol} />}
       {sel && !sp.recibir && !sp.facturar && <FichaOrden o={sel} url={url} admin={admin} />}
       {sel && sp.recibir && <PanelRecibir o={sel} cerrar={url({ recibir: undefined })} volver={url({ recibir: undefined })} />}

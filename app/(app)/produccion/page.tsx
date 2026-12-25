@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { Paginador, armarUrl } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { sesionInterna } from '@/lib/auth';
 import { cant, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
@@ -8,14 +10,15 @@ import { anularProduccion, registrarProduccion } from '../acciones';
 export default async function Produccion({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; deposito?: string; producto?: string; cantidad?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; deposito?: string; producto?: string; cantidad?: string; pagina?: string }>;
 }) {
   const sp = await searchParams;
   const { supabase } = await sesionInterna();
-  const [{ data: deps }, { data: productos }, { data: prods }, { data: insumos }] = await Promise.all([
+  const pagina = numeroPagina(sp.pagina);
+  const [{ data: deps }, { data: productos }, { data: prods, count: totalProds }, { data: insumos }] = await Promise.all([
     supabase.from('depositos').select('id,nombre,tipo').eq('activo', true).order('tipo', { ascending: false }).order('nombre'),
     supabase.from('productos').select('id,sku,nombre').eq('activo', true).order('nombre'),
-    supabase.from('v_producciones').select('*').order('fecha', { ascending: false }).order('numero', { ascending: false }).limit(100),
+    supabase.from('v_producciones').select('*', { count: 'exact' }).order('fecha', { ascending: false }).order('numero', { ascending: false }).order('id').range(...rangoPagina(pagina)),
     supabase.from('insumos').select('id,nombre,unidad').eq('activo', true).order('nombre'),
   ]);
 
@@ -116,7 +119,7 @@ export default async function Produccion({
         )}
       </Card>
 
-      <Card titulo="Producciones">
+      <Card titulo={`Producciones (${totalProds ?? 0})`}>
         <Tabla>
           <thead><tr><th>#</th><th>Fecha</th><th>Dónde</th><th>Producto</th><th className="num">Unidades</th><th className="num">Costo insumos</th><th className="num">Por unidad</th><th>Nota</th><th></th></tr></thead>
           <tbody>
@@ -145,6 +148,7 @@ export default async function Produccion({
           </tbody>
         </Tabla>
         {!prods?.length && <Vacio>Todavía no registraste producciones.</Vacio>}
+        <Paginador total={totalProds ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={(n) => armarUrl('/produccion', { deposito: sp.deposito, producto: sp.producto, cantidad: sp.cantidad })({ pagina: n > 1 ? String(n) : undefined })} />
       </Card>
     </>
   );
