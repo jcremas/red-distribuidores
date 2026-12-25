@@ -124,7 +124,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
         <Card titulo="Composición">
           {!comp?.length ? <p className="mb-3 text-sm text-muted-foreground">Sin composición cargada.</p> : (
             <div className="mb-3">
-              <div className="mb-3 flex h-4 overflow-hidden rounded-full">
+              <div className="svi-barra-h mb-3 flex h-4 overflow-hidden rounded-full">
                 {comp.map((c, i) => (
                   <span key={i} title={`${c.varietal} ${c.pct}%`} style={{ width: `${c.pct}%`, background: ['oklch(var(--primary))', 'oklch(var(--primary) / 0.7)', 'oklch(var(--primary) / 0.45)', 'oklch(var(--muted-foreground))', 'oklch(var(--muted-foreground) / 0.6)', 'oklch(var(--gold))'][i % 6] }} className="border-r-2 border-card last:border-r-0" />
                 ))}

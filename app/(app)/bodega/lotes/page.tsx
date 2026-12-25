@@ -229,7 +229,7 @@ async function FichaLote({ l, tab, href, verCostos, operaBodega, enologo, ordene
                   return (
                     <li key={e.vasija_id} className="flex items-center gap-3 py-2 text-sm">
                       <Link href={`/bodega/vasijas/${e.vasija_id}`} className="w-20 font-medium hover:text-primary">{v?.codigo ?? '?'}</Link>
-                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary/70" style={{ width: `${pct}%` }} /></span>
+                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="svi-barra-h block h-full rounded-full bg-primary/70" style={{ width: `${pct}%` }} /></span>
                       <span className="w-24 text-right tabular-nums">{num(e.saldo)} L</span>
                     </li>
                   );

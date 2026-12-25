@@ -128,7 +128,7 @@ export function Barras({ filas, total, formato = litros }: { filas: { etiqueta: 
           <div className="grid grid-cols-[8rem_1fr_6rem] items-center gap-3 text-sm">
             <span className="truncate text-foreground/80" title={f.etiqueta}>{f.etiqueta}</span>
             <span className="h-3 rounded-r bg-muted">
-              <span className="block h-3 rounded-r" style={{ width: ancho, background: f.color ?? 'oklch(var(--primary))' }} />
+              <span className="svi-barra-h block h-3 rounded-r" style={{ width: ancho, background: f.color ?? 'oklch(var(--primary))' }} />
             </span>
             <span className="text-right tabular-nums text-foreground/80">{formato(f.valor)}</span>
           </div>
@@ -145,7 +145,7 @@ export function Ocupacion({ pct }: { pct: number }) {
   return (
     <span className="inline-flex items-center gap-2">
       <span className="inline-block h-2 w-20 rounded-full bg-muted">
-        <span className="block h-2 rounded-full bg-primary" style={{ width: `${p}%` }} />
+        <span className="svi-barra-h block h-2 rounded-full bg-primary" style={{ width: `${p}%` }} />
       </span>
       <span className="tabular-nums text-xs text-muted-foreground">{Math.round(p)}%</span>
     </span>
@@ -256,7 +256,7 @@ export function Columnas({ datos, formato = (n: number) => fmtN(n), color = 'okl
               d={`M${cx - ancho / 2},${H - B} V${H - B - h + Math.min(4, h)} q0,-${Math.min(4, h)} ${Math.min(4, ancho / 2)},-${Math.min(4, h)} H${cx + ancho / 2 - Math.min(4, ancho / 2)} q${Math.min(4, ancho / 2)},0 ${Math.min(4, ancho / 2)},${Math.min(4, h)} V${H - B} Z`}
               fill={color}
               className="svi-barra-v"
-              style={{ animationDelay: `${Math.min(i * 40, 600)}ms` }}
+              style={{ animationDelay: `${Math.min(i * 30, 240)}ms` }}
             />
             <rect x={cx - paso / 2} y={T} width={paso} height={H - T - B} fill="transparent">
               <title>{`${d.etiqueta}: ${formato(d.valor)}${d.detalle ? ` · ${d.detalle}` : ''}`}</title>
@@ -325,7 +325,7 @@ export function Sankey({ nodos, links, formato = litros, titulo, alto = 380 }: {
             d={`M${x0},${y0} C${mx},${y0} ${mx},${y1} ${x1},${y1} L${x1},${y1 + h} C${mx},${y1 + h} ${mx},${y0 + h} ${x0},${y0 + h} Z`}
             fill={color}
             fillOpacity={0.42}
-            className="transition-[fill-opacity] hover:[fill-opacity:0.7]"
+            className="svi-flujo transition-[fill-opacity] hover:[fill-opacity:0.7]"
           >
             <title>{`${o.n.etiqueta} → ${d.n.etiqueta}: ${formato(l.valor)}`}</title>
           </path>

@@ -52,8 +52,10 @@
 .svi-nivel-svg { transform-box: fill-box; transform-origin: bottom; animation: svi-nivel 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .svi-linea { stroke-dasharray: 1; animation: svi-linea 0.85s ease-out both; }
 .svi-punto { animation: svi-punto 0.25s ease-out both; animation-delay: 0.45s; }
-@media (prefers-reduced-motion: reduce) { .svi-barra-v, .svi-barra-h, .svi-nivel-svg, .svi-linea, .svi-punto { animation: none; } }
-@media print { .svi-barra-v, .svi-barra-h, .svi-nivel-svg, .svi-linea, .svi-punto { animation: none; } }
+@keyframes svi-flujo { from { opacity: 0; } to { opacity: 1; } }
+.svi-flujo { animation: svi-flujo 0.6s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .svi-barra-v, .svi-barra-h, .svi-nivel-svg, .svi-linea, .svi-punto, .svi-flujo { animation: none; } }
+@media print { .svi-barra-v, .svi-barra-h, .svi-nivel-svg, .svi-linea, .svi-punto, .svi-flujo { animation: none; } }
 @media print { .svi-nivel { animation: none; } }
 
 /* Tienda del portal: botella ilustrada, contador del carrito y vuelo al carrito */

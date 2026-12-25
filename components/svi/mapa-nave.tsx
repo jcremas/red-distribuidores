@@ -60,7 +60,7 @@ export function FichaVasija({ v, grande = false, orden = 0 }: { v: VasijaFicha; 
     <Link href={v.href ?? `/bodega/vasijas/${v.id}`} title={titulo} aria-label={titulo}
       className={`group relative flex w-full flex-col justify-between overflow-hidden border p-2 text-left transition hover:-translate-y-0.5 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${grande ? 'h-28' : 'h-24'} ${FORMA_FICHA[v.tipo ?? ''] ?? 'rounded-xl'} ${conVino ? 'border-border bg-card' : 'border-dashed border-muted-foreground/50 bg-transparent'} ${fuera ? 'border-dashed' : ''}`}>
       {conVino && alto > 0 && (
-        <span aria-hidden className="svi-nivel absolute inset-x-0 bottom-0" style={{ height: `max(2px, ${alto}%)`, animationDelay: `${Math.min(orden, 12) * 30}ms` }}>
+        <span aria-hidden className="svi-nivel absolute inset-x-0 bottom-0" style={{ height: `max(2px, ${alto}%)`, animationDelay: `${Math.min(orden, 8) * 30}ms` }}>
           <span className={`absolute inset-0 ${(v.lote_color && sit === 'vino' && LIQUIDO[v.lote_color]) || SIN_COLOR}`} />
         </span>
       )}

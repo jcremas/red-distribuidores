@@ -36,7 +36,7 @@ function Barra({ pct }: { pct: number }) {
   const p = Math.max(0, Math.min(100, Number(pct) || 0));
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="inline-block h-2 w-20 overflow-hidden rounded-full bg-muted"><span className="block h-2 rounded-full bg-primary" style={{ width: `${p}%` }} /></span>
+      <span className="inline-block h-2 w-20 overflow-hidden rounded-full bg-muted"><span className="svi-barra-h block h-2 rounded-full bg-primary" style={{ width: `${p}%` }} /></span>
       <span className="text-xs tabular-nums text-muted-foreground">{Math.round(p)} %</span>
     </span>
   );
