@@ -64,6 +64,7 @@ export async function guardarDistribuidor(f: FormData) {
     limite_credito: nro(f, 'limite_credito') ?? 0,
     cobertura_objetivo_dias: nro(f, 'cobertura_objetivo_dias') ?? 30,
     activo: id ? bool(f, 'activo') : true,
+    ...(id ? { muestra_stock: bool(f, 'muestra_stock') } : {}), // 0056: arranca apagado
     notas: txt(f, 'notas'),
   };
   if (id) {
@@ -118,6 +119,8 @@ export async function guardarProducto(f: FormData) {
     activo: id ? bool(f, 'activo') : true,
     color: txt(f, 'color'),
     descripcion_tienda: txt(f, 'descripcion_tienda'),
+    cartel_tienda: txt(f, 'cartel_tienda'), // 0056
+    stock_minimo: nro(f, 'stock_minimo'),
     // foto (0050): una nueva reemplaza; "quitar" la borra; si no, queda la que estaba
     ...(txt(f, 'imagen') ? { imagen: txt(f, 'imagen') } : f.get('quitar_imagen') ? { imagen: null } : {}),
   };
@@ -589,6 +592,14 @@ export async function ajustarStock(f: FormData) {
     p_nota: txt(f, 'nota'),
   });
   volver('/stock', { error: err(error), ok: 'Ajuste de stock registrado' });
+}
+
+/** Mínimo de un producto en el stock de un distribuidor (0056). Vacío: vuelve al general del producto. */
+export async function guardarStockMinimo(f: FormData) {
+  const { supabase } = await sesion();
+  const d = txt(f, 'distribuidor_id');
+  const { error } = await supabase.rpc('guardar_stock_minimo', { p_producto: txt(f, 'producto_id'), p_minimo: nro(f, 'minimo'), p_distribuidor: d });
+  volver(d ? `/stock?d=${d}` : '/stock', { error: err(error), ok: nro(f, 'minimo') == null ? 'Vuelve a usar el mínimo general' : 'Stock mínimo guardado' });
 }
 
 export async function crearConteo(f: FormData) {

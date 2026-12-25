@@ -3,7 +3,7 @@ import { sesionCliente } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { Shell, type Espacio, type Grupo } from '@/components/svi/shell';
 import { buscarGlobal } from '../(app)/buscar';
-import { productoTienda, type PrecioCliente } from '@/lib/portal';
+import { productosTienda, type CartelCliente, type PrecioCliente } from '@/lib/portal';
 import { BotonCarrito, CarritoProvider } from '@/components/tienda/carrito';
 
 async function salir() {
@@ -20,7 +20,7 @@ const MENU_CLIENTE: Grupo[] = [
   {
     titulo: 'Comercial',
     items: [
-      { href: '/cliente/stock', label: 'Stock de la bodega' },
+      { href: '/cliente/stock', label: 'Stock de tu distribuidor' },
       { href: '/cliente/promociones', label: 'Promociones' },
       { href: '/cliente/apoyo', label: 'Apoyo comercial' },
       { href: '/cliente/material', label: 'Material' },
@@ -41,8 +41,8 @@ const espacios = (cuenta: boolean): Espacio[] => [{ id: 'cliente', titulo: 'Port
 
 export default async function ClienteLayout({ children }: { children: React.ReactNode }) {
   const { supabase, perfil, cliente } = await sesionCliente();
-  const [{ data }, { data: cuenta }] = await Promise.all([supabase.rpc('precios_cliente'), supabase.rpc('mi_cuenta_directa')]);
-  const productos = ((data ?? []) as PrecioCliente[]).map(productoTienda);
+  const [{ data }, { data: cuenta }, { data: carteles }] = await Promise.all([supabase.rpc('precios_cliente'), supabase.rpc('mi_cuenta_directa'), supabase.rpc('carteles_cliente')]);
+  const productos = productosTienda(data as PrecioCliente[] | null, carteles as CartelCliente[] | null);
   return (
     <CarritoProvider clienteId={cliente.cliente_id} productos={productos}>
       <Shell espacios={espacios(!!cuenta)} nombre={perfil.nombre} sub={cliente.nombre_fantasia || cliente.razon_social} salir={salir} buscar={buscarGlobal} cuenta="/cliente/cuenta" extra={<BotonCarrito />}>

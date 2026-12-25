@@ -5,12 +5,14 @@ import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { pesos } from '@/lib/format';
 import { aCajaCompleta, ajustarACajas, botellas, claveCarrito, disponibles, enCajas, fijar, leer, sumar, total, type Carrito } from '@/lib/carrito';
 import { FotoProducto } from './foto-producto';
+import { AvisoSinStock, type SituacionStock } from '../svi/cartel';
 
 /** Lo que la tienda muestra de un producto: sale de precios_cliente() (nunca el precio del distribuidor). */
 export type ProductoTienda = {
   id: string; sku: string; nombre: string; marca: string; linea: string | null; varietal: string | null;
   formato_ml: number; por_caja: number; precio: number | null; publico: number | null;
   color?: string | null; foto?: string | null; descripcion?: string | null;
+  cartel?: string | null; es_promo?: boolean; situacion?: SituacionStock | null;
 };
 
 type Aviso = { clave: number; texto: string; antes?: Carrito };
@@ -225,6 +227,7 @@ function PanelCarrito() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-foreground">{nombre}</p>
                       <p className="text-xs text-muted-foreground">{p.precio == null ? 'Precio a confirmar' : `${pesos(p.precio)} la botella`} · {enCajas(r.unidades, p.por_caja)}</p>
+                      <AvisoSinStock situacion={p.situacion} />
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="flex items-center gap-1">

@@ -28,5 +28,5 @@ Tomadas por Javier el 24/12/2026: contraste, tonos de estados y nombres únicos 
 
 Pendientes:
 
-1. Aprobar por escrito el diseño de base de los carteles ([carteles.md](carteles.md)).
+1. Quitarle al cliente el permiso de leer el stock de la bodega (`stock_red()`), con migración nueva.
 2. Depósito propio de la vinoteca: cómo se descuenta lo que vende.

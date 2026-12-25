@@ -50,6 +50,12 @@ export function FormDistribuidor({ d, listas, vendedores }: { d?: any; listas: O
           <input type="checkbox" name="activo" defaultChecked={d.activo} /> Activo
         </label>
       )}
+      {d && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="muestra_stock" defaultChecked={d.muestra_stock} className="mt-0.5" />
+          <span>Sus clientes ven los carteles «Últimas cajas» y «Sin stock»<span className="block text-xs text-muted-foreground">Prendelo cuando su stock esté al día: si no carga ventas o conteos, los carteles serían falsos. Nunca ven cantidades.</span></span>
+        </label>
+      )}
       <Enviar>{d ? 'Guardar cambios' : 'Crear distribuidor'}</Enviar>
     </form>
   );

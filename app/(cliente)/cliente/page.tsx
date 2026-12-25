@@ -2,10 +2,11 @@ import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { sesionCliente } from '@/lib/auth';
 import { pesos } from '@/lib/format';
-import { productoTienda, type PrecioCliente } from '@/lib/portal';
+import { productosTienda, type CartelCliente, type PrecioCliente } from '@/lib/portal';
 import { ExportarCSV } from '@/components/client';
 import { Aparecer, Vacio } from '@/components/svi/pagina';
 import { Chip, armarUrl } from '@/components/svi/lista';
+import { CartelArriba, CartelStock } from '@/components/svi/cartel';
 import { FotoProducto } from '@/components/tienda/foto-producto';
 import { ControlProducto } from '@/components/tienda/carrito';
 import { VolverAPedir } from '@/components/tienda/confirmar';
@@ -20,13 +21,14 @@ const sinAcentos = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g,
 export default async function Tienda({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, cliente, perfil } = await sesionCliente();
-  const [{ data }, { data: ultimo }] = await Promise.all([
+  const [{ data }, { data: ultimo }, { data: carteles }] = await Promise.all([
     supabase.rpc('precios_cliente'),
     supabase.from('pedidos_cliente').select('numero, pedido_cliente_items(producto_id, cantidad)').not('estado', 'in', '(cancelado,rechazado)').order('numero', { ascending: false }).limit(1).maybeSingle(),
+    supabase.rpc('carteles_cliente'),
   ]);
   const repetir = ((ultimo?.pedido_cliente_items ?? []) as { producto_id: string; cantidad: number }[]);
   const crudos = (data ?? []) as PrecioCliente[];
-  const P = crudos.map(productoTienda);
+  const P = productosTienda(crudos, carteles as CartelCliente[] | null);
   const conLista = crudos.some((p) => p.precio_lista != null);
   const marcas = [...new Set(P.map((p) => p.marca))];
   const orden = ORDENES.some((o) => o.id === sp.orden) ? sp.orden! : 'marca';
@@ -123,13 +125,13 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<S
               <Aparecer orden={i} className="h-full">
                 <article className="card-soft group flex h-full flex-col overflow-hidden">
                   <div className="relative grid h-48 place-items-center bg-gradient-to-b from-muted to-card sm:h-56">
-                    <span className="absolute left-3 top-3 rounded-full bg-card/90 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{p.formato_ml} ml</span>
+                    <CartelArriba>{p.cartel}</CartelArriba>
                     <FotoProducto p={p} className="h-40 transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none sm:h-48" />
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5 p-4">
-                    <p className="flex items-center gap-1.5 truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{p.color && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: `oklch(var(--wine-${p.color}))` }} aria-label={`Vino ${p.color}`} />}{p.marca}{p.linea ? ` · ${p.linea}` : ''}</p>
+                    <p className="flex items-center gap-1.5 truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{p.color && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: `oklch(var(--wine-${p.color}))` }} role="img" aria-label={`Vino ${p.color}`} />}{p.marca}{p.linea ? ` · ${p.linea}` : ''}</p>
                     <h2 className="font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl">{p.nombre}</h2>
-                    {p.varietal && <p className="text-xs text-muted-foreground">{p.varietal}</p>}
+                    <p className="text-xs text-muted-foreground">{p.varietal ? `${p.varietal} · ` : ''}{p.formato_ml} ml</p>
                     {p.descripcion && <p className="line-clamp-3 text-sm text-foreground/80">{p.descripcion}</p>}
                     <div className="mt-auto pt-2">
                       {p.precio == null ? (
@@ -141,6 +143,8 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<S
                         </>
                       )}
                       {p.publico != null && <p className="text-xs text-muted-foreground">Público sugerido: {pesos(p.publico)}</p>}
+                      {p.es_promo && <p className="mt-1 text-xs text-muted-foreground">Promoción: se aplica cuando tu distribuidor confirma. <Link href="/cliente/promociones" className="font-medium text-primary hover:underline">Ver condiciones</Link></p>}
+                      {p.situacion && <div className="mt-2 min-h-[22px]"><CartelStock situacion={p.situacion} /></div>}
                     </div>
                     <div className="pt-2"><ControlProducto id={p.id} /></div>
                   </div>

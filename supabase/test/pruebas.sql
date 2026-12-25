@@ -3741,3 +3741,64 @@ select count(*) = 0 as cliente_no_lee_envios from envios;
 set local request.jwt.claim.sub = :'dist_user';
 select count(*) = 0 as distribuidor_no_ve_envio_ajeno from envios_seguimiento(array[:'ped69'::uuid]);
 rollback;
+
+\echo '71) Carteles de la tienda (0056): campaña o texto arriba, stock de su distribuidor abajo'
+begin;
+select distribuidor_id as da, id as ca from clientes where distribuidor_id=(select distribuidor_id from clientes group by 1 order by count(*) desc limit 1) limit 1 \gset
+select id as db from distribuidores where id<>:'da' and tipo='distribuidor' limit 1 \gset
+insert into clientes(distribuidor_id,razon_social) values(:'db','Cliente B') returning id as cb \gset
+select lista_precio_id as l from distribuidores where id=:'da' \gset
+update distribuidores set lista_precio_id=:'l', muestra_stock=true where id in(:'da',:'db');
+insert into auth.users(id,email) values('00000000-0000-0000-0000-0000000000a1','a@x.x'),('00000000-0000-0000-0000-0000000000b1','b@x.x'),('00000000-0000-0000-0000-0000000000d1','d@x.x');
+insert into perfiles(id,nombre,rol,activo,distribuidor_id) select id,'x','distribuidor',true,:'db' from auth.users where email in('a@x.x','b@x.x','d@x.x') on conflict do nothing;
+update perfiles set activo=true,rol='cliente',cliente_id=:'ca',distribuidor_id=null where id='00000000-0000-0000-0000-0000000000a1';
+update perfiles set activo=true,rol='cliente',cliente_id=:'cb',distribuidor_id=null where id='00000000-0000-0000-0000-0000000000b1';
+update perfiles set activo=true,rol='distribuidor',distribuidor_id=:'db' where id='00000000-0000-0000-0000-0000000000d1';
+update campanas set activa=false;
+insert into productos(sku,nombre,marca,unidades_por_caja,stock_minimo,cartel_tienda) select 'T'||g,'T'||g,'T',6,30,case when g=4 then 'Destacado' end from generate_series(1,6) g;
+insert into lista_precio_items(lista_id,producto_id,precio_distribuidor,precio_sugerido_mayorista) select :'l',id,1,2 from productos where marca='T';
+insert into movimientos_stock(distribuidor_id,producto_id,modalidad,cantidad,tipo,fecha) select :'da',p.id,'firme',v.c,'ajuste_conteo',current_date from (values('T1',5),('T2',12),('T3',30),('T5',36)) v(s,c) join productos p on p.sku=v.s;
+insert into movimientos_stock(distribuidor_id,producto_id,modalidad,cantidad,tipo,fecha) select :'db',id,'firme',100,'ajuste_conteo',current_date from productos where sku='T1';
+insert into pedidos_cliente(cliente_id,distribuidor_id,estado) values(:'ca',:'da','confirmado') returning id as pc \gset
+insert into pedido_cliente_items(pedido_id,producto_id,producto,sku,cantidad) select :'pc',id,nombre,sku,36 from productos where sku='T5';
+create function pg_temp.camp(n text,t text,d date,h date,todos boolean,s text) returns void language plpgsql as $f$ declare i uuid; begin
+ insert into campanas(nombre,tipo,descuento_pct,compra_unidades,bonifica_unidades,desde,hasta,todos_distribuidores,todos_productos,activa,audiencia)
+ values(n,t::tipo_campana,case when t='porcentaje' then 10 end,case when t<>'porcentaje' then 11 end,case when t<>'porcentaje' then 1 end,d,h,true,todos,true,(case when n='dist' then 'distribuidores' else 'clientes_red' end)::audiencia_campana) returning id into i;
+ insert into campana_productos(campana_id,producto_id) select i,id from productos where sku=any(string_to_array(s,',')); end $f$;
+select pg_temp.camp('a','porcentaje',current_date-2,current_date+5,false,'T1,T2,T4');
+select pg_temp.camp('b','bonificacion',current_date-2,current_date+5,false,'T2,T3');
+select pg_temp.camp('futura','porcentaje',current_date+3,current_date+9,false,'T6');
+select pg_temp.camp('dist','porcentaje',current_date-2,current_date+5,false,'T5');
+create temp table noms as select id,sku from productos where marca='T'; grant select on noms to authenticated;
+set local role authenticated;
+set local request.jwt.claim.sub='00000000-0000-0000-0000-0000000000a1';
+select string_agg(sku || ':' || coalesce(cartel, '-') || ':' || situacion, ' ' order by sku)
+  = 'T1:10 % off:sin_stock T2:En promoción:ultimas T3:11 + 1:disponible T4:10 % off:sin_stock T5:-:sin_stock T6:-:sin_stock' as carteles_cliente_a
+from carteles_cliente() join noms on id = producto_id;
+select crear_pedido_cliente(jsonb_build_array(jsonb_build_object('producto_id',(select id from noms where sku='T1'),'cantidad',6))) is not null as sin_stock_se_pide_igual;
+select (select count(*) from movimientos_stock) + (select count(*) from stock_minimos) = 0 as cliente_no_lee_cantidades;
+savepoint s71a;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: el cliente no fija mínimos'
+select guardar_stock_minimo((select id from noms where sku='T1'), 5);
+rollback to savepoint s71a;
+\set ON_ERROR_STOP 1
+set local request.jwt.claim.sub='00000000-0000-0000-0000-0000000000b1';
+select situacion = 'disponible' as cliente_b_ve_su_distribuidor from carteles_cliente() join noms on id=producto_id where sku='T1';
+set local request.jwt.claim.sub='00000000-0000-0000-0000-0000000000d1';
+select guardar_stock_minimo((select id from noms where sku='T1'), 200, :'da');
+select bool_and(distribuidor_id = :'db' and minimo = 200) as solo_fija_el_suyo from stock_minimos;
+savepoint s71b;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: no se escribe la tabla directo'
+insert into stock_minimos values (:'db', (select id from noms where sku='T2'), 1);
+rollback to savepoint s71b;
+\set ON_ERROR_STOP 1
+set local request.jwt.claim.sub='00000000-0000-0000-0000-0000000000b1';
+select situacion = 'ultimas' as con_minimo_propio from carteles_cliente() join noms on id=producto_id where sku='T1';
+reset role;
+update distribuidores set muestra_stock = false where id = :'db';
+update campanas set activa = false;
+set local role authenticated;
+select count(situacion) = 0 as apagado_sin_situacion, count(*) filter (where cartel = 'Destacado') = 1 as texto_manual from carteles_cliente();
+rollback;
