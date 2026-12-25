@@ -8,10 +8,9 @@ const MENU_INTERNO: Grupo[] = [
     titulo: 'Ventas',
     items: [
       { href: '/crm', label: 'CRM' },
-      { href: '/pedidos-todos', label: 'Todos los pedidos' },
-      { href: '/pedidos', label: 'Pedidos' },
+      { href: '/pedidos/tienda', label: 'Hacer un pedido' },
+      { href: '/pedidos-todos', label: 'Pedidos' },
       { href: '/stock-bodega', label: 'Stock de la bodega' },
-      { href: '/pedidos-clientes', label: 'Pedidos de clientes' },
       { href: '/envios', label: 'Envíos y transportistas' },
       { href: '/ventas', label: 'Ventas de distribuidores' },
       { href: '/campanas', label: 'Campañas' },
@@ -55,9 +54,7 @@ const MENU_DISTRIBUIDOR: Grupo[] = [
       { href: '/stock', label: 'Mi stock' },
       { href: '/stock-bodega', label: 'Stock de la bodega' },
       { href: '/pedidos/tienda', label: 'Hacer un pedido' },
-      { href: '/pedidos', label: 'Mis pedidos' },
-      { href: '/pedidos-clientes', label: 'Pedidos de clientes' },
-      { href: '/pedidos-todos', label: 'Todos los pedidos' },
+      { href: '/pedidos-todos', label: 'Mis pedidos' },
       { href: '/clientes', label: 'Mis clientes' },
       { href: '/conteos', label: 'Conteos y devoluciones' },
     ],
@@ -198,9 +195,9 @@ const ABAJO_BODEGA: Item[] = [
   { href: '/bodega/ordenes', label: 'Órdenes de trabajo', corto: 'Órdenes' },
 ];
 // Celular: tres accesos por espacio + «Más» (todas las secciones).
-const ABAJO_RED: Item[] = [{ href: '/', label: 'Inicio' }, { href: '/pedidos', label: 'Pedidos' }, { href: '/cuenta-corriente', label: 'Cuenta corriente', corto: 'Cta. cte.' }];
+const ABAJO_RED: Item[] = [{ href: '/', label: 'Inicio' }, { href: '/pedidos-todos', label: 'Pedidos' }, { href: '/cuenta-corriente', label: 'Cuenta corriente', corto: 'Cta. cte.' }];
 const ABAJO_ADMIN: Item[] = [{ href: '/administracion', label: 'Inicio' }, { href: '/compras/ordenes', label: 'Órdenes de compra', corto: 'Órdenes' }, { href: '/pagos', label: 'Pagos y pendientes', corto: 'Pagos' }];
-const ABAJO_DIST: Item[] = [{ href: '/', label: 'Inicio' }, { href: '/pedidos', label: 'Mis pedidos', corto: 'Pedidos' }, { href: '/cuenta-corriente', label: 'Mi cuenta corriente', corto: 'Mi cuenta' }];
+const ABAJO_DIST: Item[] = [{ href: '/', label: 'Inicio' }, { href: '/pedidos-todos', label: 'Mis pedidos', corto: 'Pedidos' }, { href: '/cuenta-corriente', label: 'Mi cuenta corriente', corto: 'Mi cuenta' }];
 const espacioBodega = (interno: boolean, enologo: boolean): Espacio => ({
   id: 'bodega', titulo: 'Bodega', corto: 'Bodega', inicio: '/bodega/inicio', prefijo: '/bodega', grupos: menuBodega(interno),
   registrar: REGISTRAR_BODEGA(enologo), abajo: ABAJO_BODEGA,
@@ -214,7 +211,7 @@ const MENU_DIRECTO: Grupo[] = [
     items: [
       { href: '/stock-bodega', label: 'Stock de la bodega' },
       { href: '/pedidos/tienda', label: 'Hacer un pedido' },
-      { href: '/pedidos', label: 'Mis pedidos' },
+      { href: '/pedidos-todos', label: 'Mis pedidos' },
     ],
   },
   { titulo: 'Cuenta', items: [{ href: '/cuenta-corriente', label: 'Mi cuenta corriente' }] },
@@ -236,7 +233,7 @@ export function armarEspacios({ interno, admin, enologo, soloBodega, esDirecto }
         {
           id: 'red', titulo: 'Red de Distribuidores', corto: 'Red', inicio: '/',
           grupos: MENU_INTERNO,
-          registrar: [{ href: '/pedidos/nuevo', label: 'Pedido' }, { href: '/pagos/nuevo', label: 'Pago' }], abajo: ABAJO_RED,
+          registrar: [{ href: '/pedidos/tienda', label: 'Pedido' }, { href: '/pagos/nuevo', label: 'Pago' }], abajo: ABAJO_RED,
         },
         {
           id: 'admin', titulo: 'Administración', corto: 'Admin', inicio: '/administracion', prefijos: PREFIJOS_ADMIN, grupos: menuAdministracion(admin),

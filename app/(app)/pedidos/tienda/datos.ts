@@ -11,15 +11,23 @@ export const claveCarritoRed = (distribuidorId: string) => `svi-carrito-red:${di
 /**
  * Datos de la tienda del distribuidor: los productos de SU lista de precios (RLS: solo lee la suya), el precio
  * de distribuidor (las campañas las aplica la base al enviar) y el disponible del depósito de la bodega elegido.
- * Solo distribuidores y revendedores directos; los internos siguen cargando en el panel de Pedidos.
+ * Distribuidores y revendedores directos piden para ellos; un interno elige para quién (`d`) y ve la lista de ese
+ * distribuidor (sin `d` la página muestra el selector). Quién puede enviar y a qué precio lo decide enviar_pedido().
  */
-export async function datosTienda(depId?: string) {
+export async function datosTienda(depId?: string, distId?: string) {
   const s = await sesion();
-  if (s.interno || !s.esDistribuidor || !s.perfil.distribuidor_id) redirect('/pedidos?nuevo=1');
+  if (s.soloBodega || (!s.interno && (!s.esDistribuidor || !s.perfil.distribuidor_id))) redirect('/');
   const { supabase } = s;
+  const { data: dists } = s.interno
+    ? await supabase.from('distribuidores').select('id,razon_social,tipo,lista_precio_id').eq('activo', true).order('razon_social')
+    : { data: null };
+  const elegido = s.interno ? (dists ?? []).find((d) => d.id === distId) ?? null : null;
+  const distribuidorId = s.interno ? elegido?.id ?? null : s.perfil.distribuidor_id!;
+  let qLista = supabase.from('lista_precio_items').select('producto_id,precio_distribuidor,precio_sugerido_publico');
+  if (s.interno) qLista = qLista.eq('lista_id', elegido?.lista_precio_id ?? '00000000-0000-0000-0000-000000000000');
   const [{ data: prods }, { data: lpi }, { data: depsData }, { data: campanas }] = await Promise.all([
     supabase.from('productos').select('id,sku,nombre,marca,linea,varietal,formato_ml,unidades_por_caja,color,imagen,descripcion_tienda').eq('activo', true),
-    supabase.from('lista_precio_items').select('producto_id,precio_distribuidor,precio_sugerido_publico'),
+    qLista,
     supabase.rpc('depositos_red'),
     supabase.from('campanas').select('nombre,descripcion').eq('audiencia', 'distribuidores').eq('activa', true).lte('desde', hoy()).gte('hasta', hoy()),
   ]);
@@ -38,7 +46,8 @@ export async function datosTienda(depId?: string) {
       ...(dep ? { disponible: disp.get(p.id) ?? 0 } : {}),
     }));
   return {
-    distribuidorId: s.perfil.distribuidor_id, nombre: s.perfil.nombre, distribuidor: s.distribuidor?.razon_social ?? '',
-    esDirecto: s.esDirecto, deps, dep, productos, campanas: campanas ?? [],
+    interno: s.interno, distribuidores: (dists ?? []).map((d) => ({ id: d.id, nombre: d.razon_social, directo: d.tipo === 'revendedor_directo', conLista: !!d.lista_precio_id })),
+    distribuidorId, distribuidor: s.interno ? elegido?.razon_social ?? '' : s.distribuidor?.razon_social ?? '',
+    deps, dep, productos, campanas: campanas ?? [],
   };
 }

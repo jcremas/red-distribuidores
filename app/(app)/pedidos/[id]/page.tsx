@@ -56,7 +56,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
         acciones={<>{p.sin_stock && <Badge tono="vino">Sin stock</Badge>}<Badge estado={p.modalidad}>{et(p.modalidad)}</Badge><Badge estado={p.estado}>{et(p.estado)}</Badge><Imprimir /></>}
       />
       <Aviso sp={sp} />
-      {!interno && sp.ok && <VaciarCarritoGuardado clave={claveCarritoRed(p.distribuidor_id)} />}
+      {sp.ok && <VaciarCarritoGuardado clave={claveCarritoRed(p.distribuidor_id)} />}
       {(() => {
         const s = seguimientoDistribuidor(p);
         const sigue = p.sin_stock && p.estado_stock !== 'aceptado' && p.estado !== 'anulado'

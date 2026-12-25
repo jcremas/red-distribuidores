@@ -13,7 +13,7 @@ const POR_RUTA: Record<string, LucideIcon> = {
   '/pedidos': ShoppingCart,
   '/stock-bodega': Warehouse,
   '/pedidos-clientes': ClipboardList,
-  '/pedidos-todos': ListOrdered,
+  '/pedidos-todos': ShoppingCart,
   '/envios': PackageCheck,
   '/ventas': BadgeDollarSign,
   '/campanas': Megaphone,
