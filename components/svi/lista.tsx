@@ -29,7 +29,7 @@ export function BarraLista({ ruta, params, q, placeholder = 'Buscá…', chips, 
           {chips && <div className="flex flex-wrap gap-1.5">{chips}</div>}
           <div className="ml-auto flex items-center gap-3 text-sm text-muted-foreground">
             {total && <span className="tabular-nums">{total}</span>}
-            {hay && <Link href={ruta + (params.vista ? `?vista=${params.vista}` : '')} scroll={false} className="inline-flex min-h-[36px] items-center gap-1 font-medium text-primary hover:underline"><X className="h-3.5 w-3.5" aria-hidden />Limpiar</Link>}
+            {hay && <Link href={ruta + (params.vista ? `?vista=${params.vista}` : '')} scroll={false} className="inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1 font-medium text-primary hover:underline"><X className="h-3.5 w-3.5" aria-hidden />Limpiar</Link>}
           </div>
         </div>
       )}
@@ -41,7 +41,7 @@ export function BarraLista({ ruta, params, q, placeholder = 'Buscá…', chips, 
 export function Chip({ href, activo, children }: { href: string; activo?: boolean; children: ReactNode }) {
   return (
     <Link href={href} scroll={false} aria-current={activo ? 'true' : undefined}
-      className={`relative inline-flex min-h-[36px] items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activo ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-accent'}`}>
+      className={`relative inline-flex min-h-[40px] md:min-h-[36px] items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activo ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-accent'}`}>
       {children}{activo && <X className="h-3 w-3" aria-hidden />}
     </Link>
   );

@@ -49,7 +49,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
       />
       <Aviso sp={sp} />
 
-      <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6 [&>*]:min-w-0">
         <Stat label="Saldo" valor={pesos(S?.saldo)} href={`/cuenta-corriente?d=${id}`} />
         <Stat label="Vencido" valor={pesos(S?.vencido)} tono={Number(S?.vencido) > 0 ? 'alerta' : 'ok'} />
         <Stat label="Crédito disponible" valor={pesos(S?.credito_disponible)} tono={Number(S?.credito_disponible) < 0 ? 'alerta' : 'neutro'} detalle={`Límite ${pesos(D.limite_credito)} · ${D.dias_pago} días`} />
@@ -58,7 +58,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
         <Stat label="Sell-out 30 días" valor={`${numero(tot('vendidas_30d'))} u.`} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <div className="mt-6 grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
         <Card titulo="Stock por producto" acciones={<Link href={`/stock?d=${id}`} className="link text-xs">Ver detalle</Link>}>
           <Tabla>
             <thead><tr><th>Producto</th><th className="num">Firme</th><th className="num">Consig.</th><th className="num">Total</th><th className="num">Venta 30d</th><th className="num">Cobertura</th></tr></thead>

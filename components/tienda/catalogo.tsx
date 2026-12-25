@@ -48,7 +48,7 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
   const url = armarUrl(ruta, { ...extra, marca: sp.marca, q: sp.q, orden: sp.orden, color: sp.color, vista: sp.vista });
   const colores = COLORES.filter((c) => P.some((p) => p.color === c));
   const conFiltros = !!(sp.marca || sp.q || sp.color);
-  const vistaBtn = (activo: boolean) => `inline-flex h-9 w-9 items-center justify-center rounded-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activo ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`;
+  const vistaBtn = (activo: boolean) => `inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activo ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`;
   const precio = (p: ProductoTienda) => p.precio == null
     ? <p className="text-sm font-medium text-muted-foreground">Precio a consultar</p>
     : <>
@@ -92,7 +92,7 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
             <span className="text-xs">Ordenar:</span>
             {ORDENES.map((o) => (
               <Link key={o.id} href={url({ orden: o.id === 'marca' ? undefined : o.id })} scroll={false} aria-current={orden === o.id ? 'true' : undefined}
-                className={`inline-flex min-h-[36px] items-center rounded-md px-2 text-xs ${orden === o.id ? 'bg-accent font-semibold text-foreground' : 'hover:text-foreground'}`}>{o.texto}</Link>
+                className={`inline-flex min-h-[44px] md:min-h-[36px] items-center rounded-md px-2 text-xs ${orden === o.id ? 'bg-accent font-semibold text-foreground' : 'hover:text-foreground'}`}>{o.texto}</Link>
             ))}
           </div>
           <div className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-card p-0.5" role="group" aria-label="Vista">
