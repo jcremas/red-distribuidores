@@ -3832,3 +3832,32 @@ update productos set imagen_alt = repeat('x', 201) where sku='B1';
 rollback to savepoint s72b;
 \set ON_ERROR_STOP 1
 rollback;
+
+\echo '73) Resúmenes en la base (0058): los totales coinciden con sumar las filas'
+begin;
+insert into pendientes_pago(concepto,importe,vencimiento) values ('P73a',100,current_date-5),('P73b',50,current_date+10),('P73c',25,current_date+60);
+set local role authenticated;
+set local request.jwt.claim.sub='00000000-0000-0000-0000-00000000000a';
+select (select total from resumen_pendientes_pago(current_date)) = (select coalesce(sum(saldo),0) from v_pendientes_pago where saldo>0) as pendientes_total_ok,
+       (select vencido from resumen_pendientes_pago(current_date)) = (select coalesce(sum(saldo),0) from v_pendientes_pago where saldo>0 and vencimiento<current_date) as pendientes_vencido_ok,
+       (select proximos_30 from resumen_pendientes_pago(current_date)) = (select coalesce(sum(saldo),0) from v_pendientes_pago where saldo>0 and vencimiento between current_date and current_date+30) as pendientes_30_ok;
+select (select coalesce(sum(importe),0) from resumen_cheques(current_date)) = (select coalesce(sum(importe),0) from cheques where estado in ('en_cartera','depositado','emitido')) as cheques_ok;
+select r.consignacion_importe = (select coalesce(sum(importe),0) from v_consignacion_a_facturar)
+   and r.pedidos_importe = (select coalesce(sum(importe),0) from v_pedidos_a_facturar where estado='entregado') as a_facturar_ok
+  from resumen_a_facturar(null) r;
+select r.consignacion_importe = (select coalesce(sum(importe),0) from v_consignacion_a_facturar where distribuidor_id=d.id) as a_facturar_uno_ok
+  from (select id from distribuidores limit 1) d, resumen_a_facturar(array[d.id]) r;
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub='00000000-0000-0000-0000-00000000000b';
+select (select consignacion_importe from resumen_a_facturar(null)) = (select coalesce(sum(importe),0) from v_consignacion_a_facturar) as distribuidor_suma_lo_suyo,
+       (select total from resumen_pendientes_pago(current_date)) = 0 as distribuidor_no_ve_pendientes;
+reset role;
+savepoint s73;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: sin sesión no se ejecuta'
+set local role anon;
+select * from resumen_cheques(current_date);
+rollback to savepoint s73;
+\set ON_ERROR_STOP 1
+rollback;

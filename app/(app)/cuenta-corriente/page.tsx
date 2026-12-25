@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { resumenAFacturar } from '@/lib/resumenes';
 import { sesion } from '@/lib/auth';
 import { cartera as carteraVendedor } from '@/lib/cartera';
 import { MEDIOS, et, fecha, hoy, pesos } from '@/lib/format';
@@ -69,12 +70,9 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
       deCartera(supabase.from('pagos').select('*, distribuidores(razon_social)').in('medio', ['echeq', 'cheque']).eq('estado', 'confirmado').gte('fecha_acreditacion', hoy()).order('fecha_acreditacion')),
       deCartera(supabase.from('v_facturas').select('*').gt('pendiente', 0).lte('vencimiento', masDias(15)).order('vencimiento').limit(100)),
     ]);
-    const [{ data: pedAF }, { data: consAF }] = await Promise.all([
-      deCartera(supabase.from('v_pedidos_a_facturar').select('importe').eq('estado', 'entregado')),
-      deCartera(supabase.from('v_consignacion_a_facturar').select('importe').limit(5000)),
-    ]);
+    const af = await resumenAFacturar(supabase, c.ids ?? null);
     const enlacePend = await enlacesComprobantes(supabase, (pendientes ?? []).map((p) => p.comprobante_archivo));
-    const aFacturar = [...(pedAF ?? []), ...(consAF ?? [])].reduce((s, x) => s + Number(x.importe), 0);
+    const aFacturar = af.pedidos_importe + af.consignacion_importe;
     type Sal = { distribuidor_id: string; distribuidor: string; zona: string | null; saldo: number; vencido: number; limite_credito: number; credito_disponible: number; ultimo_pago: string | null; pagos_por_confirmar: number };
     const todos = (saldos ?? []) as Sal[];
     const tot = (k: keyof Sal) => todos.reduce((s, r) => s + Number(r[k] ?? 0), 0);
@@ -254,13 +252,12 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
   }
 
   // ----- Cuenta de un distribuidor -----
-  const [{ data: s }, { data: movs }, { data: pagos }, { data: facturas }, { data: consAF }, { data: pedAF }] = await Promise.all([
+  const [{ data: s }, { data: movs }, { data: pagos }, { data: facturas }, af] = await Promise.all([
     supabase.from('v_saldos').select('*').eq('distribuidor_id', d!).single(),
     supabase.from('cc_movimientos').select('*').eq('distribuidor_id', d!).order('fecha').order('created_at'),
     supabase.from('pagos').select('*').eq('distribuidor_id', d!).order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(100),
     supabase.from('v_facturas').select('*').eq('distribuidor_id', d!).order('vencimiento', { ascending: false }).limit(200),
-    supabase.from('v_consignacion_a_facturar').select('importe,cantidad').eq('distribuidor_id', d!).limit(5000),
-    supabase.from('v_pedidos_a_facturar').select('importe').eq('distribuidor_id', d!).eq('estado', 'entregado'),
+    resumenAFacturar(supabase, [d!]),
   ]);
   const enlacePagos = await enlacesComprobantes(supabase, (pagos ?? []).map((p) => p.comprobante_archivo));
   const [verTodas, pendientesFact] = [sp.facturas === 'todas', (facturas ?? []).filter((f) => f.estado !== 'pagada')];
@@ -283,12 +280,12 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
         <Stat label="A vencer" valor={pesos(Math.max(0, Number(s?.saldo ?? 0) - Number(s?.vencido ?? 0)))} />
         <Stat label="Crédito disponible" valor={pesos(s?.credito_disponible)} detalle={`Límite ${pesos(s?.limite_credito)}`} tono={Number(s?.credito_disponible) < 0 ? 'alerta' : 'neutro'} />
       </div>
-      {(consAF?.length || pedAF?.length) ? (
+      {(af.consignacion_unidades > 0 || af.pedidos_unidades > 0) ? (
         <p className="mb-6 rounded-lg border border-warning/40 bg-warning/15 px-4 py-3 text-sm text-warning-foreground">
           A facturar (todavía no es deuda):{' '}
-          {!!pedAF?.length && <>pedidos entregados sin facturar por {pesos(pedAF.reduce((x, r) => x + Number(r.importe), 0))}</>}
-          {!!pedAF?.length && !!consAF?.length && ' · '}
-          {!!consAF?.length && <>consignación vendida por {pesos(consAF.reduce((x, r) => x + Number(r.importe), 0))} ({consAF.reduce((x, r) => x + Number(r.cantidad), 0)} u)</>}
+          {af.pedidos_unidades > 0 && <>pedidos entregados sin facturar por {pesos(af.pedidos_importe)}</>}
+          {af.pedidos_unidades > 0 && af.consignacion_unidades > 0 && ' · '}
+          {af.consignacion_unidades > 0 && <>consignación vendida por {pesos(af.consignacion_importe)} ({af.consignacion_unidades} u)</>}
           {interno && <> · <Link href="/cuenta-corriente/a-facturar" className="link">Facturar →</Link></>}
         </p>
       ) : null}
