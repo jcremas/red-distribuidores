@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { ClipboardList, Flame, TriangleAlert, Wine } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
 import { hoy, nf } from '@/lib/format';
@@ -34,8 +35,9 @@ export default async function InicioBodega({ searchParams }: { searchParams: Pro
   const h = hoy();
 
   const [{ data: vs }, { data: flujo }, { alarmas, F, frenadas, R, O, vencidas }] = await Promise.all([
-    supabase.from('v_vasijas').select('id,codigo,tipo,lotes,capacidad_l,litros,ocupacion_pct,estado,lote_codigo,lote_color,sector_id,sector,sector_orden,establecimiento,orden').eq('activo', true)
-      .order('establecimiento').order('sector_orden').order('orden').order('codigo'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_vasijas').select('id,codigo,tipo,lotes,capacidad_l,litros,ocupacion_pct,estado,lote_codigo,lote_color,sector_id,sector,sector_orden,establecimiento,orden').eq('activo', true)
+      .order('establecimiento').order('sector_orden').order('orden').order('codigo').order('id')).then((data) => ({ data })),
     supabase.rpc('flujo_vino', { p_desde: restarDias(h, 30), p_hasta: h }),
     alarmasBodega(supabase),
   ]);

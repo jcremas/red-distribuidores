@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { UNIDADES, cant, fecha, hoy, pesos } from '@/lib/format';
 import { categoriasInsumo, nombreCategoria, type CategoriaInsumo } from '@/lib/categorias-insumo';
@@ -45,9 +46,11 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
   const cats = await categoriasInsumo(supabase);
   const ordenCat = (id: string | null) => cats.findIndex((c) => c.id === id);
   const [{ data: insumos }, { data: productos }, { data: recetas }, { data: costos }] = await Promise.all([
-    supabase.from('v_stock_insumos').select('*').order('nombre'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_stock_insumos').select('*').order('nombre').order('insumo_id')).then((data) => ({ data })),
     supabase.from('productos').select('id,sku,nombre,marca').eq('activo', true).order('marca').order('nombre'),
-    supabase.from('v_costo_recetas').select('*').order('insumo'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_costo_recetas').select('*').order('insumo').order('producto_id').order('insumo_id')).then((data) => ({ data })),
     supabase.from('v_costos').select('producto_id,costo'),
   ]);
   const { data: marcasProd } = await supabase.from('productos').select('marca');

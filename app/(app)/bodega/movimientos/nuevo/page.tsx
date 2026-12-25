@@ -1,4 +1,5 @@
 import { FormOffline } from '@/components/sin-conexion';
+import { traerTodo } from '@/lib/traer-todo';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
@@ -28,9 +29,12 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
   const tipo = tipos.includes(sp.tipo ?? '') ? sp.tipo! : 'trasiego';
 
   const [{ data: ex }, { data: vs }, { data: lotes }, { data: duenos }] = await Promise.all([
-    supabase.from('v_existencias').select('lote_id,vasija_id,saldo,disponible').gt('saldo', 0),
-    supabase.from('v_vasijas').select('id,codigo,tipo,capacidad_l,litros,reservado,estado,establecimiento,sector,lote_codigo').eq('activo', true).order('establecimiento').order('sector_orden').order('orden').order('codigo'),
-    supabase.from('v_lotes').select('id,codigo,nombre,propietario').gt('litros', 0),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_existencias').select('lote_id,vasija_id,saldo,disponible').gt('saldo', 0).order('lote_id').order('vasija_id')).then((data) => ({ data })),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_vasijas').select('id,codigo,tipo,capacidad_l,litros,reservado,estado,establecimiento,sector,lote_codigo').eq('activo', true).order('establecimiento').order('sector_orden').order('orden').order('codigo').order('id')).then((data) => ({ data })),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_lotes').select('id,codigo,nombre,propietario').gt('litros', 0).order('id')).then((data) => ({ data })),
     supabase.rpc('propietarios_bodega'),
   ]);
   const { data: insumosBodega } = tipo === 'tratamiento' ? await supabase.rpc('insumos_bodega') : { data: [] };

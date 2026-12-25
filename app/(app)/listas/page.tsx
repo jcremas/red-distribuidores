@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesion } from '@/lib/auth';
 import { fecha, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
@@ -51,7 +52,8 @@ export default async function Listas({ searchParams }: { searchParams: Promise<{
   const [{ data: listas }, { data: ds }, { data: cant }] = await Promise.all([
     supabase.from('listas_precio').select('*').order('vigente_desde', { ascending: false }),
     supabase.from('distribuidores').select('id,razon_social,lista_precio_id'),
-    supabase.from('lista_precio_items').select('lista_id'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('lista_precio_items').select('lista_id').order('lista_id').order('producto_id')).then((data) => ({ data })),
   ]);
 
   return (

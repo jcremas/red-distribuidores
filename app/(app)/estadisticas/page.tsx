@@ -115,12 +115,13 @@ async function Ventas({ desde, hasta, d, tipo }: { desde: string; hasta: string;
     supabase.rpc('est_facturacion', { ...args, p_dim: 'producto' }),
     supabase.rpc('est_facturacion', { ...args, p_dim: 'marca' }),
     supabase.rpc('est_roi_distribuidores', { p_desde: desde, p_hasta: hasta, p_tipo: tipo }),
-    (() => {
-      let q = supabase.from('gastos_comerciales').select('categoria, importe, distribuidor_id').gte('fecha', desde).lte('fecha', hasta);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => {
+      let q = supabase.from('gastos_comerciales').select('categoria, importe, distribuidor_id').gte('fecha', desde).lte('fecha', hasta).order('id');
       if (d) q = q.eq('distribuidor_id', d);
       if (delTipo) q = q.in('distribuidor_id', delTipo.map((x) => x.id));
       return q;
-    })(),
+    }).then((data) => ({ data })),
   ]);
   const M = (porMes ?? []) as Fact[];
   const P = ((porProd ?? []) as Fact[]).sort((a, b) => b.importe - a.importe);
@@ -336,9 +337,12 @@ async function Sellout({ desde, hasta, d, interno }: { desde: string; hasta: str
 // ---------------------------------------------------------------------------
 async function Stock({ desde, hasta, d, interno, clase, qs }: { desde: string; hasta: string; d: string | null; interno: boolean; clase?: string; qs: (e: Record<string, string>) => string }) {
   const { supabase } = await sesion();
-  let q = supabase.from('v_rotacion').select('*').order('dias_sin_venta', { ascending: false, nullsFirst: false });
-  if (d) q = q.eq('distribuidor_id', d);
-  const [{ data: rot }, { data: movs }] = await Promise.all([q, supabase.rpc('est_movimientos', { p_desde: desde, p_hasta: hasta, p_distribuidor: d })]);
+  const armar = () => {
+    const q = supabase.from('v_rotacion').select('*').order('dias_sin_venta', { ascending: false, nullsFirst: false }).order('distribuidor_id').order('producto_id');
+    return d ? q.eq('distribuidor_id', d) : q;
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [{ data: rot }, { data: movs }] = await Promise.all([traerTodo<any>(armar).then((data) => ({ data })), supabase.rpc('est_movimientos', { p_desde: desde, p_hasta: hasta, p_distribuidor: d })]);
   type Rot = { distribuidor_id: string; distribuidor: string; producto_id: string; producto: string; firme: number; consignacion: number; total: number; vendidas_30d: number; vendidas_90d: number; ultima_venta: string | null; dias_sin_venta: number | null; dias_cobertura: number | null; rotacion_anual: number | null; valor_a_costo: number; clasificacion: string };
   const R = ((rot ?? []) as Rot[]).filter((r) => r.clasificacion !== 'sin_stock');
   const orden = ['inmovilizado', 'lento', 'riesgo_quiebre', 'normal'];
@@ -425,7 +429,8 @@ async function Precios({ interno }: { interno: boolean }) {
   const [{ data: pm }, { data: listas }, { data: items }, { data: rel }] = await Promise.all([
     supabase.from('v_precios_mercado').select('*').order('marca').order('producto'),
     interno ? supabase.from('listas_precio').select('id,nombre,es_base').eq('activa', true).order('nombre') : Promise.resolve({ data: [] }),
-    interno ? supabase.from('lista_precio_items').select('lista_id,producto_id,precio_distribuidor') : Promise.resolve({ data: [] }),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    interno ? traerTodo<any>(() => supabase.from('lista_precio_items').select('lista_id,producto_id,precio_distribuidor').order('lista_id').order('producto_id')).then((data) => ({ data })) : Promise.resolve({ data: [] }),
     supabase
       .from('relevamientos_precio')
       .select('fecha, precio, producto_competencia_id, productos_competencia(nombre, competidores(nombre), productos(nombre))')

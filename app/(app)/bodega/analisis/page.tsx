@@ -21,7 +21,8 @@ export default async function Analisis({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const { supabase, operaBodega, enologo } = await sesionBodega();
   const [{ data: lotes }, { data: pars }, { data: ult }, { data: recientes }, { data: so2 }] = await Promise.all([
-    supabase.from('v_lotes').select('id,codigo,nombre,estado,color,litros').gt('litros', 0).order('codigo'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_lotes').select('id,codigo,nombre,estado,color,litros').gt('litros', 0).order('codigo').order('id')).then((data) => ({ data })),
     supabase.from('parametros_analisis').select('*').eq('activo', true).order('orden'),
     // en tandas: un pedido mayor a 1000 lo corta la API (antes .limit(10000) traía 1000)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

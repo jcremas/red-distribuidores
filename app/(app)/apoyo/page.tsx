@@ -1,4 +1,5 @@
 import { sesion } from '@/lib/auth';
+import { traerTodo } from '@/lib/traer-todo';
 import { et, TIPOS_APOYO } from '@/lib/format';
 import { Aviso, Filtros, PageHeader } from '@/components/ui';
 import { ListaSolicitudes, NuevaSolicitud, type Solicitud } from '@/components/apoyo';
@@ -17,7 +18,8 @@ export default async function Apoyo({ searchParams }: { searchParams: Promise<{ 
   const [{ data }, { data: ds }, { data: cls }] = await Promise.all([
     q,
     interno ? supabase.from('distribuidores').select('id,razon_social').eq('activo', true).order('razon_social') : Promise.resolve({ data: [] }),
-    esDirecto ? Promise.resolve({ data: [] }) : supabase.from('clientes').select('id,razon_social').eq('activo', true).order('razon_social'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    esDirecto ? Promise.resolve({ data: [] }) : traerTodo<any>(() => supabase.from('clientes').select('id,razon_social').eq('activo', true).order('razon_social').order('id')).then((data) => ({ data })),
   ]);
 
   return (

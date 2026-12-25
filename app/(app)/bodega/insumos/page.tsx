@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesionBodega } from '@/lib/auth';
 import { fecha, hoy, nf } from '@/lib/format';
 import { Aviso, BotonLink, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
@@ -16,7 +17,8 @@ export default async function InsumosBodega({ searchParams }: { searchParams: Pr
     supabase.rpc('insumos_bodega'),
     supabase.from('usos_insumo_bodega').select('id,numero,fecha,lote_id,movimiento_id,insumo_nombre,unidad,cantidad,notas,anulado,motivo_anulacion')
       .order('fecha', { ascending: false }).order('numero', { ascending: false }).limit(200),
-    supabase.from('v_lotes').select('id,codigo,nombre,litros').gt('litros', 0).order('codigo'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_lotes').select('id,codigo,nombre,litros').gt('litros', 0).order('codigo').order('id')).then((data) => ({ data })),
   ]);
   const insumos = (ins ?? []) as InsumoBodega[];
   const loteIds = [...new Set((usos ?? []).map((u) => u.lote_id))];

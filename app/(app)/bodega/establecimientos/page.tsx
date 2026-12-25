@@ -1,4 +1,5 @@
 import { sesionBodega } from '@/lib/auth';
+import { traerTodo } from '@/lib/traer-todo';
 import { Aviso, Badge, Campo, Card, PageHeader, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { guardarEstablecimiento, guardarSector } from '../acciones';
@@ -9,7 +10,8 @@ export default async function Establecimientos({ searchParams }: { searchParams:
   const [{ data: ests }, { data: secs }, { data: vs }] = await Promise.all([
     supabase.from('establecimientos').select('*').order('activo', { ascending: false }).order('nombre'),
     supabase.from('sectores').select('*').order('orden').order('nombre'),
-    supabase.from('v_vasijas').select('sector_id,capacidad_l,litros').eq('activo', true),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_vasijas').select('sector_id,capacidad_l,litros').eq('activo', true).order('id')).then((data) => ({ data })),
   ]);
   const porSector = new Map<string, { n: number; cap: number; l: number }>();
   for (const v of vs ?? []) {

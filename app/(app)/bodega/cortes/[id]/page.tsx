@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { EscenaTrasvase, GuardarEscenaAlEnviar, RepeticionTrasvase } from '@/components/svi/trasvase';
 import { armarEscenaCorte } from '@/lib/escena-trasvase';
 import { notFound } from 'next/navigation';
@@ -61,8 +62,10 @@ export default async function Corte({ params, searchParams }: { params: Promise<
   const loteIds = comps.map((x) => x.lote_id);
   const [{ data: lotesInfo }, { data: candidatos }, { data: vasijas }, { data: ultimos }] = await Promise.all([
     loteIds.length ? supabase.from('v_lotes').select('id,codigo,nombre,estado,color,composicion,litros,reservado').in('id', loteIds) : Promise.resolve({ data: [] as never[] }),
-    editable ? supabase.from('v_lotes').select('id,codigo,nombre,composicion,litros,reservado').is('propietario_id', null).gt('litros', 0).order('codigo') : Promise.resolve({ data: [] as never[] }),
-    editable || (cd ?? []).length ? supabase.from('v_vasijas').select('id,codigo,tipo,capacidad_l,litros,lote_id,lote_codigo,estado,activo').order('codigo') : Promise.resolve({ data: [] as never[] }),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    editable ? traerTodo<any>(() => supabase.from('v_lotes').select('id,codigo,nombre,composicion,litros,reservado').is('propietario_id', null).gt('litros', 0).order('codigo').order('id')).then((data) => ({ data })) : Promise.resolve({ data: [] as never[] }),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    editable || (cd ?? []).length ? traerTodo<any>(() => supabase.from('v_vasijas').select('id,codigo,tipo,capacidad_l,litros,lote_id,lote_codigo,estado,activo').order('codigo').order('id')).then((data) => ({ data })) : Promise.resolve({ data: [] as never[] }),
     loteIds.length ? supabase.from('v_analisis_ultimos').select('lote_id,codigo,valor').in('lote_id', loteIds) : Promise.resolve({ data: [] as never[] }),
   ]);
   const info = new Map((lotesInfo ?? []).map((l) => [l.id, l]));

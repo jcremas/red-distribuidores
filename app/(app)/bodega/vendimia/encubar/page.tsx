@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { COLORES_VINO, et, fecha, hoy, kg, nf } from '@/lib/format';
@@ -16,7 +17,8 @@ export default async function Encubar({ searchParams }: { searchParams: Promise<
 
   const [{ data: recs }, { data: vs }, { data: ferm }] = await Promise.all([
     supabase.from('v_recepciones').select('id,numero,fecha,regimen,proveedor_id,productor,varietal,origen,neto_kg,brix,estado').in('id', ids).order('numero'),
-    supabase.from('v_vasijas').select('id,codigo,capacidad_l,litros,estado,sector,lote_codigo').eq('activo', true).order('establecimiento').order('sector_orden').order('orden').order('codigo'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_vasijas').select('id,codigo,capacidad_l,litros,estado,sector,lote_codigo').eq('activo', true).order('establecimiento').order('sector_orden').order('orden').order('codigo').order('id')).then((data) => ({ data })),
     supabase.from('v_fermentaciones').select('lote_id,codigo,nombre,regimen,propietario,vasijas_codigos,litros').order('codigo'),
   ]);
   const R = recs ?? [];
