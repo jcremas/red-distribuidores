@@ -1,9 +1,10 @@
 'use client';
 
-import { ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import { ImagePlus, Loader2, Trash2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { createClient as clienteNavegador } from '@/lib/supabase/browser';
 import { achicarFoto, tamano } from '@/lib/achicar-foto';
+import { subirConAvance, type Subida } from '@/lib/subir-con-avance';
 import { EVENTO_FOTO } from '@/components/tienda/vista-previa-producto';
 
 // Foto del producto: el archivo original se sube tal cual al bucket privado "productos-originales" (0057, input
@@ -25,6 +26,8 @@ export function SubirFotoProducto({ actual, original }: { actual?: string | null
   const [error, setError] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
   const [encima, setEncima] = useState(false);
+  const [pct, setPct] = useState<number | null>(null);
+  const subidas = useRef<Subida[]>([]);
   const raiz = useRef<HTMLDivElement>(null);
 
   const avisar = (url: string | null) => raiz.current?.closest('form')?.dispatchEvent(new CustomEvent(EVENTO_FOTO, { detail: url }));
@@ -46,12 +49,30 @@ export function SubirFotoProducto({ actual, original }: { actual?: string | null
     const pathOriginal = `${id}.${extOriginal}`;
     const path = `${id}.${ext}`;
     const sb = clienteNavegador();
-    const [{ error: eo }, { error: e }] = await Promise.all([
-      sb.storage.from('productos-originales').upload(pathOriginal, f, { contentType: f.type }),
-      sb.storage.from('productos').upload(path, archivo, { contentType: tipo }),
-    ]);
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { setSubiendo(false); return fallo('Tu sesión venció: volvé a entrar y probá de nuevo.'); }
+    // avance real: bytes enviados de las dos subidas sobre el total
+    const total = f.size + archivo.size;
+    const cargados = [0, 0];
+    const avance = (i: number) => (n: number) => { cargados[i] = n; setPct(Math.min(100, Math.round(((cargados[0] + cargados[1]) / total) * 100))); };
+    setPct(0);
+    subidas.current = [
+      subirConAvance({ bucket: 'productos-originales', ruta: pathOriginal, archivo: f, tipo: f.type, token: session.access_token, avance: avance(0) }),
+      subirConAvance({ bucket: 'productos', ruta: path, archivo, tipo, token: session.access_token, avance: avance(1) }),
+    ];
+    const res = await Promise.allSettled(subidas.current.map((x) => x.promesa));
+    subidas.current = [];
     setSubiendo(false);
-    if (eo || e) return fallo(`No se pudo subir: ${(eo ?? e)!.message}. Probá de nuevo; lo demás del formulario no se pierde.`);
+    setPct(null);
+    const malas = res.filter((x): x is PromiseRejectedResult => x.status === 'rejected');
+    if (malas.length) {
+      // si una llegó y la otra no, se borra la que llegó para no dejar archivos sueltos
+      if (res[0].status === 'fulfilled') sb.storage.from('productos-originales').remove([pathOriginal]);
+      if (res[1].status === 'fulfilled') sb.storage.from('productos').remove([path]);
+      const cancelada = malas.some((x) => x.reason?.name === 'AbortError');
+      if (cancelada) { setError(false); setMsg('Subida cancelada. La foto anterior sigue igual.'); return; }
+      return fallo(`No se pudo subir: ${malas[0].reason?.message ?? 'error'}. Probá de nuevo; lo demás del formulario no se pierde.`);
+    }
     const url = URL.createObjectURL(archivo);
     const despues = achicada ? await medidas(archivo) : antes;
     setRuta(path);
@@ -81,6 +102,11 @@ export function SubirFotoProducto({ actual, original }: { actual?: string | null
             {hay ? 'Cambiar foto' : 'Elegir foto'}
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={elegir} disabled={subiendo} className="sr-only" />
           </label>
+          {pct !== null && (
+            <button type="button" onClick={() => subidas.current.forEach((x) => x.cancelar())} className="btn-sec inline-flex items-center gap-1">
+              <X className="h-4 w-4" aria-hidden /> Cancelar subida
+            </button>
+          )}
           {hay && actual && !ruta && (
             <>
               <a href={actual} target="_blank" rel="noreferrer" className="btn-sec">Ver guardada</a>
@@ -92,8 +118,13 @@ export function SubirFotoProducto({ actual, original }: { actual?: string | null
           )}
           {quitar && <button type="button" onClick={() => { setQuitar(false); avisar(actual ?? null); }} className="btn-sec">No quitar</button>}
         </div>
+        {pct !== null && (
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Avance de la subida" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+            <div className="h-full rounded-full bg-primary transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+          </div>
+        )}
         <p role="status" className={`text-xs ${error ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>
-          {msg || (quitar ? 'Se quita al tocar Guardar: la tienda vuelve a mostrar la botella ilustrada.' : 'Arrastrala acá o elegila (en el celular, cámara o galería). JPG, PNG o WebP; se guarda la original y una copia liviana para la tienda, sin recortes.')}
+          {pct !== null ? `Subiendo… ${pct} %` : msg || (quitar ? 'Se quita al tocar Guardar: la tienda vuelve a mostrar la botella ilustrada.' : 'Arrastrala acá o elegila (en el celular, cámara o galería). JPG, PNG o WebP; se guarda la original y una copia liviana para la tienda, sin recortes.')}
         </p>
       </div>
       <input type="hidden" name="imagen" value={ruta} />
