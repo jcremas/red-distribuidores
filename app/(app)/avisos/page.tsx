@@ -1,4 +1,6 @@
 import { redirect } from 'next/navigation';
+import { Paginador, armarUrl } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { sesion } from '@/lib/auth';
 import { fechaHora } from '@/lib/portal';
 import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
@@ -54,13 +56,14 @@ const ESTADOS: Record<string, { label: string; tono: 'verde' | 'ambar' | 'rojo' 
   error: { label: 'Error', tono: 'rojo' },
 };
 
-export default async function Avisos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string }> }) {
+export default async function Avisos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string; pagina?: string }> }) {
   const sp = await searchParams;
   const { supabase, admin } = await sesion();
   if (!admin) redirect('/');
-  let q = supabase.from('avisos').select('id,tipo,email,asunto,estado,intentos,error,created_at,enviado_en').order('id', { ascending: false }).limit(100);
+  const pagina = numeroPagina(sp.pagina);
+  let q = supabase.from('avisos').select('id,tipo,email,asunto,estado,intentos,error,created_at,enviado_en', { count: 'exact' }).order('id', { ascending: false }).range(...rangoPagina(pagina));
   if (sp.estado && ESTADOS[sp.estado]) q = q.eq('estado', sp.estado);
-  const [{ data: est, error }, { data: avisos }] = await Promise.all([supabase.rpc('estado_avisos'), q]);
+  const [{ data: est, error }, { data: avisos, count: totalAvisos }] = await Promise.all([supabase.rpc('estado_avisos'), q]);
   const e = (est ?? {}) as Estado;
 
   return (
@@ -130,7 +133,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
         </Card>
       </div>
 
-      <Card titulo={`Últimos avisos${sp.estado && ESTADOS[sp.estado] ? ` · ${ESTADOS[sp.estado].label}` : ''}`} className="mt-6">
+      <Card titulo={`Avisos (${totalAvisos ?? 0})${sp.estado && ESTADOS[sp.estado] ? ` · ${ESTADOS[sp.estado].label}` : ''}`} className="mt-6">
         {!avisos?.length ? (
           <Vacio>Todavía no hay avisos.</Vacio>
         ) : (
@@ -163,6 +166,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
             </tbody>
           </Tabla>
         )}
+        <Paginador total={totalAvisos ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={(n) => armarUrl('/avisos', { estado: sp.estado })({ pagina: n > 1 ? String(n) : undefined })} />
       </Card>
     </>
   );

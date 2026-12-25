@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { Paginador, armarUrl } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { VISTAS_CHEQUES, consultaCheques, vistaCheques } from '@/lib/consultas/administracion';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, pesos } from '@/lib/format';
@@ -15,13 +17,14 @@ type Cheque = {
 
 const VISTAS = VISTAS_CHEQUES;
 
-export default async function Cheques({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; v?: string }> }) {
+export default async function Cheques({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; v?: string; pagina?: string }> }) {
   const sp = await searchParams;
   const vista = vistaCheques(sp.v);
   const cfg = VISTAS[vista];
   const { supabase } = await sesionInterna();
-  const q = consultaCheques(supabase, vista).limit(500);
-  const [{ data }, abiertos] = await Promise.all([
+  const pagina = numeroPagina(sp.pagina);
+  const q = consultaCheques(supabase, vista, { count: 'exact' }).range(...rangoPagina(pagina));
+  const [{ data, count }, abiertos] = await Promise.all([
     q,
     resumenCheques(supabase, hoy()),
   ]);
@@ -66,7 +69,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
         ))}
       </div>
 
-      <Card titulo={`${cfg.titulo} (${cheques.length})`}>
+      <Card titulo={`${cfg.titulo} (${count ?? 0})`}>
         <Tabla>
           <thead><tr><th>Se cobra</th><th>Número</th><th>Banco</th><th>{cfg.tipo === 'tercero' ? 'Recibido de' : 'Entregado a'}</th>{cfg.tipo === 'tercero' && <th>Entregado a</th>}<th className="num">Importe</th><th>Estado</th><th></th></tr></thead>
           <tbody>
@@ -96,6 +99,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
           </tbody>
         </Tabla>
         {!cheques.length && <Vacio>No hay cheques en esta lista.</Vacio>}
+        <Paginador total={count ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={(n) => armarUrl('/cheques', { v: sp.v })({ pagina: n > 1 ? String(n) : undefined })} />
         <p className="mt-2 text-xs text-muted-foreground">
           Los cheques y eCheqs que pagan los distribuidores entran solos en cartera al confirmar el pago. Un cheque rechazado no cambia la cuenta corriente: registrá el ajuste en la cuenta del distribuidor (o del proveedor, si te lo devolvió).
         </p>
