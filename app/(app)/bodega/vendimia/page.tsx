@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, kg, litros } from '@/lib/format';
 import { Aviso, Badge, BotonLink, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
@@ -25,7 +26,8 @@ export default async function Vendimia({ searchParams }: { searchParams: Promise
   const [{ data }, { data: pend }, { data: campanias }] = await Promise.all([
     supabase.rpc('resumen_vendimia', { p_campania: c }),
     supabase.from('v_recepciones').select('id,numero,fecha,regimen,productor,varietal,origen,neto_kg,brix,sanidad').eq('campania', c).eq('estado', 'recibida').order('fecha').order('numero'),
-    supabase.from('recepciones_uva').select('campania').order('campania', { ascending: false }).limit(1000),
+    // todas las campañas con pesadas (con más de 1000 pesadas las viejas quedaban afuera)
+    traerTodo<{ campania: number }>(() => supabase.from('recepciones_uva').select('id,campania').order('campania', { ascending: false }).order('id')).then((data) => ({ data })),
   ]);
   const r = (data ?? {}) as Resumen;
   const anios = [...new Set([actual, ...(campanias ?? []).map((x) => x.campania as number)])].sort((a, b) => b - a);

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, litros } from '@/lib/format';
@@ -17,10 +18,12 @@ export default async function Vasija({ params, searchParams }: { params: Promise
     supabase.from('vasijas').select('*').eq('id', id).maybeSingle(),
     supabase.from('v_existencias').select('lote_id,saldo,reservado,disponible').eq('vasija_id', id),
     supabase.from('sectores').select('id,nombre,establecimientos(nombre)').eq('activo', true).order('orden'),
-    supabase.from('movimiento_vino_items').select('movimiento_id,lote_id,litros').eq('vasija_id', id),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('movimiento_vino_items').select('id,movimiento_id,lote_id,litros').eq('vasija_id', id).order('id')).then((data) => ({ data })),
     supabase.from('inventario_vino_items').select('inventario_id,litros_medidos,metodo,nota,lote_id,inventarios_vino!inner(numero,estado)')
       .eq('vasija_id', id).eq('inventarios_vino.estado', 'abierto').maybeSingle(),
-    supabase.from('vasijas_aforo').select('altura_cm,litros').eq('vasija_id', id).order('altura_cm').limit(2001),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('vasijas_aforo').select('altura_cm,litros').eq('vasija_id', id).order('altura_cm')).then((data) => ({ data })),
   ]);
   // Conversión de varilla a litros con la tabla de aforo (0046)
   const cmPedido = sp.cm?.trim() ? Number(sp.cm.replace(',', '.')) : null;

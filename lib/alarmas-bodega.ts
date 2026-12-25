@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/server';
+import { traerTodo } from '@/lib/traer-todo';
 import { et, hoy } from '@/lib/format';
 import type { Alarma } from '@/components/svi/alarma';
 import type { Prioridad } from '@/components/svi/insignias';
@@ -31,8 +32,8 @@ export async function alarmasBodega(supabase: SB) {
   const F = (ferm ?? []) as Fermentacion[];
   const ids = F.map((f) => f.lote_id);
   const { data: ctrl } = ids.length
-    ? await supabase.from('controles_fermentacion').select('lote_id,fecha,densidad').in('lote_id', ids).not('densidad', 'is', null)
-        .gte('fecha', new Date(Date.now() - 72 * 3600000).toISOString()).order('fecha').limit(5000)
+    ? await traerTodo<Ctrl>(() => supabase.from('controles_fermentacion').select('lote_id,fecha,densidad').in('lote_id', ids).not('densidad', 'is', null)
+        .gte('fecha', new Date(Date.now() - 72 * 3600000).toISOString()).order('fecha').order('id')).then((data) => ({ data }))
     : { data: [] as Ctrl[] };
 
   const C = (ctrl ?? []) as Ctrl[];

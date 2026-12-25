@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { TIPOS_CUENTA, et, hoy, numero, pesos } from '@/lib/format';
 import { Card, Filtros, Campo, PageHeader, Stat, Tabla } from '@/components/ui';
@@ -26,13 +27,19 @@ export default async function Graficos({ searchParams }: { searchParams: Promise
   const desde = restarDias(dias);
   const desde6m = `${restarDias(180).slice(0, 7)}-01`;
 
-  let q = supabase
-    .from('v_crm_oportunidades')
-    .select('id,etapa_id,etapa,etapa_orden,estado,monto_estimado,monto_ponderado,probabilidad_efectiva,cerrada_en,created_at,motivo_perdida,responsable_id,tipo_cuenta')
-    .or(`estado.eq.abierta,cerrada_en.gte.${desde < desde6m ? desde : desde6m}`)
-    .limit(5000);
-  if (sp.r) q = q.eq('responsable_id', sp.r);
-  if (sp.tipo) q = q.eq('tipo_cuenta', sp.tipo);
+  // Todas en tandas (el pedido de 5000 lo cortaba la API en 1000): los gráficos suman montos.
+  const armar = () => {
+    let q = supabase
+      .from('v_crm_oportunidades')
+      .select('id,etapa_id,etapa,etapa_orden,estado,monto_estimado,monto_ponderado,probabilidad_efectiva,cerrada_en,created_at,motivo_perdida,responsable_id,tipo_cuenta')
+      .or(`estado.eq.abierta,cerrada_en.gte.${desde < desde6m ? desde : desde6m}`)
+      .order('id');
+    if (sp.r) q = q.eq('responsable_id', sp.r);
+    if (sp.tipo) q = q.eq('tipo_cuenta', sp.tipo);
+    return q;
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const q = traerTodo<any>(armar).then((data) => ({ data }));
   const [{ data: opos }, { data: etapas }, responsables] = await Promise.all([
     q,
     supabase.from('crm_etapas').select('*').eq('activa', true).order('orden'),

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, kg, litros, nf } from '@/lib/format';
 import { Aviso, Card } from '@/components/ui';
@@ -18,7 +19,7 @@ export default async function Fermentaciones({ searchParams }: { searchParams: P
   const ids = F.map((f) => f.lote_id);
   const [{ data: ctrl }, { data: ex }] = await Promise.all([
     ids.length
-      ? supabase.from('controles_fermentacion').select('lote_id,fecha,densidad,temperatura').in('lote_id', ids).order('fecha').limit(5000)
+      ? traerTodo<{ lote_id: string; fecha: string; densidad: number | null; temperatura: number | null }>(() => supabase.from('controles_fermentacion').select('lote_id,fecha,densidad,temperatura').in('lote_id', ids).order('fecha').order('id')).then((data) => ({ data }))
       : Promise.resolve({ data: [] as { lote_id: string; fecha: string; densidad: number | null; temperatura: number | null }[] }),
     ids.length ? supabase.from('v_existencias').select('lote_id,vasija_id,saldo').in('lote_id', ids).gt('saldo', 0) : Promise.resolve({ data: [] as { lote_id: string; vasija_id: string; saldo: number }[] }),
   ]);

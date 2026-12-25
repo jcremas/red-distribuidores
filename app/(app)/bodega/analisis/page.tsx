@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { FlaskConical, Plus, SlidersHorizontal, TriangleAlert, Wine, CalendarX, GlassWater } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, litros, numero } from '@/lib/format';
@@ -22,9 +23,12 @@ export default async function Analisis({ searchParams }: { searchParams: Promise
   const [{ data: lotes }, { data: pars }, { data: ult }, { data: recientes }, { data: so2 }] = await Promise.all([
     supabase.from('v_lotes').select('id,codigo,nombre,estado,color,litros').gt('litros', 0).order('codigo'),
     supabase.from('parametros_analisis').select('*').eq('activo', true).order('orden'),
-    supabase.from('v_analisis_ultimos').select('lote_id,parametro_id,valor,fecha_muestra,alerta,sentido').limit(10000),
+    // en tandas: un pedido mayor a 1000 lo corta la API (antes .limit(10000) traía 1000)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_analisis_ultimos').select('lote_id,parametro_id,valor,fecha_muestra,alerta,sentido').order('lote_id').order('parametro_id')).then((data) => ({ data })),
     supabase.from('v_analisis_vino').select('id,numero,lote_id,lote_codigo,vasija_codigo,fecha_muestra,laboratorio,motivo,alertas,creado_por_nombre').order('fecha_muestra', { ascending: false }).order('numero', { ascending: false }).limit(30),
-    supabase.from('v_so2_lotes').select('lote_id,so2_molecular,molecular_objetivo,libre_faltante,sentido').limit(10000),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_so2_lotes').select('lote_id,so2_molecular,molecular_objetivo,libre_faltante,sentido').order('lote_id')).then((data) => ({ data })),
   ]);
   const P = ((pars ?? []) as Parametro[]).filter((p) => !p.calculado);
   const mol = new Map((so2 ?? []).map((s) => [s.lote_id, s]));
