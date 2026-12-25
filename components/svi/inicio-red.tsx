@@ -87,9 +87,9 @@ export function InicioRed({ interno, nombre, esDirecto, saldos, stock, alertas, 
       <div className="font-svi">
         <Encabezado sobre={s?.distribuidor} titulo={`Hola, ${nombre.split(' ')[0]}`}
           acciones={<>
-            {esDirecto ? <Link href="/pedidos?nuevo=1" className={BOTON.primario}>Hacer pedido</Link> : <>
+            {esDirecto ? <Link href="/pedidos/tienda" className={BOTON.primario}>Hacer pedido</Link> : <>
               <Link href="/ventas/nueva" className={BOTON.primario}>Registrar venta</Link>
-              <Link href="/pedidos?nuevo=1" className={BOTON.borde}>Hacer pedido</Link>
+              <Link href="/pedidos/tienda" className={BOTON.borde}>Hacer pedido</Link>
             </>}
             <Link href="/cuenta-corriente" className={BOTON.borde}>Informar pago</Link>
           </>} />

@@ -62,7 +62,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
     <div className="font-svi">
       <Encabezado sobre={interno ? 'Red de Distribuidores' : 'Mi cuenta'} titulo={interno ? 'Pedidos' : 'Mis pedidos'}
         bajada={interno ? 'Lo que le vendés en firme o enviás en consignación a cada distribuidor' : 'Tus pedidos a la bodega'}
-        acciones={<Link href={url({ nuevo: '1', ver: undefined })} scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> {interno ? 'Nuevo pedido' : 'Hacer un pedido'}</Link>} />
+        acciones={<Link href={interno ? url({ nuevo: '1', ver: undefined }) : '/pedidos/tienda'} scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> {interno ? 'Nuevo pedido' : 'Hacer un pedido'}</Link>} />
       {!sp.nuevo && <Aviso sp={sp} />}
 
       {!!aResponder?.length && (
