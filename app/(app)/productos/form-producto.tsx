@@ -8,7 +8,7 @@ import { guardarProducto } from '../acciones';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Alta y edición de un producto (va en el panel de /productos). Mismos campos y misma acción de siempre;
 // al costado (debajo en el celular) la tarjeta tal como la ve el cliente en la tienda, que cambia al escribir.
-export function FormProducto({ p, cerrar }: { p?: any; cerrar: string }) {
+export function FormProducto({ p, cerrar, original }: { p?: any; cerrar: string; original?: string | null }) {
   return (
     <form action={guardarProducto} className="grid gap-6 whitespace-normal md:grid-cols-[minmax(0,1fr)_14rem]">
       {p && <input type="hidden" name="id" value={p.id} />}
@@ -45,8 +45,15 @@ export function FormProducto({ p, cerrar }: { p?: any; cerrar: string }) {
           </Campo>
           <div>
             <span className="mb-1 block text-xs font-medium text-muted-foreground">Foto del producto</span>
-            <SubirFotoProducto actual={urlFotoProducto(p?.imagen)} />
+            <SubirFotoProducto actual={urlFotoProducto(p?.imagen)} original={original} />
           </div>
+          <Campo label="Texto alternativo de la foto" ayuda="Lo leen los lectores de pantalla. Si lo dejás vacío se usa «marca + nombre».">
+            <input name="imagen_alt" maxLength={200} defaultValue={p?.imagen_alt ?? ''} placeholder="Botella de Traje Negro Malbec 750 ml" className="input w-full" />
+          </Campo>
+          <label className="inline-flex min-h-[44px] items-start gap-2 text-sm">
+            <input type="checkbox" name="en_tienda" defaultChecked={p ? p.en_tienda !== false : true} className="mt-0.5 h-4 w-4" />
+            <span>Publicado en la tienda<span className="block text-xs text-muted-foreground">Destildado queda como borrador: no lo ven los clientes ni aparece en «Hacer un pedido». Sigue disponible para la carga interna.</span></span>
+          </label>
         </fieldset>
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
           {p && <label className="mr-auto inline-flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" name="activo" defaultChecked={p.activo} className="h-4 w-4" /> Activo (si no, no se vende ni se ve en la tienda)</label>}
@@ -55,7 +62,7 @@ export function FormProducto({ p, cerrar }: { p?: any; cerrar: string }) {
         </div>
       </div>
       <div className="md:sticky md:top-0 md:self-start">
-        <VistaPreviaProducto inicial={{ marca: p?.marca ?? '', nombre: p?.nombre ?? '', varietal: p?.varietal ?? '', color: p?.color ?? '', descripcion: p?.descripcion_tienda ?? '', cartel: p?.cartel_tienda ?? '', formato: p?.formato_ml ?? 750, porCaja: p?.unidades_por_caja ?? 6, foto: urlFotoProducto(p?.imagen) ?? null }} />
+        <VistaPreviaProducto inicial={{ marca: p?.marca ?? '', nombre: p?.nombre ?? '', varietal: p?.varietal ?? '', color: p?.color ?? '', descripcion: p?.descripcion_tienda ?? '', cartel: p?.cartel_tienda ?? '', formato: p?.formato_ml ?? 750, porCaja: p?.unidades_por_caja ?? 6, foto: urlFotoProducto(p?.imagen) ?? null, alt: p?.imagen_alt ?? '', borrador: p ? p.en_tienda === false : false }} />
       </div>
       <input type="hidden" name="linea" defaultValue={p?.linea ?? ''} />
       <input type="hidden" name="formato_ml" defaultValue={p?.formato_ml ?? 750} />

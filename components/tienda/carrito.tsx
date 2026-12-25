@@ -11,7 +11,7 @@ import { AvisoSinStock, type SituacionStock } from '../svi/cartel';
 export type ProductoTienda = {
   id: string; sku: string; nombre: string; marca: string; linea: string | null; varietal: string | null;
   formato_ml: number; por_caja: number; precio: number | null; publico: number | null;
-  color?: string | null; foto?: string | null; descripcion?: string | null;
+  color?: string | null; foto?: string | null; alt?: string | null; descripcion?: string | null;
   cartel?: string | null; es_promo?: boolean; situacion?: SituacionStock | null;
   /** Disponible en el depósito elegido (tienda del distribuidor); undefined = no se muestra. */
   disponible?: number | null;
