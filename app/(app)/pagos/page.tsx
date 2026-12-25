@@ -6,9 +6,12 @@ import { CATEGORIAS_PAGO, FRECUENCIAS, et, fecha, hoy, pesos } from '@/lib/forma
 import { Aviso, Badge, BotonLink, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { anularPendiente, crearPendientes, editarPendiente } from '../acciones';
+import { Paginador } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
+import { traerTodo } from '@/lib/traer-todo';
 
 
-type SP = { ok?: string; error?: string; v?: string; todos?: string; editar?: string };
+type SP = { ok?: string; error?: string; v?: string; todos?: string; editar?: string; pagina?: string };
 
 export default async function Pagos({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -16,16 +19,22 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
   const todos = sp.todos === '1';
   const { supabase } = await sesionInterna();
 
-  const qPend = consultaPendientes(supabase, todos).limit(500);
-  const [{ data: pendientes }, rp, { data: pagos }, { data: editar }] = await Promise.all([
-    qPend,
+  // De a 50 por página (solo la lista que se ve); los totales salen de la base.
+  const pagina = numeroPagina(sp.pagina);
+  const rango = rangoPagina(pagina);
+  const vacio = Promise.resolve({ data: [], count: 0 });
+  const [{ data: pendientes, count: totalPend }, rp, { data: pagos, count: totalPagos }, sinAplicar, { data: editar }] = await Promise.all([
+    vista === 'pendientes' ? consultaPendientes(supabase, todos, { count: 'exact' }).range(...rango) : vacio,
     resumenPendientesPago(supabase, hoy()),
-    consultaPagosEmitidos(supabase).limit(300),
+    vista === 'pagos' ? consultaPagosEmitidos(supabase, { count: 'exact' }).range(...rango) : vacio,
+    // pagos sin proveedor con algo sin aplicar: todos, no solo los de la página
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => consultaPagosEmitidos(supabase).is('proveedor_id', null).gt('sin_aplicar', 0)),
     sp.editar ? supabase.from('pendientes_pago').select('*').eq('id', sp.editar).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
   const { vencido, proximos_30: proximos, total } = rp;
-  const sinAplicar = (pagos ?? []).filter((p) => !p.proveedor_id && Number(p.sin_aplicar) > 0);
+  const enlace = (n: number) => `/pagos?${new URLSearchParams({ ...(vista === 'pagos' ? { v: 'pagos' } : {}), ...(todos ? { todos: '1' } : {}), ...(n > 1 ? { pagina: String(n) } : {}) })}`;
 
   const tab = (v: string, t: string) => (
     <Link href={v === 'pendientes' ? '/pagos' : `/pagos?v=${v}`} className={`rounded-md px-3 py-1.5 text-sm ${vista === v ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{t}</Link>
@@ -65,7 +74,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
       {vista === 'pendientes' ? (
         <>
           <Card
-            titulo={todos ? `Todos los pendientes (${pendientes?.length ?? 0})` : `Pendientes de pago (${pendientes?.length ?? 0})`}
+            titulo={todos ? `Todos los pendientes (${totalPend ?? 0})` : `Pendientes de pago (${totalPend ?? 0})`}
             acciones={
               <div className="flex items-center gap-3">
                 <Link href={todos ? '/pagos' : '/pagos?todos=1'} className="link text-xs">{todos ? 'Ver solo los que faltan pagar' : 'Ver todos, incluidos pagados y anulados'}</Link>
@@ -117,6 +126,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
               </tbody>
             </Tabla>
             {!pendientes?.length && <Vacio>{todos ? 'Todavía no cargaste pendientes.' : 'No hay nada pendiente de pago.'}</Vacio>}
+            <Paginador total={totalPend ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={enlace} />
             <p className="mt-2 text-xs text-muted-foreground">Las facturas de proveedores no van acá: se cargan en cada proveedor. Anular deja el saldo en cero (lo ya pagado queda registrado).</p>
           </Card>
 
@@ -147,7 +157,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
         </>
       ) : (
         <Card
-          titulo={`Pagos emitidos (${pagos?.length ?? 0})`}
+          titulo={`Pagos emitidos (${totalPagos ?? 0})`}
           acciones={
             <ExportarCSV
               nombre="pagos-emitidos"
@@ -180,6 +190,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
             </tbody>
           </Tabla>
           {!pagos?.length && <Vacio>Todavía no hay pagos registrados.</Vacio>}
+          <Paginador total={totalPagos ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={enlace} />
           <p className="mt-2 text-xs text-muted-foreground">Lo no aplicado de un pago a un proveedor queda a cuenta y cancela sus facturas por vencimiento. Lo no aplicado de un pago sin proveedor queda pendiente de asignar.</p>
         </Card>
       )}

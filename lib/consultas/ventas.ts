@@ -3,10 +3,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // Consulta de Ventas compartida por la pantalla (con tope) y la exportación (completa, en tandas).
 export type FiltroVentas = { d?: string; desde?: string; hasta?: string; ids?: string[] | null };
 
-export function consultaVentas(supabase: SupabaseClient, f: FiltroVentas) {
+export function consultaVentas(supabase: SupabaseClient, f: FiltroVentas, opciones?: { count?: 'exact' }) {
   let q = supabase
     .from('ventas')
-    .select('*, clientes(razon_social), distribuidores(razon_social), venta_items(cantidad, modalidad, precio_venta, productos(nombre))')
+    .select('*, clientes(razon_social), distribuidores(razon_social), venta_items(cantidad, modalidad, precio_venta, productos(nombre))', opciones)
     .order('fecha', { ascending: false })
     .order('created_at', { ascending: false })
     .order('id');
