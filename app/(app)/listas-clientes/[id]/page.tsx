@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
+import { Paginador, armarUrl } from '@/components/svi/lista';
 import { notFound } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
@@ -10,7 +12,7 @@ import { aplicarModeloLista, asignarListaCliente, aumentarListaCliente, avisarCa
 const ACCION: Record<string, string> = { alta: 'Alta', cambio: 'Cambio', baja: 'Baja' };
 const variacion = (a: number | null, b: number | null) => (a && b ? `${((b / a - 1) * 100).toFixed(1)}%` : '—');
 
-export default async function ListaCliente({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; fecha?: string }> }) {
+export default async function ListaCliente({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; fecha?: string; hist_pagina?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const { supabase, interno } = await sesion();
@@ -18,11 +20,11 @@ export default async function ListaCliente({ params, searchParams }: { params: P
   const { data: l } = await supabase.from('listas_cliente').select('*, distribuidores(razon_social, lista_precio_id)').eq('id', id).maybeSingle();
   if (!l) notFound();
   const listaDist = l.distribuidores?.lista_precio_id as string | null;
-  const [{ data: productos }, { data: items }, { data: base }, { data: historial }, { data: clientes }, { data: aFecha }] = await Promise.all([
+  const [{ data: productos }, { data: items }, { data: base }, { data: historial, count: nHist }, { data: clientes }, { data: aFecha }] = await Promise.all([
     supabase.from('productos').select('id,sku,nombre,marca,unidades_por_caja').eq('activo', true).order('marca').order('nombre'),
     supabase.from('lista_cliente_items').select('*').eq('lista_id', id),
     listaDist ? supabase.from('lista_precio_items').select('producto_id,precio_distribuidor,precio_sugerido_mayorista,precio_sugerido_publico').eq('lista_id', listaDist) : Promise.resolve({ data: [] }),
-    supabase.from('historial_lista_cliente_items').select('*, productos(nombre)').eq('lista_id', id).order('fecha', { ascending: false }).limit(60),
+    supabase.from('historial_lista_cliente_items').select('*, productos(nombre)', { count: 'exact' }).eq('lista_id', id).order('fecha', { ascending: false }).order('id').range(...rangoPagina(numeroPagina(sp.hist_pagina))),
     supabase.from('clientes').select('id,razon_social,lista_cliente_id,activo').eq('distribuidor_id', l.distribuidor_id).order('razon_social'),
     sp.fecha ? supabase.rpc('precios_lista_cliente_a_fecha', { p_lista: id, p_fecha: sp.fecha }) : Promise.resolve({ data: null }),
   ]);
@@ -205,6 +207,7 @@ export default async function ListaCliente({ params, searchParams }: { params: P
           </Tabla>
         ) : <Vacio>Sin cambios registrados.</Vacio>}
         <p className="mt-2 text-xs text-muted-foreground">Se muestran los últimos 60. Para ver la lista completa de un día, usá “Ver la lista en una fecha”.</p>
+        <Paginador total={nHist ?? 0} pagina={numeroPagina(sp.hist_pagina)} porPagina={POR_PAGINA} href={(n) => armarUrl(`/listas-clientes/${id}`, { fecha: sp.fecha })({ hist_pagina: n > 1 ? String(n) : undefined })} />
       </Card>
     </>
   );

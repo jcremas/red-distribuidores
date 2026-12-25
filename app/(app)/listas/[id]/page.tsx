@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
+import { Paginador, armarUrl } from '@/components/svi/lista';
 import { notFound } from 'next/navigation';
 import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
@@ -7,15 +9,15 @@ import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
 import { AvisarCambios, type CambioLista } from '@/components/avisar-cambios';
 import { aumentarLista, avisarCambiosLista, guardarPrecios } from '../../acciones';
 
-export default async function Lista({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; fecha?: string }> }) {
+export default async function Lista({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; fecha?: string; hist_pagina?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const { supabase } = await sesionInterna();
-  const [{ data: l }, { data: productos }, { data: items }, { data: historial }, { data: costos }, { data: aFecha }, { data: autores }] = await Promise.all([
+  const [{ data: l }, { data: productos }, { data: items }, { data: historial, count: nHist }, { data: costos }, { data: aFecha }, { data: autores }] = await Promise.all([
     supabase.from('listas_precio').select('*').eq('id', id).single(),
     supabase.from('productos').select('id,sku,nombre,marca,unidades_por_caja').eq('activo', true).order('marca').order('nombre'),
     supabase.from('lista_precio_items').select('*').eq('lista_id', id),
-    supabase.from('historial_precios').select('*, productos(nombre)').eq('lista_id', id).order('fecha', { ascending: false }).limit(60),
+    supabase.from('historial_precios').select('*, productos(nombre)', { count: 'exact' }).eq('lista_id', id).order('fecha', { ascending: false }).order('id').range(...rangoPagina(numeroPagina(sp.hist_pagina))),
     supabase.from('v_costos').select('producto_id,costo'),
     sp.fecha ? supabase.rpc('precios_lista_a_fecha', { p_lista: id, p_fecha: sp.fecha }) : Promise.resolve({ data: null }),
     supabase.from('perfiles').select('id,nombre'),
@@ -146,6 +148,7 @@ export default async function Lista({ params, searchParams }: { params: Promise<
           </Tabla>
         ) : <Vacio>Sin cambios registrados.</Vacio>}
         <p className="mt-2 text-xs text-muted-foreground">Últimos 60 cambios. Los anteriores a la versión 1.25 solo guardaban el precio al distribuidor.</p>
+        <Paginador total={nHist ?? 0} pagina={numeroPagina(sp.hist_pagina)} porPagina={POR_PAGINA} href={(n) => armarUrl(`/listas/${id}`, { fecha: sp.fecha })({ hist_pagina: n > 1 ? String(n) : undefined })} />
       </Card>
     </>
   );

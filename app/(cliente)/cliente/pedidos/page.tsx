@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { ArrowRight, Plus } from 'lucide-react';
 import { sesionCliente } from '@/lib/auth';
 import { fecha, numero, pesos } from '@/lib/format';
@@ -21,7 +22,8 @@ export default async function MisPedidos({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const { supabase, cliente } = await sesionCliente();
   const [{ data }, { data: precios }] = await Promise.all([
-    supabase.from('pedidos_cliente').select('*, pedido_cliente_items(*)').order('numero', { ascending: false }).limit(200),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('pedidos_cliente').select('*, pedido_cliente_items(*)').order('numero', { ascending: false }).order('id')).then((data) => ({ data })),
     supabase.rpc('precios_cliente'),
   ]);
   const fotos = fotosPorProducto(precios as PrecioCliente[] | null);

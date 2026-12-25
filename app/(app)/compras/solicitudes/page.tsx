@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { Paginador } from '@/components/svi/lista';
 import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { Plus } from 'lucide-react';
@@ -81,7 +82,8 @@ async function NuevaSolicitud({ sp, cerrar, interno }: { sp: Sp; cerrar: string;
   const { supabase } = await sesionCompras();
   const [{ data: ins }, { data: ots }] = await Promise.all([
     interno ? supabase.from('insumos').select('id,nombre,unidad').eq('activo', true).order('nombre') : supabase.rpc('insumos_bodega'),
-    supabase.from('v_ordenes_trabajo').select('id,numero,titulo').in('estado', ['pendiente', 'en_curso']).order('numero', { ascending: false }).limit(100),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_ordenes_trabajo').select('id,numero,titulo').in('estado', ['pendiente', 'en_curso']).order('numero', { ascending: false }).order('id')).then((data) => ({ data })),
   ]);
   const insumos = (ins ?? []) as { id: string; nombre: string; unidad: string }[];
   const en7 = new Date(Date.parse(`${hoy()}T12:00:00Z`) + 7 * 864e5).toISOString().slice(0, 10);

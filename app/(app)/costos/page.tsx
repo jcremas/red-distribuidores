@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
+import { Paginador, armarUrl } from '@/components/svi/lista';
 import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
@@ -8,15 +10,15 @@ import { borrarGasto, guardarComponentes, registrarGasto } from '../acciones';
 const CATEGORIAS = ['degustacion', 'material_pop', 'muestras', 'flete', 'viaje', 'comision', 'publicidad', 'evento', 'otro'];
 const SUGERIDOS = ['Vino', 'Botella', 'Corcho / tapa', 'Etiqueta y cápsula', 'Caja (prorrateo)', 'Fraccionamiento', 'Flete a depósito', 'Impuestos internos'];
 
-export default async function Costos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; p?: string }> }) {
+export default async function Costos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; p?: string; pagina?: string }> }) {
   const sp = await searchParams;
   const { supabase } = await sesionInterna();
-  const [{ data: costos }, { data: base }, { data: comps }, { data: hist }, { data: gastos }, { data: ds }] = await Promise.all([
+  const [{ data: costos }, { data: base }, { data: comps }, { data: hist }, { data: gastos, count: nGastos }, { data: ds }] = await Promise.all([
     supabase.from('v_costos').select('*').order('marca').order('nombre'),
     supabase.from('v_precios_mercado').select('producto_id, precio_distribuidor, precio_sugerido_publico'),
     sp.p ? supabase.from('costo_componentes').select('*').eq('producto_id', sp.p).order('orden') : Promise.resolve({ data: [] }),
     sp.p ? supabase.from('historial_costos_productos').select('*').eq('producto_id', sp.p).order('fecha', { ascending: false }).limit(12) : Promise.resolve({ data: [] }),
-    supabase.from('gastos_comerciales').select('*, distribuidores(razon_social)').order('fecha', { ascending: false }).limit(50),
+    supabase.from('gastos_comerciales').select('*, distribuidores(razon_social)', { count: 'exact' }).order('fecha', { ascending: false }).order('id').range(...rangoPagina(numeroPagina(sp.pagina))),
     supabase.from('distribuidores').select('id,razon_social').order('razon_social'),
   ]);
   const sel = costos?.find((c) => c.producto_id === sp.p);
@@ -109,7 +111,7 @@ export default async function Costos({ searchParams }: { searchParams: Promise<{
         </Card>
       </div>
 
-      <Card titulo="Gastos comerciales" className="mt-6">
+      <Card titulo={`Gastos comerciales (${nGastos ?? 0})`} className="mt-6">
         <form action={registrarGasto} className="mb-4 flex flex-wrap items-end gap-3">
           <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
           <Campo label="Distribuidor">
@@ -136,6 +138,7 @@ export default async function Costos({ searchParams }: { searchParams: Promise<{
           </tbody>
         </Tabla>
         {!gastos?.length && <Vacio>Sin gastos cargados.</Vacio>}
+        <Paginador total={nGastos ?? 0} pagina={numeroPagina(sp.pagina)} porPagina={POR_PAGINA} href={(n) => armarUrl('/costos', { p: sp.p })({ pagina: n > 1 ? String(n) : undefined })} />
         <p className="mt-3 text-xs text-muted-foreground">Los gastos asignados a un distribuidor se restan en su ROI. Los generales se ven en el total de la red.</p>
       </Card>
     </>
