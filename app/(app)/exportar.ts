@@ -4,7 +4,7 @@ import { cartera } from '@/lib/cartera';
 import { traerTodo } from '@/lib/traer-todo';
 import { et } from '@/lib/format';
 import { consultaVentas, filasCsvVentas } from '@/lib/consultas/ventas';
-import { consultaMovimientos, csvMovimiento, filtrarMovimientosPorTexto } from '@/lib/consultas/bodega';
+import { consultaMovimientos, csvMovimiento } from '@/lib/consultas/bodega';
 import { consultaCuentasCrm, consultaOportunidades, csvCuentaCrm, csvOportunidad } from '@/lib/consultas/crm';
 import { consultaCheques, consultaPagosEmitidos, consultaPendientes, csvCheque, csvPagoEmitido, csvPendiente } from '@/lib/consultas/administracion';
 
@@ -49,7 +49,7 @@ const EXPORTACIONES: Record<string, (f: Filtros) => Promise<Record<string, unkno
   async 'movimientos-vino'(f) {
     const { supabase } = await sesionBodega();
     const filtro = { estado: texto(f.estado), tipo: texto(f.tipo), n: texto(f.n), q: texto(f.q), desde: fechaValida(f.desde), hasta: fechaValida(f.hasta) };
-    return filtrarMovimientosPorTexto(await traerTodo<any>(() => consultaMovimientos(supabase, filtro)), filtro).map(csvMovimiento);
+    return (await traerTodo<any>(() => consultaMovimientos(supabase, filtro))).map(csvMovimiento);
   },
   async 'liquidaciones-uva'() {
     const { supabase, interno } = await sesionBodega();
