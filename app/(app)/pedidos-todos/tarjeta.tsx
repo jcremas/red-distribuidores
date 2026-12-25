@@ -10,6 +10,8 @@ export type Fila = {
   quien: string; distribuidor: string; distribuidor_id: string; estado: string; situacion: 'abierto' | 'entregado' | 'cerrado';
   detalle: string; unidades: number; importe: number; sugerido: boolean;
   seg: Seguimiento; productos: string; para: string | null; hora: string;
+  /** Qué tiene que hacer quien mira la lista, si le toca a él (null = le toca a otro o nada). */
+  toca: string | null;
 };
 
 export function TarjetaPedido({ f, interno }: { f: Fila; interno: boolean }) {
@@ -31,7 +33,9 @@ export function TarjetaPedido({ f, interno }: { f: Fila; interno: boolean }) {
         </div>
       </div>
       <div className="mt-4"><RecorridoPedido s={f.seg} compacto /></div>
-      {paso && <p className="mt-3 text-sm"><b>Qué sigue:</b> {paso}</p>}
+      {f.toca
+        ? <p className="mt-3 rounded-lg border-l-4 border-l-warning bg-warning/10 px-3 py-2 text-sm"><b>Te toca a vos:</b> {f.toca}</p>
+        : paso && <p className="mt-3 text-sm"><b>Qué sigue:</b> {paso}</p>}
       {f.productos && <p className="mt-2 text-xs text-muted-foreground">{f.productos}</p>}
       <Link href={f.href} className="btn mt-4 gap-2">Ver detalle <ArrowRight className="h-4 w-4" aria-hidden /></Link>
     </article>
