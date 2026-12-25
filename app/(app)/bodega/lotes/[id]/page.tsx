@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { RepeticionTrasvase } from '@/components/svi/trasvase';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { COLORES_VINO, ESTADOS_LOTE, et, fecha, hoy, kg, litros, pesos, nf } from '@/lib/format';
@@ -93,6 +94,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
         }
       />
       <Aviso sp={sp} />
+      {sp.ok && <RepeticionTrasvase />}
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Litros" valor={litros(l.litros)} detalle={Number(l.reservado) ? `${litros(l.reservado)} reservados por pendientes` : undefined} />

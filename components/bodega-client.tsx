@@ -1,6 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { armarEscena } from '@/lib/escena-trasvase';
+import { EscenaTrasvase, guardarEscenaParaRepetir } from '@/components/svi/trasvase';
 
 // ---------------------------------------------------------------------
 // Composición de un lote (varietal, añada, origen, %)
@@ -45,7 +47,8 @@ export function ComposicionEditor({ inicial = [], nombre = 'composicion' }: { in
 //   Entran: vasija + litros (al mismo lote en un trasiego; al lote nuevo en ingreso/corte/división)
 // ---------------------------------------------------------------------
 export type ExistenciaOpcion = { lote_id: string; vasija_id: string; etiqueta: string; disponible: number; lote: string };
-export type VasijaOpcion = { id: string; etiqueta: string; libre: number; operativa: boolean };
+// codigo/tipo/capacidad/litros: solo para dibujar la vista previa del trasvase (opcionales)
+export type VasijaOpcion = { id: string; etiqueta: string; libre: number; operativa: boolean; codigo?: string; tipo?: string | null; capacidad?: number | null; litros?: number | null };
 
 type Sale = { clave: string; litros: string };
 type Entra = { vasija_id: string; litros: string };
@@ -100,8 +103,31 @@ export function RenglonesVino({
   const cuadra = !conSalidas || !conEntradas || Math.abs(totalSale - totalEntra) < 0.005;
   const avisoTrasiego = tipo === 'trasiego' && lotesSalen.length > 1;
 
+  // Vista previa del trasvase (trasiego, corte, división): solo dibuja, no cambia lo que se envía
+  const conEscena = ['trasiego', 'corte', 'division'].includes(tipo);
+  const escena = useMemo(() => {
+    if (!conEscena) return null;
+    const datos = new Map(vasijas.map((v) => [v.id, { codigo: v.codigo ?? '?', tipo: v.tipo ?? null, capacidad: v.capacidad ?? null, litros: v.litros ?? null }]));
+    return armarEscena(
+      sale.filter((s) => s.clave).map((s) => ({ vasija_id: s.clave.split('|')[1], lote: exPorClave.get(s.clave)?.lote ?? '', litros: Math.abs(Number(s.litros || 0)) })),
+      entra.filter((e) => e.vasija_id).map((e) => ({ vasija_id: e.vasija_id, litros: Number(e.litros || 0) })),
+      datos,
+    );
+  }, [conEscena, sale, entra, vasijas, exPorClave]);
+  // al enviar con señal, se guarda la escena para repetirla cuando la base confirme el registro
+  const raiz = useRef<HTMLDivElement>(null);
+  const escenaRef = useRef(escena);
+  escenaRef.current = escena;
+  useEffect(() => {
+    const form = raiz.current?.closest('form');
+    if (!form || !conEscena) return;
+    const alEnviar = () => { if (navigator.onLine && escenaRef.current) guardarEscenaParaRepetir(idCliente, escenaRef.current); };
+    form.addEventListener('submit', alEnviar);
+    return () => form.removeEventListener('submit', alEnviar);
+  }, [conEscena, idCliente]);
+
   return (
-    <div className="space-y-5">
+    <div ref={raiz} className="space-y-5">
       <input type="hidden" name="items" value={JSON.stringify(items)} />
       <input type="hidden" name="id_cliente" value={idCliente} />
 
@@ -188,6 +214,7 @@ export function RenglonesVino({
         {!cuadra && <span className="font-medium text-destructive">Lo que sale y lo que entra tiene que coincidir (las pérdidas se cargan aparte como merma)</span>}
         {avisoTrasiego && <span className="font-medium text-destructive">Un trasiego mueve un solo lote: para juntar lotes usá Corte</span>}
       </div>
+      {escena && <EscenaTrasvase key={escena.firma} escena={escena} rotulo="Vista previa · no registrada" />}
     </div>
   );
 }

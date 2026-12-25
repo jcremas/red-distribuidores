@@ -29,7 +29,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
 
   const [{ data: ex }, { data: vs }, { data: lotes }, { data: duenos }] = await Promise.all([
     supabase.from('v_existencias').select('lote_id,vasija_id,saldo,disponible').gt('saldo', 0),
-    supabase.from('v_vasijas').select('id,codigo,capacidad_l,litros,reservado,estado,establecimiento,sector,lote_codigo').eq('activo', true).order('establecimiento').order('sector_orden').order('orden').order('codigo'),
+    supabase.from('v_vasijas').select('id,codigo,tipo,capacidad_l,litros,reservado,estado,establecimiento,sector,lote_codigo').eq('activo', true).order('establecimiento').order('sector_orden').order('orden').order('codigo'),
     supabase.from('v_lotes').select('id,codigo,nombre,propietario').gt('litros', 0),
     supabase.rpc('propietarios_bodega'),
   ]);
@@ -53,6 +53,10 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
     const libre = Math.max(0, Number(v.capacidad_l) - Number(v.litros));
     return {
       id: v.id,
+      codigo: v.codigo,
+      tipo: v.tipo ?? null,
+      capacidad: v.capacidad_l == null ? null : Number(v.capacidad_l),
+      litros: v.litros == null ? null : Number(v.litros),
       operativa: v.estado === 'operativa',
       libre,
       etiqueta: `${v.codigo} · ${v.sector} · ${v.estado !== 'operativa' ? et(v.estado) : Number(v.litros) ? `${v.lote_codigo}, libre ${nf(libre)} L` : `vacía, ${nf(Number(v.capacidad_l))} L`}`,
