@@ -5,11 +5,13 @@ import { FiltroCartera } from '@/components/cartera';
 import { et, fecha, numero, pesos } from '@/lib/format';
 import { fechaHora, totalPedido, type PedidoCliente } from '@/lib/portal';
 import { Aviso, Badge, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Paginador, armarUrl } from '@/components/svi/lista';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 
 type Fila = PedidoCliente & { clientes: { razon_social: string; localidad: string | null } | null; distribuidores: { razon_social: string } | null };
 const ESTADOS = ['enviado', 'derivado', 'confirmado', 'entregado', 'rechazado', 'cancelado'];
 
-export default async function PedidosClientes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string; d?: string; v?: string }> }) {
+export default async function PedidosClientes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string; d?: string; v?: string; pagina?: string }> }) {
   const sp = await searchParams;
   const { supabase, interno, user } = await sesion();
   const c = interno ? await cartera(supabase, sp.v, user.id) : null;
@@ -18,18 +20,21 @@ export default async function PedidosClientes({ searchParams }: { searchParams: 
   const estado = sp.estado ?? 'pendientes';
   let q = supabase
     .from('pedidos_cliente')
-    .select('*, pedido_cliente_items(*), clientes(razon_social,localidad), distribuidores!pedidos_cliente_distribuidor_id_fkey(razon_social)')
+    .select('*, pedido_cliente_items(*), clientes(razon_social,localidad), distribuidores!pedidos_cliente_distribuidor_id_fkey(razon_social)', { count: 'exact' })
     .order('numero', { ascending: false })
-    .limit(300);
+    .order('id')
+    // de a 50 por página, con el total: antes se veían los últimos 300 sin aviso
+    .range(...rangoPagina(numeroPagina(sp.pagina)));
   if (estado === 'pendientes') q = q.in('estado', pendientes);
   else if (estado) q = q.eq('estado', estado);
   if (interno && sp.d) q = q.eq('distribuidor_id', sp.d);
   if (c?.ids) q = q.in('distribuidor_id', c.ids);
-  const [{ data }, { data: ds }] = await Promise.all([
+  const [{ data, count }, { data: ds }] = await Promise.all([
     q,
     interno ? supabase.from('distribuidores').select('id,razon_social').eq('tipo', 'distribuidor').order('razon_social') : Promise.resolve({ data: [] }),
   ]);
   const P = (data ?? []) as Fila[];
+  const url = armarUrl('/pedidos-clientes', { estado: sp.estado, d: sp.d, v: sp.v });
   // pedidos derivados a este distribuidor de clientes de otro: el nombre viene de clientes_de_pedidos (0052)
   const sinCli = P.filter((p) => !p.clientes).map((p) => p.id);
   const { data: extra } = sinCli.length ? await supabase.rpc('clientes_de_pedidos', { p_pedidos: sinCli }) : { data: [] };
@@ -86,6 +91,7 @@ export default async function PedidosClientes({ searchParams }: { searchParams: 
         </Tabla>
         {!P.length && <Vacio>{estado === 'pendientes' ? 'No hay pedidos abiertos.' : 'No hay pedidos.'}</Vacio>}
       </Card>
+      <Paginador total={count ?? 0} pagina={numeroPagina(sp.pagina)} porPagina={POR_PAGINA} href={(n) => url({ pagina: n > 1 ? String(n) : undefined })} />
     </>
   );
 }

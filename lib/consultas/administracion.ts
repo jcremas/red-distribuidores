@@ -20,12 +20,12 @@ export function consultaCheques(supabase: SupabaseClient, vista: string) {
 }
 export const csvCheque = (c: any) => ({ Cobro: c.fecha_pago, Numero: c.numero, eCheq: c.echeq ? 'Sí' : '', Banco: c.banco ?? '', Origen: c.distribuidor ?? c.librador ?? '', 'Entregado a': c.entregado_a ?? '', Importe: c.importe, Estado: et(c.estado) });
 
-export function consultaPendientes(supabase: SupabaseClient, todos: boolean) {
-  const q = supabase.from('v_pendientes_pago').select('*').order('vencimiento').order('cuota').order('id');
+export function consultaPendientes(supabase: SupabaseClient, todos: boolean, opciones?: { count?: 'exact' }) {
+  const q = supabase.from('v_pendientes_pago').select('*', opciones).order('vencimiento').order('cuota').order('id');
   return todos ? q : q.gt('saldo', 0);
 }
 export const csvPendiente = (p: any) => ({ Vence: p.vencimiento, Concepto: p.concepto, Cuota: p.cuota ? `${p.cuota}/${p.cuotas}` : '', Categoria: et(p.categoria), Beneficiario: p.beneficiario ?? '', Importe: p.importe, Pagado: p.pagado, Saldo: p.saldo, Estado: et(p.estado) });
 
-export const consultaPagosEmitidos = (supabase: SupabaseClient) =>
-  supabase.from('v_pagos_emitidos').select('*').order('fecha', { ascending: false }).order('created_at', { ascending: false }).order('id');
+export const consultaPagosEmitidos = (supabase: SupabaseClient, opciones?: { count?: 'exact' }) =>
+  supabase.from('v_pagos_emitidos').select('*', opciones).order('fecha', { ascending: false }).order('created_at', { ascending: false }).order('id');
 export const csvPagoEmitido = (p: any) => ({ Fecha: p.fecha, A: p.destinatario, Medio: et(p.medio), Numero: p.numero ?? '', Vence: p.fecha_acreditacion ?? '', Importe: p.importe, Aplicado: p.aplicado, 'Sin aplicar': p.sin_aplicar });
