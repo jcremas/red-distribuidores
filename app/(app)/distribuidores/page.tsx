@@ -7,12 +7,12 @@ import { Aviso } from '@/components/ui';
 import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
 import { Insignia } from '@/components/svi/insignias';
 import { Dato, Hoja, NumeroGrande } from '@/components/svi/hoja';
-import { BarraLista, Chip, armarUrl } from '@/components/svi/lista';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, SelectorVista, armarUrl } from '@/components/svi/lista';
 import { FormDistribuidor } from './FormDistribuidor';
 
 // Distribuidores (estilo Administración): tarjetas con saldo y vencido, chips con conteos,
 // ficha lateral (?ver=) y alta en panel (?nuevo=1). La ficha completa y la edición siguen en /distribuidores/[id].
-type Sp = { ok?: string; error?: string; v?: string; q?: string; f?: string; ver?: string; nuevo?: string };
+type Sp = { ok?: string; error?: string; v?: string; q?: string; f?: string; ver?: string; nuevo?: string; vista?: string };
 type D = {
   id: string; razon_social: string; cuit: string | null; tipo: string; zona: string | null; localidad: string | null; contacto: string | null;
   telefono: string | null; email: string | null; dias_pago: number; limite_credito: number; activo: boolean; listas_precio: { nombre: string } | null;
@@ -43,7 +43,8 @@ export default async function Distribuidores({ searchParams }: { searchParams: P
     .filter((d) => !texto || [d.razon_social, d.cuit, d.zona, d.localidad, d.contacto].some((x) => x?.toLowerCase().includes(texto)));
   const filtro = FILTROS.find((x) => x.id === sp.f) ?? FILTROS[0];
   const ds = enCartera.filter((d) => filtro.f(d, saldo.get(d.id)));
-  const base = { v: sp.v, q: sp.q, f: sp.f, ver: sp.ver };
+  const base = { v: sp.v, q: sp.q, f: sp.f, ver: sp.ver, vista: sp.vista };
+  const lista = sp.vista === 'lista';
   const url = armarUrl('/distribuidores', base);
   const mia = c.vendedores.some((x) => x.id === c.yo);
   const vencidoTotal = ds.reduce((a, d) => a + Number(saldo.get(d.id)?.vencido ?? 0), 0);
@@ -56,6 +57,7 @@ export default async function Distribuidores({ searchParams }: { searchParams: P
       <Aviso sp={sp} />
       <BarraLista ruta="/distribuidores" params={base} q={sp.q} placeholder="Buscá por nombre, CUIT, zona o contacto…"
         total={<>{ds.length} {ds.length === 1 ? 'distribuidor' : 'distribuidores'}{vencidoTotal > 0 && <> · <span className="text-destructive">{pesos(vencidoTotal)} vencido</span></>}</>}
+        acciones={<SelectorVista lista={lista} hrefTarjetas={url({ vista: undefined, ver: undefined })} hrefLista={url({ vista: 'lista', ver: undefined })} />}
         chips={<>
           {FILTROS.map((x) => {
             const n = enCartera.filter((d) => x.f(d, saldo.get(d.id))).length;
@@ -68,7 +70,45 @@ export default async function Distribuidores({ searchParams }: { searchParams: P
             : c.v ? <Chip href={url({ v: undefined })} activo>Cartera de {c.vendedores.find((x) => x.id === c.v)?.nombre}</Chip> : null)}
         </>} />
 
-      {!ds.length ? <section className="card-soft p-5"><Vacio titulo="No hay distribuidores con estos criterios" texto={!(todos ?? []).length ? 'Cargá el primero con «Nuevo distribuidor».' : 'Probá con otro filtro o tocá Limpiar.'} /></section> : (
+      {!ds.length ? <section className="card-soft p-5"><Vacio titulo="No hay distribuidores con estos criterios" texto={!(todos ?? []).length ? 'Cargá el primero con «Nuevo distribuidor».' : 'Probá con otro filtro o tocá Limpiar.'} /></section> : lista ? (
+        <ListaAdaptable
+          tabla={
+            <table className="w-full text-sm">
+              <thead><tr className="border-b border-border text-left text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+                <th className="px-4 py-3 font-medium">Distribuidor</th><th className="px-4 py-3 font-medium">Zona</th><th className="px-4 py-3 font-medium">Lista</th>
+                <th className="px-4 py-3 text-right font-medium">Plazo</th><th className="px-4 py-3 text-right font-medium">Saldo</th><th className="px-4 py-3 text-right font-medium">Vencido</th><th className="px-4 py-3 font-medium">Último pago</th>
+              </tr></thead>
+              <tbody className="divide-y divide-border">
+                {ds.map((d) => {
+                  const s = saldo.get(d.id);
+                  const venc = Number(s?.vencido ?? 0);
+                  return (
+                    <tr key={d.id} className={`transition hover:bg-accent/40 ${sp.ver === d.id ? 'bg-primary/5' : ''} ${!d.activo ? 'opacity-70' : ''}`}>
+                      <td className="px-4 py-2.5"><Link href={url({ ver: d.id, nuevo: undefined })} scroll={false} className="font-semibold text-primary hover:underline">{d.razon_social}</Link>
+                        <span className="ml-2 inline-flex gap-1 align-middle">{d.tipo === 'revendedor_directo' && <Insignia tono="info">Directo</Insignia>}{!d.activo && <Insignia>Inactivo</Insignia>}</span></td>
+                      <td className="px-4 py-2.5 text-muted-foreground">{[d.zona, d.localidad].filter(Boolean).join(' · ') || '—'}</td>
+                      <td className="px-4 py-2.5">{d.listas_precio?.nombre ?? <Insignia tono="alerta">Sin lista</Insignia>}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">{d.dias_pago} días</td>
+                      <td className="px-4 py-2.5 text-right font-medium tabular-nums">{pesos(s?.saldo ?? 0)}</td>
+                      <td className={`px-4 py-2.5 text-right tabular-nums ${venc > 0 ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>{pesos(venc)}</td>
+                      <td className="px-4 py-2.5 tabular-nums">{s?.ultimo_pago ? fecha(s.ultimo_pago) : '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          }
+          tarjetas={ds.map((d) => {
+            const s = saldo.get(d.id);
+            const venc = Number(s?.vencido ?? 0);
+            return (
+              <li key={d.id}><FilaTarjeta href={url({ ver: d.id, nuevo: undefined })} activa={sp.ver === d.id}
+                titulo={d.razon_social} detalle={[d.zona, d.localidad].filter(Boolean).join(' · ') || (d.listas_precio?.nombre ?? 'Sin lista')}
+                estado={venc > 0 ? <Insignia tono="peligro" punto>{pesos(venc)} vencido</Insignia> : undefined}
+                cifra={pesos(s?.saldo ?? 0)} subcifra="saldo" /></li>
+            );
+          })} />
+      ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {ds.map((d) => {
             const s = saldo.get(d.id);
@@ -122,9 +162,9 @@ export default async function Distribuidores({ searchParams }: { searchParams: P
               <Dato etiqueta="Teléfono">{d.telefono ? <a href={`tel:${d.telefono}`} className="text-primary hover:underline">{d.telefono}</a> : '—'}</Dato>
             </div>
             <nav className="flex flex-wrap gap-2" aria-label="Ir a">
-              <Link href={`/pedidos?d=${d.id}`} className={BOTON.borde}>Pedidos</Link>
+              <Link href={`/pedidos-todos?d=${d.id}`} className={BOTON.borde}>Pedidos</Link>
               <Link href={`/cuenta-corriente?d=${d.id}`} className={BOTON.borde}>Cuenta corriente</Link>
-              <Link href={`/pedidos?nuevo=1&d=${d.id}`} className={BOTON.borde}>Nuevo pedido</Link>
+              <Link href={`/pedidos/tienda?d=${d.id}`} className={BOTON.borde}>Hacer un pedido</Link>
             </nav>
           </Hoja>
         );

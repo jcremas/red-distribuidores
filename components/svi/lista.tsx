@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Search, X, ChevronRight } from 'lucide-react';
+import { Search, X, ChevronRight, LayoutGrid, List } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 /**
@@ -87,5 +87,21 @@ export function ListaAdaptable({ tabla, tarjetas, vacio }: { tabla: ReactNode; t
       <div className="hidden overflow-x-auto md:block">{tabla}</div>
       <ul className="divide-y divide-border md:hidden">{tarjetas}</ul>
     </section>
+  );
+}
+
+/**
+ * Selector de vista compartido (como Órdenes): tarjetas o lista sobre la MISMA consulta y los mismos filtros.
+ * Va en `acciones` de BarraLista. Cambiar de vista no cambia la URL más que en `vista`.
+ */
+export function SelectorVista({ lista, hrefTarjetas, hrefLista, textoTarjetas = 'Tarjetas', textoLista = 'Lista' }: {
+  lista: boolean; hrefTarjetas: string; hrefLista: string; textoTarjetas?: string; textoLista?: string;
+}) {
+  const boton = (activo: boolean) => `inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-md px-3 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activo ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`;
+  return (
+    <div className="flex rounded-lg border border-border bg-card p-0.5" role="group" aria-label="Cómo mostrar">
+      <Link href={hrefTarjetas} scroll={false} aria-current={!lista ? 'true' : undefined} className={boton(!lista)}><LayoutGrid className="h-4 w-4" aria-hidden />{textoTarjetas}</Link>
+      <Link href={hrefLista} scroll={false} aria-current={lista ? 'true' : undefined} className={boton(lista)}><List className="h-4 w-4" aria-hidden />{textoLista}</Link>
+    </div>
   );
 }
