@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesion } from '@/lib/auth';
 import { cartera } from '@/lib/cartera';
 import { FiltroCartera } from '@/components/cartera';
@@ -11,16 +12,22 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const { supabase, interno, admin, esDistribuidor, user } = await sesion();
   const c = interno ? await cartera(supabase, sp.v, user.id) : null;
-  let q = supabase.from('clientes').select('*, distribuidores(razon_social)').order('razon_social');
-  if (sp.d) q = q.eq('distribuidor_id', sp.d);
-  if (c?.ids) q = q.in('distribuidor_id', c.ids);
-  if (sp.canal) q = q.eq('canal', sp.canal);
-  if (sp.q) q = q.ilike('razon_social', `%${sp.q}%`);
+  // Clientes y ventas de 90 días pueden pasar de 1000 filas: se leen en tandas (la lista y el CSV quedan completos).
+  const consulta = () => {
+    let q = supabase.from('clientes').select('*, distribuidores(razon_social)').order('razon_social').order('id');
+    if (sp.d) q = q.eq('distribuidor_id', sp.d);
+    if (c?.ids) q = q.in('distribuidor_id', c.ids);
+    if (sp.canal) q = q.eq('canal', sp.canal);
+    if (sp.q) q = q.ilike('razon_social', `%${sp.q}%`);
+    return q;
+  };
   const desde = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
-  const [{ data: clientes }, { data: ds }, { data: ventas }, { data: solicitudes }, { data: usuarios }, { data: listasCli }] = await Promise.all([
-    q,
+  const [clientes, { data: ds }, ventas, { data: solicitudes }, { data: usuarios }, { data: listasCli }] = await Promise.all([
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(consulta),
     supabase.from('distribuidores').select('id,razon_social').order('razon_social'),
-    supabase.from('ventas').select('cliente_id, fecha, venta_items(cantidad, precio_venta)').eq('anulada', false).gte('fecha', desde).not('cliente_id', 'is', null),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('ventas').select('cliente_id, fecha, venta_items(cantidad, precio_venta)').eq('anulada', false).gte('fecha', desde).not('cliente_id', 'is', null).order('id')),
     supabase.from('solicitudes_acceso').select('cliente_id, estado, motivo, email, created_at').order('created_at'),
     interno ? supabase.from('perfiles').select('cliente_id').eq('rol', 'cliente').eq('activo', true) : Promise.resolve({ data: [] }),
     // RLS: el distribuidor ve solo sus listas; los internos, todas

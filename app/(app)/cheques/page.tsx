@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { VISTAS_CHEQUES, consultaCheques, vistaCheques } from '@/lib/consultas/administracion';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, pesos } from '@/lib/format';
 import { resumenCheques } from '@/lib/resumenes';
@@ -12,20 +13,14 @@ type Cheque = {
   dias: number; pago_emitido_id: string | null; notas: string | null;
 };
 
-const VISTAS: Record<string, { titulo: string; tipo: string; estados?: string[] }> = {
-  cartera: { titulo: 'De terceros en cartera', tipo: 'tercero', estados: ['en_cartera', 'depositado'] },
-  emitidos: { titulo: 'Propios a debitar', tipo: 'propio', estados: ['emitido'] },
-  terceros: { titulo: 'Historial de terceros', tipo: 'tercero' },
-  propios: { titulo: 'Historial de propios', tipo: 'propio' },
-};
+const VISTAS = VISTAS_CHEQUES;
 
 export default async function Cheques({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; v?: string }> }) {
   const sp = await searchParams;
-  const vista = sp.v && VISTAS[sp.v] ? sp.v : 'cartera';
+  const vista = vistaCheques(sp.v);
   const cfg = VISTAS[vista];
   const { supabase } = await sesionInterna();
-  let q = supabase.from('v_cheques').select('*').eq('tipo', cfg.tipo).order('fecha_pago', { ascending: !!cfg.estados }).limit(500);
-  if (cfg.estados) q = q.in('estado', cfg.estados);
+  const q = consultaCheques(supabase, vista).limit(500);
   const [{ data }, abiertos] = await Promise.all([
     q,
     resumenCheques(supabase, hoy()),
@@ -52,7 +47,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
         sub="Cartera de cheques de terceros (recibidos de distribuidores) y cheques propios emitidos"
         acciones={
           <>
-            <ExportarCSV nombre={`cheques-${vista}`} filas={cheques.map((c) => ({ Cobro: c.fecha_pago, Numero: c.numero, eCheq: c.echeq ? 'Sí' : '', Banco: c.banco ?? '', Origen: c.distribuidor ?? c.librador ?? '', 'Entregado a': c.entregado_a ?? '', Importe: c.importe, Estado: et(c.estado) }))} />
+            <ExportarCSV nombre={`cheques-${vista}`} exportar={{ clave: 'cheques', filtros: { v: vista } }} />
             <BotonLink href="/pagos/nuevo" variante="secundario">Pagar con cheques</BotonLink>
           </>
         }

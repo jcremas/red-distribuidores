@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesion } from '@/lib/auth';
 import { et, fecha, hoy, numero, pesos, nf } from '@/lib/format';
 import { Badge, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
@@ -252,7 +253,8 @@ async function Sellout({ desde, hasta, d, interno }: { desde: string; hasta: str
   const { supabase } = await sesion();
   const args = { p_desde: desde, p_hasta: hasta, p_distribuidor: d };
   const [mes, prod, cli, canal, dist] = await Promise.all(
-    ['mes', 'producto', 'cliente', 'canal', 'distribuidor'].map((dim) => supabase.rpc('est_sellout', { ...args, p_dim: dim })),
+    // Un renglón por clave: por cliente puede pasar de 1000, así que se lee en tandas (ranking y CSV completos).
+    ['mes', 'producto', 'cliente', 'canal', 'distribuidor'].map((dim) => traerTodo<Sell>(() => supabase.rpc('est_sellout', { ...args, p_dim: dim }).order('clave')).then((data) => ({ data }))),
   );
   const M = (mes.data ?? []) as Sell[];
   const P = ((prod.data ?? []) as Sell[]).sort((a, b) => b.unidades - a.unidades);

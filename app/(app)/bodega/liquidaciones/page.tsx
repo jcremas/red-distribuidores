@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, kg, litros, pesos, nf } from '@/lib/format';
@@ -10,8 +11,10 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const { supabase, interno } = await sesionBodega();
   if (!interno) redirect('/bodega');
-  const [{ data: pend }, { data: liqs }, { data: vino }, { data: terceros }] = await Promise.all([
-    supabase.from('v_uva_a_liquidar').select('id,proveedor_id,productor,regimen,neto_kg,litros,estado,campania').order('fecha'),
+  const [pend, { data: liqs }, { data: vino }, { data: terceros }] = await Promise.all([
+    // Todo lo pendiente en tandas: los totales por productor no pueden quedar cortados en 1000 pesadas.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_uva_a_liquidar').select('id,proveedor_id,productor,regimen,neto_kg,litros,estado,campania').order('fecha').order('id')),
     supabase.from('v_liquidaciones_uva').select('*').order('numero', { ascending: false }).limit(300),
     supabase.from('v_vino_recibido_sin_liquidar').select('*').order('numero'),
     supabase.from('v_lotes').select('propietario_id,propietario,litros').eq('regimen', 'terceros').gt('litros', 0),
@@ -48,7 +51,7 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
         acciones={
           <ExportarCSV
             nombre="liquidaciones-uva"
-            filas={(liqs ?? []).map((l) => ({ Numero: l.numero, Fecha: l.fecha, Tipo: et(l.tipo), Productor: l.productor, Cantidad: l.cantidad, Unidad: l.unidad, Precio: l.precio, Importe: l.importe, Vino_L: l.vino_litros ?? '', Vino_importe: l.vino_importe ?? '', Estado: l.anulada ? 'Anulada' : 'Vigente' }))}
+            exportar={{ clave: 'liquidaciones-uva' }}
           />
         }
       />

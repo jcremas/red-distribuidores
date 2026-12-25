@@ -5,21 +5,13 @@ import { et, fecha, numero, pesos } from '@/lib/format';
 import { Aviso, Badge, BotonLink, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { anularVenta } from '../acciones';
+import { consultaVentas } from '@/lib/consultas/ventas';
 
 export default async function Ventas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; desde?: string; hasta?: string; v?: string }> }) {
   const sp = await searchParams;
   const { supabase, interno, user } = await sesion();
   const c = interno ? await cartera(supabase, sp.v, user.id) : null;
-  let q = supabase
-    .from('ventas')
-    .select('*, clientes(razon_social), distribuidores(razon_social), venta_items(cantidad, modalidad, precio_venta, productos(nombre))')
-    .order('fecha', { ascending: false })
-    .order('created_at', { ascending: false })
-    .limit(300);
-  if (sp.d) q = q.eq('distribuidor_id', sp.d);
-  if (c?.ids) q = q.in('distribuidor_id', c.ids);
-  if (sp.desde) q = q.gte('fecha', sp.desde);
-  if (sp.hasta) q = q.lte('fecha', sp.hasta);
+  const q = consultaVentas(supabase, { d: sp.d, desde: sp.desde, hasta: sp.hasta, ids: c?.ids ?? null }).limit(300);
   const [{ data: ventas }, { data: ds }] = await Promise.all([q, interno ? supabase.from('distribuidores').select('id,razon_social').order('razon_social') : Promise.resolve({ data: [] })]);
 
   type Item = { cantidad: number; modalidad: string; precio_venta: number | null; productos: { nombre: string } };
@@ -27,16 +19,12 @@ export default async function Ventas({ searchParams }: { searchParams: Promise<{
   const unidades = activas.reduce((s, v) => s + (v.venta_items as Item[]).reduce((a, i) => a + i.cantidad, 0), 0);
   const importe = activas.reduce((s, v) => s + (v.venta_items as Item[]).reduce((a, i) => a + i.cantidad * Number(i.precio_venta ?? 0), 0), 0);
 
-  const csv = activas.flatMap((v) =>
-    (v.venta_items as Item[]).map((i) => ({ Fecha: v.fecha, Distribuidor: v.distribuidores?.razon_social, Cliente: v.clientes?.razon_social ?? '', Comprobante: v.comprobante ?? '', Producto: i.productos.nombre, Modalidad: i.modalidad, Cantidad: i.cantidad, Precio: i.precio_venta ?? '' })),
-  );
-
   return (
     <>
       <PageHeader
         titulo={interno ? 'Ventas de distribuidores' : 'Mis ventas'}
         sub={interno ? 'Sell-out: lo que cada distribuidor le vende a sus clientes' : 'Registrá lo que le vendés a tus clientes: se descuenta de tu stock'}
-        acciones={<><ExportarCSV nombre="ventas" filas={csv} /><BotonLink href="/ventas/nueva">Registrar venta</BotonLink></>}
+        acciones={<><ExportarCSV nombre="ventas" exportar={{ clave: 'ventas', filtros: { d: sp.d, desde: sp.desde, hasta: sp.hasta, v: sp.v } }} /><BotonLink href="/ventas/nueva">Registrar venta</BotonLink></>}
       />
       <Aviso sp={sp} />
       <Filtros>
@@ -50,7 +38,7 @@ export default async function Ventas({ searchParams }: { searchParams: Promise<{
         <input type="date" name="desde" defaultValue={sp.desde} className="input" />
         <input type="date" name="hasta" defaultValue={sp.hasta} className="input" />
         <button className="btn-sec">Filtrar</button>
-        <span className="pb-2 text-sm text-muted-foreground">{numero(unidades)} unidades · {pesos(importe)}</span>
+        <span className="pb-2 text-sm text-muted-foreground">{numero(unidades)} unidades · {pesos(importe)}{(ventas?.length ?? 0) >= 300 && ' · en las últimas 300 ventas: acotá las fechas para ver el total del período'}</span>
       </Filtros>
       <Card>
         <Tabla>

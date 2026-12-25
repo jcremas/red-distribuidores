@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { consultaCuentasCrm } from '@/lib/consultas/crm';
 import { sesionInterna } from '@/lib/auth';
 import { TIPOS_CUENTA, et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
@@ -10,13 +11,7 @@ import { FormCuenta } from './FormCuenta';
 export default async function Cuentas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; tipo?: string; q?: string; r?: string; inactivas?: string }> }) {
   const sp = await searchParams;
   const { supabase, user } = await sesionInterna();
-  let q = supabase.from('v_crm_cuentas').select('*').order('nombre').limit(1000);
-  if (sp.tipo) q = q.eq('tipo', sp.tipo);
-  if (sp.r) q = q.eq('responsable_id', sp.r);
-  if (!sp.inactivas) q = q.eq('activo', true);
-  // Solo letras, números, espacios y signos sueltos: nada que pueda cortar el filtro de PostgREST
-  const busca = sp.q?.replace(/[^\p{L}\p{N} .'-]/gu, ' ').trim().slice(0, 60);
-  if (busca) q = q.or(`nombre.ilike.%${busca}%,localidad.ilike.%${busca}%`);
+  const q = consultaCuentasCrm(supabase, sp).limit(1000);
   const [{ data: cuentas }, responsables, { data: clientes }, { data: distribuidores }, { data: yaVinculadas }] = await Promise.all([
     q,
     responsablesInternos(supabase),
@@ -32,7 +27,7 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
       <PageHeader
         titulo="Cuentas y contactos"
         sub={<><Link href="/crm" className="link">← CRM</Link> · prospectos de distribuidor, clientes directos y clientes de la red</>}
-        acciones={<ExportarCSV nombre="cuentas-crm" filas={(cuentas ?? []).map((c) => ({ Cuenta: c.nombre, Tipo: et(c.tipo), Canal: et(c.canal), Localidad: c.localidad ?? '', Provincia: c.provincia ?? '', Contacto: c.contacto_principal ?? '', Telefono: c.telefono ?? '', Email: c.email ?? '', Responsable: c.responsable ?? '', 'Oportunidades abiertas': c.oportunidades_abiertas, 'Ultima actividad': c.ultima_actividad ?? '' }))} />}
+        acciones={<ExportarCSV nombre="cuentas-crm" exportar={{ clave: 'cuentas-crm', filtros: { tipo: sp.tipo, r: sp.r, inactivas: sp.inactivas, q: sp.q } }} />}
       />
       <Aviso sp={sp} />
       <Filtros>

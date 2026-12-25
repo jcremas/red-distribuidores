@@ -1,4 +1,5 @@
 import { sesionCliente } from '@/lib/auth';
+import { traerTodo } from '@/lib/traer-todo';
 import { fecha, hoy, numero, pesos } from '@/lib/format';
 import type { CompraCliente } from '@/lib/portal';
 import { Card, Filtros, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
@@ -9,8 +10,8 @@ export default async function MisCompras({ searchParams }: { searchParams: Promi
   const { supabase, cliente } = await sesionCliente();
   const hasta = sp.hasta || hoy();
   const desde = sp.desde || new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
-  const { data } = await supabase.rpc('compras_cliente', { p_desde: desde, p_hasta: hasta });
-  const C = (data ?? []) as CompraCliente[];
+  // En tandas: un año de compras puede pasar de 1000 renglones (totales y CSV completos).
+  const C = await traerTodo<CompraCliente>(() => supabase.rpc('compras_cliente', { p_desde: desde, p_hasta: hasta }).order('fecha').order('venta_id').order('producto_id').order('cantidad'));
   const importe = (c: CompraCliente) => c.cantidad * Number(c.precio_venta ?? 0);
   const unidades = C.reduce((s, c) => s + c.cantidad, 0);
   const total = C.reduce((s, c) => s + importe(c), 0);

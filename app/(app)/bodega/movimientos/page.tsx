@@ -11,6 +11,7 @@ import type { Tono } from '@/components/svi/tonos';
 import { CAMPO, Campo, Dato, Hoja } from '@/components/svi/hoja';
 import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
 import { anularMovimientoVino, confirmarMovimientoVino } from '../acciones';
+import { TIPOS_MOVIMIENTO, consultaMovimientos, filtrarMovimientosPorTexto } from '@/lib/consultas/bodega';
 
 // Movimientos de vino (estilo Administración): pendientes de confirmar arriba, búsqueda (número, lote,
 // motivo), chips por estado y por tipo, período en un desplegable, tabla (PC) o tarjetas (celular) y
@@ -21,7 +22,7 @@ type M = {
   resumen: string | null; detalle: unknown; litros_salen: number | null; litros_entran: number | null; motivo: string | null; notas: string | null;
   motivo_anulacion: string | null; creado_por: string | null; creado_por_nombre: string | null; lotes: string | null;
 };
-const TIPOS = TIPOS_MOV_VINO.concat('cambio_dueno', 'anulacion');
+const TIPOS = TIPOS_MOVIMIENTO;
 const ESTADOS = [['pendiente', 'Pendientes'], ['confirmado', 'Confirmados'], ['anulado', 'Anulados']] as const;
 const anulado = (m: M) => m.estado === 'anulado' || !!m.anulado_por_mov;
 const tono = (m: M): Tono => (anulado(m) ? 'neutro' : m.estado === 'pendiente' ? 'alerta' : 'ok');
@@ -31,21 +32,13 @@ const cantidad = (m: M) => litros(m.litros_salen ?? m.litros_entran ?? 0);
 export default async function Movimientos({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, enologo, operaBodega, perfil } = await sesionBodega();
-  const n = sp.n ?? (sp.q && /^\d+$/.test(sp.q.trim()) ? sp.q.trim() : undefined);
-  let q = supabase.from('v_movimientos_vino').select('*').order('numero', { ascending: false }).limit(300);
-  if (sp.estado === 'anulado') q = q.or('estado.eq.anulado,anulado_por_mov.not.is.null');
-  else if (sp.estado === 'pendiente' || sp.estado === 'confirmado') q = q.eq('estado', sp.estado);
-  if (sp.tipo && TIPOS.includes(sp.tipo)) q = q.eq('tipo', sp.tipo);
-  if (n && /^\d+$/.test(n)) q = q.eq('numero', Number(n));
-  if (sp.desde) q = q.gte('fecha_efecto', sp.desde);
-  if (sp.hasta) q = q.lte('fecha_efecto', sp.hasta);
+  const q = consultaMovimientos(supabase, sp).limit(300);
   const [{ data: movs }, { data: pend }, { data: elegido }] = await Promise.all([
     q,
     supabase.from('v_movimientos_vino').select('*').eq('estado', 'pendiente').order('numero'),
     sp.ver ? supabase.from('v_movimientos_vino').select('*').eq('id', sp.ver).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  const texto = n ? '' : (sp.q ?? '').trim().toLowerCase();
-  const filas = ((movs ?? []) as M[]).filter((m) => !texto || [m.lotes, m.resumen, m.motivo, m.notas, m.creado_por_nombre, et(m.tipo)].some((x) => x?.toLowerCase().includes(texto)));
+  const filas = filtrarMovimientosPorTexto((movs ?? []) as M[], sp);
   const pendientes = (pend ?? []) as M[];
   const base = { estado: sp.estado, tipo: sp.tipo, desde: sp.desde, hasta: sp.hasta, q: sp.q, n: sp.n, ver: sp.ver };
   const url = armarUrl('/bodega/movimientos', base);
@@ -58,7 +51,7 @@ export default async function Movimientos({ searchParams }: { searchParams: Prom
       <Encabezado sobre="Bodega" titulo="Movimientos de vino"
         bajada="Todo lo que le pasa al vino queda registrado acá. Lo confirmado no se borra: se anula con un contramovimiento."
         acciones={<>
-          <ExportarCSV nombre="movimientos-vino" filas={filas.map((m) => ({ Numero: m.numero, Fecha: m.fecha_efecto, Tipo: et(m.tipo), Estado: m.anulado_por_mov ? 'Anulado' : et(m.estado), Lotes: m.lotes ?? '', Detalle: m.resumen ?? '', Motivo: m.motivo ?? '', Por: m.creado_por_nombre ?? '' }))} />
+          <ExportarCSV nombre="movimientos-vino" exportar={{ clave: 'movimientos-vino', filtros: { estado: sp.estado, tipo: sp.tipo, n: sp.n, q: sp.q, desde: sp.desde, hasta: sp.hasta } }} />
           {operaBodega && <Link href="/bodega/movimientos/nuevo" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Registrar movimiento</Link>}
         </>} />
       <Aviso sp={sp} />

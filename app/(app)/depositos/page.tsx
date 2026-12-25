@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { cant, et, fecha, hoy } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
@@ -18,10 +19,14 @@ export default async function Depositos({ searchParams }: { searchParams: Promis
   ]);
   const d = deps?.find((x) => x.id === sp.d) ?? null;
 
-  const [{ data: stock }, { data: movs }] = await Promise.all([
-    d
-      ? supabase.from('v_stock_depositos').select('*').eq('deposito_id', d.id).order('clase', { ascending: false }).order('nombre')
-      : supabase.from('v_stock_depositos').select('*').order('deposito').order('clase', { ascending: false }).order('nombre').limit(1000),
+  // Todo el stock en tandas: con más de 1000 renglones la lista y el CSV quedarían cortados.
+  const [stock, { data: movs }] = await Promise.all([
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => {
+      const q = supabase.from('v_stock_depositos').select('*');
+      return (d ? q.eq('deposito_id', d.id) : q.order('deposito'))
+        .order('clase', { ascending: false }).order('nombre').order('deposito_id').order('producto_id').order('insumo_id');
+    }),
     d
       ? supabase.from('movimientos_deposito').select('*, productos(nombre), insumos(nombre,unidad), proveedores(razon_social)').eq('deposito_id', d.id).order('created_at', { ascending: false }).limit(50)
       : Promise.resolve({ data: [] as never[] }),

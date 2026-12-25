@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { consultaOportunidades } from '@/lib/consultas/crm';
 import { sesionInterna } from '@/lib/auth';
 import { TIPOS_CUENTA, et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
@@ -15,19 +16,10 @@ export default async function Crm({
   const sp = await searchParams;
   const { supabase, user, admin } = await sesionInterna();
   const responsable = sp.r === 'todos' ? null : sp.r ?? user.id;
-  const hace30 = (() => {
-    const d = new Date(hoy() + 'T12:00:00');
-    d.setDate(d.getDate() - 30);
-    return d.toISOString().slice(0, 10);
-  })();
 
-  let qOpo = supabase.from('v_crm_oportunidades').select('*').or(`estado.eq.abierta,cerrada_en.gte.${hace30}`).order('updated_at', { ascending: false }).limit(500);
+  const qOpo = consultaOportunidades(supabase, { responsable, tipo: sp.tipo }).limit(500);
   let qTar = supabase.from('v_crm_tareas').select('*').order('fecha').limit(100);
-  if (responsable) {
-    qOpo = qOpo.eq('responsable_id', responsable);
-    qTar = qTar.eq('responsable_id', responsable);
-  }
-  if (sp.tipo) qOpo = qOpo.eq('tipo_cuenta', sp.tipo);
+  if (responsable) qTar = qTar.eq('responsable_id', responsable);
   const [{ data: etapas }, { data: opos }, { data: tareas }, { data: cuentas }, responsables] = await Promise.all([
     supabase.from('crm_etapas').select('*').order('orden'),
     qOpo,
@@ -60,7 +52,7 @@ export default async function Crm({
           <Link href="/crm/cuentas" className="btn-sec">Cuentas y contactos</Link>
           <Link href="/crm/graficos" className="btn-sec">Gráficos</Link>
           {admin && <Link href="/crm/etapas" className="btn-sec">Etapas</Link>}
-          <ExportarCSV nombre="oportunidades" filas={(opos ?? []).map((o) => ({ Numero: o.numero, Cuenta: o.cuenta, Tipo: et(o.tipo_cuenta), Oportunidad: o.titulo, Etapa: o.etapa, Monto: o.monto_estimado ?? '', Probabilidad: o.probabilidad_efectiva, 'Cierre estimado': o.fecha_cierre_estimada ?? '', Responsable: o.responsable ?? '', 'Ultima actividad': o.ultima_actividad ?? '' }))} />
+          <ExportarCSV nombre="oportunidades" exportar={{ clave: 'oportunidades', filtros: { r: sp.r, tipo: sp.tipo } }} />
         </>}
       />
       <Aviso sp={sp} />

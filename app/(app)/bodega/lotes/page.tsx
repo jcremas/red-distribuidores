@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { Beaker, FlaskConical, GitMerge, Wine, ArrowRightLeft, ExternalLink } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
 import { ESTADOS_LOTE, et, fecha, hoy, pesos, nf } from '@/lib/format';
@@ -32,18 +33,21 @@ const VISTAS: { texto: string; params: Partial<Sp> }[] = [
 export default async function Lotes({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const { supabase, operaBodega, enologo, interno } = await sesionBodega();
-  let c = supabase.from('v_lotes').select('id,codigo,nombre,composicion,estado,color,regimen,propietario,litros,vasijas,vasijas_codigos,tipo,created_at').order('codigo', { ascending: false }).limit(1000);
-  if (sp.ver !== 'todos') c = c.gt('litros', 0);
-  const [{ data }, { data: ords }] = await Promise.all([
-    c,
-    supabase.from('v_ordenes_trabajo').select('lote_id').in('estado', ['pendiente', 'en_curso']).not('lote_id', 'is', null).limit(2000),
+  // Se lee todo en tandas: los filtros, el total de litros y el CSV se arman sobre los lotes leídos,
+  // y con más de 1000 lotes (o composiciones, u órdenes) quedarían cortados sin avisar.
+  const consulta = () => {
+    const c = supabase.from('v_lotes').select('id,codigo,nombre,composicion,estado,color,regimen,propietario,litros,vasijas,vasijas_codigos,tipo,created_at').order('codigo', { ascending: false }).order('id');
+    return sp.ver !== 'todos' ? c.gt('litros', 0) : c;
+  };
+  const [todos, ords, compsTodas] = await Promise.all([
+    traerTodo<Lote>(consulta),
+    traerTodo<{ lote_id: string }>(() => supabase.from('v_ordenes_trabajo').select('lote_id').in('estado', ['pendiente', 'en_curso']).not('lote_id', 'is', null).order('id')),
+    traerTodo<Comp>(() => supabase.from('lote_composicion').select('lote_id,varietal,anada,origen,pct').order('id')),
   ]);
-  const todos = (data ?? []) as Lote[];
-  const ids = todos.map((l) => l.id);
-  const { data: comps } = ids.length ? await supabase.from('lote_composicion').select('lote_id,varietal,anada,origen,pct').in('lote_id', ids).limit(5000) : { data: [] as Comp[] };
-  const C = (comps ?? []) as Comp[];
+  const ids = new Set(todos.map((l) => l.id));
+  const C = compsTodas.filter((x) => ids.has(x.lote_id));
   const ordenes = new Map<string, number>();
-  for (const o of ords ?? []) ordenes.set(o.lote_id as string, (ordenes.get(o.lote_id as string) ?? 0) + 1);
+  for (const o of ords) ordenes.set(o.lote_id, (ordenes.get(o.lote_id) ?? 0) + 1);
   const principal = (id: string) => C.filter((x) => x.lote_id === id).sort((a, b) => Number(b.pct) - Number(a.pct))[0];
 
   const q = (sp.q ?? '').trim().toLowerCase();

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { consultaPagosEmitidos, consultaPendientes } from '@/lib/consultas/administracion';
 import { sesionInterna } from '@/lib/auth';
 import { resumenPendientesPago } from '@/lib/resumenes';
 import { CATEGORIAS_PAGO, FRECUENCIAS, et, fecha, hoy, pesos } from '@/lib/format';
@@ -15,12 +16,11 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
   const todos = sp.todos === '1';
   const { supabase } = await sesionInterna();
 
-  let qPend = supabase.from('v_pendientes_pago').select('*').order('vencimiento').order('cuota').limit(500);
-  if (!todos) qPend = qPend.gt('saldo', 0);
+  const qPend = consultaPendientes(supabase, todos).limit(500);
   const [{ data: pendientes }, rp, { data: pagos }, { data: editar }] = await Promise.all([
     qPend,
     resumenPendientesPago(supabase, hoy()),
-    supabase.from('v_pagos_emitidos').select('*').order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(300),
+    consultaPagosEmitidos(supabase).limit(300),
     sp.editar ? supabase.from('pendientes_pago').select('*').eq('id', sp.editar).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
@@ -71,7 +71,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
                 <Link href={todos ? '/pagos' : '/pagos?todos=1'} className="link text-xs">{todos ? 'Ver solo los que faltan pagar' : 'Ver todos, incluidos pagados y anulados'}</Link>
                 <ExportarCSV
                   nombre="pendientes-de-pago"
-                  filas={(pendientes ?? []).map((p) => ({ Vence: p.vencimiento, Concepto: p.concepto, Cuota: p.cuota ? `${p.cuota}/${p.cuotas}` : '', Categoria: et(p.categoria), Beneficiario: p.beneficiario ?? '', Importe: p.importe, Pagado: p.pagado, Saldo: p.saldo, Estado: et(p.estado) }))}
+                  exportar={{ clave: 'pendientes', filtros: { todos: todos ? '1' : undefined } }}
                 />
               </div>
             }
@@ -151,7 +151,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
           acciones={
             <ExportarCSV
               nombre="pagos-emitidos"
-              filas={(pagos ?? []).map((p) => ({ Fecha: p.fecha, A: p.destinatario, Medio: et(p.medio), Numero: p.numero ?? '', Vence: p.fecha_acreditacion ?? '', Importe: p.importe, Aplicado: p.aplicado, 'Sin aplicar': p.sin_aplicar }))}
+              exportar={{ clave: 'pagos-emitidos' }}
             />
           }
         >
