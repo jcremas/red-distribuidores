@@ -70,7 +70,8 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
       deCartera(supabase.from('v_saldos').select('*').order('saldo', { ascending: false })),
       deCartera(supabase.from('pagos').select('*, distribuidores(razon_social)').eq('estado', 'informado').order('fecha')),
       deCartera(supabase.from('pagos').select('*, distribuidores(razon_social)').in('medio', ['echeq', 'cheque']).eq('estado', 'confirmado').gte('fecha_acreditacion', hoy()).order('fecha_acreditacion')),
-      deCartera(supabase.from('v_facturas').select('*').gt('pendiente', 0).lte('vencimiento', masDias(15)).order('vencimiento').limit(100)),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      traerTodo<any>(() => deCartera(supabase.from('v_facturas').select('*').gt('pendiente', 0).lte('vencimiento', masDias(15)).order('vencimiento').order('id'))).then((data) => ({ data })),
     ]);
     const af = await resumenAFacturar(supabase, c.ids ?? null);
     const enlacePend = await enlacesComprobantes(supabase, (pendientes ?? []).map((p) => p.comprobante_archivo));

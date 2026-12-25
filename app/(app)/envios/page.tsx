@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, PageHeader } from '@/components/ui';
@@ -26,7 +27,9 @@ export default async function Envios({ searchParams }: { searchParams: Promise<R
   const esAdmin = perfil.rol === 'admin';
   const f = sp.f ?? 'abiertos';
   const [{ data }, { data: provs }, { data: cfg }] = await Promise.all([
-    supabase.from('v_envios').select('id,numero,pedido_id,pedido_numero,destinatario,transportista,transportista_id,deposito,fecha,estado,remito,seguimiento,costo_estimado,factura').order('fecha', { ascending: false }).limit(500),
+    // todos: los chips, «a facturar» y su estimado los necesitan completos
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_envios').select('id,numero,pedido_id,pedido_numero,destinatario,transportista,transportista_id,deposito,fecha,estado,remito,seguimiento,costo_estimado,factura').order('fecha', { ascending: false }).order('id')).then((data) => ({ data })),
     supabase.from('proveedores').select('id,razon_social,transportista,activo').eq('activo', true).order('razon_social'),
     supabase.from('config_venta_directa').select('*').maybeSingle(),
   ]);

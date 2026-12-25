@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
+import { Paginador, armarUrl } from '@/components/svi/lista';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
@@ -24,7 +26,7 @@ type Liquidacion = {
 
 const ESTADO: Record<string, string> = { pendiente: 'Pendiente de pago', vencida: 'Vencida', parcial: 'Pago parcial', pagada: 'Pagada', anulada: 'Anulada' };
 
-export default async function Comisiones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; vendedor?: string }> }) {
+export default async function Comisiones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; vendedor?: string; pagina?: string }> }) {
   const sp = await searchParams;
   const { supabase, admin, perfil } = await sesionInterna();
   // Un vendedor ve solo lo suyo (además lo filtra la base)
@@ -39,11 +41,12 @@ export default async function Comisiones({ searchParams }: { searchParams: Promi
       : Promise.resolve({ data: [] as Factura[] }),
     supabase
       .from('v_comisiones_liquidaciones')
-      .select('*')
+      .select('*', { count: 'exact' })
       .match(sel ? { vendedor_id: sel } : {})
       .order('fecha', { ascending: false })
       .order('numero', { ascending: false })
-      .limit(200),
+      .order('id')
+      .range(...rangoPagina(numeroPagina(sp.pagina))),
   ]);
   const resumen = (res ?? []) as Resumen[];
   const facturas = (fac.data ?? []) as Factura[];
@@ -174,6 +177,7 @@ export default async function Comisiones({ searchParams }: { searchParams: Promi
         ) : (
           <Vacio>No hay liquidaciones.</Vacio>
         )}
+        <Paginador total={liq.count ?? 0} pagina={numeroPagina(sp.pagina)} porPagina={POR_PAGINA} href={(n) => armarUrl('/comisiones', { vendedor: sp.vendedor })({ pagina: n > 1 ? String(n) : undefined })} />
         {admin && (
           <p className="mt-2 text-xs text-muted-foreground">
             Para pagar una liquidación: <Link href="/pagos/nuevo" className="link">registrá un pago</Link> al proveedor del vendedor y aplicalo a la factura. Queda en la cuenta del proveedor y en el cashflow.

@@ -26,9 +26,11 @@ export async function alarmasBodega(supabase: SB) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     traerTodo<any>(() => supabase.from('v_recomendaciones').select('*').eq('vigente', true).is('orden_id', null).order('lote_id').order('regla_id')).then((data) => ({ data })),
     supabase.from('v_fermentaciones').select('lote_id,codigo,nombre,color,ultimo_control,densidad,temperatura,vasijas_codigos'),
-    supabase.from('v_ordenes_trabajo').select('id,numero,titulo,prioridad,fecha_programada,vencida,asignado_nombre,lote_codigo').in('estado', ['pendiente', 'en_curso'])
-      .lte('fecha_programada', h).order('fecha_programada').limit(200),
-    supabase.from('movimientos_vino').select('id,numero,tipo,created_at').eq('estado', 'pendiente').lt('created_at', hace48).order('created_at').limit(50),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_ordenes_trabajo').select('id,numero,titulo,prioridad,fecha_programada,vencida,asignado_nombre,lote_codigo').in('estado', ['pendiente', 'en_curso'])
+      .lte('fecha_programada', h).order('fecha_programada').order('id')).then((data) => ({ data })),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('movimientos_vino').select('id,numero,tipo,created_at').eq('estado', 'pendiente').lt('created_at', hace48).order('created_at').order('id')).then((data) => ({ data })),
   ]);
   const F = (ferm ?? []) as Fermentacion[];
   const ids = F.map((f) => f.lote_id);

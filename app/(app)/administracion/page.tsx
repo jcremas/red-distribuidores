@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { redirect } from 'next/navigation';
 import { Banknote, ClipboardCheck, HandCoins, Landmark, Receipt, Wallet } from 'lucide-react';
 import { sesion } from '@/lib/auth';
@@ -31,11 +32,15 @@ export default async function InicioAdministracion({ searchParams }: { searchPar
   const h = hoy();
   const limite = new Date(Date.parse(`${h}T12:00:00Z`) + DIAS * 864e5).toISOString().slice(0, 10);
   const [pend, facs, cheq, saldos, pagosInf, fondos, red, compras, ocs, avisosErr] = await Promise.all([
-    supabase.from('v_pendientes_pago').select('id,concepto,beneficiario,saldo,vencimiento,estado').in('estado', ['pendiente', 'parcial', 'vencido']).lte('vencimiento', limite).order('vencimiento').limit(200),
-    supabase.from('v_facturas_proveedores').select('id,proveedor,comprobante,pendiente,vencimiento,dias_vencida').gt('pendiente', 0).lte('vencimiento', limite).order('vencimiento').limit(200),
-    supabase.from('v_cheques').select('id,tipo,numero,banco,importe,fecha_pago,estado,distribuidor,entregado_a').in('estado', ['emitido', 'en_cartera']).lte('fecha_pago', limite).order('fecha_pago').limit(200),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_pendientes_pago').select('id,concepto,beneficiario,saldo,vencimiento,estado').in('estado', ['pendiente', 'parcial', 'vencido']).lte('vencimiento', limite).order('vencimiento').order('id')).then((data) => ({ data })),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_facturas_proveedores').select('id,proveedor,comprobante,pendiente,vencimiento,dias_vencida').gt('pendiente', 0).lte('vencimiento', limite).order('vencimiento').order('id')).then((data) => ({ data })),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_cheques').select('id,tipo,numero,banco,importe,fecha_pago,estado,distribuidor,entregado_a').in('estado', ['emitido', 'en_cartera']).lte('fecha_pago', limite).order('fecha_pago').order('id')).then((data) => ({ data })),
     supabase.from('v_saldos').select('distribuidor_id,distribuidor,saldo,vencido,pagos_por_confirmar').order('vencido', { ascending: false }),
-    supabase.from('pagos').select('id,fecha,importe,medio,distribuidores(razon_social)').eq('estado', 'informado').order('fecha').limit(50),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('pagos').select('id,fecha,importe,medio,distribuidores(razon_social)').eq('estado', 'informado').order('fecha').order('id')).then((data) => ({ data })),
     supabase.from('v_saldos_fondos').select('cuenta_id,saldo,activa'),
     supabase.from('v_alertas').select('*'),
     alarmasCompras(supabase, { interno, admin, enologo, uid: user.id }),

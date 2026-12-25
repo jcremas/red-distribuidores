@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, pesos } from '@/lib/format';
 import { Aviso, Badge, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
@@ -16,7 +17,8 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
   const { supabase } = await sesionInterna();
   const [{ data: saldos }, { data: vencimientos }, { data: cheques }] = await Promise.all([
     supabase.from('v_saldos_proveedores').select('*').order('proveedor'),
-    supabase.from('v_facturas_proveedores').select('*').gt('pendiente', 0).lte('vencimiento', masDias(15)).order('vencimiento').limit(100),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('v_facturas_proveedores').select('*').gt('pendiente', 0).lte('vencimiento', masDias(15)).order('vencimiento').order('id')).then((data) => ({ data })),
     supabase.from('v_cheques').select('*').eq('tipo', 'propio').eq('estado', 'emitido').order('fecha_pago'),
   ]);
   const tot = (k: string) => (saldos ?? []).reduce((s, r) => s + Number(r[k] ?? 0), 0);

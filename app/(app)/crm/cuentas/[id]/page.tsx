@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { traerTodo } from '@/lib/traer-todo';
 import { notFound } from 'next/navigation';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, pesos } from '@/lib/format';
@@ -36,7 +37,8 @@ export default async function Cuenta({ params, searchParams }: { params: Promise
     supabase.from('v_crm_cuentas').select('*').eq('id', id).single(),
     supabase.from('crm_contactos').select('*').eq('cuenta_id', id).order('principal', { ascending: false }).order('nombre'),
     supabase.from('v_crm_oportunidades').select('*').eq('cuenta_id', id).order('created_at', { ascending: false }),
-    supabase.from('crm_actividades').select('*, crm_contactos(nombre), crm_oportunidades(titulo), perfiles!crm_actividades_responsable_id_fkey(nombre)').eq('cuenta_id', id).order('fecha', { ascending: false }).limit(200),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('crm_actividades').select('*, crm_contactos(nombre), crm_oportunidades(titulo), perfiles!crm_actividades_responsable_id_fkey(nombre)').eq('cuenta_id', id).order('fecha', { ascending: false }).order('id')).then((data) => ({ data })),
     supabase.from('crm_etapas').select('id,nombre').eq('tipo', 'abierta').eq('activa', true).order('orden'),
     responsablesInternos(supabase),
   ]);

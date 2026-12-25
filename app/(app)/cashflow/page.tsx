@@ -46,7 +46,8 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
   const [{ data: resumen, error }, { data: cuentas }, { data: ingresos }, { data: detalle }, af] = await Promise.all([
     supabase.rpc('cashflow_resumen', { ...params, p_periodo: porMes ? 'mes' : 'semana' }),
     supabase.from('v_saldos_fondos').select('*').order('activa', { ascending: false }).order('nombre'),
-    supabase.from('ingresos_previstos').select('*').eq('realizado', false).order('fecha').limit(200),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traerTodo<any>(() => supabase.from('ingresos_previstos').select('*').eq('realizado', false).order('fecha').order('id')).then((data) => ({ data })),
     sp.ver && finVer
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ? traerTodo<any>(() => supabase.rpc('cashflow_movimientos', { ...params, p_hasta: finVer < hasta ? finVer : hasta }).gte('fecha', sp.ver).order('fecha').order('origen').order('ref').order('concepto')).then((data) => ({ data }))
