@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { RepeticionTrasvase } from '@/components/svi/trasvase';
 import { CalendarRange, Plus } from 'lucide-react';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, litros, TIPOS_MOV_VINO } from '@/lib/format';
@@ -61,6 +62,7 @@ export default async function Movimientos({ searchParams }: { searchParams: Prom
           {operaBodega && <Link href="/bodega/movimientos/nuevo" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Registrar movimiento</Link>}
         </>} />
       <Aviso sp={sp} />
+      {sp.ok && <RepeticionTrasvase />}
 
       {!!pendientes.length && (
         <section className="mb-6 rounded-xl border border-border border-l-4 border-l-warning bg-card p-4 shadow-soft">

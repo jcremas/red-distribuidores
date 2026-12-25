@@ -11,6 +11,8 @@ import { AvisoSinStock, CartelArriba, CartelStock } from './cartel';
 import { GrillaVasijas, LeyendaVino, type VasijaFicha } from './mapa-nave';
 import { RecorridoPedido } from './seguimiento';
 import { EsqueletoPantalla } from './estados';
+import { EscenaTrasvase } from './trasvase';
+import { armarEscena, type VasijaEscena } from '@/lib/escena-trasvase';
 import { Botella } from '../tienda/botella';
 import { seguimientoCliente } from '@/lib/seguimiento';
 
@@ -114,6 +116,14 @@ export function GuiaEstilos({ ruta, sp }: { ruta: string; sp: { hoja?: string; q
         <div id="vasijas" className="mb-4"><GrillaVasijas vasijas={VASIJAS_MUESTRA} /></div>
         <LeyendaVino />
       </Panel>
+      <Panel titulo="Trasiego y corte (vista previa)" bajada="Casos sintéticos, no son vasijas de la bodega. La vista previa no registra nada; se reinicia al cambiar la selección; con «reducir movimiento» muestra el resultado quieto y el resumen en texto." className="mb-6">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <EscenaTrasvase rotulo="Vista previa · no registrada" escena={armarEscena([{ vasija_id: 'b1', lote: 'L00-0001', litros: 60 }], [{ vasija_id: 'p1', litros: 60 }], TRASVASE_MUESTRA)} />
+          <EscenaTrasvase rotulo="Vista previa · no registrada" escena={armarEscena([{ vasija_id: 't1', lote: 'L00-0001', litros: 60 }, { vasija_id: 't2', lote: 'L00-0002', litros: 40 }], [{ vasija_id: 'p1', litros: 100 }], TRASVASE_MUESTRA)} />
+          <EscenaTrasvase rotulo="Vista previa · no registrada" escena={armarEscena([{ vasija_id: 'p1', lote: 'L00-0001', litros: 150 }], [{ vasija_id: 'b1', litros: 150 }], TRASVASE_MUESTRA)} />
+          <EscenaTrasvase rotulo="Vista previa · no registrada" escena={armarEscena([{ vasija_id: 'b1', lote: 'L00-0001', litros: 60 }], [{ vasija_id: 'x', litros: 60 }], TRASVASE_MUESTRA)} />
+        </div>
+      </Panel>
       <Panel titulo="Cargando" bajada="Esqueleto con la forma de la pantalla (loading.tsx de cada grupo de rutas). El error usa ErrorPantalla con Reintentar." className="mb-6">
         <EsqueletoPantalla tarjetas={2} filas={3} />
       </Panel>
@@ -157,3 +167,11 @@ export function GuiaEstilos({ ruta, sp }: { ruta: string; sp: { hoja?: string; q
     </div>
   );
 }
+
+const TRASVASE_MUESTRA = new Map<string, VasijaEscena>([
+  ['b1', { codigo: 'MUESTRA-B', tipo: 'barrica', capacidad: 300, litros: 180 }],
+  ['p1', { codigo: 'MUESTRA-P', tipo: 'pileta', capacidad: 1000, litros: 200 }],
+  ['t1', { codigo: 'MUESTRA-T1', tipo: 'tanque', capacidad: 500, litros: 100 }],
+  ['t2', { codigo: 'MUESTRA-T2', tipo: 'tanque', capacidad: 500, litros: 80 }],
+  ['x', { codigo: 'MUESTRA-X', tipo: 'tanque', capacidad: null, litros: 0 }],
+]);
