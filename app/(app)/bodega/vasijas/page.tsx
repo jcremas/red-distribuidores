@@ -9,13 +9,15 @@ import { Kpi } from '@/components/svi/kpi';
 import { Insignia, PuntoVino } from '@/components/svi/insignias';
 import type { Tono } from '@/components/svi/tonos';
 import { Dato, Hoja, NumeroGrande } from '@/components/svi/hoja';
-import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, SelectorVista, armarUrl } from '@/components/svi/lista';
+import { LeyendaVino, MapaEstablecimientos } from '@/components/svi/mapa-nave';
+import { agruparMapa, type VasijaMapaFila } from '@/lib/mapa-vasijas';
 import { FormVasija, type Sector } from './form-vasija';
 
 // Vasijas (estilo Administración): indicadores, búsqueda, chips por situación y por tipo, tabla (PC) o
 // tarjetas (celular), ficha lateral ?ver= y alta en panel (?nueva=1). La ficha completa (aforo, edición,
 // historial) sigue en /bodega/vasijas/[id].
-type Sp = { ok?: string; error?: string; tipo?: string; f?: string; ver?: string; q?: string; nueva?: string };
+type Sp = { ok?: string; error?: string; tipo?: string; f?: string; ver?: string; q?: string; nueva?: string; vista?: string };
 type V = {
   id: string; codigo: string; establecimiento: string; sector: string; tipo: string; grupo: string | null; capacidad_l: number;
   litros: number; ocupacion_pct: number; lote_id: string | null; lote_codigo: string | null; lote_nombre: string | null; lote_color: string | null;
@@ -57,8 +59,9 @@ export default async function Vasijas({ searchParams }: { searchParams: Promise<
   const porSit = buscadas.filter(sit.f);
   const filas = porSit.filter((v) => !sp.tipo || v.tipo === sp.tipo);
   const tipos = [...new Set(porSit.map((v) => v.tipo))];
-  const base = { f: sp.f, tipo: sp.tipo, q: sp.q, ver: sp.ver };
+  const base = { f: sp.f, tipo: sp.tipo, q: sp.q, ver: sp.ver, vista: sp.vista };
   const url = armarUrl('/bodega/vasijas', base);
+  const enMapa = sp.vista === 'mapa';
   const lista = url({ ver: undefined, nueva: undefined });
   const sel = sp.ver ? todas.find((v) => v.id === sp.ver) : undefined;
   const cap = filas.reduce((a, v) => a + Number(v.capacidad_l), 0);
@@ -88,6 +91,7 @@ export default async function Vasijas({ searchParams }: { searchParams: Promise<
 
       <BarraLista ruta="/bodega/vasijas" params={base} q={sp.q} placeholder="Buscá por código, lote, grupo o sector…"
         total={<>{filas.length} {filas.length === 1 ? 'vasija' : 'vasijas'}</>}
+        acciones={<SelectorVista lista={!enMapa} textoTarjetas="Mapa" hrefTarjetas={url({ vista: 'mapa', ver: undefined })} hrefLista={url({ vista: undefined, ver: undefined })} />}
         chips={<>
           {SITUACION.map((x) => (
             <Chip key={x.id} href={url({ f: x.id === 'todas' || sit.id === x.id ? undefined : x.id, tipo: undefined, ver: undefined })} activo={!bajas && sit.id === x.id && x.id !== 'todas'}>
@@ -101,7 +105,12 @@ export default async function Vasijas({ searchParams }: { searchParams: Promise<
           ))}
         </>} />
 
-      <ListaAdaptable
+      {enMapa ? (!filas.length ? <section className="card-soft p-5"><Vacio titulo="No hay vasijas" texto="Probá con otro filtro o búsqueda." /></section> : (
+        <>
+          <div className="mb-4"><LeyendaVino /></div>
+          <MapaEstablecimientos mapa={agruparMapa(filas as unknown as VasijaMapaFila[])} />
+        </>
+      )) : <ListaAdaptable
         vacio={!filas.length ? <Vacio titulo="No hay vasijas" texto={todas.length ? 'Probá con otro filtro o búsqueda.' : enologo ? 'Creá la primera con «Nueva vasija».' : undefined} /> : undefined}
         tabla={
           <table className="w-full text-sm">
@@ -135,7 +144,7 @@ export default async function Vasijas({ searchParams }: { searchParams: Promise<
               </> : undefined}
               cifra={Number(v.litros) ? litros(v.litros) : '—'} subcifra={`${Math.round(Number(v.ocupacion_pct) || 0)} % de ${litros(v.capacidad_l)}`} />
           </li>
-        ))} />
+        ))} />}
 
       {sel && (
         <Hoja cerrar={lista} sobre={`${et(sel.tipo)} · ${sel.establecimiento} · ${sel.sector}`} titulo={sel.codigo}

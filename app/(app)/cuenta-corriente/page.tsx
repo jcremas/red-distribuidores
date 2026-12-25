@@ -13,7 +13,7 @@ import { Kpi } from '@/components/svi/kpi';
 import { Insignia } from '@/components/svi/insignias';
 import { Aparecer, BOTON, Encabezado, Panel, Vacio as Vacio2 } from '@/components/svi/pagina';
 import { Dato, Hoja, NumeroGrande } from '@/components/svi/hoja';
-import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from '@/components/svi/lista';
+import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, SelectorVista, armarUrl } from '@/components/svi/lista';
 
 const masDias = (n: number) => {
   const d = new Date(hoy() + 'T12:00:00');
@@ -52,7 +52,7 @@ function FormPago({ distribuidores, d, interno, usuario }: { distribuidores: { i
   );
 }
 
-export default async function CuentaCorriente({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; facturas?: string; v?: string; q?: string; f?: string; ver?: string; pago?: string; pd?: string }> }) {
+export default async function CuentaCorriente({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string; facturas?: string; v?: string; q?: string; f?: string; ver?: string; pago?: string; pd?: string; vista?: string }> }) {
   const sp = await searchParams;
   const { supabase, interno, user } = await sesion();
   const { data: ds } = await supabase.from('distribuidores').select('id,razon_social').order('razon_social');
@@ -88,7 +88,8 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
     const fil = FIL.find((x) => x.id === sp.f) ?? FIL[0];
     const texto = (sp.q ?? '').trim().toLowerCase();
     const filas = todos.filter((r) => !texto || r.distribuidor.toLowerCase().includes(texto)).filter(fil.f);
-    const base = { v: sp.v, q: sp.q, f: sp.f, ver: sp.ver };
+    const base = { v: sp.v, q: sp.q, f: sp.f, ver: sp.ver, vista: sp.vista };
+    const enTarjetas = sp.vista === 'tarjetas';
     const url = armarUrl('/cuenta-corriente', base);
     const mia = c.vendedores.some((x) => x.id === c.yo);
     const elegido = sp.ver ? todos.find((r) => r.distribuidor_id === sp.ver) : null;
@@ -132,6 +133,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
 
         <BarraLista ruta="/cuenta-corriente" params={base} q={sp.q} placeholder="Buscá un distribuidor…"
           total={`${filas.length} de ${todos.length}`}
+          acciones={<SelectorVista lista={!enTarjetas} hrefTarjetas={url({ vista: 'tarjetas', ver: undefined })} hrefLista={url({ vista: undefined, ver: undefined })} />}
           chips={<>
             {FIL.map((x) => {
               const n = todos.filter(x.f).length;
@@ -143,7 +145,29 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
               ? <Chip href={url({ v: c.v === c.yo ? undefined : c.yo, ver: undefined })} activo={c.v === c.yo}>Mi cartera</Chip>
               : c.v ? <Chip href={url({ v: undefined })} activo>Cartera de {c.vendedores.find((x) => x.id === c.v)?.nombre}</Chip> : null)}
           </>} />
-        <ListaAdaptable
+        {enTarjetas ? (!filas.length ? <section className="card-soft p-5"><Vacio2 titulo="Nadie con estos criterios" texto="Probá con otro filtro o tocá Limpiar." /></section> : (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {filas.map((r) => (
+              <li key={r.distribuidor_id}>
+                <Link href={url({ ver: r.distribuidor_id })} scroll={false}
+                  className={`card-soft flex h-full min-h-[132px] flex-col gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-lift ${sp.ver === r.distribuidor_id ? 'ring-2 ring-primary/40' : ''}`}>
+                  <span className="flex items-start gap-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-foreground">{r.distribuidor}</span>
+                      <span className="block truncate text-xs text-muted-foreground">Último pago {fecha(r.ultimo_pago)}{Number(r.pagos_por_confirmar) ? ` · ${pesos(r.pagos_por_confirmar)} por confirmar` : ''}</span>
+                    </span>
+                    {Number(r.limite_credito) > 0 && r.credito_disponible < 0 && <Insignia tono="peligro">Sin crédito</Insignia>}
+                  </span>
+                  <span className="mt-auto grid grid-cols-3 gap-2">
+                    <span><span className="block text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Saldo</span><span className="text-lg font-semibold tabular-nums">{pesos(r.saldo)}</span></span>
+                    <span><span className="block text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Vencido</span><span className={`text-lg font-semibold tabular-nums ${r.vencido > 0 ? 'text-destructive' : 'text-muted-foreground'}`}>{pesos(r.vencido)}</span></span>
+                    <span className="text-right"><span className="block text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Disponible</span><span className={`text-lg font-semibold tabular-nums ${r.credito_disponible < 0 ? 'text-destructive' : ''}`}>{Number(r.limite_credito) > 0 ? pesos(r.credito_disponible) : '—'}</span></span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )) : <ListaAdaptable
           vacio={!filas.length ? <Vacio2 titulo="Nadie con estos criterios" texto="Probá con otro filtro o tocá Limpiar." /> : undefined}
           tabla={
             <table className="w-full text-sm">
@@ -171,7 +195,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
               titulo={r.distribuidor} detalle={`Último pago ${fecha(r.ultimo_pago)}`}
               estado={r.vencido > 0 ? <Insignia tono="peligro" punto>{pesos(r.vencido)} vencido</Insignia> : undefined}
               cifra={pesos(r.saldo)} subcifra="saldo" /></li>
-          ))} />
+          ))} />}
 
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           <Panel titulo="Vencimientos" bajada="Facturas vencidas y por vencer en 15 días">
