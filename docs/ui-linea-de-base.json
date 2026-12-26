@@ -1,6 +1,6 @@
 {
  "resumen": {
-  "archivos": 226,
+  "archivos": 228,
   "pantallas": 132,
   "pantallasLimpias": 131,
   "pantallasSinSvi": 8,
@@ -313,7 +313,7 @@
   },
   {
    "archivo": "app/(app)/bodega/costos/page.tsx",
-   "lineas": 253,
+   "lineas": 260,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -1704,7 +1704,7 @@
   },
   {
    "archivo": "app/(app)/pedidos/tienda/datos.ts",
-   "lineas": 54,
+   "lineas": 69,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2003,7 +2003,7 @@
   },
   {
    "archivo": "app/(cliente)/cliente/page.tsx",
-   "lineas": 67,
+   "lineas": 69,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2068,7 +2068,7 @@
   },
   {
    "archivo": "app/(cliente)/cliente/resumen/page.tsx",
-   "lineas": 96,
+   "lineas": 98,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2496,6 +2496,19 @@
    "cliente": true
   },
   {
+   "archivo": "components/svi/aviso-falla-carga.tsx",
+   "lineas": 28,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": true,
+   "esPantalla": false,
+   "cliente": false
+  },
+  {
    "archivo": "components/svi/aviso-hoja.tsx",
    "lineas": 13,
    "crudo": 0,
@@ -2718,7 +2731,7 @@
   },
   {
    "archivo": "components/svi/pagina.tsx",
-   "lineas": 54,
+   "lineas": 58,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2745,6 +2758,19 @@
   {
    "archivo": "components/svi/recordar-listas.tsx",
    "lineas": 47,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": true,
+   "esPantalla": false,
+   "cliente": true
+  },
+  {
+   "archivo": "components/svi/reintentar.tsx",
+   "lineas": 17,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2861,7 +2887,7 @@
   },
   {
    "archivo": "components/tienda/carrito.tsx",
-   "lineas": 270,
+   "lineas": 272,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2874,7 +2900,7 @@
   },
   {
    "archivo": "components/tienda/catalogo.tsx",
-   "lineas": 158,
+   "lineas": 166,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,

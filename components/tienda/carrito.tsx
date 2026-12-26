@@ -13,6 +13,8 @@ export type ProductoTienda = {
   formato_ml: number; por_caja: number; precio: number | null; publico: number | null;
   color?: string | null; foto?: string | null; alt?: string | null; descripcion?: string | null;
   cartel?: string | null; es_promo?: boolean; situacion?: SituacionStock | null;
+  /** Condiciones de la promoción en la tienda del distribuidor; sin ella se muestra la nota del portal de clientes. */
+  promo_nota?: string | null;
   /** Disponible en el depósito elegido (tienda del distribuidor); undefined = no se muestra. */
   disponible?: number | null;
 };
