@@ -1,13 +1,13 @@
 {
  "pantallas": 132,
- "coherentes": 31,
+ "coherentes": 32,
  "conteo": {
-  "E1": 77,
+  "E1": 72,
   "E2": 6,
-  "K1": 27,
-  "B1": 43,
-  "T1": 51,
-  "F1": 6,
+  "K1": 23,
+  "B1": 39,
+  "T1": 46,
+  "F1": 5,
   "N1": 1,
   "N2": 1,
   "C1": 7,
@@ -559,11 +559,6 @@
    "ruta": "/cashflow",
    "archivo": "app/(app)/cashflow/page.tsx",
    "hallazgos": {
-    "E1": true,
-    "K1": true,
-    "B1": true,
-    "T1": true,
-    "F1": true,
     "U1": "p"
    },
    "otros": [
@@ -576,10 +571,6 @@
    "ruta": "/cheques",
    "archivo": "app/(app)/cheques/page.tsx",
    "hallazgos": {
-    "E1": true,
-    "K1": true,
-    "B1": true,
-    "T1": true,
     "U1": "v"
    },
    "otros": []
@@ -712,12 +703,7 @@
   {
    "ruta": "/comisiones",
    "archivo": "app/(app)/comisiones/page.tsx",
-   "hallazgos": {
-    "E1": true,
-    "K1": true,
-    "B1": true,
-    "T1": true
-   },
+   "hallazgos": {},
    "otros": [
     "vendedor"
    ]
@@ -793,8 +779,6 @@
    "ruta": "/costos",
    "archivo": "app/(app)/costos/page.tsx",
    "hallazgos": {
-    "E1": true,
-    "T1": true,
     "U1": "p"
    },
    "otros": []
@@ -1073,10 +1057,6 @@
    "ruta": "/pagos",
    "archivo": "app/(app)/pagos/page.tsx",
    "hallazgos": {
-    "E1": true,
-    "K1": true,
-    "B1": true,
-    "T1": true,
     "U1": "v"
    },
    "otros": [
