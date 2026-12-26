@@ -8,6 +8,9 @@ export const version = {
   fecha: process.env.NEXT_PUBLIC_APP_FECHA ?? '',
 };
 
+/** Marca de la compilación: cambia con cada despliegue. */
+export const huellaVersion = () => `${version.numero}-${version.commit}-${version.fecha}`;
+
 /** "v1.1.0 · PR #3 · a1b2c3d · 15/12/2026 14:05" */
 export function textoVersion() {
   const f = version.fecha
