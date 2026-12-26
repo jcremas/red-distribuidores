@@ -1,9 +1,14 @@
 import { sesion } from '@/lib/auth';
 import { traerTodo } from '@/lib/traer-todo';
 import { et, fecha, hoy, nf } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { activarCampana, crearCampana } from '../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { tonoDeColor } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function Campanas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
@@ -26,10 +31,10 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader sobre={interno ? 'Red · Ventas' : 'Comercial'} titulo={interno ? 'Campañas' : 'Campañas vigentes'} sub="Las campañas para distribuidores se aplican solas en cada pedido que cumpla las condiciones. Las promociones para clientes de la red se muestran en el portal de clientes y las da el distribuidor al venderles." />
+      <Encabezado sobre={interno ? 'Red · Ventas' : 'Comercial'} titulo={interno ? 'Campañas' : 'Campañas vigentes'} bajada="Las campañas para distribuidores se aplican solas en cada pedido que cumpla las condiciones. Las promociones para clientes de la red se muestran en el portal de clientes y las da el distribuidor al venderles." />
       <Aviso sp={sp} />
-      <Card>
-        <Tabla>
+      <Panel>
+        <TablaApilada>
           <thead><tr><th>Campaña</th><th>Para</th><th>Beneficio</th><th>Vigencia</th><th>Productos</th>{interno && <th>Distribuidores</th>}{interno && <th className="num">Unid. vendidas</th>}<th>Estado</th></tr></thead>
           <tbody>
             {cs?.map((c) => {
@@ -38,7 +43,7 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
               return (
                 <tr key={c.id}>
                   <td>{c.nombre}<div className="max-w-xs whitespace-normal text-xs text-muted-foreground">{c.descripcion}</div></td>
-                  <td>{c.audiencia === 'clientes_red' ? <Badge tono="vino">Clientes de la red</Badge> : <Badge tono="gris">Distribuidores</Badge>}</td>
+                  <td>{c.audiencia === 'clientes_red' ? <Insignia tono="vino">Clientes de la red</Insignia> : <Insignia tono="neutro">Distribuidores</Insignia>}</td>
                   <td>
                     {c.tipo === 'porcentaje' ? `${c.descuento_pct}% off` : `${c.compra_unidades} + ${c.bonifica_unidades} sin cargo (pide ${c.compra_unidades + c.bonifica_unidades}, paga ${c.compra_unidades})`}
                     {c.minimo_unidades > 0 && <div className="text-xs text-muted-foreground">mín. {c.minimo_unidades} u. por producto</div>}
@@ -48,7 +53,7 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
                   {interno && <td className="max-w-xs whitespace-normal text-xs">{c.todos_distribuidores ? 'Todos' : c.campana_distribuidores.map((x: { distribuidores: { razon_social: string } }) => x.distribuidores.razon_social).join(', ')}</td>}
                   {interno && <td className="num">{r.unidades}<div className="text-xs text-muted-foreground">{r.descuento ? `desc. $${nf(Math.round(r.descuento))}` : ''}</div></td>}
                   <td>
-                    <Badge tono={vigente ? 'verde' : 'gris'}>{vigente ? 'Vigente' : c.activa ? (c.desde > h ? 'Programada' : 'Vencida') : 'Pausada'}</Badge>
+                    <Insignia tono={tonoDeColor(vigente ? 'verde' : 'gris')}>{vigente ? 'Vigente' : c.activa ? (c.desde > h ? 'Programada' : 'Vencida') : 'Pausada'}</Insignia>
                     {interno && (
                       <form action={activarCampana} className="mt-1">
                         <input type="hidden" name="id" value={c.id} />
@@ -61,34 +66,34 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
               );
             })}
           </tbody>
-        </Tabla>
+        </TablaApilada>
         {!cs?.length && <Vacio>No hay campañas.</Vacio>}
-      </Card>
+      </Panel>
 
       {interno && (
-        <Card titulo="Nueva campaña" className="mt-6">
+        <Panel titulo="Nueva campaña" className="mt-6">
           <form action={crearCampana} className="space-y-4">
             <div className="grid-form">
-              <Campo label="Nombre *"><input name="nombre" required className="input w-full" placeholder="Día del Malbec" /></Campo>
-              <Campo label="Descripción"><input name="descripcion" className="input w-full" /></Campo>
-              <Campo label="Para" ayuda="Clientes de la red: se ve en el portal de clientes (vinotecas de cada distribuidor) y NO descuenta en los pedidos a la bodega">
+              <Campo etiqueta="Nombre *"><input name="nombre" required className="input w-full" placeholder="Día del Malbec" /></Campo>
+              <Campo etiqueta="Descripción"><input name="descripcion" className="input w-full" /></Campo>
+              <Campo etiqueta="Para" ayuda="Clientes de la red: se ve en el portal de clientes (vinotecas de cada distribuidor) y NO descuenta en los pedidos a la bodega">
                 <select name="audiencia" className="input w-full">
                   <option value="distribuidores">Distribuidores y revendedores directos (se aplica en sus pedidos)</option>
                   <option value="clientes_red">Clientes de la red (informativa, en el portal de clientes)</option>
                 </select>
               </Campo>
-              <Campo label="Tipo">
+              <Campo etiqueta="Tipo">
                 <select name="tipo" className="input w-full">
                   <option value="porcentaje">{et('porcentaje')}</option>
                   <option value="bonificacion">Bonificación N + M (ej. 11 + 1: pide 12, paga 11)</option>
                 </select>
               </Campo>
-              <Campo label="% de descuento *" ayuda="Obligatorio si el tipo es % descuento"><input name="descuento_pct" type="number" step="0.5" min={0} max={100} className="input w-full" /></Campo>
-              <Campo label="N (unidades que paga)" ayuda="Obligatorio si es bonificación. En 11 + 1, N = 11"><input name="compra_unidades" type="number" min={1} className="input w-full" placeholder="11" /></Campo>
-              <Campo label="M (sin cargo)" ayuda="El pedido mínimo es N + M (en 11 + 1, 12 unidades)"><input name="bonifica_unidades" type="number" min={1} className="input w-full" placeholder="1" /></Campo>
-              <Campo label="Mínimo de unidades por producto"><input name="minimo_unidades" type="number" min={0} defaultValue={0} className="input w-full" /></Campo>
-              <Campo label="Desde *"><input type="date" name="desde" required defaultValue={h} className="input w-full" /></Campo>
-              <Campo label="Hasta *"><input type="date" name="hasta" required className="input w-full" /></Campo>
+              <Campo etiqueta="% de descuento *" ayuda="Obligatorio si el tipo es % descuento"><input name="descuento_pct" type="number" step="0.5" min={0} max={100} className="input w-full" /></Campo>
+              <Campo etiqueta="N (unidades que paga)" ayuda="Obligatorio si es bonificación. En 11 + 1, N = 11"><input name="compra_unidades" type="number" min={1} className="input w-full" placeholder="11" /></Campo>
+              <Campo etiqueta="M (sin cargo)" ayuda="El pedido mínimo es N + M (en 11 + 1, 12 unidades)"><input name="bonifica_unidades" type="number" min={1} className="input w-full" placeholder="1" /></Campo>
+              <Campo etiqueta="Mínimo de unidades por producto"><input name="minimo_unidades" type="number" min={0} defaultValue={0} className="input w-full" /></Campo>
+              <Campo etiqueta="Desde *"><input type="date" name="desde" required defaultValue={h} className="input w-full" /></Campo>
+              <Campo etiqueta="Hasta *"><input type="date" name="hasta" required className="input w-full" /></Campo>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <fieldset>
@@ -110,7 +115,7 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
             </div>
             <Enviar>Crear campaña</Enviar>
           </form>
-        </Card>
+        </Panel>
       )}
     </>
   );

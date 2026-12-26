@@ -1,10 +1,13 @@
 import Link from 'next/link';
 import { sesionCliente } from '@/lib/auth';
 import { et, fecha, hoy, MEDIOS, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { Encabezado } from '@/components/svi/pagina';
 import { informarPagoCliente } from '@/app/(app)/acciones';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { Campo } from '@/components/svi/hoja';
 
 type Cuenta = {
   razon_social: string; dias_pago: number; saldo: number; vencido: number; por_confirmar: number;
@@ -62,7 +65,7 @@ export default async function MiCuenta({ searchParams }: { searchParams: Promise
                   <span className="font-medium text-foreground">{f.comprobante ?? et(f.tipo)}</span>
                   <span className="block text-xs text-muted-foreground">{fecha(f.fecha)} · vence {fecha(f.vencimiento)}{f.descripcion ? ` · ${f.descripcion}` : ''}</span>
                 </span>
-                <Badge estado={f.estado}>{et(f.estado)}</Badge>
+                <Insignia tono={tonoEstado(f.estado)}>{et(f.estado)}</Insignia>
                 <span className="w-32 text-right tabular-nums">
                   <span className="font-medium text-foreground">{pesos(Number(f.importe))}</span>
                   {Number(f.pendiente) > 0 && Number(f.pendiente) < Number(f.importe) && <span className="block text-xs text-muted-foreground">debe {pesos(Number(f.pendiente))}</span>}
@@ -77,17 +80,17 @@ export default async function MiCuenta({ searchParams }: { searchParams: Promise
         <section className="card-soft p-5">
           <h2 className="mb-3 text-[15px] font-semibold text-foreground">Informar un pago</h2>
           <form action={informarPagoCliente} className="grid gap-3 sm:grid-cols-2">
-            <Campo label="Importe *"><input name="importe" type="number" min={0.01} step="0.01" required defaultValue={abiertas.length ? Number(c.saldo) || undefined : undefined} className="input w-full" /></Campo>
-            <Campo label="Fecha"><input name="fecha" type="date" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
-            <Campo label="Medio">
+            <Campo etiqueta="Importe *"><input name="importe" type="number" min={0.01} step="0.01" required defaultValue={abiertas.length ? Number(c.saldo) || undefined : undefined} className="input w-full" /></Campo>
+            <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
+            <Campo etiqueta="Medio">
               <select name="medio" className="input w-full" defaultValue="transferencia">
                 {MEDIOS.map((m) => <option key={m} value={m}>{et(m)}</option>)}
               </select>
             </Campo>
-            <Campo label="N° de operación o cheque"><input name="numero" className="input w-full" /></Campo>
-            <Campo label="Banco"><input name="banco" className="input w-full" /></Campo>
-            <Campo label="Vencimiento del cheque" ayuda="Solo cheque o eCheq."><input name="fecha_acreditacion" type="date" className="input w-full" /></Campo>
-            <div className="sm:col-span-2"><Campo label="Comentario"><input name="notas" className="input w-full" /></Campo></div>
+            <Campo etiqueta="N° de operación o cheque"><input name="numero" className="input w-full" /></Campo>
+            <Campo etiqueta="Banco"><input name="banco" className="input w-full" /></Campo>
+            <Campo etiqueta="Vencimiento del cheque" ayuda="Solo cheque o eCheq."><input name="fecha_acreditacion" type="date" className="input w-full" /></Campo>
+            <div className="sm:col-span-2"><Campo etiqueta="Comentario"><input name="notas" className="input w-full" /></Campo></div>
             <div className="sm:col-span-2"><Enviar>Informar pago</Enviar></div>
           </form>
           <p className="mt-2 text-xs text-muted-foreground">Impacta en tu saldo cuando la bodega lo confirma.</p>
@@ -99,7 +102,7 @@ export default async function MiCuenta({ searchParams }: { searchParams: Promise
             <ul className="space-y-2 text-sm">
               {c.pagos.map((p, i) => (
                 <li key={`p${i}`} className="flex justify-between gap-2">
-                  <span>{fecha(p.fecha)} · {et(p.medio)}{p.numero ? ` ${p.numero}` : ''} <Badge estado={p.estado}>{et(p.estado)}</Badge></span>
+                  <span>{fecha(p.fecha)} · {et(p.medio)}{p.numero ? ` ${p.numero}` : ''} <Insignia tono={tonoEstado(p.estado)}>{et(p.estado)}</Insignia></span>
                   <span className="tabular-nums">{pesos(Number(p.importe))}</span>
                 </li>
               ))}

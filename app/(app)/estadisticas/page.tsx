@@ -2,9 +2,14 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesion } from '@/lib/auth';
 import { et, fecha, hoy, numero, pesos, nf, diasDesdeHoy } from '@/lib/format';
-import { Badge, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Vacio } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
 import { Barras, Participacion } from '@/components/Barras';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { tonoDeColor } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
 
 type SP = { tab?: string; desde?: string; hasta?: string; d?: string; clase?: string; tipo?: string };
 const TIPOS: Record<string, string> = { distribuidor: 'Distribuidores', revendedor_directo: 'Revendedores directos' };
@@ -50,7 +55,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader sobre={interno ? 'Red' : undefined} titulo={interno ? 'Estadísticas' : 'Mis estadísticas'} sub={`Del ${fecha(desde)} al ${fecha(hasta)}`} />
+      <Encabezado sobre={interno ? 'Red' : undefined} titulo={interno ? 'Estadísticas' : 'Mis estadísticas'} bajada={`Del ${fecha(desde)} al ${fecha(hasta)}`} />
       <div className="mb-4 flex flex-wrap gap-1 border-b border-border print:hidden">
         {tabs.map((t) => (
           <Link key={t.id} href={qs({ tab: t.id })} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t.id ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
@@ -141,12 +146,12 @@ async function Ventas({ desde, hasta, d, tipo }: { desde: string; hasta: string;
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Facturación" valor={pesos(importe)} detalle={`${numero(tot('unidades'))} unidades`} />
-        <Stat label="Costo de mercadería" valor={pesos(costo)} detalle={`incluye ${numero(tot('bonificadas'))} u. bonificadas`} />
-        <Stat label="Margen bruto" valor={pesos(importe - costo)} detalle={importe ? `${pct(((importe - costo) / importe) * 100)} sobre ventas` : undefined} tono="ok" />
-        <Stat label="Descuentos otorgados" valor={pesos(tot('descuento'))} />
-        <Stat label="Gastos comerciales" valor={pesos(totGastos)} detalle={<Link href="/costos" className="link">Cargar gastos</Link>} />
-        <Stat label="ROI comercial" valor={costo + totGastos > 0 ? pct((resultado / (costo + totGastos)) * 100) : '—'} detalle={`Resultado ${pesos(resultado)}`} tono={resultado < 0 ? 'alerta' : 'neutro'} />
+        <Kpi etiqueta="Facturación" valor={pesos(importe)} detalle={`${numero(tot('unidades'))} unidades`} />
+        <Kpi etiqueta="Costo de mercadería" valor={pesos(costo)} detalle={`incluye ${numero(tot('bonificadas'))} u. bonificadas`} />
+        <Kpi etiqueta="Margen bruto" valor={pesos(importe - costo)} detalle={importe ? `${pct(((importe - costo) / importe) * 100)} sobre ventas` : undefined} tono="ok" />
+        <Kpi etiqueta="Descuentos otorgados" valor={pesos(tot('descuento'))} />
+        <Kpi etiqueta="Gastos comerciales" valor={pesos(totGastos)} detalle={<Link href="/costos" className="link">Cargar gastos</Link>} />
+        <Kpi etiqueta="ROI comercial" valor={costo + totGastos > 0 ? pct((resultado / (costo + totGastos)) * 100) : '—'} detalle={`Resultado ${pesos(resultado)}`} tono={resultado < 0 ? 'peligro' : 'neutro'} />
       </div>
       {sinCosto.length > 0 && (
         <div className="rounded-lg border border-warning/40 bg-warning/15 px-4 py-3 text-sm text-warning-foreground">
@@ -154,16 +159,16 @@ async function Ventas({ desde, hasta, d, tipo }: { desde: string; hasta: string;
         </div>
       )}
       <div className="grid gap-6 xl:grid-cols-2">
-        <Card titulo="Facturación por mes">
+        <Panel titulo="Facturación por mes">
           <Barras datos={M.map((m) => ({ etiqueta: mesCorto(m.clave), valor: Number(m.importe), detalle: `${m.unidades} u.` }))} formato={(n) => pesos(n)} />
-        </Card>
-        <Card titulo="Margen bruto por mes">
+        </Panel>
+        <Panel titulo="Margen bruto por mes">
           <Barras datos={M.map((m) => ({ etiqueta: mesCorto(m.clave), valor: Number(m.importe) - Number(m.costo ?? 0), detalle: Number(m.importe) ? `${pct(((Number(m.importe) - Number(m.costo ?? 0)) / Number(m.importe)) * 100)}` : '' }))} formato={(n) => pesos(n)} />
-        </Card>
+        </Panel>
       </div>
 
-      <Card titulo="Rentabilidad por producto" acciones={<ExportarCSV nombre="rentabilidad-productos" filas={P.map((p) => ({ Producto: p.etiqueta, Unidades: p.unidades, Bonificadas: p.bonificadas, Facturacion: p.importe, Descuentos: p.descuento, Costo: p.costo ?? '', Margen: p.importe - Number(p.costo ?? 0) }))} />}>
-        <Tabla>
+      <Panel titulo="Rentabilidad por producto" accion={<ExportarCSV nombre="rentabilidad-productos" filas={P.map((p) => ({ Producto: p.etiqueta, Unidades: p.unidades, Bonificadas: p.bonificadas, Facturacion: p.importe, Descuentos: p.descuento, Costo: p.costo ?? '', Margen: p.importe - Number(p.costo ?? 0) }))} />}>
+        <TablaApilada>
           <thead><tr><th>Producto</th><th className="num">Unid.</th><th className="num">Facturación</th><th>Participación</th><th className="num">Precio medio</th><th className="num">Costo unit.</th><th className="num">Margen</th><th className="num">Margen %</th><th className="num">ROI</th></tr></thead>
           <tbody>
             {P.map((p) => {
@@ -184,13 +189,13 @@ async function Ventas({ desde, hasta, d, tipo }: { desde: string; hasta: string;
               );
             })}
           </tbody>
-        </Tabla>
+        </TablaApilada>
         {!P.length && <Vacio>Sin ventas en el período.</Vacio>}
-      </Card>
+      </Panel>
 
       <div className="grid gap-6 xl:grid-cols-3">
-        <Card titulo="Por marca" className="xl:col-span-2">
-          <Tabla>
+        <Panel titulo="Por marca" className="xl:col-span-2">
+          <TablaApilada>
             <thead><tr><th>Marca</th><th className="num">Unid.</th><th className="num">Facturación</th><th>Participación</th><th className="num">Margen</th><th className="num">Margen %</th></tr></thead>
             <tbody>
               {B.map((b) => (
@@ -202,9 +207,9 @@ async function Ventas({ desde, hasta, d, tipo }: { desde: string; hasta: string;
                 </tr>
               ))}
             </tbody>
-          </Tabla>
-        </Card>
-        <Card titulo="Gastos comerciales por tipo">
+          </TablaApilada>
+        </Panel>
+        <Panel titulo="Gastos comerciales por tipo">
           {gastosCat.length ? (
             <ul className="space-y-2 text-sm">
               {gastosCat.map(([c, v]) => (
@@ -215,16 +220,16 @@ async function Ventas({ desde, hasta, d, tipo }: { desde: string; hasta: string;
               ))}
             </ul>
           ) : <Vacio>Sin gastos cargados en el período.</Vacio>}
-        </Card>
+        </Panel>
       </div>
 
-      <Card titulo="ROI por distribuidor" acciones={<ExportarCSV nombre="roi-distribuidores" filas={R.map((r) => ({ Distribuidor: r.distribuidor, Canal: TIPOS[r.tipo ?? 'distribuidor'] ?? '', Unidades: r.unidades, Facturacion: r.importe, Costo: r.costo, Margen: r.margen, Gastos: r.gastos, Resultado: r.resultado, 'ROI %': r.roi_pct ?? '', 'Consignacion a costo': r.consignacion_a_costo, Saldo: r.saldo, Vencido: r.vencido }))} />}>
-        <Tabla>
+      <Panel titulo="ROI por distribuidor" accion={<ExportarCSV nombre="roi-distribuidores" filas={R.map((r) => ({ Distribuidor: r.distribuidor, Canal: TIPOS[r.tipo ?? 'distribuidor'] ?? '', Unidades: r.unidades, Facturacion: r.importe, Costo: r.costo, Margen: r.margen, Gastos: r.gastos, Resultado: r.resultado, 'ROI %': r.roi_pct ?? '', 'Consignacion a costo': r.consignacion_a_costo, Saldo: r.saldo, Vencido: r.vencido }))} />}>
+        <TablaApilada>
           <thead><tr><th>Distribuidor</th><th className="num">Unid.</th><th className="num">Facturación</th><th className="num">Margen</th><th className="num">Margen %</th><th className="num">Gastos</th><th className="num">Resultado</th><th className="num">ROI</th><th className="num">Consig. a costo</th><th className="num">Deuda (vencida)</th></tr></thead>
           <tbody>
             {R.map((r) => (
               <tr key={r.distribuidor_id}>
-                <td><Link className="link" href={`/distribuidores/${r.distribuidor_id}`}>{r.distribuidor}</Link>{r.tipo === 'revendedor_directo' && <> <Badge tono="azul">Directo</Badge></>}</td>
+                <td><Link className="link" href={`/distribuidores/${r.distribuidor_id}`}>{r.distribuidor}</Link>{r.tipo === 'revendedor_directo' && <> <Insignia tono="info">Directo</Insignia></>}</td>
                 <td className="num">{numero(r.unidades)}</td>
                 <td className="num">{pesos(r.importe)}</td>
                 <td className="num">{pesos(r.margen)}</td>
@@ -237,12 +242,12 @@ async function Ventas({ desde, hasta, d, tipo }: { desde: string; hasta: string;
               </tr>
             ))}
           </tbody>
-        </Tabla>
+        </TablaApilada>
         <p className="mt-3 text-xs text-muted-foreground">
           Facturación = pedidos en firme facturados + consignación vendida facturada (en la fecha de la factura) − devoluciones. Resultado = facturación − costo de mercadería (incluye bonificadas) − gastos comerciales asignados al distribuidor.
           ROI = resultado ÷ (costo + gastos). “Consig. a costo” es tu capital inmovilizado en su depósito.
         </p>
-      </Card>
+      </Panel>
     </div>
   );
 }
@@ -269,17 +274,17 @@ async function Sellout({ desde, hasta, d, interno }: { desde: string; hasta: str
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Unidades vendidas" valor={numero(u)} />
-        <Stat label="Importe vendido" valor={pesos(imp)} detalle="a precio de venta del distribuidor" />
-        <Stat label="Clientes que compraron" valor={numero(clientes)} />
-        <Stat label="Ticket promedio" valor={pesos(M.reduce((s, m) => s + Number(m.operaciones), 0) ? imp / M.reduce((s, m) => s + Number(m.operaciones), 0) : null)} />
+        <Kpi etiqueta="Unidades vendidas" valor={numero(u)} />
+        <Kpi etiqueta="Importe vendido" valor={pesos(imp)} detalle="a precio de venta del distribuidor" />
+        <Kpi etiqueta="Clientes que compraron" valor={numero(clientes)} />
+        <Kpi etiqueta="Ticket promedio" valor={pesos(M.reduce((s, m) => s + Number(m.operaciones), 0) ? imp / M.reduce((s, m) => s + Number(m.operaciones), 0) : null)} />
       </div>
-      <Card titulo="Unidades vendidas por mes">
+      <Panel titulo="Unidades vendidas por mes">
         <Barras datos={M.map((m) => ({ etiqueta: mesCorto(m.clave), valor: Number(m.unidades), detalle: pesos(m.importe) }))} formato={(n) => `${numero(n)} u.`} />
-      </Card>
+      </Panel>
       <div className="grid gap-6 xl:grid-cols-2">
-        <Card titulo="Por producto">
-          <Tabla>
+        <Panel titulo="Por producto">
+          <TablaApilada>
             <thead><tr><th>Producto</th><th className="num">Unid.</th><th>Participación</th><th className="num">Importe</th><th className="num">Precio medio</th><th className="num">Clientes</th></tr></thead>
             <tbody>
               {P.map((p) => (
@@ -289,11 +294,11 @@ async function Sellout({ desde, hasta, d, interno }: { desde: string; hasta: str
                 </tr>
               ))}
             </tbody>
-          </Tabla>
+          </TablaApilada>
           {!P.length && <Vacio>Sin ventas en el período.</Vacio>}
-        </Card>
-        <Card titulo="Por canal">
-          <Tabla>
+        </Panel>
+        <Panel titulo="Por canal">
+          <TablaApilada>
             <thead><tr><th>Canal</th><th className="num">Unid.</th><th>Participación</th><th className="num">Importe</th><th className="num">Clientes</th></tr></thead>
             <tbody>
               {K.map((k) => (
@@ -303,29 +308,29 @@ async function Sellout({ desde, hasta, d, interno }: { desde: string; hasta: str
                 </tr>
               ))}
             </tbody>
-          </Tabla>
-        </Card>
-        <Card titulo="Mejores clientes" acciones={<ExportarCSV nombre="clientes-ranking" filas={C.map((c) => ({ Cliente: c.etiqueta, Unidades: c.unidades, Importe: c.importe, Compras: c.operaciones }))} />}>
-          <Tabla>
+          </TablaApilada>
+        </Panel>
+        <Panel titulo="Mejores clientes" accion={<ExportarCSV nombre="clientes-ranking" filas={C.map((c) => ({ Cliente: c.etiqueta, Unidades: c.unidades, Importe: c.importe, Compras: c.operaciones }))} />}>
+          <TablaApilada>
             <thead><tr><th>#</th><th>Cliente</th><th className="num">Unid.</th><th className="num">Importe</th><th className="num">Compras</th></tr></thead>
             <tbody>
               {C.slice(0, 20).map((c, i) => (
                 <tr key={c.clave}><td className="text-muted-foreground">{i + 1}</td><td>{c.etiqueta}</td><td className="num">{numero(c.unidades)}</td><td className="num">{pesos(c.importe)}</td><td className="num">{c.operaciones}</td></tr>
               ))}
             </tbody>
-          </Tabla>
-        </Card>
+          </TablaApilada>
+        </Panel>
         {interno && !d && (
-          <Card titulo="Por distribuidor">
-            <Tabla>
+          <Panel titulo="Por distribuidor">
+            <TablaApilada>
               <thead><tr><th>Distribuidor</th><th className="num">Unid.</th><th>Participación</th><th className="num">Importe</th><th className="num">Clientes</th></tr></thead>
               <tbody>
                 {D.map((x) => (
                   <tr key={x.clave}><td>{x.etiqueta}</td><td className="num">{numero(x.unidades)}</td><td><Participacion valor={x.unidades} total={u} /></td><td className="num">{pesos(x.importe)}</td><td className="num">{x.clientes}</td></tr>
                 ))}
               </tbody>
-            </Tabla>
-          </Card>
+            </TablaApilada>
+          </Panel>
         )}
       </div>
     </div>
@@ -357,21 +362,21 @@ async function Stock({ desde, hasta, d, interno, clase, qs }: { desde: string; h
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {orden.map((c) => (
-          <Stat
+          <Kpi
             key={c}
-            label={CLASES[c].label}
+            etiqueta={CLASES[c].label}
             valor={`${cuenta(c).length} ítems`}
             detalle={`${numero(unidades(cuenta(c)))} u.${interno ? ` · ${pesos(valor(cuenta(c)))} a costo` : ''}`}
-            tono={c === 'inmovilizado' ? 'alerta' : 'neutro'}
+            tono={c === 'inmovilizado' ? 'peligro' : 'neutro'}
             href={qs({ tab: 'stock', clase: c })}
           />
         ))}
       </div>
-      <Card
+      <Panel
         titulo={clase ? `Rotación — ${CLASES[clase]?.label}` : 'Rotación por producto'}
-        acciones={<div className="flex gap-3">{clase && <Link href={qs({ tab: 'stock' })} className="link text-xs">Ver todos</Link>}<ExportarCSV nombre="rotacion" filas={filas.map((r) => ({ Distribuidor: r.distribuidor, Producto: r.producto, Stock: r.total, 'Vendidas 90d': r.vendidas_90d, 'Ultima venta': r.ultima_venta ?? '', 'Dias sin venta': r.dias_sin_venta ?? '', 'Cobertura dias': r.dias_cobertura ?? '', 'Rotacion anual': r.rotacion_anual ?? '', Clasificacion: CLASES[r.clasificacion]?.label }))} /></div>}
+        accion={<div className="flex gap-3">{clase && <Link href={qs({ tab: 'stock' })} className="link text-xs">Ver todos</Link>}<ExportarCSV nombre="rotacion" filas={filas.map((r) => ({ Distribuidor: r.distribuidor, Producto: r.producto, Stock: r.total, 'Vendidas 90d': r.vendidas_90d, 'Ultima venta': r.ultima_venta ?? '', 'Dias sin venta': r.dias_sin_venta ?? '', 'Cobertura dias': r.dias_cobertura ?? '', 'Rotacion anual': r.rotacion_anual ?? '', Clasificacion: CLASES[r.clasificacion]?.label }))} /></div>}
       >
-        <Tabla>
+        <TablaApilada>
           <thead><tr>{interno && <th>Distribuidor</th>}<th>Producto</th><th className="num">Stock</th><th className="num">Vend. 30d</th><th className="num">Vend. 90d</th><th>Última venta</th><th className="num">Días sin venta</th><th className="num">Cobertura</th><th className="num">Rotación anual</th>{interno && <th className="num">Valor a costo</th>}<th>Estado</th></tr></thead>
           <tbody>
             {filas.map((r) => (
@@ -386,19 +391,19 @@ async function Stock({ desde, hasta, d, interno, clase, qs }: { desde: string; h
                 <td className="num">{r.dias_cobertura === null ? '∞' : `${r.dias_cobertura} d`}</td>
                 <td className="num">{r.rotacion_anual === null ? '—' : `${r.rotacion_anual}×`}</td>
                 {interno && <td className="num">{pesos(r.valor_a_costo)}</td>}
-                <td><Badge tono={CLASES[r.clasificacion]?.tono}>{CLASES[r.clasificacion]?.label}</Badge></td>
+                <td><Insignia tono={tonoDeColor(CLASES[r.clasificacion]?.tono)}>{CLASES[r.clasificacion]?.label}</Insignia></td>
               </tr>
             ))}
           </tbody>
-        </Tabla>
+        </TablaApilada>
         {!filas.length && <Vacio>Nada en esta categoría.</Vacio>}
         <p className="mt-3 text-xs text-muted-foreground">
           Inmovilizado: con stock y sin ventas en 90 días. Rotación lenta: el stock alcanza para más de 120 días. Riesgo de quiebre: alcanza para menos de 15 días.
           Rotación anual = ventas anualizadas ÷ stock actual (cuántas veces “da vuelta” el stock por año).
         </p>
-      </Card>
-      <Card titulo="Movimiento de stock por mes (unidades)">
-        <Tabla>
+      </Panel>
+      <Panel titulo="Movimiento de stock por mes (unidades)">
+        <TablaApilada>
           <thead><tr><th>Mes</th><th className="num">Entregas (sell-in)</th><th className="num">Ventas (sell-out)</th><th className="num">Devoluciones</th><th className="num">Ajustes</th><th className="num">Variación neta</th><th className="num">Sell-out / sell-in</th></tr></thead>
           <tbody>
             {MV.map((m) => (
@@ -413,10 +418,10 @@ async function Stock({ desde, hasta, d, interno, clase, qs }: { desde: string; h
               </tr>
             ))}
           </tbody>
-        </Tabla>
+        </TablaApilada>
         {!MV.length && <Vacio>Sin movimientos en el período.</Vacio>}
         <p className="mt-3 text-xs text-muted-foreground">Si las entregas superan sistemáticamente a las ventas, el canal se está cargando de stock (riesgo de que deje de comprar o pida descuentos).</p>
-      </Card>
+      </Panel>
     </div>
   );
 }
@@ -454,11 +459,11 @@ async function Precios({ interno }: { interno: boolean }) {
 
   return (
     <div className="space-y-6">
-      <Card
+      <Panel
         titulo={interno ? 'Lista base vs. precio real de venta vs. competencia (últimos 90 días)' : 'Tu lista vs. tus precios de venta vs. competencia (últimos 90 días)'}
-        acciones={<ExportarCSV nombre="precios-mercado" filas={(pm ?? []).map((p) => ({ Producto: p.producto, 'Precio distribuidor': p.precio_distribuidor ?? '', 'Sugerido mayorista': p.precio_sugerido_mayorista ?? '', 'Sugerido publico': p.precio_sugerido_publico ?? '', 'Venta promedio': p.venta_promedio ?? '', 'Markup real %': p.markup_real_pct ?? '', 'Desvio vs sugerido %': p.desvio_sugerido_pct ?? '', 'Competencia promedio': p.competencia_promedio ?? '', 'Brecha publico %': p.brecha_publico_pct ?? '' }))} />}
+        accion={<ExportarCSV nombre="precios-mercado" filas={(pm ?? []).map((p) => ({ Producto: p.producto, 'Precio distribuidor': p.precio_distribuidor ?? '', 'Sugerido mayorista': p.precio_sugerido_mayorista ?? '', 'Sugerido publico': p.precio_sugerido_publico ?? '', 'Venta promedio': p.venta_promedio ?? '', 'Markup real %': p.markup_real_pct ?? '', 'Desvio vs sugerido %': p.desvio_sugerido_pct ?? '', 'Competencia promedio': p.competencia_promedio ?? '', 'Brecha publico %': p.brecha_publico_pct ?? '' }))} />}
       >
-        <Tabla>
+        <TablaApilada>
           <thead>
             <tr>
               <th>Producto</th><th className="num">{interno ? 'Precio distrib.' : 'Tu costo'}</th><th className="num">Sug. mayorista</th><th className="num">Sug. público</th>
@@ -483,16 +488,16 @@ async function Precios({ interno }: { interno: boolean }) {
               </tr>
             ))}
           </tbody>
-        </Tabla>
+        </TablaApilada>
         <p className="mt-3 text-xs text-muted-foreground">
           Markup real: {interno ? 'cuánto por encima de su precio de compra vende el distribuidor' : 'cuánto por encima de tu precio de compra vendés'} en promedio. “vs. sugerido”: desvío del precio real contra el mayorista sugerido (alerta si supera ±10%).
           Brecha: precio sugerido al público contra el promedio de la competencia relevada (+ = más caro).
         </p>
-      </Card>
+      </Panel>
 
       {interno && (listas?.length ?? 0) > 1 && (
-        <Card titulo="Comparación entre listas (precio distribuidor)">
-          <Tabla>
+        <Panel titulo="Comparación entre listas (precio distribuidor)">
+          <TablaApilada>
             <thead><tr><th>Producto</th>{listas!.map((l) => <th key={l.id} className="num">{l.nombre}{l.es_base && ' (base)'}</th>)}</tr></thead>
             <tbody>
               {pm?.map((p) => {
@@ -513,13 +518,13 @@ async function Precios({ interno }: { interno: boolean }) {
                 );
               })}
             </tbody>
-          </Tabla>
-        </Card>
+          </TablaApilada>
+        </Panel>
       )}
 
-      <Card titulo="Evolución de precios de la competencia (promedio mensual al público)">
+      <Panel titulo="Evolución de precios de la competencia (promedio mensual al público)">
         {evol.size ? (
-          <Tabla>
+          <TablaApilada>
             <thead><tr><th>Producto competidor</th><th>Compite con</th>{meses.map((m) => <th key={m} className="num">{mesCorto(m)}</th>)}<th className="num">Variación</th></tr></thead>
             <tbody>
               {[...evol.entries()].map(([k, e]) => {
@@ -535,9 +540,9 @@ async function Precios({ interno }: { interno: boolean }) {
                 );
               })}
             </tbody>
-          </Tabla>
+          </TablaApilada>
         ) : <Vacio>Sin relevamientos en el último año. <Link href="/competencia" className="link">Cargar precios</Link></Vacio>}
-      </Card>
+      </Panel>
     </div>
   );
 }

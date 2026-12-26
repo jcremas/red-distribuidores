@@ -2,8 +2,12 @@ import { sesionCliente } from '@/lib/auth';
 import { traerTodo } from '@/lib/traer-todo';
 import { fecha, hoy, numero, pesos, diasDesdeHoy } from '@/lib/format';
 import type { CompraCliente } from '@/lib/portal';
-import { Card, Filtros, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Vacio } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { FormFiltros } from '@/components/svi/lista';
 
 export default async function MisCompras({ searchParams }: { searchParams: Promise<{ desde?: string; hasta?: string }> }) {
   const sp = await searchParams;
@@ -27,24 +31,24 @@ export default async function MisCompras({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader sobre="Portal de clientes"
+      <Encabezado sobre="Portal de clientes"
         titulo="Mis compras"
-        sub={`Lo que te vendió ${cliente.distribuidor}, según lo que registra en la red`}
+        bajada={`Lo que te vendió ${cliente.distribuidor}, según lo que registra en la red`}
         acciones={<ExportarCSV nombre="mis-compras" filas={C.map((c) => ({ Fecha: c.fecha, Comprobante: c.comprobante ?? '', Producto: c.producto, SKU: c.sku, Cantidad: c.cantidad, Precio: c.precio_venta ?? '', Importe: importe(c) }))} />}
       />
-      <Filtros>
+      <FormFiltros>
         <label className="text-xs text-muted-foreground">Desde<input type="date" name="desde" defaultValue={desde} className="input block" /></label>
         <label className="text-xs text-muted-foreground">Hasta<input type="date" name="hasta" defaultValue={hasta} className="input block" /></label>
         <button className="btn-sec">Ver</button>
-      </Filtros>
+      </FormFiltros>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Unidades" valor={numero(unidades)} />
-        <Stat label="Importe" valor={pesos(total)} />
-        <Stat label="Productos distintos" valor={numero(productos.length)} />
+        <Kpi etiqueta="Unidades" valor={numero(unidades)} />
+        <Kpi etiqueta="Importe" valor={pesos(total)} />
+        <Kpi etiqueta="Productos distintos" valor={numero(productos.length)} />
       </div>
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
-        <Card titulo="Detalle" className="xl:col-span-2">
-          <Tabla>
+        <Panel titulo="Detalle" className="xl:col-span-2">
+          <TablaApilada>
             <thead><tr><th>Fecha</th><th>Comprobante</th><th>Producto</th><th className="num">Cantidad</th><th className="num">Precio</th><th className="num">Importe</th></tr></thead>
             <tbody>
               {C.map((c, i) => (
@@ -58,20 +62,20 @@ export default async function MisCompras({ searchParams }: { searchParams: Promi
                 </tr>
               ))}
             </tbody>
-          </Tabla>
+          </TablaApilada>
           {!C.length && <Vacio>No hay compras en estas fechas.</Vacio>}
-        </Card>
-        <Card titulo="Por producto">
-          <Tabla>
+        </Panel>
+        <Panel titulo="Por producto">
+          <TablaApilada>
             <thead><tr><th>Producto</th><th className="num">Unid.</th><th className="num">Importe</th></tr></thead>
             <tbody>
               {productos.map((p) => (
                 <tr key={p.producto}><td>{p.producto}</td><td className="num">{numero(p.unidades)}</td><td className="num">{pesos(p.importe)}</td></tr>
               ))}
             </tbody>
-          </Tabla>
+          </TablaApilada>
           {!productos.length && <Vacio>—</Vacio>}
-        </Card>
+        </Panel>
       </div>
     </>
   );

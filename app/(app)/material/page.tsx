@@ -1,11 +1,13 @@
 import { sesion } from '@/lib/auth';
 import { et, TIPOS_RECURSO } from '@/lib/format';
 import { conEnlaces, type Recurso } from '@/lib/material';
-import { Aviso, Campo, Card, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { SubirArchivo } from '@/components/subir-archivo';
 import { ListaMaterial } from '@/components/material';
 import { activarRecurso, borrarRecurso, crearRecurso } from '../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function Material({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
@@ -19,44 +21,44 @@ export default async function Material({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader sobre={interno ? 'Red · Ventas' : 'Comercial'}
+      <Encabezado sobre={interno ? 'Red · Ventas' : 'Comercial'}
         titulo="Material descargable"
-        sub={interno ? 'Fichas técnicas, fotos, logos y presentaciones para distribuidores y clientes del portal' : 'Fichas técnicas, fotos, logos y presentaciones de la bodega'}
+        bajada={interno ? 'Fichas técnicas, fotos, logos y presentaciones para distribuidores y clientes del portal' : 'Fichas técnicas, fotos, logos y presentaciones de la bodega'}
       />
       <Aviso sp={sp} />
       {interno && (
-        <Card titulo="Publicar material" className="mb-6">
+        <Panel titulo="Publicar material" className="mb-6">
           <form action={crearRecurso} className="space-y-3">
             <div className="grid-form">
-              <Campo label="Título *"><input name="titulo" required className="input w-full" placeholder="Ficha técnica Traje Negro Malbec 2023" /></Campo>
-              <Campo label="Tipo">
+              <Campo etiqueta="Título *"><input name="titulo" required className="input w-full" placeholder="Ficha técnica Traje Negro Malbec 2023" /></Campo>
+              <Campo etiqueta="Tipo">
                 <select name="tipo" className="input w-full">{TIPOS_RECURSO.map((t) => <option key={t} value={t}>{et(t)}</option>)}</select>
               </Campo>
-              <Campo label="Producto" ayuda="Vacío = material general">
+              <Campo etiqueta="Producto" ayuda="Vacío = material general">
                 <select name="producto_id" className="input w-full">
                   <option value="">General</option>
                   {productos?.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
                 </select>
               </Campo>
-              <Campo label="Quién lo ve">
+              <Campo etiqueta="Quién lo ve">
                 <select name="visible_para" className="input w-full">
                   <option value="todos">Todo el portal (distribuidores y clientes)</option>
                   <option value="distribuidores">Solo distribuidores y revendedores directos</option>
                 </select>
               </Campo>
-              <Campo label="Descripción"><input name="descripcion" className="input w-full" /></Campo>
+              <Campo etiqueta="Descripción"><input name="descripcion" className="input w-full" /></Campo>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Campo label="Archivo (hasta 50 MB)" ayuda="Se sube al elegirlo; esperá a que diga Listo">
+              <Campo etiqueta="Archivo (hasta 50 MB)" ayuda="Se sube al elegirlo; esperá a que diga Listo">
                 <SubirArchivo bucket="recursos" />
               </Campo>
-              <Campo label="…o un link" ayuda="Google Drive, YouTube, Dropbox (si no subís archivo)">
+              <Campo etiqueta="…o un link" ayuda="Google Drive, YouTube, Dropbox (si no subís archivo)">
                 <input name="url" type="url" className="input w-full" placeholder="https://" />
               </Campo>
             </div>
             <Enviar>Publicar</Enviar>
           </form>
-        </Card>
+        </Panel>
       )}
       <ListaMaterial
         recursos={recursos}

@@ -19,7 +19,8 @@ const texto = (n: ReactNode): string => {
 };
 const elementos = (n: ReactNode) => Children.toArray(n).filter(isValidElement) as ConHijos[];
 
-export function TablaApilada({ children, className = '' }: { children: ReactNode; className?: string }) {
+/** `alRas`: para una tabla que ya va pegada al borde de su tarjeta (sin el margen negativo del Panel). */
+export function TablaApilada({ children, className = '', alRas = false }: { children: ReactNode; className?: string; alRas?: boolean }) {
   const partes = elementos(children);
   const cabeza = partes.find((p) => p.type === 'thead');
   const filaCabeza = cabeza ? elementos(cabeza.props.children).find((p) => p.type === 'tr') : undefined;
@@ -43,7 +44,7 @@ export function TablaApilada({ children, className = '' }: { children: ReactNode
     return nodo;
   };
   return (
-    <div className="-mx-5 overflow-x-auto max-md:mx-0 max-md:overflow-visible">
+    <div className={`${alRas ? 'max-md:px-4' : '-mx-5 max-md:mx-0'} overflow-x-auto max-md:overflow-visible`}>
       <table className={`tabla tabla-apilada min-w-full text-sm ${className}`}>{partes.map(marcar)}</table>
     </div>
   );

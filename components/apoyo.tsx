@@ -1,9 +1,14 @@
 import Link from 'next/link';
 import { et, fecha, hoy, TIPOS_APOYO } from '@/lib/format';
 import { fechaHora } from '@/lib/portal';
-import { Badge, Campo, Card, Tabla, Vacio } from '@/components/ui';
+import { Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { crearSolicitudApoyo } from '@/app/(app)/acciones';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { Panel } from '@/components/svi/pagina';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 export type Solicitud = {
   id: string;
@@ -44,17 +49,17 @@ export function NuevaSolicitud({
   titulo?: string;
 }) {
   return (
-    <Card titulo={titulo}>
+    <Panel titulo={titulo}>
       <form action={crearSolicitudApoyo} className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Campo label="Qué necesitás *">
+          <Campo etiqueta="Qué necesitás *">
             <select name="tipo" required className="input w-full">
               {TIPOS_APOYO.map((t) => <option key={t} value={t}>{et(t)} — {AYUDA_TIPOS[t]}</option>)}
             </select>
           </Campo>
-          <Campo label="Para cuándo"><input type="date" name="fecha_deseada" min={hoy()} className="input w-full" /></Campo>
+          <Campo etiqueta="Para cuándo"><input type="date" name="fecha_deseada" min={hoy()} className="input w-full" /></Campo>
           {distribuidores && (
-            <Campo label="Distribuidor *">
+            <Campo etiqueta="Distribuidor *">
               <select name="distribuidor_id" required className="input w-full">
                 <option value="">Elegí…</option>
                 {distribuidores.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
@@ -62,7 +67,7 @@ export function NuevaSolicitud({
             </Campo>
           )}
           {clientes && (
-            <Campo label="Para qué cliente" ayuda="Opcional: si es para un comercio en particular">
+            <Campo etiqueta="Para qué cliente" ayuda="Opcional: si es para un comercio en particular">
               <select name="cliente_id" className="input w-full">
                 <option value="">—</option>
                 {clientes.map((c) => <option key={c.id} value={c.id}>{c.razon_social}</option>)}
@@ -70,20 +75,20 @@ export function NuevaSolicitud({
             </Campo>
           )}
         </div>
-        <Campo label="Detalle *">
+        <Campo etiqueta="Detalle *">
           <textarea name="descripcion" required rows={3} className="input w-full" placeholder="Qué, cuánto, dónde y cualquier dato que sirva" />
         </Campo>
         <Enviar>Enviar solicitud</Enviar>
       </form>
-    </Card>
+    </Panel>
   );
 }
 
 /** Lista de solicitudes de apoyo; `base` es la ruta del detalle (/apoyo o /cliente/apoyo). */
 export function ListaSolicitudes({ solicitudes, base, conQuien = false }: { solicitudes: Solicitud[]; base: string; conQuien?: boolean }) {
   return (
-    <Card>
-      <Tabla>
+    <Panel>
+      <TablaApilada>
         <thead>
           <tr><th>Solicitud</th><th>Fecha</th><th>Tipo</th>{conQuien && <th>De</th>}<th>Detalle</th><th>Para el</th><th>Estado</th></tr>
         </thead>
@@ -103,23 +108,23 @@ export function ListaSolicitudes({ solicitudes, base, conQuien = false }: { soli
               )}
               <td className="max-w-md whitespace-normal text-sm">{s.descripcion}</td>
               <td>{s.fecha_deseada ? fecha(s.fecha_deseada) : '—'}</td>
-              <td><Badge estado={s.estado}>{et(s.estado)}</Badge></td>
+              <td><Insignia tono={tonoEstado(s.estado)}>{et(s.estado)}</Insignia></td>
             </tr>
           ))}
         </tbody>
-      </Tabla>
+      </TablaApilada>
       {!solicitudes.length && <Vacio>No hay solicitudes.</Vacio>}
-    </Card>
+    </Panel>
   );
 }
 
 /** Detalle de una solicitud tal como la ve quien la pidió. */
 export function DetalleSolicitud({ s }: { s: Solicitud }) {
   return (
-    <Card>
+    <Panel>
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
         <div><dt className="text-xs text-muted-foreground">Tipo</dt><dd>{et(s.tipo)}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Estado</dt><dd><Badge estado={s.estado}>{et(s.estado)}</Badge>{s.resuelto_en && <span className="ml-2 text-xs text-muted-foreground">{fechaHora(s.resuelto_en)}</span>}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Estado</dt><dd><Insignia tono={tonoEstado(s.estado)}>{et(s.estado)}</Insignia>{s.resuelto_en && <span className="ml-2 text-xs text-muted-foreground">{fechaHora(s.resuelto_en)}</span>}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Pedida</dt><dd>{fechaHora(s.created_at)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Para el</dt><dd>{s.fecha_deseada ? fecha(s.fecha_deseada) : '—'}</dd></div>
         {s.clientes && <div><dt className="text-xs text-muted-foreground">Cliente</dt><dd>{s.clientes.razon_social}</dd></div>}
@@ -129,6 +134,6 @@ export function DetalleSolicitud({ s }: { s: Solicitud }) {
           <dd className="whitespace-pre-line">{s.respuesta ?? <span className="text-muted-foreground">Todavía sin respuesta</span>}</dd>
         </div>
       </dl>
-    </Card>
+    </Panel>
   );
 }

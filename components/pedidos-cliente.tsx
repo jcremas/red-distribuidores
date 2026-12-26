@@ -1,6 +1,8 @@
 import { et } from '@/lib/format';
 import { fechaHora, type PedidoCliente } from '@/lib/portal';
-import { Badge } from '@/components/ui';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+
 
 /** Seguimiento de un pedido de cliente: enviado → derivado → confirmado → entregado */
 export function Seguimiento({ p, paraCliente = false }: { p: PedidoCliente; paraCliente?: boolean }) {
@@ -26,7 +28,7 @@ export function Seguimiento({ p, paraCliente = false }: { p: PedidoCliente; para
       </ol>
       {cerrado && (
         <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          <Badge estado={p.estado}>{et(p.estado)}</Badge>{' '}
+          <Insignia tono={tonoEstado(p.estado)}>{et(p.estado)}</Insignia>{' '}
           {p.estado === 'cancelado'
             ? `Cancelado por el cliente el ${fechaHora(p.cancelado_en)}.`
             : `Rechazado por ${p.rechazado_por === 'distribuidor' ? 'el distribuidor' : 'la bodega'} el ${fechaHora(p.rechazado_en)}: ${p.motivo_rechazo}`}

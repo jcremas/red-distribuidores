@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import { TIPOS_ACTIVIDAD, et, fecha, hoy } from '@/lib/format';
-import { Badge, Campo, Vacio } from '@/components/ui';
+import { Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { completarActividad, registrarActividadCrm } from '../acciones';
+import { tonoDeColor } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { Campo } from '@/components/svi/hoja';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Opcion = { id: string; nombre: string };
@@ -16,26 +19,26 @@ export function FormActividad({
       <input type="hidden" name="cuenta_id" value={cuentaId} />
       {oportunidadId && <input type="hidden" name="oportunidad_id" value={oportunidadId} />}
       <input type="hidden" name="volver" value={volver} />
-      <Campo label="¿Qué es?">
+      <Campo etiqueta="¿Qué es?">
         <select name="pendiente" className="input w-full">
           <option value="no">Algo que ya se hizo</option>
           <option value="si">Tarea para hacer</option>
         </select>
       </Campo>
-      <Campo label="Tipo">
+      <Campo etiqueta="Tipo">
         <select name="tipo" className="input w-full">{TIPOS_ACTIVIDAD.map((t) => <option key={t} value={t}>{et(t)}</option>)}</select>
       </Campo>
-      <Campo label="Fecha" ayuda="Para una tarea: cuándo hay que hacerla"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
+      <Campo etiqueta="Fecha" ayuda="Para una tarea: cuándo hay que hacerla"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
       {contactos.length ? (
-        <Campo label="Con quién">
+        <Campo etiqueta="Con quién">
           <select name="contacto_id" className="input w-full">
             <option value="">—</option>
             {contactos.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
           </select>
         </Campo>
       ) : <div />}
-      <Campo label="Descripción *" className="sm:col-span-2"><textarea name="descripcion" required rows={2} className="input w-full" placeholder="Qué se habló, qué se acordó, próximo paso…" /></Campo>
-      <Campo label="Responsable">
+      <Campo etiqueta="Descripción *" className="sm:col-span-2"><textarea name="descripcion" required rows={2} className="input w-full" placeholder="Qué se habló, qué se acordó, próximo paso…" /></Campo>
+      <Campo etiqueta="Responsable">
         <select name="responsable_id" defaultValue={yo} className="input w-full">{responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</select>
       </Campo>
       <div className="flex items-end"><Enviar>Guardar</Enviar></div>
@@ -59,7 +62,7 @@ export function Timeline({ actividades, volver, mostrarCuenta = false }: { activ
             <div>{et(a.tipo)}</div>
           </div>
           <div className="min-w-0 flex-1">
-            {a.pendiente && <Badge tono={a.fecha < hoyStr ? 'rojo' : 'ambar'}>{a.fecha < hoyStr ? 'Tarea vencida' : 'Tarea'}</Badge>}{' '}
+            {a.pendiente && <Insignia tono={tonoDeColor(a.fecha < hoyStr ? 'rojo' : 'ambar')}>{a.fecha < hoyStr ? 'Tarea vencida' : 'Tarea'}</Insignia>}{' '}
             <span className="whitespace-pre-line">{a.descripcion}</span>
             <div className="text-xs text-muted-foreground">
               {[mostrarCuenta && a.cuenta, a.oportunidad, a.contacto && `con ${a.contacto}`, a.responsable].filter(Boolean).join(' · ')}

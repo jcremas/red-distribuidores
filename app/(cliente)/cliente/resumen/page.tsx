@@ -2,7 +2,10 @@ import Link from 'next/link';
 import { sesionCliente } from '@/lib/auth';
 import { fecha, hoy, numero, pesos, diasDesdeHoy } from '@/lib/format';
 import { beneficio, type CompraCliente, type PromoCliente } from '@/lib/portal';
-import { BotonLink, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { BotonLink, Vacio } from '@/components/ui';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
 
 export default async function ResumenCliente() {
   const { supabase, perfil, cliente } = await sesionCliente();
@@ -30,9 +33,9 @@ export default async function ResumenCliente() {
 
   return (
     <>
-      <PageHeader sobre="Portal de clientes"
+      <Encabezado sobre="Portal de clientes"
         titulo="Mi resumen"
-        sub={cliente.nombre_fantasia || cliente.razon_social}
+        bajada={cliente.nombre_fantasia || cliente.razon_social}
         acciones={
           <>
             <BotonLink href="/cliente">Hacer pedido</BotonLink>
@@ -41,13 +44,13 @@ export default async function ResumenCliente() {
         }
       />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Compras del mes" valor={`${numero(delMes.reduce((s, c) => s + c.cantidad, 0))} u.`} detalle={pesos(total(delMes))} href="/cliente/compras" />
-        <Stat label="Últimos 90 días" valor={`${numero(C.reduce((s, c) => s + c.cantidad, 0))} u.`} detalle={pesos(total(C))} href="/cliente/compras" />
-        <Stat label="Pedidos en curso" valor={numero(enCurso ?? 0)} href="/cliente/pedidos" />
-        <Stat label="Última compra" valor={ultimas[0] ? fecha(ultimas[0].fecha) : '—'} detalle={ultimas[0]?.comprobante ?? undefined} />
+        <Kpi etiqueta="Compras del mes" valor={`${numero(delMes.reduce((s, c) => s + c.cantidad, 0))} u.`} detalle={pesos(total(delMes))} href="/cliente/compras" />
+        <Kpi etiqueta="Últimos 90 días" valor={`${numero(C.reduce((s, c) => s + c.cantidad, 0))} u.`} detalle={pesos(total(C))} href="/cliente/compras" />
+        <Kpi etiqueta="Pedidos en curso" valor={numero(enCurso ?? 0)} href="/cliente/pedidos" />
+        <Kpi etiqueta="Última compra" valor={ultimas[0] ? fecha(ultimas[0].fecha) : '—'} detalle={ultimas[0]?.comprobante ?? undefined} />
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card titulo="Tu distribuidor">
+        <Panel titulo="Tu distribuidor">
           <div className="space-y-1 text-sm">
             <div className="text-base font-medium">{cliente.distribuidor}</div>
             {cliente.distribuidor_contacto && <div>{cliente.distribuidor_contacto}</div>}
@@ -57,8 +60,8 @@ export default async function ResumenCliente() {
             {cliente.distribuidor_email && <div><a className="link" href={`mailto:${cliente.distribuidor_email}`}>{cliente.distribuidor_email}</a></div>}
             <p className="pt-2 text-xs text-muted-foreground">Tus pedidos los revisa la bodega y te los confirma y entrega tu distribuidor.</p>
           </div>
-        </Card>
-        <Card titulo="Promociones vigentes" acciones={<Link href="/cliente/promociones" className="link text-xs">Ver todas</Link>}>
+        </Panel>
+        <Panel titulo="Promociones vigentes" accion={<Link href="/cliente/promociones" className="link text-xs">Ver todas</Link>}>
           {P.length ? (
             <ul className="space-y-3 text-sm">
               {P.slice(0, 4).map((p) => (
@@ -71,21 +74,21 @@ export default async function ResumenCliente() {
           ) : (
             <Vacio>No hay promociones vigentes.</Vacio>
           )}
-        </Card>
-        <Card titulo="Últimas compras" acciones={<Link href="/cliente/compras" className="link text-xs">Ver todas</Link>}>
+        </Panel>
+        <Panel titulo="Últimas compras" accion={<Link href="/cliente/compras" className="link text-xs">Ver todas</Link>}>
           {ultimas.length ? (
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th>Fecha</th><th>Comprobante</th><th className="num">Unid.</th><th className="num">Importe</th></tr></thead>
               <tbody>
                 {ultimas.map((u, i) => (
                   <tr key={i}><td>{fecha(u.fecha)}</td><td>{u.comprobante ?? '—'}</td><td className="num">{numero(u.unidades)}</td><td className="num">{u.importe ? pesos(u.importe) : '—'}</td></tr>
                 ))}
               </tbody>
-            </Tabla>
+            </TablaApilada>
           ) : (
             <Vacio>Todavía no hay compras registradas.</Vacio>
           )}
-        </Card>
+        </Panel>
       </div>
     </>
   );

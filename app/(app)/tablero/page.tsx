@@ -2,9 +2,12 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, numero, pesos } from '@/lib/format';
-import { Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Vacio } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
 import { Barras, BarrasH } from '@/components/Barras';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
 
 type Fila = { clave: string; etiqueta: string; unidades: number; importe: number };
 type Deuda = { id: string; nombre: string; saldo: number; a_vencer: number; vencido: number; d0_30: number; d31_60: number; d61_90: number; mas_90: number; factura_mas_vieja: string | null };
@@ -17,7 +20,7 @@ function TablaDeuda({ filas, enlace }: { filas: Deuda[]; enlace: (id: string) =>
   if (!filas.length) return <Vacio>Sin deuda.</Vacio>;
   const t = (k: keyof Deuda) => filas.reduce((s, f) => s + Number(f[k] ?? 0), 0);
   return (
-    <Tabla>
+    <TablaApilada>
       <thead>
         <tr><th></th><th className="num">Saldo</th><th className="num">A vencer</th><th className="num">Vencido 1-30 d</th><th className="num">31-60 d</th><th className="num">61-90 d</th><th className="num">+90 d</th><th>Vencida desde</th></tr>
       </thead>
@@ -39,7 +42,7 @@ function TablaDeuda({ filas, enlace }: { filas: Deuda[]; enlace: (id: string) =>
           <td className="num">{pesos(t('d0_30'))}</td><td className="num">{pesos(t('d31_60'))}</td><td className="num">{pesos(t('d61_90'))}</td><td className="num">{pesos(t('mas_90'))}</td><td></td>
         </tr>
       </tbody>
-    </Tabla>
+    </TablaApilada>
   );
 }
 
@@ -100,9 +103,9 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader sobre="Red"
+      <Encabezado sobre="Red"
         titulo="Tablero de control"
-        sub={`Ventas facturadas ${anio}${anio === anioActual ? ' (a la fecha)' : ''} y estado de deudas hoy. Lo entregado o vendido en consignación sin facturar no cuenta como venta ni como deuda.`}
+        bajada={`Ventas facturadas ${anio}${anio === anioActual ? ' (a la fecha)' : ''} y estado de deudas hoy. Lo entregado o vendido en consignación sin facturar no cuenta como venta ni como deuda.`}
         acciones={<ExportarCSV nombre={`ventas-mensuales-${anio}`} filas={meses.map((m) => ({ Mes: `${MESES[m - 1]} ${anio}`, Unidades: mes(anio, m).unidades, Valor: mes(anio, m).importe, 'Unidades año anterior': mes(anio - 1, m).unidades, 'Valor año anterior': mes(anio - 1, m).importe }))} />}
       />
       <div className="mb-6 flex flex-wrap items-center gap-2 text-sm print:hidden">
@@ -118,18 +121,18 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
       </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label={`Venta ${MESES[mesKpi - 1].toLowerCase()} ${anio}`} valor={fmt(valor(mesSel))} detalle={`${enUnidades ? pesos(mesSel.importe) : `${numero(mesSel.unidades)} u.`} · ${variacion(valor(mesSel), valor(mesAnt))}`} />
-        <Stat label={`Venta ${anio}${anio === anioActual ? ' a la fecha' : ''}`} valor={fmt(valor(ytd))} detalle={`${enUnidades ? pesos(ytd.importe) : `${numero(ytd.unidades)} u.`} · ${variacion(valor(ytd), valor(ytdAnt))}`} />
-        <Stat label="Nos deben (distribuidores y directos)" valor={pesos(tot(DC, 'saldo'))} detalle={`Vencido: ${pesos(tot(DC, 'vencido'))}`} tono={tot(DC, 'vencido') > 0 ? 'alerta' : 'neutro'} href="/cuenta-corriente" />
-        <Stat label="Debemos (proveedores)" valor={pesos(tot(DP, 'saldo'))} detalle={`Vencido: ${pesos(tot(DP, 'vencido'))}`} tono={tot(DP, 'vencido') > 0 ? 'alerta' : 'neutro'} href="/proveedores" />
+        <Kpi etiqueta={`Venta ${MESES[mesKpi - 1].toLowerCase()} ${anio}`} valor={fmt(valor(mesSel))} detalle={`${enUnidades ? pesos(mesSel.importe) : `${numero(mesSel.unidades)} u.`} · ${variacion(valor(mesSel), valor(mesAnt))}`} />
+        <Kpi etiqueta={`Venta ${anio}${anio === anioActual ? ' a la fecha' : ''}`} valor={fmt(valor(ytd))} detalle={`${enUnidades ? pesos(ytd.importe) : `${numero(ytd.unidades)} u.`} · ${variacion(valor(ytd), valor(ytdAnt))}`} />
+        <Kpi etiqueta="Nos deben (distribuidores y directos)" valor={pesos(tot(DC, 'saldo'))} detalle={`Vencido: ${pesos(tot(DC, 'vencido'))}`} tono={tot(DC, 'vencido') > 0 ? 'peligro' : 'neutro'} href="/cuenta-corriente" />
+        <Kpi etiqueta="Debemos (proveedores)" valor={pesos(tot(DP, 'saldo'))} detalle={`Vencido: ${pesos(tot(DP, 'vencido'))}`} tono={tot(DP, 'vencido') > 0 ? 'peligro' : 'neutro'} href="/proveedores" />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">
-        <Card titulo={`Venta mensual ${anio}`} className="xl:col-span-2">
+        <Panel titulo={`Venta mensual ${anio}`} className="xl:col-span-2">
           <Barras datos={meses.map((m) => ({ etiqueta: MESES[m - 1], valor: valor(mes(anio, m)), detalle: `${anio - 1}: ${fmt(valor(mes(anio - 1, m)))}` }))} formato={fmt} alto={200} />
           <details className="mt-2 text-sm">
             <summary className="cursor-pointer text-xs text-muted-foreground">Ver tabla con el año anterior</summary>
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th>Mes</th><th className="num">{anio}</th><th className="num">{anio - 1}</th><th className="num">Variación</th></tr></thead>
               <tbody>
                 {meses.map((m) => {
@@ -137,17 +140,17 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
                   return <tr key={m}><td>{MESES[m - 1]}</td><td className="num">{fmt(a)}</td><td className="num">{fmt(b)}</td><td className="num">{b ? `${(((a - b) / Math.abs(b)) * 100).toFixed(0)}%` : '—'}</td></tr>;
                 })}
               </tbody>
-            </Tabla>
+            </TablaApilada>
           </details>
-        </Card>
-        <Card titulo="Venta anual">
+        </Panel>
+        <Panel titulo="Venta anual">
           <Barras datos={anios.map((y) => ({ etiqueta: y === anioActual ? `${y}*` : String(y), valor: valor(sumaAnio(y)), detalle: y === anioActual ? 'a la fecha' : undefined }))} formato={fmt} alto={200} />
           <p className="mt-1 text-xs text-muted-foreground">* {anioActual} a la fecha.</p>
-        </Card>
+        </Panel>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card titulo={`Venta por ${tipo === 'revendedor_directo' ? 'revendedor directo' : 'distribuidor'} ${anio}`} acciones={<Link href={`/estadisticas?tab=ventas&desde=${desdeAnio}&hasta=${hastaAnio}${tipo ? `&tipo=${tipo}` : ''}`} className="link text-xs">Rentabilidad →</Link>}>
+        <Panel titulo={`Venta por ${tipo === 'revendedor_directo' ? 'revendedor directo' : 'distribuidor'} ${anio}`} accion={<Link href={`/estadisticas?tab=ventas&desde=${desdeAnio}&hasta=${hastaAnio}${tipo ? `&tipo=${tipo}` : ''}`} className="link text-xs">Rentabilidad →</Link>}>
           <BarrasH
             formato={fmt}
             datos={dist.map((f) => ({
@@ -157,8 +160,8 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
             }))}
           />
           <p className="mt-2 text-xs text-muted-foreground">Lo que les facturamos: pedidos en firme y consignación vendida, en la fecha de la factura, menos devoluciones.</p>
-        </Card>
-        <Card titulo={`Venta por cliente ${anio} (top 15)`} acciones={<Link href={`/estadisticas?tab=sellout&desde=${desdeAnio}&hasta=${hastaAnio}`} className="link text-xs">Sell-out completo →</Link>}>
+        </Panel>
+        <Panel titulo={`Venta por cliente ${anio} (top 15)`} accion={<Link href={`/estadisticas?tab=sellout&desde=${desdeAnio}&hasta=${hastaAnio}`} className="link text-xs">Sell-out completo →</Link>}>
           <BarrasH
             formato={fmt}
             datos={topClientes.map((f) => ({
@@ -168,15 +171,15 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
             }))}
           />
           <p className="mt-2 text-xs text-muted-foreground">Lo que los distribuidores le vendieron a cada cliente (sell-out), a su precio de venta. {clientes.length > 15 && `${clientes.length} clientes en total.`}</p>
-        </Card>
+        </Panel>
       </div>
 
-      <Card titulo="Deuda de distribuidores por antigüedad" className="mt-6" acciones={<Link href="/cuenta-corriente" className="link text-xs">Cuenta corriente →</Link>}>
+      <Panel titulo="Deuda de distribuidores por antigüedad" className="mt-6" accion={<Link href="/cuenta-corriente" className="link text-xs">Cuenta corriente →</Link>}>
         <TablaDeuda filas={DC} enlace={(id) => `/cuenta-corriente?d=${id}`} />
-      </Card>
-      <Card titulo="Deuda con proveedores por antigüedad" className="mt-6" acciones={<Link href="/proveedores" className="link text-xs">Proveedores →</Link>}>
+      </Panel>
+      <Panel titulo="Deuda con proveedores por antigüedad" className="mt-6" accion={<Link href="/proveedores" className="link text-xs">Proveedores →</Link>}>
         <TablaDeuda filas={DP} enlace={(id) => `/proveedores/${id}`} />
-      </Card>
+      </Panel>
     </>
   );
 }

@@ -3,9 +3,15 @@ import { Paginador, armarUrl } from '@/components/svi/lista';
 import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { sesion } from '@/lib/auth';
 import { fechaHora } from '@/lib/portal';
-import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { guardarConfigAvisos, probarAvisos, reintentarAvisos } from '../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { tonoDeColor } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 type Estado = {
   activo: boolean;
@@ -68,46 +74,46 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <PageHeader sobre="Administración · Configuración"
+      <Encabezado sobre="Administración · Configuración"
         titulo="Avisos por email"
-        sub="La app avisa sola por email a quien tiene que actuar: pedidos de clientes, pedidos y pagos de distribuidores, solicitudes de apoyo y de acceso"
+        bajada="La app avisa sola por email a quien tiene que actuar: pedidos de clientes, pedidos y pagos de distribuidores, solicitudes de apoyo y de acceso"
       />
       <Aviso sp={sp} />
       {error && <Aviso sp={{ error: error.message }} />}
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Estado" valor={e.activo ? 'Activos' : 'Desactivados'} tono={e.activo ? 'ok' : 'alerta'} detalle={e.clave_cargada ? 'API key cargada' : 'Falta la API key'} />
-        <Stat label="Enviados (7 días)" valor={e.enviados_7d ?? 0} />
-        <Stat label="En cola" valor={e.pendientes ?? 0} href="/avisos?estado=pendiente" />
-        <Stat label="Con error" valor={e.errores ?? 0} tono={e.errores ? 'alerta' : 'neutro'} href="/avisos?estado=error" />
+        <Kpi etiqueta="Estado" valor={e.activo ? 'Activos' : 'Desactivados'} tono={e.activo ? 'ok' : 'peligro'} detalle={e.clave_cargada ? 'API key cargada' : 'Falta la API key'} />
+        <Kpi etiqueta="Enviados (7 días)" valor={e.enviados_7d ?? 0} />
+        <Kpi etiqueta="En cola" valor={e.pendientes ?? 0} href="/avisos?estado=pendiente" />
+        <Kpi etiqueta="Con error" valor={e.errores ?? 0} tono={e.errores ? 'peligro' : 'neutro'} href="/avisos?estado=error" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card titulo="Configuración">
+        <Panel titulo="Configuración">
           <form action={guardarConfigAvisos} className="space-y-3">
             <label className="flex items-center gap-2 text-sm font-medium">
               <input type="checkbox" name="activo" defaultChecked={e.activo} /> Avisos activos
             </label>
-            <Campo label="Remitente" ayuda="Nombre y email desde el que salen. El dominio tiene que estar verificado en Resend; mientras tanto usá onboarding@resend.dev (solo llega a tu propia casilla).">
+            <Campo etiqueta="Remitente" ayuda="Nombre y email desde el que salen. El dominio tiene que estar verificado en Resend; mientras tanto usá onboarding@resend.dev (solo llega a tu propia casilla).">
               <input name="remitente" defaultValue={e.remitente} required className="input w-full" placeholder="Descomunal <avisos@tudominio.com>" />
             </Campo>
-            <Campo label="Responder a (opcional)" ayuda="Si alguien responde el email, le llega a esta casilla.">
+            <Campo etiqueta="Responder a (opcional)" ayuda="Si alguien responde el email, le llega a esta casilla.">
               <input name="responder_a" type="email" defaultValue={e.responder_a ?? ''} className="input w-full" placeholder="ventas@tudominio.com" />
             </Campo>
-            <Campo label="Dirección de la app" ayuda="Para los botones de los emails.">
+            <Campo etiqueta="Dirección de la app" ayuda="Para los botones de los emails.">
               <input name="url_app" defaultValue={e.url_app} required className="input w-full" />
             </Campo>
             <Campo
-              label={e.clave_cargada ? 'API key de Resend (ya cargada; completá solo para cambiarla)' : 'API key de Resend'}
+              etiqueta={e.clave_cargada ? 'API key de Resend (ya cargada; completá solo para cambiarla)' : 'API key de Resend'}
               ayuda="Empieza con re_. Se guarda cifrada en la base (Supabase Vault) y no se vuelve a mostrar."
             >
               <input name="api_key" type="password" autoComplete="off" className="input w-full font-mono" placeholder={e.clave_cargada ? '••••••••' : 're_...'} />
             </Campo>
             <Enviar>Guardar</Enviar>
           </form>
-        </Card>
+        </Panel>
 
-        <Card titulo="Probar y reintentar">
+        <Panel titulo="Probar y reintentar">
           <p className="mb-3 text-sm text-muted-foreground">Te manda un email de prueba a tu casilla (aunque los avisos estén desactivados). Llega en menos de un minuto; si no, mirá el error en la lista de abajo.</p>
           <form action={probarAvisos} className="mb-6">
             <Enviar variante="secundario">Enviarme un email de prueba</Enviar>
@@ -130,14 +136,14 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
             </ul>
             {!e.envio_programado && <p className="text-destructive">El envío programado (pg_cron + pg_net) no está instalado en esta base.</p>}
           </div>
-        </Card>
+        </Panel>
       </div>
 
-      <Card titulo={`Avisos (${totalAvisos ?? 0})${sp.estado && ESTADOS[sp.estado] ? ` · ${ESTADOS[sp.estado].label}` : ''}`} className="mt-6">
+      <Panel titulo={`Avisos (${totalAvisos ?? 0})${sp.estado && ESTADOS[sp.estado] ? ` · ${ESTADOS[sp.estado].label}` : ''}`} className="mt-6">
         {!avisos?.length ? (
           <Vacio>Todavía no hay avisos.</Vacio>
         ) : (
-          <Tabla>
+          <TablaApilada>
             <thead>
               <tr>
                 <th>Fecha</th>
@@ -158,16 +164,16 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
                     {a.error && <div className="mt-1 max-w-md break-words text-xs text-destructive">{a.error}</div>}
                   </td>
                   <td className="whitespace-nowrap">
-                    <Badge tono={ESTADOS[a.estado]?.tono ?? 'gris'}>{ESTADOS[a.estado]?.label ?? a.estado}</Badge>
+                    <Insignia tono={tonoDeColor(ESTADOS[a.estado]?.tono ?? 'gris')}>{ESTADOS[a.estado]?.label ?? a.estado}</Insignia>
                     {a.intentos > 1 && <span className="ml-1 text-xs text-muted-foreground">{a.intentos} intentos</span>}
                   </td>
                 </tr>
               ))}
             </tbody>
-          </Tabla>
+          </TablaApilada>
         )}
         <Paginador total={totalAvisos ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={(n) => armarUrl('/avisos', { estado: sp.estado })({ pagina: n > 1 ? String(n) : undefined })} />
-      </Card>
+      </Panel>
     </>
   );
 }

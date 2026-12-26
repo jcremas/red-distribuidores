@@ -3,11 +3,15 @@ import { traerTodo } from '@/lib/traer-todo';
 import { notFound } from 'next/navigation';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { guardarContacto, guardarOportunidad } from '../../../acciones';
 import { FormActividad, Timeline, responsablesInternos } from '../../componentes';
 import { FormCuenta } from '../FormCuenta';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { Campo } from '@/components/svi/hoja';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function FormContacto({ cuentaId, c }: { cuentaId: string; c?: any }) {
@@ -15,11 +19,11 @@ function FormContacto({ cuentaId, c }: { cuentaId: string; c?: any }) {
     <form action={guardarContacto} className="grid gap-2 sm:grid-cols-3">
       <input type="hidden" name="cuenta_id" value={cuentaId} />
       {c && <input type="hidden" name="id" value={c.id} />}
-      <Campo label="Nombre *"><input name="nombre" required defaultValue={c?.nombre} className="input w-full" /></Campo>
-      <Campo label="Cargo"><input name="cargo" defaultValue={c?.cargo ?? ''} className="input w-full" placeholder="Sommelier, compras, dueño…" /></Campo>
-      <Campo label="Teléfono"><input name="telefono" defaultValue={c?.telefono ?? ''} className="input w-full" /></Campo>
-      <Campo label="Email"><input name="email" type="email" defaultValue={c?.email ?? ''} className="input w-full" /></Campo>
-      <Campo label="Notas"><input name="notas" defaultValue={c?.notas ?? ''} className="input w-full" /></Campo>
+      <Campo etiqueta="Nombre *"><input name="nombre" required defaultValue={c?.nombre} className="input w-full" /></Campo>
+      <Campo etiqueta="Cargo"><input name="cargo" defaultValue={c?.cargo ?? ''} className="input w-full" placeholder="Sommelier, compras, dueño…" /></Campo>
+      <Campo etiqueta="Teléfono"><input name="telefono" defaultValue={c?.telefono ?? ''} className="input w-full" /></Campo>
+      <Campo etiqueta="Email"><input name="email" type="email" defaultValue={c?.email ?? ''} className="input w-full" /></Campo>
+      <Campo etiqueta="Notas"><input name="notas" defaultValue={c?.notas ?? ''} className="input w-full" /></Campo>
       <div className="flex items-end gap-3">
         <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="principal" defaultChecked={c?.principal} /> Principal</label>
         {c && <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="activo" defaultChecked={c.activo} /> Activo</label>}
@@ -49,9 +53,9 @@ export default async function Cuenta({ params, searchParams }: { params: Promise
 
   return (
     <>
-      <PageHeader sobre="Red · Ventas"
+      <Encabezado sobre="Red · Ventas"
         titulo={c.nombre}
-        sub={<><Link href="/crm/cuentas" className="link">← Cuentas</Link> · {et(c.tipo)}{c.canal && ` · ${et(c.canal)}`}{c.localidad && ` · ${[c.localidad, c.provincia].filter(Boolean).join(', ')}`} · Responsable: {c.responsable ?? '—'}</>}
+        bajada={<><Link href="/crm/cuentas" className="link">← Cuentas</Link> · {et(c.tipo)}{c.canal && ` · ${et(c.canal)}`}{c.localidad && ` · ${[c.localidad, c.provincia].filter(Boolean).join(', ')}`} · Responsable: {c.responsable ?? '—'}</>}
       />
       <Aviso sp={sp} />
       {(c.cliente_id || c.distribuidor_id) && (
@@ -63,13 +67,13 @@ export default async function Cuenta({ params, searchParams }: { params: Promise
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Card titulo="Actividad">
+          <Panel titulo="Actividad">
             <FormActividad cuentaId={id} contactos={activos.map((x) => ({ id: x.id, nombre: x.nombre }))} responsables={responsables} volver={aqui} yo={user.id} />
             <div className="mt-4 border-t border-border pt-2"><Timeline actividades={actividades} volver={aqui} /></div>
-          </Card>
+          </Panel>
         </div>
         <div className="space-y-6">
-          <Card titulo="Datos">
+          <Panel titulo="Datos">
             <dl className="space-y-1 text-sm">
               {c.telefono && <div><dt className="inline text-muted-foreground">Tel.: </dt><dd className="inline">{c.telefono}</dd></div>}
               {c.email && <div><dt className="inline text-muted-foreground">Email: </dt><dd className="inline"><a href={`mailto:${c.email}`} className="link">{c.email}</a></dd></div>}
@@ -80,15 +84,15 @@ export default async function Cuenta({ params, searchParams }: { params: Promise
               {c.notas && <div className="whitespace-pre-line text-muted-foreground">{c.notas}</div>}
             </dl>
             <Link href={sp.editar ? '?' : '?editar=1'} className="link mt-2 inline-block text-xs">{sp.editar ? 'Cerrar edición' : 'Editar datos'}</Link>
-          </Card>
-          <Card titulo={`Contactos (${activos.length})`}>
+          </Panel>
+          <Panel titulo={`Contactos (${activos.length})`}>
             <ul className="divide-y divide-border text-sm">
               {contactos?.map((x) => (
                 <li key={x.id} className={`py-2 ${x.activo ? '' : 'opacity-50'}`}>
                   {sp.contacto === x.id ? <FormContacto cuentaId={id} c={x} /> : (
                     <>
                       <div className="flex items-center justify-between">
-                        <span className="font-medium">{x.nombre} {x.principal && <Badge tono="vino">Principal</Badge>}</span>
+                        <span className="font-medium">{x.nombre} {x.principal && <Insignia tono="vino">Principal</Insignia>}</span>
                         <Link href={`?contacto=${x.id}`} className="link text-xs">Editar</Link>
                       </div>
                       <div className="text-xs text-muted-foreground">{[x.cargo, x.telefono, x.email].filter(Boolean).join(' · ')}</div>
@@ -100,12 +104,12 @@ export default async function Cuenta({ params, searchParams }: { params: Promise
             </ul>
             {!contactos?.length && <Vacio>Sin contactos.</Vacio>}
             {sp.contacto !== 'nuevo' ? <Link href="?contacto=nuevo" className="link mt-2 inline-block text-xs">+ Agregar contacto</Link> : <div className="mt-3"><FormContacto cuentaId={id} /></div>}
-          </Card>
-          <Card titulo="Oportunidades">
+          </Panel>
+          <Panel titulo="Oportunidades">
             <ul className="divide-y divide-border text-sm">
               {opos?.map((o) => (
                 <li key={o.id} className="py-2">
-                  <Link href={`/crm/oportunidades/${o.id}`} className="link">{o.titulo}</Link> <Badge estado={o.estado}>{o.etapa}</Badge>
+                  <Link href={`/crm/oportunidades/${o.id}`} className="link">{o.titulo}</Link> <Insignia tono={tonoEstado(o.estado)}>{o.etapa}</Insignia>
                   <div className="text-xs text-muted-foreground">{pesos(o.monto_estimado)}{o.fecha_cierre_estimada && ` · cierre ${fecha(o.fecha_cierre_estimada)}`} · {o.responsable}</div>
                 </li>
               ))}
@@ -114,17 +118,17 @@ export default async function Cuenta({ params, searchParams }: { params: Promise
             <form action={guardarOportunidad} className="mt-3 space-y-2 border-t border-border pt-3">
               <input type="hidden" name="cuenta_id" value={id} />
               <input type="hidden" name="volver" value={aqui} />
-              <Campo label="Nueva oportunidad *"><input name="titulo" required className="input w-full" placeholder="Qué se quiere lograr" /></Campo>
+              <Campo etiqueta="Nueva oportunidad *"><input name="titulo" required className="input w-full" placeholder="Qué se quiere lograr" /></Campo>
               <div className="flex gap-2">
                 <select name="etapa_id" className="input flex-1">{etapas?.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select>
                 <input name="monto_estimado" type="number" min={0} step="0.01" placeholder="Monto" className="input w-32" />
               </div>
               <Enviar variante="secundario">Crear</Enviar>
             </form>
-          </Card>
+          </Panel>
         </div>
       </div>
-      {sp.editar && <Card titulo="Editar cuenta" className="mt-6"><FormCuenta c={c} responsables={responsables} yo={user.id} /></Card>}
+      {sp.editar && <Panel titulo="Editar cuenta" className="mt-6"><FormCuenta c={c} responsables={responsables} yo={user.id} /></Panel>}
     </>
   );
 }

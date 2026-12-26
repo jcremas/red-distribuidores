@@ -1,7 +1,10 @@
 import { sesionCliente } from '@/lib/auth';
 import { fecha, hoy } from '@/lib/format';
 import { beneficio, type PromoCliente } from '@/lib/portal';
-import { Badge, Card, Vacio, PageHeader } from '@/components/ui';
+import { Vacio } from '@/components/ui';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { tonoDeColor } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
 
 export default async function Promociones() {
   const { supabase, cliente } = await sesionCliente();
@@ -11,13 +14,13 @@ export default async function Promociones() {
 
   return (
     <>
-      <PageHeader sobre="Portal de clientes" titulo="Promociones" sub={`Beneficios de la bodega para los clientes de ${cliente.distribuidor}. Se aplican cuando le comprás a tu distribuidor.`} />
+      <Encabezado sobre="Portal de clientes" titulo="Promociones" bajada={`Beneficios de la bodega para los clientes de ${cliente.distribuidor}. Se aplican cuando le comprás a tu distribuidor.`} />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {P.map((p) => (
-          <Card key={p.campana_id}>
+          <Panel key={p.campana_id}>
             <div className="flex items-start justify-between gap-3">
               <div className="text-base font-semibold">{p.nombre}</div>
-              <Badge tono={p.desde <= h ? 'verde' : 'azul'}>{p.desde <= h ? 'Vigente' : 'Próximamente'}</Badge>
+              <Insignia tono={tonoDeColor(p.desde <= h ? 'verde' : 'azul')}>{p.desde <= h ? 'Vigente' : 'Próximamente'}</Insignia>
             </div>
             <div className="mt-2 text-2xl font-semibold text-primary">{beneficio(p)}</div>
             {p.descripcion && <p className="mt-2 text-sm text-muted-foreground">{p.descripcion}</p>}
@@ -26,10 +29,10 @@ export default async function Promociones() {
               {p.minimo_unidades > 0 && <div><dt className="inline text-muted-foreground">Mínimo: </dt><dd className="inline">{p.minimo_unidades} unidades por producto</dd></div>}
               <div><dt className="inline text-muted-foreground">Vigencia: </dt><dd className="inline">{fecha(p.desde)} al {fecha(p.hasta)}</dd></div>
             </dl>
-          </Card>
+          </Panel>
         ))}
       </div>
-      {!P.length && <Card><Vacio>No hay promociones vigentes por ahora.</Vacio></Card>}
+      {!P.length && <Panel><Vacio>No hay promociones vigentes por ahora.</Vacio></Panel>}
     </>
   );
 }
