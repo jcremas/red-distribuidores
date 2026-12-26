@@ -8,7 +8,7 @@
   "fijo": 1,
   "anterior": 0,
   "hex": 0,
-  "formato": 4,
+  "formato": 5,
   "total": 7
  },
  "filas": [
@@ -27,7 +27,7 @@
   },
   {
    "archivo": "app/(app)/acciones.ts",
-   "lineas": 1781,
+   "lineas": 1789,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -1743,7 +1743,7 @@
   },
   {
    "archivo": "app/(app)/pedidos/tienda/datos.ts",
-   "lineas": 69,
+   "lineas": 71,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -1782,7 +1782,7 @@
   },
   {
    "archivo": "app/(app)/productos/form-producto.tsx",
-   "lineas": 72,
+   "lineas": 90,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2042,7 +2042,7 @@
   },
   {
    "archivo": "app/(cliente)/cliente/page.tsx",
-   "lineas": 69,
+   "lineas": 70,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2497,7 +2497,7 @@
   },
   {
    "archivo": "components/subir-foto-producto.tsx",
-   "lineas": 136,
+   "lineas": 144,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2926,7 +2926,7 @@
   },
   {
    "archivo": "components/tienda/carrito.tsx",
-   "lineas": 316,
+   "lineas": 319,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2939,12 +2939,12 @@
   },
   {
    "archivo": "components/tienda/catalogo.tsx",
-   "lineas": 203,
+   "lineas": 231,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
    "hex": 0,
-   "formato": 0,
+   "formato": 1,
    "total": 0,
    "usaSvi": true,
    "esPantalla": false,
@@ -2978,7 +2978,7 @@
   },
   {
    "archivo": "components/tienda/foto-producto.tsx",
-   "lineas": 27,
+   "lineas": 29,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,

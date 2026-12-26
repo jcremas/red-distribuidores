@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { LayoutGrid, List, Search } from 'lucide-react';
+import { LayoutGrid, List, Search, Star } from 'lucide-react';
 import { pesos } from '@/lib/format';
 import { Aparecer, Vacio } from '@/components/svi/pagina';
 import { FichaLateral } from '@/components/svi/ficha-lateral';
@@ -13,10 +13,23 @@ import { ControlProducto, type ProductoTienda } from './carrito';
 // filtros por marca y color, búsqueda, orden y vista en tarjetas o en lista (vista=lista). Solo presentación:
 // los precios y el stock llegan ya resueltos por la base.
 // `ver` abre la ficha del producto al costado, sin perder los filtros.
-export type SpCatalogo = { marca?: string; q?: string; orden?: string; color?: string; vista?: string; ver?: string };
+export type SpCatalogo = { marca?: string; q?: string; orden?: string; color?: string; vista?: string; ver?: string; estado?: string };
 const COLORES = ['tinto', 'blanco', 'rosado', 'naranjo'];
 const ORDENES = [{ id: 'marca', texto: 'Por marca' }, { id: 'menor', texto: 'Menor precio' }, { id: 'mayor', texto: 'Mayor precio' }];
 const sinAcentos = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** «Nuevo» y «Destacado» (0063) arriba a la derecha de la foto; el cartel de promoción queda a la izquierda. */
+function Marcas({ p }: { p: ProductoTienda }) {
+  if (!p.nuevo && !p.destacado) return null;
+  return (
+    <span className="pointer-events-none absolute right-3 top-3 z-[1] flex flex-col items-end gap-1">
+      {p.nuevo && <span className="rounded-full bg-card shadow-soft"><Insignia tono="vino">Nuevo</Insignia></span>}
+      {p.destacado && <span className="rounded-full bg-card shadow-soft"><Insignia tono="info"><Star className="h-3 w-3" aria-hidden /> Destacado</Insignia></span>}
+    </span>
+  );
+}
+
+const graduacion = (g: number) => `${g.toLocaleString('es-AR', { maximumFractionDigits: 1 })} % vol.`;
 
 function Disponible({ p }: { p: ProductoTienda }) {
   if (p.disponible === undefined) return null;
@@ -37,7 +50,10 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
   const orden = ORDENES.some((o) => o.id === sp.orden) ? sp.orden! : 'marca';
   const lista = sp.vista === 'lista';
   const texto = sinAcentos((sp.q ?? '').trim());
+  const hayDestacados = P.some((p) => p.destacado);
+  const soloDestacados = sp.estado === 'destacados' && hayDestacados;
   const filas = P
+    .filter((p) => !soloDestacados || p.destacado)
     .filter((p) => !sp.marca || p.marca === sp.marca)
     .filter((p) => !sp.color || p.color === sp.color)
     .filter((p) => !texto || sinAcentos(`${p.marca} ${p.nombre} ${p.varietal ?? ''} ${p.linea ?? ''} ${p.sku}`).includes(texto))
@@ -46,11 +62,13 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
         const x = a.precio ?? Infinity, y = b.precio ?? Infinity;
         return orden === 'menor' ? x - y : (y === Infinity ? -1 : x === Infinity ? 1 : y - x);
       }
+      // por marca, los destacados primero
+      if (!!a.destacado !== !!b.destacado) return a.destacado ? -1 : 1;
       return `${a.marca} ${a.nombre}`.localeCompare(`${b.marca} ${b.nombre}`, 'es');
     });
-  const url = armarUrl(ruta, { ...extra, marca: sp.marca, q: sp.q, orden: sp.orden, color: sp.color, vista: sp.vista });
+  const url = armarUrl(ruta, { ...extra, marca: sp.marca, q: sp.q, orden: sp.orden, color: sp.color, vista: sp.vista, estado: soloDestacados ? 'destacados' : undefined });
   const colores = COLORES.filter((c) => P.some((p) => p.color === c));
-  const conFiltros = !!(sp.marca || sp.q || sp.color);
+  const conFiltros = !!(sp.marca || sp.q || sp.color || soloDestacados);
   const vistaBtn = (activo: boolean) => `inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activo ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`;
   const precio = (p: ProductoTienda) => p.precio == null
     ? <p className="text-sm font-medium text-muted-foreground">Precio a consultar</p>
@@ -70,6 +88,7 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
           <div className="grid gap-6 sm:grid-cols-[220px_minmax(0,1fr)]">
             <div className="relative grid h-72 place-items-center rounded-2xl bg-gradient-to-b from-muted to-card sm:h-96">
               <CartelArriba>{ficha.cartel}</CartelArriba>
+              <Marcas p={ficha} />
               <FotoProducto p={ficha} className="h-64 sm:h-80" />
             </div>
             <div className="flex min-w-0 flex-col gap-2">
@@ -78,11 +97,16 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
                 {ficha.varietal && <><dt className="text-muted-foreground">Varietal</dt><dd className="text-foreground">{ficha.varietal}</dd></>}
                 {ficha.color && <><dt className="text-muted-foreground">Color</dt><dd className="text-foreground">{ficha.color[0].toUpperCase() + ficha.color.slice(1)}</dd></>}
+                {ficha.cosecha != null && <><dt className="text-muted-foreground">Cosecha</dt><dd className="text-foreground">{ficha.cosecha}</dd></>}
+                {ficha.graduacion != null && <><dt className="text-muted-foreground">Graduación</dt><dd className="text-foreground">{graduacion(ficha.graduacion)}</dd></>}
+                {ficha.crianza && <><dt className="text-muted-foreground">Crianza</dt><dd className="text-foreground">{ficha.crianza}</dd></>}
                 <dt className="text-muted-foreground">Botella</dt><dd className="text-foreground">{ficha.formato_ml} ml</dd>
                 <dt className="text-muted-foreground">Caja</dt><dd className="text-foreground">{ficha.por_caja} {ficha.por_caja === 1 ? 'botella' : 'botellas'}</dd>
                 <dt className="text-muted-foreground">Código</dt><dd className="text-foreground">{ficha.sku}</dd>
               </dl>
               {ficha.descripcion && <p className="whitespace-pre-line text-[15px] leading-relaxed text-foreground/85">{ficha.descripcion}</p>}
+              {ficha.notas_cata && <section className="space-y-0.5"><h3 className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Notas de cata</h3><p className="whitespace-pre-line text-sm leading-relaxed text-foreground/85">{ficha.notas_cata}</p></section>}
+              {ficha.maridaje && <section className="space-y-0.5"><h3 className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Maridaje</h3><p className="whitespace-pre-line text-sm leading-relaxed text-foreground/85">{ficha.maridaje}</p></section>}
               <div className="mt-2 space-y-1 border-t border-border pt-3">
                 {precio(ficha)}
                 {ficha.publico != null && <p className="text-xs text-muted-foreground">Público sugerido: {pesos(ficha.publico)}</p>}
@@ -99,6 +123,7 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
       )}
       <div className="mb-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Marca">
+          {hayDestacados && <Chip href={url({ estado: soloDestacados ? undefined : 'destacados' })} activo={soloDestacados}><span className="inline-flex items-center gap-1.5"><Star className="h-3.5 w-3.5" aria-hidden />Destacados</span></Chip>}
           <Chip href={url({ marca: undefined })} activo={false}>Todas las marcas</Chip>
           {marcas.map((m) => <Chip key={m} href={url({ marca: sp.marca === m ? undefined : m })} activo={sp.marca === m}>{m}</Chip>)}
           {colores.length > 1 && <span className="mx-1 h-5 w-px bg-border" aria-hidden />}
@@ -109,7 +134,7 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
           ))}
         </div>
         <form action={ruta} className="flex min-w-0 gap-2" role="search">
-          {Object.entries({ ...extra, marca: sp.marca, orden: sp.orden, color: sp.color, vista: sp.vista }).map(([k, v]) => v ? <input key={k} type="hidden" name={k} value={v} /> : null)}
+          {Object.entries({ ...extra, marca: sp.marca, orden: sp.orden, color: sp.color, vista: sp.vista, estado: soloDestacados ? 'destacados' : undefined }).map(([k, v]) => v ? <input key={k} type="hidden" name={k} value={v} /> : null)}
           <label className="relative min-w-0 flex-1 lg:w-64">
             <span className="sr-only">Buscar vino o varietal</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -123,7 +148,7 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <p aria-live="polite">
           {filas.length} {filas.length === 1 ? 'vino' : 'vinos'}
-          {conFiltros && <> · <Link href={url({ marca: undefined, q: undefined, color: undefined })} scroll={false} className="font-medium text-primary hover:underline">Quitar filtros</Link></>}
+          {conFiltros && <> · <Link href={url({ marca: undefined, q: undefined, color: undefined, estado: undefined })} scroll={false} className="font-medium text-primary hover:underline">Quitar filtros</Link></>}
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Ordenar">
@@ -148,13 +173,15 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
         <ul className="card-soft divide-y divide-border">
           {filas.map((p) => (
             <li key={p.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 md:grid-cols-[auto_minmax(0,1fr)_200px_220px]">
-              <Link href={abrir(p)} scroll={false} aria-label={`Ver ${p.marca} ${p.nombre}`}><FotoProducto p={p} className="h-14" /></Link>
+              <Link href={abrir(p)} scroll={false} aria-label={`Ver ${p.marca} ${p.nombre}`}><FotoProducto p={p} className="h-14" chica /></Link>
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{punto(p)}{p.marca}{p.linea ? ` · ${p.linea}` : ''}</p>
                 <Link href={abrir(p)} scroll={false} className="block truncate font-medium text-foreground hover:underline">{p.nombre}{p.varietal ? <span className="font-normal text-muted-foreground"> · {p.varietal}</span> : null}</Link>
                 <Disponible p={p} />
-                {(p.cartel || p.situacion) && (
+                {(p.cartel || p.situacion || p.nuevo || p.destacado) && (
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    {p.nuevo && <Insignia tono="vino">Nuevo</Insignia>}
+                    {p.destacado && <Insignia tono="info"><Star className="h-3 w-3" aria-hidden /> Destacado</Insignia>}
                     {p.cartel && <span title={p.promo_nota ?? undefined}><Insignia tono="oro">{p.cartel}</Insignia></span>}
                     {p.situacion && <CartelStock situacion={p.situacion} />}
                   </div>
@@ -173,12 +200,13 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
                 <article className="card-soft group flex h-full flex-col overflow-hidden">
                   <Link href={abrir(p)} scroll={false} tabIndex={-1} aria-hidden className="relative grid h-48 place-items-center bg-gradient-to-b from-muted to-card sm:h-56">
                     <CartelArriba>{p.cartel}</CartelArriba>
-                    <FotoProducto p={p} className="h-40 transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none sm:h-48" />
+                    <Marcas p={p} />
+                    <FotoProducto p={p} chica className="h-40 transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none sm:h-48" />
                   </Link>
                   <div className="flex flex-1 flex-col gap-1.5 p-4">
                     <p className="flex items-center gap-1.5 truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{punto(p)}{p.marca}{p.linea ? ` · ${p.linea}` : ''}</p>
                     <h2 className="font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl"><Link href={abrir(p)} scroll={false} className="hover:underline">{p.nombre}</Link></h2>
-                    <p className="text-xs text-muted-foreground">{p.varietal ? `${p.varietal} · ` : ''}{p.formato_ml} ml</p>
+                    <p className="text-xs text-muted-foreground">{p.varietal ? `${p.varietal} · ` : ''}{p.cosecha != null ? `${p.cosecha} · ` : ''}{p.formato_ml} ml</p>
                     {p.descripcion && <p className="line-clamp-3 text-sm text-foreground/80">{p.descripcion}</p>}
                     <div className="mt-auto pt-2">
                       {precio(p)}

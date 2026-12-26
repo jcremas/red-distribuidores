@@ -4010,3 +4010,56 @@ select * from mi_carrito();
 rollback to savepoint s76;
 \set ON_ERROR_STOP 1
 rollback;
+
+\echo '77) Ficha del vino (0063): el cliente la lee de su lista, sin borradores; distribuidor y bodega por la tabla'
+begin;
+select c.id as cli77, p.id as p77, c.distribuidor_id as d77
+  from clientes c join distribuidores d on d.id = c.distribuidor_id
+  join lista_precio_items lpi on lpi.lista_id = d.lista_precio_id
+  join productos p on p.id = lpi.producto_id and p.activo and p.en_tienda
+  where c.activo and d.activo order by c.razon_social, p.sku limit 1 \gset
+insert into productos (sku, nombre, marca) values ('FUERA-77', 'Fuera de lista', 'Prueba') returning id as fuera77 \gset
+update productos set cosecha = 2022, graduacion = 14.5, crianza = '12 meses en roble', notas_cata = 'Frutos rojos',
+  maridaje = 'Carnes asadas', destacado = true, novedad_hasta = current_date + 10, imagen_miniatura = 'x-480.webp' where id = :'p77';
+update productos set notas_cata = 'No la ve' where id = :'fuera77';
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000771', 'cliente77@prueba.com');
+update perfiles set rol = 'cliente', cliente_id = :'cli77' where id = '00000000-0000-0000-0000-000000000771';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000771';
+\echo '-- el cliente ve la ficha de su producto, con Nuevo vigente'
+select cosecha, graduacion, crianza, notas_cata, maridaje, destacado, novedad, imagen_miniatura from ficha_productos_cliente() where producto_id = :'p77';
+select count(*) as cuenta_igual_que_precios from ficha_productos_cliente() f where f.producto_id in (select producto_id from precios_cliente());
+select count(*) = (select count(*) from precios_cliente()) as mismos_productos from ficha_productos_cliente();
+select count(*) as ve_otra_lista from ficha_productos_cliente() where producto_id = :'fuera77';
+\echo '-- un borrador desaparece; Nuevo vencido se apaga'
+reset role;
+update productos set en_tienda = false where id = :'p77';
+set local role authenticated;
+select count(*) as ve_borrador from ficha_productos_cliente() where producto_id = :'p77';
+reset role;
+update productos set en_tienda = true, novedad_hasta = current_date - 1 where id = :'p77';
+set local role authenticated;
+select novedad as nuevo_vencido from ficha_productos_cliente() where producto_id = :'p77';
+\echo '-- el distribuidor y la bodega leen los campos por la tabla'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select count(*) as dist_lee from productos where id = :'p77' and cosecha = 2022;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select count(*) as admin_lee from productos where id = :'p77' and graduacion = 14.5;
+savepoint s77;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: un interno no usa la ficha del portal'
+select * from ficha_productos_cliente();
+rollback to savepoint s77;
+\echo 'debe fallar: cosecha imposible'
+reset role;
+update productos set cosecha = 1800 where id = :'p77';
+rollback to savepoint s77;
+\echo 'debe fallar: graduación imposible'
+update productos set graduacion = 45 where id = :'p77';
+rollback to savepoint s77;
+\echo 'debe fallar: sin sesión'
+set local role anon;
+select * from ficha_productos_cliente();
+rollback to savepoint s77;
+\set ON_ERROR_STOP 1
+rollback;

@@ -3,13 +3,14 @@
 import { ImagePlus, Loader2, Trash2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { createClient as clienteNavegador } from '@/lib/supabase/browser';
-import { achicarFoto, tamano } from '@/lib/achicar-foto';
+import { LADO_MINIATURA, achicarFoto, tamano } from '@/lib/achicar-foto';
 import { subirConAvance, type Subida } from '@/lib/subir-con-avance';
 import { EVENTO_FOTO } from '@/components/tienda/vista-previa-producto';
 
 // Foto del producto: el archivo original se sube tal cual al bucket privado "productos-originales" (0057, input
 // oculto "imagen_original") y una copia achicada en el navegador (lib/achicar-foto.ts: hasta 1600 px, WebP alta
 // calidad) al bucket público "productos" (0050, input "imagen"), que es la que muestra la tienda. Sin recortes ni retoques.
+// Desde 0063 también una miniatura de 480 px (input "imagen_miniatura") para tarjetas y renglones.
 // Solo internos (Storage lo controla). Avisa a la vista previa del formulario con el evento EVENTO_FOTO.
 const TIPOS = /^image\/(jpeg|png|webp)$/;
 
@@ -20,6 +21,7 @@ function medidas(f: Blob): Promise<string> {
 export function SubirFotoProducto({ actual, original }: { actual?: string | null; original?: string | null }) {
   const [ruta, setRuta] = useState('');
   const [rutaOriginal, setRutaOriginal] = useState('');
+  const [rutaMini, setRutaMini] = useState('');
   const [vista, setVista] = useState<string | null>(actual ?? null);
   const [quitar, setQuitar] = useState(false);
   const [msg, setMsg] = useState('');
@@ -42,23 +44,26 @@ export function SubirFotoProducto({ actual, original }: { actual?: string | null
     setMsg('Preparando la foto…');
     const antes = await medidas(f);
     const { archivo, tipo, ext, achicada } = await achicarFoto(f);
+    const mini = await achicarFoto(f, LADO_MINIATURA);
     if (archivo.size > 8 * 1024 * 1024) { setSubiendo(false); return fallo('Aun achicada, la foto pesa más de 8 MB. Probá con otra.'); }
     setMsg('Subiendo la original y la copia para la tienda…');
     const id = crypto.randomUUID();
     const extOriginal = f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg';
     const pathOriginal = `${id}.${extOriginal}`;
     const path = `${id}.${ext}`;
+    const pathMini = `${id}-480.${mini.ext}`;
     const sb = clienteNavegador();
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { setSubiendo(false); return fallo('Tu sesión venció: volvé a entrar y probá de nuevo.'); }
     // avance real: bytes enviados de las dos subidas sobre el total
-    const total = f.size + archivo.size;
-    const cargados = [0, 0];
-    const avance = (i: number) => (n: number) => { cargados[i] = n; setPct(Math.min(100, Math.round(((cargados[0] + cargados[1]) / total) * 100))); };
+    const total = f.size + archivo.size + mini.archivo.size;
+    const cargados = [0, 0, 0];
+    const avance = (i: number) => (n: number) => { cargados[i] = n; setPct(Math.min(100, Math.round(((cargados[0] + cargados[1] + cargados[2]) / total) * 100))); };
     setPct(0);
     subidas.current = [
       subirConAvance({ bucket: 'productos-originales', ruta: pathOriginal, archivo: f, tipo: f.type, token: session.access_token, avance: avance(0) }),
       subirConAvance({ bucket: 'productos', ruta: path, archivo, tipo, token: session.access_token, avance: avance(1) }),
+      subirConAvance({ bucket: 'productos', ruta: pathMini, archivo: mini.archivo, tipo: mini.tipo, token: session.access_token, avance: avance(2) }),
     ];
     const res = await Promise.allSettled(subidas.current.map((x) => x.promesa));
     subidas.current = [];
@@ -69,6 +74,7 @@ export function SubirFotoProducto({ actual, original }: { actual?: string | null
       // si una llegó y la otra no, se borra la que llegó para no dejar archivos sueltos
       if (res[0].status === 'fulfilled') sb.storage.from('productos-originales').remove([pathOriginal]);
       if (res[1].status === 'fulfilled') sb.storage.from('productos').remove([path]);
+      if (res[2].status === 'fulfilled') sb.storage.from('productos').remove([pathMini]);
       const cancelada = malas.some((x) => x.reason?.name === 'AbortError');
       if (cancelada) { setError(false); setMsg('Subida cancelada. La foto anterior sigue igual.'); return; }
       return fallo(`No se pudo subir: ${malas[0].reason?.message ?? 'error'}. Probá de nuevo; lo demás del formulario no se pierde.`);
@@ -77,6 +83,7 @@ export function SubirFotoProducto({ actual, original }: { actual?: string | null
     const despues = achicada ? await medidas(archivo) : antes;
     setRuta(path);
     setRutaOriginal(pathOriginal);
+    setRutaMini(pathMini);
     setQuitar(false);
     setVista(url);
     avisar(url);
@@ -129,6 +136,7 @@ export function SubirFotoProducto({ actual, original }: { actual?: string | null
       </div>
       <input type="hidden" name="imagen" value={ruta} />
       <input type="hidden" name="imagen_original" value={rutaOriginal} />
+      <input type="hidden" name="imagen_miniatura" value={rutaMini} />
       {quitar && <input type="hidden" name="quitar_imagen" value="1" />}
     </div>
   );

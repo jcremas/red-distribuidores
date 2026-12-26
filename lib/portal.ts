@@ -115,8 +115,21 @@ export const productoTienda = (p: PrecioCliente, c?: CartelCliente) => ({
 export const fotosPorProducto = (precios: PrecioCliente[] | null) =>
   new Map((precios ?? []).map((p) => [p.producto_id, { marca: p.marca, nombre: p.nombre, varietal: p.varietal, color: p.color ?? null, foto: urlFotoProducto(p.imagen), alt: p.imagen_alt ?? null }]));
 
-/** Catálogo con sus carteles: junta precios_cliente() y carteles_cliente() por producto. */
-export const productosTienda = (precios: PrecioCliente[] | null, carteles: CartelCliente[] | null) => {
+/** ficha_productos_cliente() (0063): datos de la ficha del vino, sin precios. */
+export type FichaCliente = {
+  producto_id: string; cosecha: number | null; graduacion: number | null; crianza: string | null; notas_cata: string | null;
+  maridaje: string | null; destacado: boolean; novedad: boolean; imagen_miniatura: string | null;
+};
+
+/** Los campos de la ficha (0063) que usa la tienda, desde una fila de productos o de ficha_productos_cliente(). */
+export const fichaTienda = (f?: { cosecha?: number | null; graduacion?: number | string | null; crianza?: string | null; notas_cata?: string | null; maridaje?: string | null; destacado?: boolean | null; imagen_miniatura?: string | null } | null, nuevo = false) => f ? {
+  miniatura: urlFotoProducto(f.imagen_miniatura), cosecha: f.cosecha ?? null, graduacion: f.graduacion == null ? null : Number(f.graduacion),
+  crianza: f.crianza ?? null, notas_cata: f.notas_cata ?? null, maridaje: f.maridaje ?? null, destacado: !!f.destacado, nuevo,
+} : {};
+
+/** Catálogo con sus carteles: junta precios_cliente(), carteles_cliente() y la ficha (0063) por producto. */
+export const productosTienda = (precios: PrecioCliente[] | null, carteles: CartelCliente[] | null, fichas?: FichaCliente[] | null) => {
   const c = new Map((carteles ?? []).map((x) => [x.producto_id, x]));
-  return (precios ?? []).map((p) => productoTienda(p, c.get(p.producto_id)));
+  const f = new Map((fichas ?? []).map((x) => [x.producto_id, x]));
+  return (precios ?? []).map((p) => { const x = f.get(p.producto_id); return { ...productoTienda(p, c.get(p.producto_id)), ...fichaTienda(x, x?.novedad ?? false) }; });
 };

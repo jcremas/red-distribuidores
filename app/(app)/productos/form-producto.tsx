@@ -35,6 +35,24 @@ export function FormProducto({ p, cerrar, original }: { p?: any; cerrar: string;
             <input name="stock_minimo" type="number" min={1} step={1} defaultValue={p?.stock_minimo ?? ''} className="input w-full" />
           </Campo>
         </fieldset>
+        <fieldset className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
+          <legend className="mb-2 pt-4 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Ficha del vino</legend>
+          <p className="text-xs text-muted-foreground sm:col-span-2">Todo opcional: lo que quede vacío no aparece en la tienda. Cargá solo datos reales.</p>
+          <Campo label="Cosecha" ayuda="Año de la añada que se vende hoy."><input name="cosecha" type="number" min={1950} max={2100} step={1} defaultValue={p?.cosecha ?? ''} className="input w-full" /></Campo>
+          <Campo label="Graduación (% vol.)"><input name="graduacion" type="number" min={5} max={20} step={0.1} defaultValue={p?.graduacion ?? ''} className="input w-full" /></Campo>
+          <Campo label="Crianza" className="sm:col-span-2" ayuda="Hasta 120 caracteres."><input name="crianza" maxLength={120} defaultValue={p?.crianza ?? ''} placeholder="12 meses en roble francés" className="input w-full" /></Campo>
+          <Campo label="Notas de cata" className="sm:col-span-2" ayuda="Hasta 600 caracteres.">
+            <textarea name="notas_cata" maxLength={600} rows={3} defaultValue={p?.notas_cata ?? ''} className="input min-h-[44px] w-full py-2" />
+          </Campo>
+          <Campo label="Maridaje" className="sm:col-span-2" ayuda="Hasta 300 caracteres.">
+            <textarea name="maridaje" maxLength={300} rows={2} defaultValue={p?.maridaje ?? ''} className="input min-h-[44px] w-full py-2" />
+          </Campo>
+          <label className="inline-flex min-h-[44px] items-start gap-2 text-sm">
+            <input type="checkbox" name="destacado" defaultChecked={!!p?.destacado} className="mt-0.5 h-4 w-4" />
+            <span>Destacado<span className="block text-xs text-muted-foreground">Va primero en la tienda y en el chip «Destacados».</span></span>
+          </label>
+          <Campo label="«Nuevo» hasta" ayuda="La tienda muestra «Nuevo» hasta esa fecha y después se apaga sola."><input name="novedad_hasta" type="date" defaultValue={p?.novedad_hasta ?? ''} className="input w-full" /></Campo>
+        </fieldset>
         <fieldset className="grid gap-3 border-t border-border pt-4">
           <legend className="mb-2 pt-4 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Tienda</legend>
           <Campo label="Texto para la tienda" ayuda="Lo ve el cliente. Hasta 600 caracteres. Sin notas de cata ni premios inventados.">

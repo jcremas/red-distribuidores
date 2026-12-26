@@ -67,7 +67,7 @@ export function FormConfirmar({ accion, hoy, distribuidor, huboError }: { accion
               const nombre = `${p.marca} ${p.nombre}`;
               return (
                 <li key={r.producto_id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-                  <FotoProducto p={p} className="h-16" />
+                  <FotoProducto p={p} className="h-16" chica />
                   <div className="min-w-0 space-y-1.5">
                     <p className="truncate text-sm font-medium text-foreground">{nombre}</p>
                     <p className="text-xs text-muted-foreground">{p.precio == null ? 'Precio a confirmar' : `${pesos(p.precio)} la botella`} · {enCajas(r.unidades, p.por_caja)}</p>
