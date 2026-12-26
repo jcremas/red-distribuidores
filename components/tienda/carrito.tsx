@@ -57,9 +57,16 @@ export function CarritoProvider({ clienteId, clave: claveDada, rutas = RUTAS_CLI
 
   // Se lee del dispositivo al montar y se sigue lo que cambie en otra pestaña.
   useEffect(() => {
-    ref.current = ajustarACajas(disponibles(leer(localStorage.getItem(clave)), ids), porCaja);
+    const guardado = leer(localStorage.getItem(clave));
+    ref.current = ajustarACajas(disponibles(guardado, ids), porCaja);
     setCarrito(ref.current);
     setListo(true);
+    // Lo que estaba guardado y ya no está en la lista se quita, pero se avisa (no en silencio).
+    const quitados = guardado.filter((r) => !ids.has(r.producto_id)).length;
+    if (quitados) {
+      try { localStorage.setItem(clave, JSON.stringify(ref.current)); } catch { /* nada */ }
+      setAviso({ clave: Date.now(), texto: quitados === 1 ? 'Un vino de tu carrito ya no está en la lista y se quitó.' : `${quitados} vinos de tu carrito ya no están en la lista y se quitaron.` });
+    }
     const otra = (e: StorageEvent) => { if (e.key === clave) { ref.current = ajustarACajas(disponibles(leer(e.newValue), ids), porCaja); setCarrito(ref.current); } };
     window.addEventListener('storage', otra);
     return () => window.removeEventListener('storage', otra);
