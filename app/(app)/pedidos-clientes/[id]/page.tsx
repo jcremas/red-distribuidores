@@ -4,10 +4,13 @@ import { sesion } from '@/lib/auth';
 import { fecha, hoy, numero, pesos } from '@/lib/format';
 import { precioItem, totalPedido, urlFotoProducto, type PedidoCliente } from '@/lib/portal';
 import { MiniaturaProducto } from '@/components/tienda/foto-producto';
-import { Aviso, Campo, Card, Tabla, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { Seguimiento } from '@/components/pedidos-cliente';
 import { confirmarPedidoCliente, confirmarVentaDirecta, derivarPedidoCliente, editarPedidoCliente, entregarPedidoCliente, rechazarPedidoCliente } from '../../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 type Cli = { razon_social: string; localidad: string | null; direccion: string | null; contacto: string | null; telefono: string | null; email: string | null };
 
@@ -70,9 +73,9 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
 
   return (
     <>
-      <PageHeader sobre={interno ? 'Red · Ventas' : 'Mi negocio'}
+      <Encabezado sobre={interno ? 'Red · Ventas' : 'Mi negocio'}
         titulo={`Pedido de cliente #${p.numero}`}
-        sub={<>{cli?.razon_social} → {quien}{p.fecha_deseada ? ` · para el ${fecha(p.fecha_deseada)}` : ''}</>}
+        bajada={<>{cli?.razon_social} → {quien}{p.fecha_deseada ? ` · para el ${fecha(p.fecha_deseada)}` : ''}</>}
         acciones={<Link href="/pedidos-clientes" className="btn-sec">Volver</Link>}
       />
       <Aviso sp={sp} />
@@ -85,10 +88,10 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
       )}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
-        <Card titulo="Productos" className="xl:col-span-2">
+        <Panel titulo="Productos" className="xl:col-span-2">
           <form action={editarPedidoCliente}>
             <input type="hidden" name="id" value={p.id} />
-            <Tabla>
+            <TablaApilada>
               <thead>
                 <tr><th>Producto</th><th className="num">Cantidad</th><th className="num">Sugerido</th><th className="num">Precio final</th><th className="num">Subtotal</th><th className="num">{directo ? 'Stock (no aplica)' : 'Stock del distribuidor'}</th></tr>
               </thead>
@@ -114,16 +117,16 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
                 })}
                 <tr className="font-medium"><td>Total</td><td className="num">{numero(t.unidades)}</td><td></td><td></td><td className="num">{pesos(t.importe)}</td><td></td></tr>
               </tbody>
-            </Tabla>
+            </TablaApilada>
             {editable && (
               <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-3">
-                <Campo label="Agregar producto">
+                <Campo etiqueta="Agregar producto">
                   <select name="nuevo_producto" className="input">
                     <option value="">—</option>
                     {agregables.map((a) => <option key={a.producto_id} value={a.producto_id}>{a.productos.nombre}</option>)}
                   </select>
                 </Campo>
-                <Campo label="Unidades"><input name="nuevo_cantidad" type="number" min={1} className="input w-24" /></Campo>
+                <Campo etiqueta="Unidades"><input name="nuevo_cantidad" type="number" min={1} className="input w-24" /></Campo>
                 <Enviar variante="secundario">Guardar cambios</Enviar>
                 <span className="text-xs text-muted-foreground">Cantidad 0 = quitar el producto</span>
               </div>
@@ -132,10 +135,10 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
           {p.observaciones && <p className="mt-3 text-sm text-muted-foreground"><b>Observaciones del cliente:</b> {p.observaciones}</p>}
           {p.nota_bodega && <p className="mt-1 text-sm text-muted-foreground"><b>Nota de la bodega:</b> {p.nota_bodega}</p>}
           {p.venta_id && <p className="mt-2 text-sm text-success">La venta al cliente quedó registrada en Ventas{interno ? ' de distribuidores' : ''} y descontó el stock.</p>}
-        </Card>
+        </Panel>
 
         <div className="space-y-6">
-          <Card titulo="Cliente">
+          <Panel titulo="Cliente">
             <div className="space-y-1 text-sm">
               <div className="font-medium">{cli?.razon_social}</div>
               {cli?.direccion && <div>{cli.direccion}{cli.localidad ? `, ${cli.localidad}` : ''}</div>}
@@ -144,50 +147,50 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
               {cli?.email && <div>{cli.email}</div>}
               {distOriginal && <p className="pt-2 text-xs text-muted-foreground">Es cliente de {distOriginal.razon_social}; este pedido se derivó a {p.distribuidores?.razon_social}.</p>}
             </div>
-          </Card>
+          </Panel>
 
           {editable && (
-            <Card titulo="Derivar al distribuidor">
+            <Panel titulo="Derivar al distribuidor">
               <form action={derivarPedidoCliente} className="space-y-3">
                 <input type="hidden" name="id" value={p.id} />
-                <Campo label="Quién lo atiende" ayuda="De entrada, el distribuidor del cliente. Si elegís otro o la venta directa, va solo este pedido: el cliente sigue siendo de su distribuidor.">
+                <Campo etiqueta="Quién lo atiende" ayuda="De entrada, el distribuidor del cliente. Si elegís otro o la venta directa, va solo este pedido: el cliente sigue siendo de su distribuidor.">
                   <select name="distribuidor_id" defaultValue={p.distribuidor_id} className="input w-full">
                     {!(dists ?? []).some((d) => d.id === p.distribuidor_id) && <option value={p.distribuidor_id}>{p.distribuidores?.razon_social}</option>}
                     {(dists ?? []).map((d) => <option key={d.id} value={d.id}>{d.razon_social}{d.id === p.distribuidor_id ? ' (del cliente)' : ''}</option>)}
                     <option value="directo">Descomunal – venta directa (lo atiende la bodega)</option>
                   </select>
                 </Campo>
-                <Campo label="Nota (la ven el cliente y el distribuidor)"><input name="nota" className="input w-full" placeholder="Opcional" /></Campo>
+                <Campo etiqueta="Nota (la ven el cliente y el distribuidor)"><input name="nota" className="input w-full" placeholder="Opcional" /></Campo>
                 <Enviar>Derivar el pedido</Enviar>
               </form>
-            </Card>
+            </Panel>
           )}
 
           {confirmaDirecto && (
-            <Card titulo="Confirmar la venta directa">
+            <Panel titulo="Confirmar la venta directa">
               <form action={confirmarVentaDirecta} className="space-y-3">
                 <input type="hidden" name="id" value={p.id} />
                 <p className="text-xs text-muted-foreground">
                   Se arma el pedido de la bodega a la cuenta directa del cliente. El precio sale de su lista; la deuda nace con la factura.
                   {cuenta ? <> Cuenta: <Link className="link" href={`/distribuidores/${cuenta.id}`}>{cuenta.razon_social}</Link>.</> : ' Es su primera compra directa: se le crea la cuenta (contado).'}
                 </p>
-                <Campo label={`Lista de precios${cuenta?.lista_precio_id ? '' : ' *'}`} ayuda="La de este cliente (por zona, volumen…).">
+                <Campo etiqueta={`Lista de precios${cuenta?.lista_precio_id ? '' : ' *'}`} ayuda="La de este cliente (por zona, volumen…).">
                   <select name="lista_id" required={!cuenta?.lista_precio_id} defaultValue={cuenta?.lista_precio_id ?? ''} className="input w-full">
                     <option value="">Elegí la lista</option>
                     {(listas ?? []).map((l) => <option key={l.id} value={l.id}>{l.nombre}</option>)}
                   </select>
                 </Campo>
-                <Campo label="Sale del depósito *">
+                <Campo etiqueta="Sale del depósito *">
                   <select name="deposito_id" required className="input w-full">
                     <option value="">Elegí el depósito</option>
                     {(deps ?? []).map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
                   </select>
                 </Campo>
-                <Campo label="% para el distribuidor del cliente" ayuda="Nota de crédito en su cuenta al facturar. Puede ser 0.">
+                <Campo etiqueta="% para el distribuidor del cliente" ayuda="Nota de crédito en su cuenta al facturar. Puede ser 0.">
                   <input name="pct_distribuidor" type="number" min={0} max={100} step="0.5" defaultValue={Number(cfg?.pct_distribuidor ?? 0)} className="input w-full" />
                 </Campo>
                 {items.map((i) => (
-                  <Campo key={i.id} label={`${i.producto} · pidió ${i.cantidad} u.${caja(i.producto_id) > 1 ? ` (caja de ${caja(i.producto_id)})` : ''}`}>
+                  <Campo key={i.id} etiqueta={`${i.producto} · pidió ${i.cantidad} u.${caja(i.producto_id) > 1 ? ` (caja de ${caja(i.producto_id)})` : ''}`}>
                     <input name={`cant_${i.id}`} type="number" min={0} max={i.cantidad} step={caja(i.producto_id)} defaultValue={i.cantidad} className="input w-full" />
                   </Campo>
                 ))}
@@ -196,22 +199,22 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
                 )}
                 <Enviar>Confirmar venta directa</Enviar>
               </form>
-            </Card>
+            </Panel>
           )}
 
           {!!pedidosBodega?.length && (
-            <Card titulo="Pedido de la bodega">
+            <Panel titulo="Pedido de la bodega">
               <ul className="space-y-1 text-sm">
                 {pedidosBodega.map((pb) => (
                   <li key={pb.id}><Link className="link" href={`/pedidos/${pb.id}`}>Pedido #{pb.numero}</Link> · {pb.estado}{pb.sin_stock ? ' · sin stock' : ''}</li>
                 ))}
               </ul>
               <p className="mt-2 text-xs text-muted-foreground">La entrega, la factura, los conceptos y el envío se hacen ahí. Este pedido se actualiza solo.</p>
-            </Card>
+            </Panel>
           )}
 
           {confirmable && !directo && (
-            <Card titulo="Confirmar">
+            <Panel titulo="Confirmar">
               <form action={confirmarPedidoCliente} className="space-y-3">
                 <input type="hidden" name="id" value={p.id} />
                 <p className="text-xs text-muted-foreground">Por cada producto: cuántas botellas {directo ? 'entrega la bodega' : 'entregás'} (en cajas cerradas) y el precio final por botella (vacío = el sugerido). Lo que no se acepte vuelve a la bodega en un pedido aparte.</p>
@@ -230,29 +233,29 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
                 ))}
                 <Enviar>Confirmar pedido</Enviar>
               </form>
-            </Card>
+            </Panel>
           )}
 
           {entregable && !directo && (
-            <Card titulo="Entregar">
+            <Panel titulo="Entregar">
               <form action={entregarPedidoCliente} className="space-y-3">
                 <input type="hidden" name="id" value={p.id} />
-                <Campo label="Fecha de entrega"><input type="date" name="fecha" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
-                <Campo label="Comprobante" ayuda="Tu factura o remito al cliente"><input name="comprobante" className="input w-full" /></Campo>
+                <Campo etiqueta="Fecha de entrega"><input type="date" name="fecha" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
+                <Campo etiqueta="Comprobante" ayuda="Tu factura o remito al cliente"><input name="comprobante" className="input w-full" /></Campo>
                 <p className="text-xs text-muted-foreground">{'Se registra la venta al cliente y se descuenta el stock: primero lo que tenés en firme y el resto de consignación.'}</p>
                 <Enviar confirmar="¿Marcar como entregado y registrar la venta?">Marcar entregado</Enviar>
               </form>
-            </Card>
+            </Panel>
           )}
 
           {rechazable && (
-            <Card titulo="Rechazar">
+            <Panel titulo="Rechazar">
               <form action={rechazarPedidoCliente} className="space-y-3">
                 <input type="hidden" name="id" value={p.id} />
-                <Campo label="Motivo (lo ve el cliente)"><input name="motivo" required className="input w-full" placeholder="Sin stock, fuera de zona…" /></Campo>
+                <Campo etiqueta="Motivo (lo ve el cliente)"><input name="motivo" required className="input w-full" placeholder="Sin stock, fuera de zona…" /></Campo>
                 <Enviar variante="peligro" confirmar="¿Rechazar el pedido?">Rechazar</Enviar>
               </form>
-            </Card>
+            </Panel>
           )}
         </div>
       </div>

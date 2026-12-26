@@ -16,6 +16,20 @@
   .tabla td { @apply whitespace-nowrap border-b border-border/60 px-4 py-2 align-middle; }
   .tabla tbody tr:hover td { @apply bg-accent/40; }
   .tabla tr:last-child td { @apply border-b-0; }
+  /* TablaApilada (components/svi/tabla-apilada.tsx): en el celular cada renglón es una tarjeta */
+  @media (max-width: 767px) {
+    .tabla-apilada thead { @apply sr-only; }
+    .tabla-apilada, .tabla-apilada tbody, .tabla-apilada tfoot, .tabla-apilada tr { @apply block w-full; }
+    .tabla-apilada tr { @apply border-b border-border py-2; }
+    .tabla-apilada tr:last-child { @apply border-b-0; }
+    .tabla-apilada td { @apply flex min-h-[32px] items-baseline justify-between gap-3 whitespace-normal border-b-0 px-0 py-1 text-right; }
+    .tabla-apilada td:first-child { @apply justify-start text-left font-medium; }
+    .tabla-apilada td[data-etiqueta]::before { content: attr(data-etiqueta); @apply shrink-0 text-left text-xs font-normal text-muted-foreground; }
+    .tabla-apilada td:first-child[data-etiqueta]::before { @apply hidden; }
+    .tabla-apilada td:empty { @apply hidden; }
+    .tabla-apilada tbody tr:hover td { @apply bg-transparent; }
+    .tabla-apilada td.num { @apply text-right; }
+  }
   .num { @apply text-right tabular-nums; }
   .link { @apply font-medium text-primary hover:underline; }
   .card-soft { @apply rounded-xl border border-border bg-card shadow-soft; }

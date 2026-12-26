@@ -1,12 +1,12 @@
 {
  "pantallas": 132,
- "coherentes": 33,
+ "coherentes": 41,
  "conteo": {
-  "E1": 70,
-  "E2": 5,
-  "K1": 21,
-  "B1": 37,
-  "T1": 45,
+  "E1": 58,
+  "E2": 4,
+  "K1": 18,
+  "B1": 29,
+  "T1": 37,
   "F1": 5,
   "N1": 1,
   "N2": 1,
@@ -858,9 +858,7 @@
   {
    "ruta": "/cuenta",
    "archivo": "app/(app)/cuenta/page.tsx",
-   "hallazgos": {
-    "E1": true
-   },
+   "hallazgos": {},
    "otros": []
   },
   {
@@ -885,9 +883,6 @@
    "ruta": "/depositos",
    "archivo": "app/(app)/depositos/page.tsx",
    "hallazgos": {
-    "E1": true,
-    "B1": true,
-    "T1": true,
     "U1": "d"
    },
    "otros": [
@@ -912,9 +907,6 @@
    "ruta": "/envios",
    "archivo": "app/(app)/envios/page.tsx",
    "hallazgos": {
-    "E1": true,
-    "E2": true,
-    "B1": true,
     "N1": "menú: Envíos y transportistas → título: Envíos",
     "U1": "f, t"
    },
@@ -950,9 +942,6 @@
    "ruta": "/insumos",
    "archivo": "app/(app)/insumos/page.tsx",
    "hallazgos": {
-    "E1": true,
-    "B1": true,
-    "T1": true,
     "U1": "p"
    },
    "otros": [
@@ -1057,12 +1046,7 @@
   {
    "ruta": "/pagos/[id]",
    "archivo": "app/(app)/pagos/[id]/page.tsx",
-   "hallazgos": {
-    "E1": true,
-    "K1": true,
-    "B1": true,
-    "T1": true
-   },
+   "hallazgos": {},
    "otros": [
     "factura",
     "pendiente"
@@ -1071,11 +1055,7 @@
   {
    "ruta": "/pagos/nuevo",
    "archivo": "app/(app)/pagos/nuevo/page.tsx",
-   "hallazgos": {
-    "E1": true,
-    "B1": true,
-    "T1": true
-   },
+   "hallazgos": {},
    "otros": [
     "pendiente",
     "factura",
@@ -1102,10 +1082,7 @@
   {
    "ruta": "/pedidos-clientes/[id]",
    "archivo": "app/(app)/pedidos-clientes/[id]/page.tsx",
-   "hallazgos": {
-    "E1": true,
-    "T1": true
-   },
+   "hallazgos": {},
    "otros": []
   },
   {
@@ -1157,11 +1134,7 @@
   {
    "ruta": "/produccion",
    "archivo": "app/(app)/produccion/page.tsx",
-   "hallazgos": {
-    "E1": true,
-    "B1": true,
-    "T1": true
-   },
+   "hallazgos": {},
    "otros": [
     "cantidad",
     "deposito",
@@ -1177,23 +1150,13 @@
   {
    "ruta": "/proveedores",
    "archivo": "app/(app)/proveedores/page.tsx",
-   "hallazgos": {
-    "E1": true,
-    "K1": true,
-    "B1": true,
-    "T1": true
-   },
+   "hallazgos": {},
    "otros": []
   },
   {
    "ruta": "/proveedores/[id]",
    "archivo": "app/(app)/proveedores/[id]/page.tsx",
-   "hallazgos": {
-    "E1": true,
-    "K1": true,
-    "B1": true,
-    "T1": true
-   },
+   "hallazgos": {},
    "otros": [
     "pagos_pagina",
     "facturas"
@@ -1223,9 +1186,7 @@
   {
    "ruta": "/stock-bodega",
    "archivo": "app/(app)/stock-bodega/page.tsx",
-   "hallazgos": {
-    "E1": true
-   },
+   "hallazgos": {},
    "otros": []
   },
   {
@@ -1264,7 +1225,6 @@
    "ruta": "/ventas/nueva",
    "archivo": "app/(app)/ventas/nueva/page.tsx",
    "hallazgos": {
-    "E1": true,
     "N2": true,
     "U1": "d"
    },

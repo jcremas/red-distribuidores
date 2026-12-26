@@ -35,3 +35,5 @@ export const fondoVino = (c: string | null | undefined) => (c && FONDO_VINO[c]) 
 /** Tono de una insignia según el estado (misma tabla que el `Badge` viejo, `tonoPorEstado` de components/ui). */
 const DE_VIEJO: Record<string, Tono> = { verde: 'ok', rojo: 'peligro', ambar: 'alerta', azul: 'info', vino: 'vino', oro: 'oro', gris: 'neutro' };
 export const tonoEstado = (estado: string | null | undefined): Tono => DE_VIEJO[tonoPorEstado[estado ?? ''] ?? 'gris'] ?? 'neutro';
+/** Tono 3.0 de un color del `Badge` viejo (verde, rojo, ambar, azul, vino, oro, gris). */
+export const tonoDeColor = (color: string | null | undefined): Tono => DE_VIEJO[color ?? 'gris'] ?? 'neutro';

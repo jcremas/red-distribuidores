@@ -1,9 +1,13 @@
 import Link from 'next/link';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { registrarPagoEmitido } from '../../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 const MEDIOS_PROPIOS = ['transferencia', 'deposito', 'efectivo', 'cheque', 'echeq', 'otro'];
 
@@ -26,9 +30,9 @@ export default async function NuevoPago({
 
   return (
     <>
-      <PageHeader sobre="Administración · Finanzas"
+      <Encabezado sobre="Administración · Finanzas"
         titulo="Registrar pago"
-        sub={<><Link href="/pagos?v=pagos" className="link">← Pagos y pendientes</Link> · Después de registrarlo indicás a qué se aplica (una o varias facturas, pendientes o gastos)</>}
+        bajada={<><Link href="/pagos?v=pagos" className="link">← Pagos y pendientes</Link> · Después de registrarlo indicás a qué se aplica (una o varias facturas, pendientes o gastos)</>}
       />
       <Aviso sp={sp} />
       {(pend || fac) && (
@@ -40,56 +44,56 @@ export default async function NuevoPago({
         <input type="hidden" name="volver" value={volver} />
         {sp.pendiente && <input type="hidden" name="destino_pendiente" value={sp.pendiente} />}
         {sp.factura && <input type="hidden" name="destino_factura" value={sp.factura} />}
-        <Card titulo="A quién y cuándo">
+        <Panel titulo="A quién y cuándo">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Campo label="Proveedor" ayuda="Si es un proveedor, el pago entra en su cuenta corriente.">
+            <Campo etiqueta="Proveedor" ayuda="Si es un proveedor, el pago entra en su cuenta corriente.">
               <select name="proveedor_id" defaultValue={proveedor} className="input w-full">
                 <option value="">— No es un proveedor —</option>
                 {proveedores?.map((p) => <option key={p.id} value={p.id}>{p.razon_social}</option>)}
               </select>
             </Campo>
-            <Campo label="A quién (si no es proveedor)"><input name="beneficiario" defaultValue={pend?.beneficiario ?? ''} className="input w-full" placeholder="ARCA, inmobiliaria, sueldos…" /></Campo>
-            <Campo label="Fecha del pago"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
-            <Campo label="Notas"><input name="notas" className="input w-full" /></Campo>
+            <Campo etiqueta="A quién (si no es proveedor)"><input name="beneficiario" defaultValue={pend?.beneficiario ?? ''} className="input w-full" placeholder="ARCA, inmobiliaria, sueldos…" /></Campo>
+            <Campo etiqueta="Fecha del pago"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
+            <Campo etiqueta="Notas"><input name="notas" className="input w-full" /></Campo>
           </div>
-        </Card>
+        </Panel>
 
-        <Card titulo="Con qué se paga">
+        <Panel titulo="Con qué se paga">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Campo label="Tipo de pago">
+            <Campo etiqueta="Tipo de pago">
               <select name="medio" className="input w-full">
                 {MEDIOS_PROPIOS.map((m) => <option key={m} value={m}>{m === 'cheque' ? 'Cheque propio' : m === 'echeq' ? 'eCheq propio' : et(m)}</option>)}
               </select>
             </Campo>
-            <Campo label="Importe"><input type="number" name="importe" step="0.01" min={0.01} defaultValue={importe ?? ''} className="input w-full" /></Campo>
-            <Campo label="Número" ayuda="N° de cheque u operación. Obligatorio en cheques."><input name="numero" className="input w-full" /></Campo>
-            <Campo label="Banco"><input name="banco" className="input w-full" /></Campo>
-            <Campo label="Vencimiento del cheque" ayuda="Fecha en que se debita. Obligatoria en cheques propios."><input type="date" name="fecha_acreditacion" className="input w-full" /></Campo>
+            <Campo etiqueta="Importe"><input type="number" name="importe" step="0.01" min={0.01} defaultValue={importe ?? ''} className="input w-full" /></Campo>
+            <Campo etiqueta="Número" ayuda="N° de cheque u operación. Obligatorio en cheques."><input name="numero" className="input w-full" /></Campo>
+            <Campo etiqueta="Banco"><input name="banco" className="input w-full" /></Campo>
+            <Campo etiqueta="Vencimiento del cheque" ayuda="Fecha en que se debita. Obligatoria en cheques propios."><input type="date" name="fecha_acreditacion" className="input w-full" /></Campo>
           </div>
-        </Card>
+        </Panel>
 
-        <Card titulo={`O con cheques de terceros de la cartera (${cartera?.length ?? 0})`} className="lg:col-span-2">
+        <Panel titulo={`O con cheques de terceros de la cartera (${cartera?.length ?? 0})`} className="lg:col-span-2">
           {cartera?.length ? (
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th></th><th>Se cobra</th><th>Número</th><th>Banco</th><th>Recibido de</th><th className="num">Importe</th></tr></thead>
               <tbody>
                 {cartera.map((c) => (
                   <tr key={c.id}>
                     <td><input type="checkbox" name="cheque" value={c.id} aria-label={`Endosar cheque ${c.numero}`} /></td>
                     <td>{fecha(c.fecha_pago)} <span className="text-xs text-muted-foreground">{c.dias >= 0 ? `en ${c.dias} días` : 'ya se puede cobrar'}</span></td>
-                    <td className="text-xs">{c.numero} {c.echeq && <Badge tono="azul">eCheq</Badge>}</td>
+                    <td className="text-xs">{c.numero} {c.echeq && <Insignia tono="info">eCheq</Insignia>}</td>
                     <td className="text-xs">{c.banco ?? '—'}</td>
                     <td className="text-xs">{c.distribuidor ?? c.librador ?? '—'}</td>
                     <td className="num">{pesos(c.importe)}</td>
                   </tr>
                 ))}
               </tbody>
-            </Tabla>
+            </TablaApilada>
           ) : (
             <Vacio>No hay cheques de terceros en cartera.</Vacio>
           )}
           <p className="mt-2 text-xs text-muted-foreground">Si marcás cheques, el pago es el endoso de esos cheques: el importe es la suma de los marcados y se ignoran el tipo, importe y número de arriba.</p>
-        </Card>
+        </Panel>
         <div><Enviar confirmar="¿Registrar el pago? Un pago no se puede editar; sus aplicaciones sí.">Registrar pago</Enviar></div>
       </form>
     </>

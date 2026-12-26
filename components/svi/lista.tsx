@@ -133,3 +133,13 @@ export function Paginador({ total, pagina, porPagina, href }: { total: number; p
     </nav>
   );
 }
+
+/**
+ * Formulario de filtros (GET) del estilo 3.0: recuadro, controles de 44 px en el celular, dos por renglón,
+ * botón abajo. Reemplaza a `Filtros` de components/ui con el mismo comportamiento (mismos `name=`).
+ */
+export function FormFiltros({ children, action }: { children: ReactNode; action?: string }) {
+  return (
+    <form action={action} className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3 max-sm:[&>label]:min-w-[8.5rem] max-sm:[&>label]:flex-1 max-sm:[&_.input]:w-full max-sm:[&>button]:w-full print:hidden">{children}</form>
+  );
+}
