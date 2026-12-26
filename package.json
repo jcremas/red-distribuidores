@@ -1,6 +1,6 @@
 {
   "name": "red-distribuidores",
-  "version": "3.74.0",
+  "version": "3.74.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
