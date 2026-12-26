@@ -4,6 +4,7 @@ import { pesos } from '@/lib/format';
 import { Aparecer, Vacio } from '@/components/svi/pagina';
 import { Chip, armarUrl } from '@/components/svi/lista';
 import { CartelArriba, CartelStock } from '@/components/svi/cartel';
+import { Insignia } from '@/components/svi/insignias';
 import { FotoProducto } from './foto-producto';
 import { ControlProducto, type ProductoTienda } from './carrito';
 
@@ -115,7 +116,12 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
                 <p className="flex items-center gap-1.5 truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{punto(p)}{p.marca}{p.linea ? ` · ${p.linea}` : ''}</p>
                 <p className="truncate font-medium text-foreground">{p.nombre}{p.varietal ? <span className="font-normal text-muted-foreground"> · {p.varietal}</span> : null}</p>
                 <Disponible p={p} />
-                {p.situacion && <div className="mt-1"><CartelStock situacion={p.situacion} /></div>}
+                {(p.cartel || p.situacion) && (
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    {p.cartel && <span title={p.promo_nota ?? undefined}><Insignia tono="oro">{p.cartel}</Insignia></span>}
+                    {p.situacion && <CartelStock situacion={p.situacion} />}
+                  </div>
+                )}
               </div>
               <div className="col-start-2 md:col-start-auto">{precio(p)}</div>
               <div className="col-start-2 md:col-start-auto"><ControlProducto id={p.id} /></div>
@@ -141,7 +147,9 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
                       {precio(p)}
                       {p.publico != null && <p className="text-xs text-muted-foreground">Público sugerido: {pesos(p.publico)}</p>}
                       <Disponible p={p} />
-                      {p.es_promo && <p className="mt-1 text-xs text-muted-foreground">Promoción: se aplica cuando tu distribuidor confirma. <Link href="/cliente/promociones" className="font-medium text-primary hover:underline">Ver condiciones</Link></p>}
+                      {p.es_promo && (p.promo_nota
+                        ? <p className="mt-1 text-xs text-muted-foreground">{p.promo_nota}</p>
+                        : <p className="mt-1 text-xs text-muted-foreground">Promoción: se aplica cuando tu distribuidor confirma. <Link href="/cliente/promociones" className="font-medium text-primary hover:underline">Ver condiciones</Link></p>)}
                       {p.situacion && <div className="mt-2 min-h-[22px]"><CartelStock situacion={p.situacion} /></div>}
                     </div>
                     <div className="pt-2"><ControlProducto id={p.id} /></div>
