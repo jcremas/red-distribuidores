@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient as createSbClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
+import { fetchVigilado } from '@/lib/fallas-carga-pedido';
 
 /** Cliente con la sesión del usuario: respeta los permisos (RLS). */
 export async function createClient() {
@@ -9,6 +10,8 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      // anota las lecturas que fallan por tiempo o servidor para avisarlo en la pantalla (AvisoFallaCarga)
+      global: { fetch: fetchVigilado },
       cookies: {
         getAll() {
           return cookieStore.getAll();

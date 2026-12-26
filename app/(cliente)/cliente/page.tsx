@@ -5,6 +5,7 @@ import { Aparecer } from '@/components/svi/pagina';
 import { Catalogo, type SpCatalogo } from '@/components/tienda/catalogo';
 import { FotoProducto } from '@/components/tienda/foto-producto';
 import { VolverAPedir } from '@/components/tienda/confirmar';
+import { AvisoFallaCarga } from '@/components/svi/aviso-falla-carga';
 
 // Tienda del portal: catálogo con los precios de precios_cliente() (su lista o el sugerido mayorista).
 // El carrito vive en el dispositivo; el pedido se confirma en /cliente/pedidos/nuevo con crearPedidoCliente.
@@ -26,6 +27,7 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<S
 
   return (
     <div className="font-svi">
+      <AvisoFallaCarga />
       <section className="relative mb-8 overflow-hidden rounded-2xl bg-sidebar dark:ring-1 dark:ring-border px-6 py-8 text-sidebar-foreground sm:px-10 sm:py-10">
         <div className="relative z-10 max-w-xl">
           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-gold">Hola, {perfil.nombre.split(' ')[0]}</p>
