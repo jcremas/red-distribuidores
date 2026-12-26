@@ -18,6 +18,9 @@ export type ProductoTienda = {
   promo_nota?: string | null;
   /** Disponible en el depósito elegido (tienda del distribuidor); undefined = no se muestra. */
   disponible?: number | null;
+  /** Ficha del vino (0063); vacío = no se muestra. `miniatura` = copia de 480 px para tarjetas y renglones. */
+  miniatura?: string | null; cosecha?: number | null; graduacion?: number | null; crianza?: string | null;
+  notas_cata?: string | null; maridaje?: string | null; destacado?: boolean; nuevo?: boolean;
 };
 
 /** Adónde llevan los enlaces del carrito y qué aclara su pie: cambia entre el portal de clientes y la tienda del distribuidor. */
@@ -278,7 +281,7 @@ function PanelCarrito() {
                 const nombre = `${p.marca} ${p.nombre}`;
                 return (
                   <li key={r.producto_id} className="svi-aparecer grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 py-4">
-                    <FotoProducto p={p} className="row-span-2 h-20" />
+                    <FotoProducto p={p} className="row-span-2 h-20" chica />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-foreground">{nombre}</p>
                       <p className="text-xs text-muted-foreground">{p.precio == null ? 'Precio a confirmar' : `${pesos(p.precio)} la botella`} · {enCajas(r.unidades, p.por_caja)}</p>

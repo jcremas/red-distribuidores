@@ -123,8 +123,16 @@ export async function guardarProducto(f: FormData) {
     stock_minimo: nro(f, 'stock_minimo'),
     en_tienda: f.get('en_tienda') ? true : false, // 0057: borrador = no aparece en las tiendas
     imagen_alt: txt(f, 'imagen_alt'),
+    // ficha del vino (0063): todo opcional; vacío = la tienda no muestra esa parte
+    cosecha: nro(f, 'cosecha'),
+    graduacion: nro(f, 'graduacion'),
+    crianza: txt(f, 'crianza'),
+    notas_cata: txt(f, 'notas_cata'),
+    maridaje: txt(f, 'maridaje'),
+    destacado: f.get('destacado') ? true : false,
+    novedad_hasta: txt(f, 'novedad_hasta'),
     // foto (0050): una nueva reemplaza; "quitar" la borra; si no, queda la que estaba
-    ...(txt(f, 'imagen') ? { imagen: txt(f, 'imagen'), imagen_original: txt(f, 'imagen_original') } : f.get('quitar_imagen') ? { imagen: null, imagen_original: null } : {}),
+    ...(txt(f, 'imagen') ? { imagen: txt(f, 'imagen'), imagen_original: txt(f, 'imagen_original'), imagen_miniatura: txt(f, 'imagen_miniatura') } : f.get('quitar_imagen') ? { imagen: null, imagen_original: null, imagen_miniatura: null } : {}),
   };
   const { error } = id
     ? await supabase.from('productos').update(datos).eq('id', id)

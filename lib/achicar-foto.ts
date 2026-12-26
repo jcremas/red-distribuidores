@@ -4,11 +4,13 @@
 export const MAX_LADO = 1600;
 const CALIDAD = 0.9;
 
-export async function achicarFoto(f: File): Promise<{ archivo: Blob; tipo: string; ext: string; achicada: boolean }> {
+export const LADO_MINIATURA = 480; // tarjetas y renglones (0063)
+
+export async function achicarFoto(f: File, lado = MAX_LADO): Promise<{ archivo: Blob; tipo: string; ext: string; achicada: boolean }> {
   const original = { archivo: f as Blob, tipo: f.type, ext: f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg', achicada: false };
   try {
     const bmp = await createImageBitmap(f);
-    const escala = Math.min(1, MAX_LADO / Math.max(bmp.width, bmp.height));
+    const escala = Math.min(1, lado / Math.max(bmp.width, bmp.height));
     const w = Math.round(bmp.width * escala);
     const h = Math.round(bmp.height * escala);
     const canvas = document.createElement('canvas');

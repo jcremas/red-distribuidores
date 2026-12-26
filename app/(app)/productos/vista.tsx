@@ -27,7 +27,7 @@ export function VistaProductos({ ps, sp, original }: { ps: any[]; sp: SP; origin
   const filas = ps.filter((p) => cumple(p, sp.estado) && (!sp.tab || p.marca === sp.tab)
     && (!q || [p.nombre, p.marca, p.sku, p.varietal].some((x) => String(x ?? '').toLowerCase().includes(q))));
   const editando = sp.editar ? ps.find((p) => p.id === sp.editar) : undefined;
-  const foto = (p: (typeof ps)[number]) => ({ marca: p.marca, nombre: p.nombre, varietal: p.varietal, color: p.color, foto: urlFotoProducto(p.imagen) ?? null, alt: p.imagen_alt ?? null });
+  const foto = (p: (typeof ps)[number]) => ({ marca: p.marca, nombre: p.nombre, varietal: p.varietal, color: p.color, foto: urlFotoProducto(p.imagen) ?? null, miniatura: urlFotoProducto(p.imagen_miniatura), alt: p.imagen_alt ?? null });
   const estadoDe = (p: (typeof ps)[number]) => (p.activo ? (p.en_tienda === false ? <Insignia tono="info">Borrador</Insignia> : p.imagen ? null : <Insignia tono="alerta">Sin foto</Insignia>) : <Insignia>Inactivo</Insignia>);
 
   return (
@@ -61,7 +61,7 @@ export function VistaProductos({ ps, sp, original }: { ps: any[]; sp: SP; origin
               <tbody>
                 {filas.map((p) => (
                   <tr key={p.id} className={`border-b border-border last:border-0 hover:bg-accent/40 ${sp.editar === p.id ? 'bg-primary/5' : ''}`}>
-                    <td className="px-4 py-2"><div className="grid h-12 w-10 place-items-center"><FotoProducto p={foto(p)} className="h-12" /></div></td>
+                    <td className="px-4 py-2"><div className="grid h-12 w-10 place-items-center"><FotoProducto p={foto(p)} className="h-12" chica /></div></td>
                     <td className="px-4 py-2"><Link href={url({ editar: p.id, nuevo: undefined })} scroll={false} className="font-medium text-foreground hover:text-primary hover:underline">{p.nombre}</Link></td>
                     <td className="px-4 py-2">{p.marca}</td>
                     <td className="px-4 py-2 font-mono text-xs">{p.sku}</td>
@@ -75,7 +75,7 @@ export function VistaProductos({ ps, sp, original }: { ps: any[]; sp: SP; origin
           }
           tarjetas={filas.map((p) => (
             <li key={p.id}><FilaTarjeta href={url({ editar: p.id, nuevo: undefined })} activa={sp.editar === p.id}
-              marca={<span className="grid h-12 w-10 shrink-0 place-items-center"><FotoProducto p={foto(p)} className="h-12" /></span>}
+              marca={<span className="grid h-12 w-10 shrink-0 place-items-center"><FotoProducto p={foto(p)} className="h-12" chica /></span>}
               titulo={p.nombre} detalle={`${p.marca} · ${p.sku}`} estado={estadoDe(p)} cifra={`${p.unidades_por_caja} x caja`} /></li>
           ))} />
       ) : (
@@ -86,7 +86,7 @@ export function VistaProductos({ ps, sp, original }: { ps: any[]; sp: SP; origin
                 className={`card-soft group flex h-full flex-col overflow-hidden transition hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${p.activo ? '' : 'opacity-70'}`}>
                 <div className="relative grid h-44 place-items-center bg-gradient-to-b from-muted to-card">
                   <span className="absolute left-3 top-3 z-[1] flex gap-1">{estadoDe(p)}</span>
-                  <FotoProducto p={foto(p)} className="h-36" />
+                  <FotoProducto p={foto(p)} className="h-36" chica />
                 </div>
                 <div className="flex flex-1 flex-col gap-1 p-4">
                   <p className="truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{p.marca}</p>
