@@ -3,7 +3,7 @@ import { traerTodo } from '@/lib/traer-todo';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, litros } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, BotonLink, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { VasijaDibujo, type VasijaMapa } from '@/components/bodega';
 import { FormVasija, type Sector } from '../form-vasija';
 import { FormMedir } from '../../inventario/form-medir';
@@ -53,7 +53,7 @@ export default async function Vasija({ params, searchParams }: { params: Promise
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Instalaciones"
         titulo={`Vasija ${v.codigo}`}
         sub={<><Link href="/bodega/vasijas" className="link">← Vasijas</Link> · {v.establecimiento} · {v.sector} · {et(v.tipo)}</>}
         acciones={operaBodega && <BotonLink href={`/bodega/movimientos/nuevo?tipo=trasiego&vasija=${v.id}`}>Mover vino desde acá</BotonLink>}

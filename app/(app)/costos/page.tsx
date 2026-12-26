@@ -3,7 +3,7 @@ import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { Paginador, armarUrl } from '@/components/svi/lista';
 import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { borrarGasto, guardarComponentes, registrarGasto } from '../acciones';
 
@@ -29,7 +29,7 @@ export default async function Costos({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <PageHeader titulo="Costos y gastos" sub="Confidencial: los distribuidores no ven esta información. Alimenta el margen y el ROI de Estadísticas." />
+      <PageHeader sobre="Administración · Finanzas" titulo="Costos y gastos" sub="Confidencial: los distribuidores no ven esta información. Alimenta el margen y el ROI de Estadísticas." />
       <Aviso sp={sp} />
       <div className="grid gap-6 xl:grid-cols-2">
         <Card titulo="Costo por producto">

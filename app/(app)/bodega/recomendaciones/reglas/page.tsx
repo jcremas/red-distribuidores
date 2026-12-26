@@ -51,7 +51,7 @@ export default async function Reglas({ searchParams }: { searchParams: Promise<{
   const R = (data ?? []) as Regla[];
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Calidad"
         titulo="Reglas de recomendación"
         sub={<><Link href="/bodega/recomendaciones" className="link">← Recomendaciones</Link> · Cada regla mira los últimos análisis, la última cata y el estado del lote; si se cumplen todas sus condiciones, recomienda una acción. Las reglas iniciales siguen criterios técnicos habituales (INV, OIV, AWRI, UC Davis): ajustalas a la bodega.</>}
       />

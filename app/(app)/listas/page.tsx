@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesion } from '@/lib/auth';
 import { fecha, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
 import { crearLista } from '../acciones';
 
@@ -20,7 +20,7 @@ export default async function Listas({ searchParams }: { searchParams: Promise<{
     const filas = (items ?? []).sort((a, b) => a.productos.marca.localeCompare(b.productos.marca) || a.productos.nombre.localeCompare(b.productos.nombre));
     return (
       <>
-        <PageHeader
+        <PageHeader sobre={interno ? 'Administración · Configuración' : 'Comercial'}
           titulo="Lista de precios"
           sub={lista ? `${lista.nombre} · vigente desde ${fecha(lista.vigente_desde)} · precios en ${lista.moneda}` : 'Sin lista asignada'}
           acciones={<><Imprimir /><ExportarCSV nombre="lista-precios" filas={filas.map((i) => ({ SKU: i.productos.sku, Producto: i.productos.nombre, 'Precio distribuidor por unidad': i.precio_distribuidor, 'Unidades por caja': i.productos.unidades_por_caja, 'Precio por caja': i.precio_distribuidor * i.productos.unidades_por_caja, 'Sugerido mayorista por unidad': i.precio_sugerido_mayorista, 'Sugerido público por unidad': i.precio_sugerido_publico }))} /></>}
@@ -58,7 +58,7 @@ export default async function Listas({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <PageHeader titulo="Listas de precios" sub="Cada distribuidor tiene una lista asignada. La lista base se usa para comparar contra la competencia." />
+      <PageHeader sobre="Listas de precios" titulo="Listas de precios" sub="Cada distribuidor tiene una lista asignada. La lista base se usa para comparar contra la competencia." />
       <Aviso sp={sp} />
       <Card>
         <Tabla>

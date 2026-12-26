@@ -4,7 +4,7 @@ import { sesion } from '@/lib/auth';
 import { cartera } from '@/lib/cartera';
 import { FiltroCartera } from '@/components/cartera';
 import { CANALES, et, fecha, numero, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Filtros, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { guardarCliente, solicitarAccesoCliente } from '../acciones';
 
@@ -60,7 +60,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre={interno ? 'Red de Distribuidores' : 'Mi negocio'}
         titulo={interno ? 'Clientes' : 'Mis clientes'}
         sub={interno ? 'Vinotecas, restaurantes y comercios que atiende cada distribuidor' : 'Los comercios a los que les vendés'}
         acciones={<ExportarCSV nombre="clientes" filas={filas.map((c) => ({ Cliente: c.razon_social, CUIT: c.cuit ?? '', Canal: et(c.canal), Localidad: c.localidad ?? '', Distribuidor: c.distribuidores?.razon_social, Contacto: c.contacto ?? '', Telefono: c.telefono ?? '', Email: c.email ?? '', Origen: c.origen, 'Unidades 90d': c.unidades }))} />}

@@ -10,7 +10,7 @@ export default async function ApoyoCliente({ searchParams }: { searchParams: Pro
   const data = await traerTodo<any>(() => supabase.from('solicitudes_apoyo').select('*').order('numero', { ascending: false }).order('id'));
   return (
     <>
-      <PageHeader titulo="Apoyo comercial" sub="Pedile a la bodega degustaciones, material POP, capacitación, fichas técnicas o muestras" />
+      <PageHeader sobre="Portal de clientes" titulo="Apoyo comercial" sub="Pedile a la bodega degustaciones, material POP, capacitación, fichas técnicas o muestras" />
       <Aviso sp={sp} />
       <div className="grid gap-6 xl:grid-cols-5">
         <div className="xl:col-span-2"><NuevaSolicitud /></div>

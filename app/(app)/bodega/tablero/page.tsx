@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, litros, numero } from '@/lib/format';
-import { Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Barras, Columnas, Sankey, type SankeyNodo } from '@/components/bodega';
 
 type Flujo = { origen: string; destino: string; litros: number };
@@ -84,7 +84,7 @@ export default async function TableroBodega({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader titulo="Tablero de la bodega" sub={<>Balance de litros del período: de dónde vino el vino, a dónde fue y lo que se perdió en el camino. Lote por lote, en el <Link href="/bodega/rio" className="link">río del vino</Link>.</>} />
+      <PageHeader sobre="Bodega · Mapa" titulo="Tablero de la bodega" sub={<>Balance de litros del período: de dónde vino el vino, a dónde fue y lo que se perdió en el camino. Lote por lote, en el <Link href="/bodega/rio" className="link">río del vino</Link>.</>} />
 
       <Card className="mb-6">
         <form className="flex flex-wrap items-end gap-3 text-sm">

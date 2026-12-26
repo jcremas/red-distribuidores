@@ -5,7 +5,7 @@ import { resumenAFacturar } from '@/lib/resumenes';
 import { sesion } from '@/lib/auth';
 import { cartera as carteraVendedor } from '@/lib/cartera';
 import { MEDIOS, et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
 import { ComprobantePago } from '@/components/comprobante-pago';
 import { enlacesComprobantes } from '@/lib/comprobantes';
@@ -97,7 +97,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
     const tonoFac = (e: string) => (e === 'vencida' ? 'peligro' : e === 'parcial' ? 'alerta' : 'neutro') as 'peligro' | 'alerta' | 'neutro';
     return (
       <div className="font-svi">
-        <Encabezado sobre="Red de Distribuidores" titulo="Cuenta corriente" bajada="Cuánto te debe cada distribuidor, qué está vencido y qué pagos faltan confirmar"
+        <PageHeader sobre={interno ? 'Red · Cobranzas' : 'Cuenta'} titulo="Cuenta corriente" sub="Cuánto te debe cada distribuidor, qué está vencido y qué pagos faltan confirmar"
           acciones={<>
             <ExportarCSV nombre="saldos" filas={todos.map((s) => ({ Distribuidor: s.distribuidor, Saldo: s.saldo, Vencido: s.vencido, 'Limite credito': s.limite_credito, 'Ultimo pago': s.ultimo_pago ?? '' }))} />
             <Link href={url({ pago: '1', ver: undefined })} scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Registrar pago</Link>
@@ -286,9 +286,9 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader
+      <Encabezado sobre="Red · Cobranzas"
         titulo={interno ? `Cuenta corriente · ${s?.distribuidor ?? ''}` : 'Mi cuenta corriente'}
-        sub={interno ? <Link href="/cuenta-corriente" className="link">← Todos los distribuidores</Link> : `Plazo de pago: ${s?.dias_pago ?? '—'} días`}
+        bajada={interno ? <Link href="/cuenta-corriente" className="link">← Todos los distribuidores</Link> : `Plazo de pago: ${s?.dias_pago ?? '—'} días`}
         acciones={<><Imprimir /><ExportarCSV nombre="cuenta-corriente" filas={filas.map((m) => ({ Fecha: m.fecha, Concepto: et(m.tipo), Detalle: m.descripcion ?? '', Comprobante: m.comprobante ?? '', Importe: m.importe, Vence: m.vencimiento ?? '', Saldo: m.saldo }))} /></>}
       />
       <Aviso sp={sp} />

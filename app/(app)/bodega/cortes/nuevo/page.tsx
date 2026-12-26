@@ -13,7 +13,7 @@ export default async function NuevoCorte({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader titulo="Planificar corte" sub={<Link href="/bodega/cortes" className="link">← Cortes</Link>} />
+      <PageHeader sobre="Bodega · Vino" titulo="Planificar corte" sub={<Link href="/bodega/cortes" className="link">← Cortes</Link>} />
       <Aviso sp={sp} />
       <Card className="max-w-2xl">
         <form action={crearCorte} className="space-y-4">

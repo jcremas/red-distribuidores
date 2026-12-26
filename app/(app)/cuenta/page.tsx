@@ -15,7 +15,7 @@ export default async function MiCuenta({ searchParams }: { searchParams: Promise
       : 'cuando te derivan un pedido de un cliente, la bodega confirma tus pedidos o pagos, o responde tus solicitudes';
   return (
     <>
-      <PageHeader titulo="Mi usuario" sub={`${perfil.nombre} · ${perfil.email} · ${et(perfil.rol)}`} />
+      <PageHeader sobre="Mi usuario" titulo="Mi usuario" sub={`${perfil.nombre} · ${perfil.email} · ${et(perfil.rol)}`} />
       <Aviso sp={sp} />
       <Card titulo="Cambiar contraseña" className="max-w-md">
         <form action={cambiarPassword} className="space-y-3">

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { et, litros } from '@/lib/format';
-import { Card, PageHeader, Vacio } from '@/components/ui';
+import { Card, Vacio, PageHeader } from '@/components/ui';
 import { qrDataUrl, urlBase } from '@/lib/qr';
 import { Imprimir } from '@/components/client';
 
@@ -30,7 +30,7 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
   return (
     <>
       <div className="print:hidden">
-        <PageHeader
+        <PageHeader sobre="Bodega · Instalaciones"
           titulo="Etiquetas QR de las vasijas"
           sub={<><Link href="/bodega/vasijas" className="link">← Vasijas</Link> · Imprimilas y pegalas en cada vasija: al escanearlas con el celular se abre la vasija (y, en un inventario, el formulario para medirla).</>}
           acciones={<Imprimir />}

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionBodega } from '@/lib/auth';
-import { Aviso, BotonLink, Card, PageHeader, Vacio } from '@/components/ui';
+import { Aviso, BotonLink, Card, Vacio, PageHeader } from '@/components/ui';
 import { ListaRecomendaciones, type Recomendacion } from './lista';
 
 export default async function Recomendaciones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string }> }) {
@@ -19,7 +19,7 @@ export default async function Recomendaciones({ searchParams }: { searchParams: 
   const lotes = [...new Set(recs.map((r) => r.lote_id))];
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Calidad"
         titulo="Recomendaciones"
         sub="Lo que sugieren las reglas de la bodega con los últimos análisis, la última cata y el estado de cada lote con vino. Son orientativas: decide el enólogo."
         acciones={<BotonLink href="/bodega/recomendaciones/reglas" variante="secundario">Reglas</BotonLink>}

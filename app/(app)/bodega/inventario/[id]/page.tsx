@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, litros, numero } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, BotonLink, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { anularInventario, cerrarInventario } from '../../acciones';
 import { FormMedir } from '../form-medir';
@@ -44,7 +44,7 @@ export default async function Inventario({ params, searchParams }: { params: Pro
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Instalaciones"
         titulo={`Inventario #${inv.numero}`}
         sub={<><Link href="/bodega/inventario" className="link">← Inventarios</Link> · {fecha(inv.fecha)} · {alcance}{inv.notas ? ` · ${inv.notas}` : ''}</>}
         acciones={

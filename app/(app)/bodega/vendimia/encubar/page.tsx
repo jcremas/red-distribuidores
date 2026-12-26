@@ -3,7 +3,7 @@ import { traerTodo } from '@/lib/traer-todo';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { COLORES_VINO, et, fecha, hoy, kg, nf } from '@/lib/format';
-import { Aviso, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { VasijasEncubado, type VasijaOpcion } from '@/components/bodega-client';
 import { encubarUva } from '../../acciones';
@@ -43,7 +43,7 @@ export default async function Encubar({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Elaboración"
         titulo="Encubar uva"
         sub={<><Link href="/bodega/vendimia" className="link">← Vendimia</Link> · la uva se convierte en mosto y entra a una o varias vasijas como un lote</>}
       />

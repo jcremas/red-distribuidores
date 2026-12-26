@@ -3,13 +3,12 @@ import { consultaPagosEmitidos, consultaPendientes } from '@/lib/consultas/admin
 import { sesionInterna } from '@/lib/auth';
 import { resumenPendientesPago } from '@/lib/resumenes';
 import { CATEGORIAS_PAGO, FRECUENCIAS, et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, BotonLink, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { anularPendiente, crearPendientes, editarPendiente } from '../acciones';
 import { Paginador } from '@/components/svi/lista';
 import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { traerTodo } from '@/lib/traer-todo';
-
 
 type SP = { ok?: string; error?: string; v?: string; todos?: string; editar?: string; pagina?: string };
 
@@ -42,7 +41,7 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<SP
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Administración · Finanzas"
         titulo="Pagos y pendientes"
         sub="Lo que tenemos que pagar sin factura (sueldos, impuestos, alquiler…) y los pagos que hacemos, aplicados a facturas, pendientes o gastos"
         acciones={

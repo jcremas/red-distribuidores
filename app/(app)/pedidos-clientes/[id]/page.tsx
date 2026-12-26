@@ -4,7 +4,7 @@ import { sesion } from '@/lib/auth';
 import { fecha, hoy, numero, pesos } from '@/lib/format';
 import { precioItem, totalPedido, urlFotoProducto, type PedidoCliente } from '@/lib/portal';
 import { MiniaturaProducto } from '@/components/tienda/foto-producto';
-import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
+import { Aviso, Campo, Card, Tabla, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { Seguimiento } from '@/components/pedidos-cliente';
 import { confirmarPedidoCliente, confirmarVentaDirecta, derivarPedidoCliente, editarPedidoCliente, entregarPedidoCliente, rechazarPedidoCliente } from '../../acciones';
@@ -70,7 +70,7 @@ export default async function PedidoDeCliente({ params, searchParams }: { params
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre={interno ? 'Red · Ventas' : 'Mi negocio'}
         titulo={`Pedido de cliente #${p.numero}`}
         sub={<>{cli?.razon_social} → {quien}{p.fecha_deseada ? ` · para el ${fecha(p.fecha_deseada)}` : ''}</>}
         acciones={<Link href="/pedidos-clientes" className="btn-sec">Volver</Link>}

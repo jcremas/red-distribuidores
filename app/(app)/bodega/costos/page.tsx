@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, litros, pesos, nf } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import type { CostoLote } from '@/lib/costos-bodega';
 import { borrarPrecioUvaPropia, borrarTarifaCosto, guardarDepositoInsumosBodega, guardarPrecioUvaPropia, guardarTarifaCosto } from '../acciones';
@@ -30,7 +30,7 @@ export default async function CostosBodega({ searchParams }: { searchParams: Pro
     </div>
   );
   const header = (
-    <PageHeader
+    <PageHeader sobre="Bodega · Gestión"
       titulo="Costos de bodega"
       sub="Costo por litro de cada lote de vino propio: origen (uva o vino), insumos enológicos, elaboración, guarda y costo financiero. Lo ve solo la administración. Los insumos secos se suman en Costos de la Red."
     />

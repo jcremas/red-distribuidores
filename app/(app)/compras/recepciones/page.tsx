@@ -12,7 +12,7 @@ type Fila = { orden_id: string; numero: number; proveedor: string; fecha_entrega
 
 export default async function Recepciones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string }> }) {
   const sp = await searchParams;
-  const { supabase } = await sesionCompras();
+  const { supabase, interno } = await sesionCompras();
   const { data } = await supabase.rpc('ordenes_compra_a_recibir');
   const filas = (data ?? []) as Fila[];
   const ordenes = [...new Map(filas.map((f) => [f.orden_id, f])).values()];
@@ -20,7 +20,7 @@ export default async function Recepciones({ searchParams }: { searchParams: Prom
   const sel = sp.ver ? ordenes.find((o) => o.orden_id === sp.ver) : null;
   return (
     <div className="font-svi">
-      <Encabezado sobre="Compras" titulo="Recibir mercadería" bajada={`${ordenes.length} ${ordenes.length === 1 ? 'orden de compra' : 'órdenes de compra'} esperando entrega`} />
+      <Encabezado sobre={interno ? 'Administración · Compras' : 'Gestión'} titulo="Recibir mercadería" bajada={`${ordenes.length} ${ordenes.length === 1 ? 'orden de compra' : 'órdenes de compra'} esperando entrega`} />
       <Aviso sp={sp} />
       {!ordenes.length ? <Vacio titulo="Nada por recibir" texto="Cuando compras emita una orden, aparece acá para registrar lo que llega con el remito." /> : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

@@ -2,7 +2,7 @@ import { sesion } from '@/lib/auth';
 import { cartera } from '@/lib/cartera';
 import { FiltroCartera } from '@/components/cartera';
 import { et, fecha, numero, pesos } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, BotonLink, Card, Filtros, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { anularVenta } from '../acciones';
 import { consultaVentas } from '@/lib/consultas/ventas';
@@ -32,7 +32,7 @@ export default async function Ventas({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre={interno ? 'Red · Ventas' : 'Mi negocio'}
         titulo={interno ? 'Ventas de distribuidores' : 'Mis ventas'}
         sub={interno ? 'Sell-out: lo que cada distribuidor le vende a sus clientes' : 'Registrá lo que le vendés a tus clientes: se descuenta de tu stock'}
         acciones={<><ExportarCSV nombre="ventas" exportar={{ clave: 'ventas', filtros: { d: sp.d, desde: sp.desde, hasta: sp.hasta, v: sp.v } }} /><BotonLink href="/ventas/nueva">Registrar venta</BotonLink></>}

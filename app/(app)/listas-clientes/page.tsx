@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { redirect } from 'next/navigation';
 import { sesion } from '@/lib/auth';
-import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Filtros, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { crearListaCliente, guardarModeloLista } from '../acciones';
 
@@ -32,7 +32,7 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre={interno ? 'Administración · Configuración' : 'Comercial'}
         titulo="Listas para clientes"
         sub={
           interno

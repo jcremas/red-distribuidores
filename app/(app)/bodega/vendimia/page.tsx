@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, kg, litros } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, BotonLink, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Barras, Columnas } from '@/components/bodega';
 
 type Resumen = {
@@ -35,7 +35,7 @@ export default async function Vendimia({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Elaboración"
         titulo={`Vendimia ${c}`}
         sub="La uva que entra: pesadas en báscula, muestras de recepción y encubado. Lo de terceros queda a nombre del productor."
         acciones={

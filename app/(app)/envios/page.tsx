@@ -53,7 +53,7 @@ export default async function Envios({ searchParams }: { searchParams: Promise<R
 
   return (
     <>
-      <PageHeader titulo="Envíos" sub="Pedidos que salen con transportista, su flete y la factura de cada transportista" />
+      <PageHeader sobre="Red · Ventas" titulo="Envíos" sub="Pedidos que salen con transportista, su flete y la factura de cada transportista" />
       <Aviso sp={sp} />
 
       <BarraLista ruta="/envios" params={sp} q={sp.q} placeholder="Buscá por envío, pedido, cliente o remito…"

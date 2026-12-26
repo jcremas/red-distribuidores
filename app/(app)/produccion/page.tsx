@@ -3,7 +3,7 @@ import { Paginador, armarUrl } from '@/components/svi/lista';
 import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { sesionInterna } from '@/lib/auth';
 import { cant, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { anularProduccion, registrarProduccion } from '../acciones';
 
@@ -44,7 +44,7 @@ export default async function Produccion({
 
   return (
     <>
-      <PageHeader titulo="Producción" sub="Fraccionamiento / fasón: consume insumos del depósito y suma el producto terminado ahí mismo" />
+      <PageHeader sobre="Administración · Abastecimiento" titulo="Producción" sub="Fraccionamiento / fasón: consume insumos del depósito y suma el producto terminado ahí mismo" />
       <Aviso sp={sp} />
 
       <Card titulo="Nueva producción" className="mb-6">

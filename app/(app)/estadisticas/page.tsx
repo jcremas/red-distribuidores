@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesion } from '@/lib/auth';
 import { et, fecha, hoy, numero, pesos, nf } from '@/lib/format';
-import { Badge, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Badge, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
 import { Barras, Participacion } from '@/components/Barras';
 
@@ -50,7 +50,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader titulo={interno ? 'Estadísticas' : 'Mis estadísticas'} sub={`Del ${fecha(desde)} al ${fecha(hasta)}`} />
+      <PageHeader sobre={interno ? 'Red' : undefined} titulo={interno ? 'Estadísticas' : 'Mis estadísticas'} sub={`Del ${fecha(desde)} al ${fecha(hasta)}`} />
       <div className="mb-4 flex flex-wrap gap-1 border-b border-border print:hidden">
         {tabs.map((t) => (
           <Link key={t.id} href={qs({ tab: t.id })} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t.id ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>

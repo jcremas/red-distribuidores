@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { facturarConsignacion, facturarPedido } from '../../acciones';
 
@@ -35,7 +35,7 @@ export default async function AFacturar({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Red · Cobranzas"
         titulo="A facturar"
         sub={<><Link href="/cuenta-corriente" className="link">← Cuenta corriente</Link> · La deuda del distribuidor nace con la factura: lo que está acá todavía no es deuda</>}
         acciones={

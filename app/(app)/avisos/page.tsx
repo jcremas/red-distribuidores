@@ -3,7 +3,7 @@ import { Paginador, armarUrl } from '@/components/svi/lista';
 import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { sesion } from '@/lib/auth';
 import { fechaHora } from '@/lib/portal';
-import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { guardarConfigAvisos, probarAvisos, reintentarAvisos } from '../acciones';
 
@@ -68,7 +68,7 @@ export default async function Avisos({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Administración · Configuración"
         titulo="Avisos por email"
         sub="La app avisa sola por email a quien tiene que actuar: pedidos de clientes, pedidos y pagos de distribuidores, solicitudes de apoyo y de acceso"
       />

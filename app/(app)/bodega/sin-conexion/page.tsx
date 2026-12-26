@@ -6,7 +6,7 @@ export default async function SinConexion() {
   await sesionBodega();
   return (
     <>
-      <PageHeader titulo="Cargas sin conexión" sub="Lo que se cargó en este teléfono sin señal y todavía no llegó a la base." />
+      <PageHeader sobre="Bodega · Gestión" titulo="Cargas sin conexión" sub="Lo que se cargó en este teléfono sin señal y todavía no llegó a la base." />
       <Card className="mb-6">
         <ListaCola />
       </Card>

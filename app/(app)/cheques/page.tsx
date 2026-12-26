@@ -5,7 +5,7 @@ import { VISTAS_CHEQUES, consultaCheques, vistaCheques } from '@/lib/consultas/a
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, pesos } from '@/lib/format';
 import { resumenCheques } from '@/lib/resumenes';
-import { Aviso, Badge, BotonLink, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, BotonLink, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { cambiarEstadoCheque, cargarChequeTercero, incorporarCheques } from '../acciones';
 
@@ -45,7 +45,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Administración · Finanzas"
         titulo="Cheques"
         sub="Cartera de cheques de terceros (recibidos de distribuidores) y cheques propios emitidos"
         acciones={

@@ -9,7 +9,7 @@ export default async function NuevaMuestra({ searchParams }: { searchParams: Pro
   const { data: provs } = await supabase.rpc('propietarios_bodega');
   return (
     <>
-      <PageHeader titulo="Nueva muestra de granel" sub={<><Link href="/bodega/muestras" className="link">← Volver</Link> · El número de muestra (M26-0001…) lo pone el sistema.</>} />
+      <PageHeader sobre="Bodega · Vino" titulo="Nueva muestra de granel" sub={<><Link href="/bodega/muestras" className="link">← Volver</Link> · El número de muestra (M26-0001…) lo pone el sistema.</>} />
       <Aviso sp={sp} />
       <Card>
         {!(operaBodega || interno) ? (

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { CANALES, et, fecha } from '@/lib/format';
-import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
+import { Aviso, Campo, Card, Tabla, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { guardarCliente } from '../../acciones';
 
@@ -21,7 +21,7 @@ export default async function EditarCliente({ params, searchParams }: { params: 
 
   return (
     <>
-      <PageHeader titulo={c.razon_social} sub={`Cliente de ${c.distribuidores?.razon_social ?? '—'}`} acciones={<Link href="/clientes" className="btn-sec">Volver a clientes</Link>} />
+      <PageHeader sobre={interno ? 'Red de Distribuidores' : 'Mi negocio'} titulo={c.razon_social} sub={`Cliente de ${c.distribuidores?.razon_social ?? '—'}`} acciones={<Link href="/clientes" className="btn-sec">Volver a clientes</Link>} />
       <Aviso sp={sp} />
       <Card titulo="Datos del cliente">
         <form action={guardarCliente} className="space-y-3">

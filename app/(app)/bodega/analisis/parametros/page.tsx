@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
-import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
+import { Aviso, Campo, Card, Tabla, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { borrarLimiteColor, guardarLimiteColor, guardarParametro } from '../../acciones';
 import { COLORES_VINO, et } from '@/lib/format';
@@ -23,7 +23,7 @@ export default async function Parametros({ searchParams }: { searchParams: Promi
   const fila = 'grid items-end gap-2 grid-cols-2 md:grid-cols-[2fr_1fr_4rem_5rem_5rem_5rem_5rem_4rem_auto_auto]';
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Calidad"
         titulo="Parámetros de análisis"
         sub={<><Link href="/bodega/analisis" className="link">← Análisis</Link> · El rango posible frena errores de carga (un pH de 36 en vez de 3,6). Los límites de alerta marcan el valor en el tablero. Vienen cargados con los máximos del INV y la bibliografía técnica (ver la fuente de cada uno); el enólogo los confirma o ajusta a los criterios de la bodega. Los límites por color pisan al general.</>}
       />

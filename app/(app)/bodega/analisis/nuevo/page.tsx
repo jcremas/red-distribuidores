@@ -14,7 +14,7 @@ export default async function NuevoAnalisis({ searchParams }: { searchParams: Pr
   const lote = sp.lote ? d.lotes.find((l) => l.id === sp.lote) : undefined;
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Calidad"
         titulo={lote ? `Análisis de ${lote.codigo}` : 'Cargar análisis'}
         sub={<><Link href={lote ? `/bodega/lotes/${lote.id}` : '/bodega/analisis'} className="link">← Volver</Link> · Completá solo los parámetros que midió el laboratorio.</>}
       />

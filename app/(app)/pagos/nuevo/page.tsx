@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { registrarPagoEmitido } from '../../acciones';
 
@@ -26,7 +26,7 @@ export default async function NuevoPago({
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Administración · Finanzas"
         titulo="Registrar pago"
         sub={<><Link href="/pagos?v=pagos" className="link">← Pagos y pendientes</Link> · Después de registrarlo indicás a qué se aplica (una o varias facturas, pendientes o gastos)</>}
       />

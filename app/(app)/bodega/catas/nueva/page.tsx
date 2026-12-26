@@ -11,7 +11,7 @@ export default async function NuevaCata({ searchParams }: { searchParams: Promis
   const lote = sp.lote ? d.lotes.find((l) => l.id === sp.lote) : undefined;
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Calidad"
         titulo={lote ? `Cata de ${lote.codigo}` : 'Nueva cata'}
         sub={<><Link href={lote ? `/bodega/lotes/${lote.id}` : '/bodega/catas'} className="link">← Volver</Link> · Las escalas van de 1 (poco) a 5 (mucho). Nada es obligatorio salvo algún dato de la cata.</>}
       />

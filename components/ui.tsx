@@ -1,16 +1,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Encabezado } from '@/components/svi/pagina';
 
-export function PageHeader({ titulo, sub, acciones }: { titulo: string; sub?: ReactNode; acciones?: ReactNode }) {
-  return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="font-display text-[2rem] font-semibold leading-tight tracking-[-0.01em] text-foreground sm:text-[2.4rem]">{titulo}</h1>
-        {sub && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{sub}</p>}
-      </div>
-      {acciones && <div className="flex flex-wrap gap-2">{acciones}</div>}
-    </div>
-  );
+/** Encabezado del estilo anterior: hoy dibuja igual que `Encabezado` (components/svi/pagina). Para pantallas nuevas usar `Encabezado`. */
+export function PageHeader({ titulo, sub, acciones, sobre }: { titulo: string; sub?: ReactNode; acciones?: ReactNode; sobre?: string }) {
+  return <Encabezado sobre={sobre} titulo={titulo} bajada={sub} acciones={acciones} />;
 }
 
 export function Card({ titulo, children, acciones, className = '', id }: { titulo?: ReactNode; children: ReactNode; acciones?: ReactNode; className?: string; id?: string }) {
@@ -76,7 +70,8 @@ export function Tabla({ children }: { children: ReactNode }) {
 }
 
 export function Vacio({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border border-dashed border-border py-8 text-center text-sm text-muted-foreground">{children}</p>;
+  // mismo recuadro que el Vacio de components/svi/pagina, para el texto de una línea
+  return <p className="rounded-xl border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
 export function Campo({ label, children, ayuda, className = '' }: { label: string; children: ReactNode; ayuda?: string; className?: string }) {

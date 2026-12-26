@@ -20,7 +20,7 @@ export default async function SolicitudApoyo({ params, searchParams }: { params:
   if (!interno) {
     return (
       <>
-        <PageHeader titulo={titulo} sub={s.solicitado_por === 'cliente' ? `Pedida por tu cliente ${s.clientes?.razon_social}` : undefined} acciones={volver} />
+        <PageHeader sobre={interno ? 'Red · Ventas' : 'Comercial'} titulo={titulo} sub={s.solicitado_por === 'cliente' ? `Pedida por tu cliente ${s.clientes?.razon_social}` : undefined} acciones={volver} />
         <Aviso sp={sp} />
         <div className="max-w-3xl"><DetalleSolicitud s={s} /></div>
       </>
@@ -36,7 +36,7 @@ export default async function SolicitudApoyo({ params, searchParams }: { params:
 
   return (
     <>
-      <PageHeader titulo={titulo} sub={`${et(s.tipo)} · de ${de}`} acciones={volver} />
+      <PageHeader sobre="Red · Ventas" titulo={titulo} sub={`${et(s.tipo)} · de ${de}`} acciones={volver} />
       <Aviso sp={sp} />
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">

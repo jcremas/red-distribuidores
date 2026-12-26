@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { TIPOS_CUENTA, et, hoy, numero, pesos } from '@/lib/format';
-import { Card, Filtros, Campo, PageHeader, Stat, Tabla } from '@/components/ui';
+import { Card, Filtros, Campo, Stat, Tabla, PageHeader } from '@/components/ui';
 import { Barras, BarrasH } from '@/components/Barras';
 import { responsablesInternos } from '../componentes';
 
@@ -96,7 +96,7 @@ export default async function Graficos({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader titulo="Gráficos del CRM" sub={<><Link href="/crm" className="link">← Tablero</Link> · embudo de oportunidades abiertas y resultados</>} />
+      <PageHeader sobre="Red · Ventas" titulo="Gráficos del CRM" sub={<><Link href="/crm" className="link">← Tablero</Link> · embudo de oportunidades abiertas y resultados</>} />
       <Filtros>
         <Campo label="Responsable">
           <select name="r" defaultValue={sp.r ?? ''} className="input">

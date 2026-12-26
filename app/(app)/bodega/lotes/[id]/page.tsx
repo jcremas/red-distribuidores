@@ -4,7 +4,7 @@ import { RepeticionTrasvase } from '@/components/svi/trasvase';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { COLORES_VINO, ESTADOS_LOTE, et, fecha, hoy, kg, litros, pesos, nf } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, BotonLink, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { ComposicionEditor } from '@/components/bodega-client';
 import { LineaTiempo, colorVino } from '@/components/bodega';
@@ -79,7 +79,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Vino"
         titulo={`Lote ${l.codigo}${l.nombre ? ` · ${l.nombre}` : ''}`}
         sub={<><Link href="/bodega/lotes" className="link">← Lotes</Link> · {et(l.tipo)} · {l.regimen === 'terceros' ? `de ${l.propietario}` : et(l.regimen)} · alta {fecha(l.created_at)}</>}
         acciones={

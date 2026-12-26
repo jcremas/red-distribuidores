@@ -9,7 +9,7 @@ export default async function CuentaCliente({ searchParams }: { searchParams: Pr
   const { perfil, cliente } = await sesionCliente();
   return (
     <>
-      <PageHeader titulo="Mi usuario" sub={`${perfil.nombre} · ${perfil.email} · ${cliente.razon_social}`} />
+      <PageHeader sobre="Portal de clientes" titulo="Mi usuario" sub={`${perfil.nombre} · ${perfil.email} · ${cliente.razon_social}`} />
       <Aviso sp={sp} />
       <Card titulo="Cambiar contraseña" className="max-w-md">
         <form action={cambiarPassword} className="space-y-3">

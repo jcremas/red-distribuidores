@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, numero, pesos } from '@/lib/format';
-import { Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
 import { Barras, BarrasH } from '@/components/Barras';
 
@@ -100,7 +100,7 @@ export default async function Tablero({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Red"
         titulo="Tablero de control"
         sub={`Ventas facturadas ${anio}${anio === anioActual ? ' (a la fecha)' : ''} y estado de deudas hoy. Lo entregado o vendido en consignación sin facturar no cuenta como venta ni como deuda.`}
         acciones={<ExportarCSV nombre={`ventas-mensuales-${anio}`} filas={meses.map((m) => ({ Mes: `${MESES[m - 1]} ${anio}`, Unidades: mes(anio, m).unidades, Valor: mes(anio, m).importe, 'Unidades año anterior': mes(anio - 1, m).unidades, 'Valor año anterior': mes(anio - 1, m).importe }))} />}

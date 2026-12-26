@@ -3,7 +3,7 @@ import { traerTodo } from '@/lib/traer-todo';
 import { cartera } from '@/lib/cartera';
 import { FiltroCartera } from '@/components/cartera';
 import { cajas, et, fecha, numero, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Filtros, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { ajustarStock, guardarStockMinimo } from '../acciones';
 
@@ -51,7 +51,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre={interno ? 'Red de Distribuidores' : 'Mi negocio'}
         titulo={interno ? 'Stock en la red' : 'Mi stock'}
         sub="Calculado automáticamente: entregas − ventas a clientes − devoluciones ± ajustes por conteo"
         acciones={<ExportarCSV nombre="stock" filas={filas.map((r) => ({ Distribuidor: r.distribuidor, SKU: r.sku, Producto: r.producto, Firme: r.firme, Consignacion: r.consignacion, Total: r.total, 'Vendidas 30d': r.vendidas_30d, 'Cobertura dias': r.dias_cobertura ?? '', 'Valor consignacion': r.valor_consignacion }))} />}

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { hoy, litros } from '@/lib/format';
-import { Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { CATEGORIAS_RIO, COLOR_VINO, Rio, resumenRio, type RioDatos } from '@/components/rio-vino';
 
 // Río del vino (0045): los lotes como cauces en el tiempo, con afluentes y efluentes.
@@ -36,7 +36,7 @@ export default async function RioVino({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Mapa"
         titulo={loteSel ? `Río del lote ${loteSel.codigo}` : 'Río del vino'}
         sub={
           loteSel ? (

@@ -2,7 +2,7 @@ import { sesion } from '@/lib/auth';
 import { Paginador, armarUrl } from '@/components/svi/lista';
 import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Filtros, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ItemsEditor } from '@/components/client';
 import { crearConteo, crearDevolucion, revisarConteo, revisarDevolucion } from '../acciones';
 import { BotonValor } from '@/components/boton-valor';
@@ -28,7 +28,7 @@ export default async function Conteos({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre={interno ? 'Red de Distribuidores' : 'Mi negocio'}
         titulo="Conteos y devoluciones"
         sub="El conteo físico corrige diferencias de stock (los faltantes de consignación se cobran). Las devoluciones restan stock y, si eran en firme, generan nota de crédito."
       />

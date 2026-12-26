@@ -15,7 +15,7 @@ export default async function ConfigCompras({ searchParams }: { searchParams: Pr
   ]);
   return (
     <div className="mx-auto max-w-2xl font-svi">
-      <Encabezado sobre="Compras" titulo="Configuración de compras" bajada="Reglas del circuito: quién emite, cuánto se tolera y con cuánta anticipación se pide." />
+      <Encabezado sobre="Administración · Compras" titulo="Configuración de compras" bajada="Reglas del circuito: quién emite, cuánto se tolera y con cuánta anticipación se pide." />
       <Aviso sp={sp} />
       <Panel>
         <form action={guardarConfigCompras} className="space-y-4">

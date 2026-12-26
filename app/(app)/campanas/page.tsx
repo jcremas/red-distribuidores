@@ -1,7 +1,7 @@
 import { sesion } from '@/lib/auth';
 import { traerTodo } from '@/lib/traer-todo';
 import { et, fecha, hoy, nf } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { activarCampana, crearCampana } from '../acciones';
 
@@ -26,7 +26,7 @@ export default async function Campanas({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader titulo={interno ? 'Campañas' : 'Campañas vigentes'} sub="Las campañas para distribuidores se aplican solas en cada pedido que cumpla las condiciones. Las promociones para clientes de la red se muestran en el portal de clientes y las da el distribuidor al venderles." />
+      <PageHeader sobre={interno ? 'Red · Ventas' : 'Comercial'} titulo={interno ? 'Campañas' : 'Campañas vigentes'} sub="Las campañas para distribuidores se aplican solas en cada pedido que cumpla las condiciones. Las promociones para clientes de la red se muestran en el portal de clientes y las da el distribuidor al venderles." />
       <Aviso sp={sp} />
       <Card>
         <Tabla>

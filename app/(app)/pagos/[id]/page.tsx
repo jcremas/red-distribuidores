@@ -3,7 +3,7 @@ import { traerTodo } from '@/lib/traer-todo';
 import { notFound } from 'next/navigation';
 import { sesionInterna } from '@/lib/auth';
 import { CATEGORIAS_PAGO, et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { aplicarPago, quitarAplicacion } from '../../acciones';
 
@@ -45,7 +45,7 @@ export default async function Pago({
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Administración · Finanzas"
         titulo={`Pago a ${p.destinatario}`}
         sub={
           <>
