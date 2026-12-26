@@ -2,8 +2,13 @@ import { sesion } from '@/lib/auth';
 import { Paginador, armarUrl } from '@/components/svi/lista';
 import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Filtros, Tabla, Vacio, PageHeader } from '@/components/ui';
-import { Enviar, ItemsEditor } from '@/components/client';
+import { Aviso } from '@/components/ui';
+import { ItemsEditor } from '@/components/client';
+import { BOTON, Encabezado, Panel, Vacio } from '@/components/svi/pagina';
+import { Insignia } from '@/components/svi/insignias';
+import { tonoEstado } from '@/components/svi/tonos';
+import { EnviarSvi } from '@/components/svi/enviar';
+import { Campo } from '@/components/svi/hoja';
 import { crearConteo, crearDevolucion, revisarConteo, revisarDevolucion } from '../acciones';
 import { BotonValor } from '@/components/boton-valor';
 
@@ -26,81 +31,90 @@ export default async function Conteos({ searchParams }: { searchParams: Promise<
   const st = (p: string) => stock?.find((s) => s.producto_id === p);
   const opciones = (productos ?? []).map((p) => ({ ...p, firme: st(p.id)?.firme ?? 0, consignacion: st(p.id)?.consignacion ?? 0 })).filter((p) => p.firme > 0 || p.consignacion > 0);
 
+  const caja = 'h-11 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground md:h-9';
+  const nombreD = d ? ds?.find((x) => x.id === d)?.razon_social : null;
+
   return (
-    <>
-      <PageHeader sobre={interno ? 'Red de Distribuidores' : 'Mi negocio'}
+    <div className="font-svi">
+      <Encabezado sobre={interno ? 'Red de Distribuidores' : 'Mi negocio'}
         titulo="Conteos y devoluciones"
-        sub="El conteo físico corrige diferencias de stock (los faltantes de consignación se cobran). Las devoluciones restan stock y, si eran en firme, generan nota de crédito."
-      />
+        bajada="El conteo físico corrige diferencias de stock (los faltantes de consignación se cobran). Las devoluciones restan stock y, si eran en firme, generan nota de crédito." />
       <Aviso sp={sp} />
       {interno && (
-        <Filtros>
-          <select name="d" defaultValue={sp.d ?? ''} className="input">
-            <option value="">Elegí un distribuidor para cargar un conteo o devolución…</option>
-            {ds?.map((x) => <option key={x.id} value={x.id}>{x.razon_social}</option>)}
-          </select>
-          <button className="btn-sec">Elegir</button>
-        </Filtros>
+        <form action="/conteos" className="mb-5 flex flex-wrap items-end gap-2">
+          <label className="min-w-0 flex-1 basis-64 text-xs text-muted-foreground md:max-w-md">Distribuidor
+            <select name="d" defaultValue={sp.d ?? ''} className={`mt-1 ${caja}`}>
+              <option value="">Elegí un distribuidor para cargar un conteo o devolución…</option>
+              {ds?.map((x) => <option key={x.id} value={x.id}>{x.razon_social}</option>)}
+            </select>
+          </label>
+          <button className={BOTON.borde}>Elegir</button>
+        </form>
       )}
 
       {d && (
         <div className="mb-6 grid gap-6 xl:grid-cols-2">
-          <Card titulo="Cargar conteo físico">
-            <form action={crearConteo} className="space-y-3">
+          <Panel titulo="Cargar conteo físico" bajada={interno && nombreD ? nombreD : 'Completá solo lo que contaste; los vacíos no se modifican.'}>
+            <form action={crearConteo} className="space-y-4">
               <input type="hidden" name="distribuidor_id" value={d} />
-              <div className="flex flex-wrap gap-3">
-                <Campo label="Fecha del conteo"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
-                <Campo label="Notas" className="flex-1"><input name="notas" className="input w-full" /></Campo>
+              <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
+                <Campo etiqueta="Fecha del conteo"><input type="date" name="fecha" defaultValue={hoy()} className={caja} /></Campo>
+                <Campo etiqueta="Notas"><input name="notas" className={caja} /></Campo>
               </div>
-              <Tabla>
-                <thead><tr><th>Producto</th><th className="num">Sistema firme</th><th>Contado firme</th><th className="num">Sistema consig.</th><th>Contado consig.</th></tr></thead>
-                <tbody>
-                  {productos?.map((p) => {
-                    const s = st(p.id);
-                    return (
-                      <tr key={p.id}>
-                        <td>{p.nombre}</td>
-                        <td className="num text-muted-foreground">{s?.firme ?? 0}</td>
-                        <td><input name={`c_firme_${p.id}`} type="number" min={0} className="input w-24 py-1" placeholder={String(s?.firme ?? 0)} /></td>
-                        <td className="num text-muted-foreground">{s?.consignacion ?? 0}</td>
-                        <td>{(s?.consignacion ?? 0) > 0 || interno ? <input name={`c_consignacion_${p.id}`} type="number" min={0} className="input w-24 py-1" placeholder={String(s?.consignacion ?? 0)} /> : <span className="text-xs text-muted-foreground">—</span>}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </Tabla>
-              <p className="text-xs text-muted-foreground">Completá solo lo que contaste; los vacíos no se modifican.</p>
-              <Enviar>Enviar conteo</Enviar>
+              {/* Una sola grilla para PC y celular: cada casillero aparece una vez en el formulario */}
+              <div className="divide-y divide-border rounded-xl border border-border">
+                <div className="hidden grid-cols-[1fr_7rem_7rem] gap-3 px-3 py-2 text-[11px] uppercase tracking-[0.1em] text-muted-foreground sm:grid">
+                  <span>Producto</span><span>Firme</span><span>Consignación</span>
+                </div>
+                {productos?.map((p) => {
+                  const s = st(p.id);
+                  const conConsig = (s?.consignacion ?? 0) > 0 || interno;
+                  return (
+                    <div key={p.id} className="grid grid-cols-2 items-center gap-x-3 gap-y-1.5 px-3 py-2.5 sm:grid-cols-[1fr_7rem_7rem]">
+                      <span className="col-span-2 text-sm font-medium sm:col-span-1">{p.nombre}</span>
+                      <label className="text-xs text-muted-foreground"><span className="sm:sr-only">Firme · </span>sistema {s?.firme ?? 0}
+                        <input name={`c_firme_${p.id}`} type="number" min={0} inputMode="numeric" aria-label={`${p.nombre}: contado en firme`} className={`mt-1 ${caja}`} placeholder={String(s?.firme ?? 0)} />
+                      </label>
+                      <label className="text-xs text-muted-foreground"><span className="sm:sr-only">Consignación · </span>sistema {s?.consignacion ?? 0}
+                        {conConsig
+                          ? <input name={`c_consignacion_${p.id}`} type="number" min={0} inputMode="numeric" aria-label={`${p.nombre}: contado en consignación`} className={`mt-1 ${caja}`} placeholder={String(s?.consignacion ?? 0)} />
+                          : <span className="mt-1 block py-2">—</span>}
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+              <EnviarSvi>Enviar conteo</EnviarSvi>
             </form>
-          </Card>
-          <Card titulo="Registrar devolución">
-            <form action={crearDevolucion} className="space-y-3">
+          </Panel>
+          <Panel titulo="Registrar devolución">
+            <form action={crearDevolucion} className="space-y-4">
               <input type="hidden" name="distribuidor_id" value={d} />
-              <div className="flex flex-wrap gap-3">
-                <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
-                <Campo label="Motivo" className="flex-1"><input name="motivo" required className="input w-full" placeholder="Rotura, vencimiento de consignación, error de pedido…" /></Campo>
+              <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
+                <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className={caja} /></Campo>
+                <Campo etiqueta="Motivo"><input name="motivo" required className={caja} placeholder="Rotura, vencimiento de consignación, error de pedido…" /></Campo>
               </div>
               <ItemsEditor productos={opciones} conModalidad mostrarStock />
-              <Enviar>Registrar devolución</Enviar>
+              <EnviarSvi>Registrar devolución</EnviarSvi>
             </form>
-          </Card>
+          </Panel>
         </div>
       )}
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Card titulo="Conteos">
+        <Panel titulo="Conteos" bajada={nConteos ? `${nConteos} en total` : undefined}>
           {conteos?.length ? (
-            <div className="space-y-4">
+            <ul className="space-y-3">
               {conteos.map((c) => {
                 const difs = (c.conteo_items as { producto_id: string; modalidad: string; diferencia: number; cantidad_sistema: number; cantidad_contada: number; productos: { nombre: string } }[]).filter((i) => i.diferencia !== 0);
                 return (
-                  <div key={c.id} className="rounded-lg border border-border p-3 text-sm">
+                  <li key={c.id} className="rounded-xl border border-border p-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span><b>{fecha(c.fecha)}</b>{interno && ` · ${c.distribuidores?.razon_social}`} · {c.conteo_items.length} renglones</span>
-                      <Badge estado={c.estado}>{et(c.estado)}</Badge>
+                      <span><b className="tabular-nums">{fecha(c.fecha)}</b>{interno && ` · ${c.distribuidores?.razon_social}`} · {c.conteo_items.length} renglones</span>
+                      <Insignia tono={tonoEstado(c.estado)}>{et(c.estado)}</Insignia>
                     </div>
                     {difs.length ? (
-                      <ul className="mt-2 text-xs">
+                      <ul className="mt-2 space-y-0.5 text-xs">
                         {difs.map((i) => (
                           <li key={i.producto_id + i.modalidad}>
                             {i.productos.nombre} ({et(i.modalidad)}): sistema {i.cantidad_sistema}, contado {i.cantidad_contada} →{' '}
@@ -110,48 +124,48 @@ export default async function Conteos({ searchParams }: { searchParams: Promise<
                       </ul>
                     ) : <div className="mt-1 text-xs text-success">Sin diferencias</div>}
                     {interno && c.estado === 'pendiente' && (
-                      <form action={revisarConteo} className="mt-2 flex gap-2">
+                      <form action={revisarConteo} className="mt-3 flex flex-wrap gap-2">
                         <input type="hidden" name="id" value={c.id} />
-                        <BotonValor name="accion" value="aprobar" className="btn py-1">Aprobar y ajustar stock</BotonValor>
-                        <BotonValor name="accion" value="rechazar" className="btn-peligro py-1">Rechazar</BotonValor>
+                        <BotonValor name="accion" value="aprobar" className={BOTON.primario}>Aprobar y ajustar stock</BotonValor>
+                        <BotonValor name="accion" value="rechazar" className="btn-peligro">Rechazar</BotonValor>
                       </form>
                     )}
-                  </div>
+                  </li>
                 );
               })}
-            </div>
-          ) : <Vacio>Sin conteos.</Vacio>}
+            </ul>
+          ) : <Vacio titulo="Sin conteos" texto={d ? 'Cargá el primero arriba.' : undefined} />}
           <Paginador total={nConteos ?? 0} pagina={pc} porPagina={POR_PAGINA} href={(n) => enlace({ conteos_pagina: n > 1 ? String(n) : undefined })} />
-        </Card>
+        </Panel>
 
-        <Card titulo="Devoluciones">
+        <Panel titulo="Devoluciones" bajada={nDevs ? `${nDevs} en total` : undefined}>
           {devs?.length ? (
-            <div className="space-y-4">
+            <ul className="space-y-3">
               {devs.map((v) => (
-                <div key={v.id} className="rounded-lg border border-border p-3 text-sm">
+                <li key={v.id} className="rounded-xl border border-border p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span><b>{fecha(v.fecha)}</b>{interno && ` · ${v.distribuidores?.razon_social}`} · {v.motivo}</span>
-                    <Badge estado={v.estado}>{et(v.estado)}</Badge>
+                    <span><b className="tabular-nums">{fecha(v.fecha)}</b>{interno && ` · ${v.distribuidores?.razon_social}`} · {v.motivo}</span>
+                    <Insignia tono={tonoEstado(v.estado)}>{et(v.estado)}</Insignia>
                   </div>
-                  <ul className="mt-2 text-xs">
+                  <ul className="mt-2 space-y-0.5 text-xs">
                     {(v.devolucion_items as { id: string; cantidad: number; modalidad: string; precio_unitario: number; productos: { nombre: string } }[]).map((i) => (
                       <li key={i.id}>{i.cantidad} × {i.productos.nombre} ({et(i.modalidad)}) {i.modalidad === 'firme' && `· NC ${pesos(i.cantidad * i.precio_unitario)}`}</li>
                     ))}
                   </ul>
                   {interno && v.estado === 'pendiente' && (
-                    <form action={revisarDevolucion} className="mt-2 flex gap-2">
+                    <form action={revisarDevolucion} className="mt-3 flex flex-wrap gap-2">
                       <input type="hidden" name="id" value={v.id} />
-                      <BotonValor name="accion" value="aprobar" className="btn py-1">Aprobar (recibida)</BotonValor>
-                      <BotonValor name="accion" value="rechazar" className="btn-peligro py-1">Rechazar</BotonValor>
+                      <BotonValor name="accion" value="aprobar" className={BOTON.primario}>Aprobar (recibida)</BotonValor>
+                      <BotonValor name="accion" value="rechazar" className="btn-peligro">Rechazar</BotonValor>
                     </form>
                   )}
-                </div>
+                </li>
               ))}
-            </div>
-          ) : <Vacio>Sin devoluciones.</Vacio>}
+            </ul>
+          ) : <Vacio titulo="Sin devoluciones" />}
           <Paginador total={nDevs ?? 0} pagina={pd} porPagina={POR_PAGINA} href={(n) => enlace({ dev_pagina: n > 1 ? String(n) : undefined })} />
-        </Card>
+        </Panel>
       </div>
-    </>
+    </div>
   );
 }
