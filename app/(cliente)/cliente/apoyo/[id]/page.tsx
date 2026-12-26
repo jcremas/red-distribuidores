@@ -13,7 +13,7 @@ export default async function SolicitudCliente({ params, searchParams }: { param
   const s = data as Solicitud;
   return (
     <>
-      <PageHeader titulo={`Solicitud de apoyo #${s.numero}`} acciones={<Link href="/cliente/apoyo" className="btn-sec">Volver</Link>} />
+      <PageHeader sobre="Portal de clientes" titulo={`Solicitud de apoyo #${s.numero}`} acciones={<Link href="/cliente/apoyo" className="btn-sec">Volver</Link>} />
       <Aviso sp={sp} />
       <div className="max-w-3xl"><DetalleSolicitud s={s} /></div>
     </>

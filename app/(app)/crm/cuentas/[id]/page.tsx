@@ -3,7 +3,7 @@ import { traerTodo } from '@/lib/traer-todo';
 import { notFound } from 'next/navigation';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { guardarContacto, guardarOportunidad } from '../../../acciones';
 import { FormActividad, Timeline, responsablesInternos } from '../../componentes';
@@ -49,7 +49,7 @@ export default async function Cuenta({ params, searchParams }: { params: Promise
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Red · Ventas"
         titulo={c.nombre}
         sub={<><Link href="/crm/cuentas" className="link">← Cuentas</Link> · {et(c.tipo)}{c.canal && ` · ${et(c.canal)}`}{c.localidad && ` · ${[c.localidad, c.provincia].filter(Boolean).join(', ')}`} · Responsable: {c.responsable ?? '—'}</>}
       />

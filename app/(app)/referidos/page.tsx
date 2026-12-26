@@ -1,6 +1,6 @@
 import { sesion } from '@/lib/auth';
 import { CANALES, et, fecha } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { actualizarReferido, crearReferido } from '../acciones';
 
@@ -20,7 +20,7 @@ export default async function Referidos({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre={interno ? 'Red · Ventas' : 'Comercial'}
         titulo="Referidos"
         sub={interno ? 'Clientes potenciales que le derivás a cada distribuidor, y qué hizo con ellos' : 'Clientes potenciales que te derivamos. Actualizá el estado de cada uno.'}
       />

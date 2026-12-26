@@ -36,7 +36,7 @@ export default async function Necesidades({ searchParams }: { searchParams: Prom
   const en15 = new Date(Date.parse(`${hoy()}T12:00:00Z`) + 15 * 864e5).toISOString().slice(0, 10);
   return (
     <div className="font-svi">
-      <Encabezado sobre="Compras" titulo="Necesidades de compra"
+      <Encabezado sobre="Administración · Compras" titulo="Necesidades de compra"
         bajada="Stock mínimo + lo que van a usar los embotellados planificados, menos lo que ya viene en órdenes de compra o está pedido. La fecha para pedir descuenta el plazo de reposición y los días de margen." />
       <Aviso sp={sp} />
       <ChipsEstado opciones={chips} activo={activo} href={(id) => `/compras/necesidades?estado=${id}`} />

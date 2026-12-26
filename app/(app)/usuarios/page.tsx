@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesion } from '@/lib/auth';
 import { et, fecha } from '@/lib/format';
-import { Aviso, Campo, Card, PageHeader, Tabla } from '@/components/ui';
+import { Aviso, Campo, Card, Tabla, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { FormCrearUsuario } from '@/components/crear-usuario';
 import { actualizarPerfil, cambiarClaveUsuario, crearUsuario, descartarSolicitudRegistro, rechazarSolicitudAcceso } from '../acciones';
@@ -27,7 +27,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader titulo="Usuarios" sub="Quién entra a la app: tu equipo (admin / vendedor), los usuarios del portal de cada distribuidor y los clientes de la red" />
+      <PageHeader sobre="Administración · Configuración" titulo="Usuarios" sub="Quién entra a la app: tu equipo (admin / vendedor), los usuarios del portal de cada distribuidor y los clientes de la red" />
       <Aviso sp={sp} />
       {!!registros?.length && (
         <Card titulo={`Solicitudes de acceso desde el login (${registros.length})`} className="mb-6">

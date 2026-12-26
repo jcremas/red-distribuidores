@@ -2,7 +2,7 @@ import { sesionCliente } from '@/lib/auth';
 import { traerTodo } from '@/lib/traer-todo';
 import { fecha, hoy, numero, pesos } from '@/lib/format';
 import type { CompraCliente } from '@/lib/portal';
-import { Card, Filtros, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Card, Filtros, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
 
 export default async function MisCompras({ searchParams }: { searchParams: Promise<{ desde?: string; hasta?: string }> }) {
@@ -27,7 +27,7 @@ export default async function MisCompras({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Portal de clientes"
         titulo="Mis compras"
         sub={`Lo que te vendió ${cliente.distribuidor}, según lo que registra en la red`}
         acciones={<ExportarCSV nombre="mis-compras" filas={C.map((c) => ({ Fecha: c.fecha, Comprobante: c.comprobante ?? '', Producto: c.producto, SKU: c.sku, Cantidad: c.cantidad, Precio: c.precio_venta ?? '', Importe: importe(c) }))} />}

@@ -43,7 +43,7 @@ export default async function Importar({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Gestión"
         titulo="Importar planillas"
         sub="Para arrancar: cargá de una vez las vasijas y el vino que ya hay en la bodega, desde las planillas del relevamiento"
       />

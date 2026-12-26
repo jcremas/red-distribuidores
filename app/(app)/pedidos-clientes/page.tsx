@@ -4,7 +4,7 @@ import { cartera } from '@/lib/cartera';
 import { FiltroCartera } from '@/components/cartera';
 import { et, fecha, numero, pesos } from '@/lib/format';
 import { fechaHora, totalPedido, type PedidoCliente } from '@/lib/portal';
-import { Aviso, Badge, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Card, Filtros, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Paginador, armarUrl } from '@/components/svi/lista';
 import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 
@@ -42,7 +42,7 @@ export default async function PedidosClientes({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre={interno ? 'Red · Ventas' : 'Mi negocio'}
         titulo="Pedidos de clientes"
         sub={
           interno

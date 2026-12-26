@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, litros, numero } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { borrarAnalisis, borrarMuestra, decidirCompraMuestra, evaluarMuestra, guardarPrecioMuestra, vincularLoteMuestra } from '../../acciones';
 import { FormAnalisis, type Parametro } from '../../analisis/form-analisis';
@@ -53,7 +53,7 @@ export default async function FichaMuestra({ params, searchParams }: { params: P
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Vino"
         titulo={`Muestra ${m.codigo}`}
         sub={<><Link href="/bodega/muestras" className="link">← Muestras</Link> · <Badge estado={m.etapa}>{et(m.etapa)}</Badge> · {m.proveedor ?? 'Sin proveedor'} · {vino({ ...m, color: m.color ? et(m.color) : null })}</>}
       />

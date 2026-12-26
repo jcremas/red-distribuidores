@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
 import { FormProveedor } from './FormProveedor';
 
@@ -25,7 +25,7 @@ export default async function Proveedores({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Administración · Compras"
         titulo="Proveedores"
         sub="Fasoneros y proveedores de insumos: lo que les debemos y el stock nuestro que tienen"
         acciones={<ExportarCSV nombre="proveedores" filas={(saldos ?? []).map((s) => ({ Proveedor: s.proveedor, Rubro: s.rubro ?? '', Saldo: s.saldo, Vencido: s.vencido, 'Ultimo pago': s.ultimo_pago ?? '' }))} />}

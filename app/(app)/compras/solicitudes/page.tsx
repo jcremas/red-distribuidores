@@ -44,7 +44,7 @@ export default async function Solicitudes({ searchParams }: { searchParams: Prom
 
   return (
     <div className="font-svi">
-      <Encabezado sobre="Compras" titulo="Solicitudes de compra"
+      <Encabezado sobre={interno ? 'Administración · Compras' : 'Gestión'} titulo="Solicitudes de compra"
         bajada={<>{n('todas')} solicitudes{porAprobar ? <> · <b className="text-foreground">{porAprobar} por aprobar</b></> : ''}</>}
         acciones={<Link href={url({ nuevo: '1', ver: undefined })} scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" /> Nueva solicitud</Link>} />
       <Aviso sp={sp} />

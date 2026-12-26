@@ -3,7 +3,7 @@ import { traerTodo } from '@/lib/traer-todo';
 import { consultaCuentasCrm } from '@/lib/consultas/crm';
 import { sesionInterna } from '@/lib/auth';
 import { TIPOS_CUENTA, et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Filtros, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { cuentaDesde } from '../../acciones';
 import { responsablesInternos } from '../componentes';
@@ -28,7 +28,7 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Red · Ventas"
         titulo="Cuentas y contactos"
         sub={<><Link href="/crm" className="link">← CRM</Link> · prospectos de distribuidor, clientes directos y clientes de la red</>}
         acciones={<ExportarCSV nombre="cuentas-crm" exportar={{ clave: 'cuentas-crm', filtros: { tipo: sp.tipo, r: sp.r, inactivas: sp.inactivas, q: sp.q } }} />}

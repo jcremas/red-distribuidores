@@ -19,7 +19,7 @@ export default async function Material({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre={interno ? 'Red · Ventas' : 'Comercial'}
         titulo="Material descargable"
         sub={interno ? 'Fichas técnicas, fotos, logos y presentaciones para distribuidores y clientes del portal' : 'Fichas técnicas, fotos, logos y presentaciones de la bodega'}
       />

@@ -4,7 +4,7 @@ import { Paginador, armarUrl } from '@/components/svi/lista';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { anularLiquidacionComisiones, asignarVendedorFactura, borrarPctComision, guardarPctComision, liquidarComisiones } from '../acciones';
 
@@ -57,7 +57,7 @@ export default async function Comisiones({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Administración · Finanzas"
         titulo={actual ? `Comisiones · ${actual.vendedor}` : 'Comisiones'}
         sub={
           <>

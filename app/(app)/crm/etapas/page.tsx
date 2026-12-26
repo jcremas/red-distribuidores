@@ -18,7 +18,7 @@ export default async function Etapas({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      <PageHeader titulo="Etapas del CRM" sub={<><Link href="/crm" className="link">← Tablero</Link> · definen las columnas del tablero y el embudo</>} />
+      <PageHeader sobre="Administración · Configuración" titulo="Etapas del CRM" sub={<><Link href="/crm" className="link">← Tablero</Link> · definen las columnas del tablero y el embudo</>} />
       <Aviso sp={sp} />
       <Card className="mb-6">
         <ul className="space-y-1 text-sm text-muted-foreground">

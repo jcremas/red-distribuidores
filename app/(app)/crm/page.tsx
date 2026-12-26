@@ -3,7 +3,7 @@ import { traerTodo } from '@/lib/traer-todo';
 import { consultaOportunidades } from '@/lib/consultas/crm';
 import { sesionInterna } from '@/lib/auth';
 import { TIPOS_CUENTA, et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { guardarOportunidad } from '../acciones';
 import { TareaFila, responsablesInternos } from './componentes';
@@ -51,7 +51,7 @@ export default async function Crm({
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Red · Ventas"
         titulo="CRM"
         sub="Oportunidades, contactos y seguimiento comercial"
         acciones={<>

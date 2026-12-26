@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { fecha, hoy, kg, litros, nf } from '@/lib/format';
-import { Aviso, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { liquidarUva } from '../../acciones';
 
@@ -30,7 +30,7 @@ export default async function NuevaLiquidacion({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Gestión"
         titulo={`${tipo === 'compra' ? 'Liquidar compra de uva' : 'Liquidar servicio de elaboración'} · ${p.razon_social}`}
         sub={<><Link href="/bodega/liquidaciones" className="link">← Liquidaciones</Link> · {tipo === 'compra' ? 'se registra como factura del productor (le debemos)' : 'el servicio queda a cobrar en su cuenta; si paga con vino, se descuenta'}</>}
       />

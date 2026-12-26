@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { cajas, et, fecha, hoy, pesos, nf } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Tabla } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Tabla, PageHeader } from '@/components/ui';
 import { Enviar, Imprimir } from '@/components/client';
 import { agregarCargoPedido, avanzarEnvio, cambiarEstadoPedido, entregarPedido, facturarPedido, guardarEnvio, quitarCargoPedido, quitarItemPedido, responderPropuesta, responderSinStock } from '../../acciones';
 import { BotonValor } from '@/components/boton-valor';
@@ -50,7 +50,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre={interno ? 'Red · Ventas' : 'Mi negocio'}
         titulo={`Pedido #${p.numero}`}
         sub={<>{interno && <Link className="link" href={`/distribuidores/${p.distribuidor_id}`}>{p.distribuidor}</Link>} · {fecha(p.fecha)}</>}
         acciones={<>{p.sin_stock && <Badge tono="vino">Sin stock</Badge>}<Badge estado={p.modalidad}>{et(p.modalidad)}</Badge><Badge estado={p.estado}>{et(p.estado)}</Badge><Imprimir /></>}

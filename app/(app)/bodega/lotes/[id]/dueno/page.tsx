@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { randomUUID } from 'crypto';
 import { sesionBodega } from '@/lib/auth';
 import { hoy, litros, nf } from '@/lib/format';
-import { Aviso, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { cambiarDuenoVino } from '../../../acciones';
 
@@ -25,7 +25,7 @@ export default async function CambioDueno({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Vino"
         titulo={`Cambio de dueño · ${l.codigo}`}
         sub={<><Link href={`/bodega/lotes/${l.id}`} className="link">← Lote</Link> · hoy es de <b>{l.propietario}</b>. El vino que cambia de dueño pasa a un sublote nuevo; nunca quedan dos dueños en una vasija.</>}
       />

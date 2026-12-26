@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { et, hoy, kg, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { guardarAcuerdo, guardarPreciosAcuerdo } from '../../acciones';
 
@@ -43,7 +43,7 @@ export default async function Acuerdos({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Elaboración"
         titulo={`Acuerdos con productores · ${c}`}
         sub={<><Link href="/bodega/vendimia" className="link">← Vendimia</Link> · qué uva esperamos de cada productor. Los precios los ve y carga solo el equipo interno.</>}
       />

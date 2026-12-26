@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Stat } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Stat, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { guardarOportunidad, moverOportunidad } from '../../../acciones';
 import { FormActividad, Timeline, responsablesInternos } from '../../componentes';
@@ -27,7 +27,7 @@ export default async function Oportunidad({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Red · Ventas"
         titulo={o.titulo}
         sub={<><Link href="/crm" className="link">← CRM</Link> · <Link href={`/crm/cuentas/${o.cuenta_id}`} className="link">{o.cuenta}</Link> · {et(o.tipo_cuenta)} · #{o.numero}</>}
       />

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionInterna } from '@/lib/auth';
 import { cajas, et, fecha, hoy, numero, pesos } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, BotonLink, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { FormDistribuidor } from '../FormDistribuidor';
 import { guardarObjetivo, registrarActividad } from '../../acciones';
@@ -36,7 +36,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Red de Distribuidores"
         titulo={D.razon_social}
         sub={[D.tipo === 'revendedor_directo' && 'Revendedor directo (no suma stock a la red)', D.zona, D.localidad, D.contacto && `Contacto: ${D.contacto}`, D.telefono].filter(Boolean).join(' · ')}
         acciones={

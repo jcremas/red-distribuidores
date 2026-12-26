@@ -1,6 +1,6 @@
 import { sesionBodega } from '@/lib/auth';
 import { traerTodo } from '@/lib/traer-todo';
-import { Aviso, Badge, Campo, Card, PageHeader, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { guardarEstablecimiento, guardarSector } from '../acciones';
 
@@ -22,7 +22,7 @@ export default async function Establecimientos({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader titulo="Establecimientos" sub="Dónde está el vino: cada establecimiento (propio o de un tercero) se divide en sectores (naves, salas de barricas) y cada sector tiene sus vasijas." />
+      <PageHeader sobre="Bodega · Instalaciones" titulo="Establecimientos" sub="Dónde está el vino: cada establecimiento (propio o de un tercero) se divide en sectores (naves, salas de barricas) y cada sector tiene sus vasijas." />
       <Aviso sp={sp} />
 
       {enologo && (

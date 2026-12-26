@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { et, hoy, litros } from '@/lib/format';
-import { Aviso, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { planificarEmbotellado } from '../../acciones';
 
@@ -12,7 +12,7 @@ export default async function NuevoEmbotellado({ searchParams }: { searchParams:
   if (!interno) {
     return (
       <>
-        <PageHeader titulo="Planificar embotellado" sub={volverLink} />
+        <PageHeader sobre="Bodega · Vino" titulo="Planificar embotellado" sub={volverLink} />
         <Card><p className="text-sm text-muted-foreground">El embotellado lo planifica un administrador (elige producto y depósito). Después el enólogo lo registra cuando se hizo.</p></Card>
       </>
     );
@@ -33,7 +33,7 @@ export default async function NuevoEmbotellado({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader titulo="Planificar embotellado" sub={<>{volverLink} · Elegí el lote, el producto y de qué vasijas sale el vino. No mueve nada hasta que el enólogo lo registra.</>} />
+      <PageHeader sobre="Bodega · Vino" titulo="Planificar embotellado" sub={<>{volverLink} · Elegí el lote, el producto y de qué vasijas sale el vino. No mueve nada hasta que el enólogo lo registra.</>} />
       <Aviso sp={sp} />
       <Card titulo="1. Lote de vino" className="mb-6">
         <form className="flex flex-wrap items-end gap-3 text-sm">

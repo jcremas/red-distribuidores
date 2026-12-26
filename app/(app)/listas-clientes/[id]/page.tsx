@@ -4,7 +4,7 @@ import { Paginador, armarUrl } from '@/components/svi/lista';
 import { notFound } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
 import { AvisarCambios, type CambioLista } from '@/components/avisar-cambios';
 import { aplicarModeloLista, asignarListaCliente, aumentarListaCliente, avisarCambiosListaCliente, guardarListaCliente } from '../../acciones';
@@ -46,7 +46,7 @@ export default async function ListaCliente({ params, searchParams }: { params: P
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre={interno ? 'Administración · Configuración' : 'Comercial'}
         titulo={l.nombre}
         sub={`Lista para clientes de ${l.distribuidores?.razon_social ?? '—'} · precios por unidad, netos`}
         acciones={

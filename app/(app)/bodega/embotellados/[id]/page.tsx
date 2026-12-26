@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, kg, litros, numero, nf } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { anularEmbotellado, registrarEmbotellado } from '../../acciones';
 
@@ -56,7 +56,7 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Vino"
         titulo={`Embotellado ${e.codigo}`}
         sub={<>
           <Link href="/bodega/embotellados" className="link">← Embotellado</Link> · <Badge estado={e.estado}>{et(e.estado)}</Badge> · lote de vino{' '}

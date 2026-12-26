@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, litros, numero } from '@/lib/format';
-import { Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
 
 // Informe para el INV (0047): borrador de la declaración de existencias y movimientos.
@@ -61,7 +61,7 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Gestión"
         titulo="Informe para el INV"
         sub="Existencias y movimientos del período por establecimiento, color y tenedor, listos para pasar a la declaración. Es un borrador: controlalo contra el formulario vigente antes de presentarlo."
         acciones={inf && (

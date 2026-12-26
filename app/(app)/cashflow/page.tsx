@@ -3,7 +3,7 @@ import { traerTodo } from '@/lib/traer-todo';
 import { resumenAFacturar } from '@/lib/resumenes';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, nf, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Filtros, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Filtros, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { Barras } from '@/components/Barras';
 import { guardarCuentaFondos, guardarIngresoPrevisto, marcarIngresoPrevisto, registrarSaldoFondos } from '../acciones';
@@ -76,7 +76,7 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Administración · Finanzas"
         titulo="Cashflow"
         sub="Proyección de caja: lo disponible hoy, lo que vamos a cobrar y lo que vamos a pagar"
         acciones={

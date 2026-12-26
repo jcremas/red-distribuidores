@@ -5,7 +5,7 @@ import { traerTodo } from '@/lib/traer-todo';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, kg, litros, pesos, nf } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, BotonLink, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { anularLiquidacionUva } from '../acciones';
 
@@ -51,7 +51,7 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Gestión"
         titulo="Liquidaciones de uva"
         sub="Compra de uva (le debemos al productor) y servicio de elaboración (nos debe), con pago en vino. Todo queda en la cuenta corriente del proveedor."
         acciones={

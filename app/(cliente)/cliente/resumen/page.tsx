@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { sesionCliente } from '@/lib/auth';
 import { fecha, hoy, numero, pesos } from '@/lib/format';
 import { beneficio, type CompraCliente, type PromoCliente } from '@/lib/portal';
-import { BotonLink, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { BotonLink, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 
 export default async function ResumenCliente() {
   const { supabase, perfil, cliente } = await sesionCliente();
@@ -30,7 +30,7 @@ export default async function ResumenCliente() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Portal de clientes"
         titulo="Mi resumen"
         sub={cliente.nombre_fantasia || cliente.razon_social}
         acciones={

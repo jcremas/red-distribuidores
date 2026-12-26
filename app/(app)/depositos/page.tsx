@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { cant, et, fecha, hoy } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV, ItemsDeposito, type OpcionDeposito } from '@/components/client';
 import { categoriasInsumo, nombreCategoria } from '@/lib/categorias-insumo';
 import { guardarDeposito, moverDeposito, trasladarDeposito } from '../acciones';
@@ -45,7 +45,7 @@ export default async function Depositos({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Administración · Abastecimiento"
         titulo={d ? `Depósito · ${d.nombre}` : 'Depósitos'}
         sub={d ? <><Link href="/depositos" className="link">← Todos los depósitos</Link> · {d.tipo === 'proveedor' ? <>en el proveedor <Link href={`/proveedores/${d.proveedor_id}`} className="link">{d.proveedores?.razon_social}</Link></> : 'propio'}</> : 'Stock propio de productos terminados e insumos, en depósitos propios y en proveedores'}
         acciones={<ExportarCSV nombre="stock-depositos" filas={filtrado.map((x) => ({ Deposito: x.deposito, Tipo: x.clase, Codigo: x.codigo, Nombre: x.nombre, Marca: x.marca ?? '', Cantidad: x.cantidad, Unidad: x.unidad }))} />}

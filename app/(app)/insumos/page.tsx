@@ -3,7 +3,7 @@ import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { UNIDADES, cant, fecha, hoy, pesos } from '@/lib/format';
 import { categoriasInsumo, nombreCategoria, type CategoriaInsumo } from '@/lib/categorias-insumo';
-import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { aplicarCostoReceta, guardarCategoriaInsumo, guardarInsumo, guardarReceta, quitarReceta } from '../acciones';
 
@@ -74,7 +74,7 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Administración · Abastecimiento"
         titulo="Insumos y recetas"
         sub="Vino, botellas, etiquetas, tapones… con su costo, y lo que lleva cada producto"
         acciones={!recetasTab && !catsTab && <ExportarCSV nombre="insumos" filas={lista.map((i) => ({ Codigo: i.codigo, Nombre: i.nombre, Categoria: nombreCategoria(cats, i.categoria_id), Marca: i.marca ?? '', Unidad: i.unidad, Stock: i.stock, Minimo: i.stock_minimo, Costo: i.costo ?? '', Valor: i.valor ?? '' }))} />}

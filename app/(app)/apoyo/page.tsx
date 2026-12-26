@@ -27,7 +27,7 @@ export default async function Apoyo({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre={interno ? 'Red · Ventas' : 'Comercial'}
         titulo="Apoyo comercial"
         sub={
           interno

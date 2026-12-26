@@ -1,7 +1,7 @@
 import { sesionCliente } from '@/lib/auth';
 import { fecha, hoy } from '@/lib/format';
 import { beneficio, type PromoCliente } from '@/lib/portal';
-import { Badge, Card, PageHeader, Vacio } from '@/components/ui';
+import { Badge, Card, Vacio, PageHeader } from '@/components/ui';
 
 export default async function Promociones() {
   const { supabase, cliente } = await sesionCliente();
@@ -11,7 +11,7 @@ export default async function Promociones() {
 
   return (
     <>
-      <PageHeader titulo="Promociones" sub={`Beneficios de la bodega para los clientes de ${cliente.distribuidor}. Se aplican cuando le comprás a tu distribuidor.`} />
+      <PageHeader sobre="Portal de clientes" titulo="Promociones" sub={`Beneficios de la bodega para los clientes de ${cliente.distribuidor}. Se aplican cuando le comprás a tu distribuidor.`} />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {P.map((p) => (
           <Card key={p.campana_id}>

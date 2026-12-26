@@ -4,7 +4,7 @@ import { Paginador, armarUrl } from '@/components/svi/lista';
 import { notFound } from 'next/navigation';
 import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
 import { AvisarCambios, type CambioLista } from '@/components/avisar-cambios';
 import { aumentarLista, avisarCambiosLista, guardarPrecios } from '../../acciones';
@@ -37,7 +37,7 @@ export default async function Lista({ params, searchParams }: { params: Promise<
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Administración · Configuración"
         titulo={l.nombre}
         sub={`Vigente desde ${fecha(l.vigente_desde)}`}
         acciones={<><Imprimir /><ExportarCSV nombre={l.nombre} filas={(productos ?? []).map((p) => { const i = precio(p.id); return { SKU: p.sku, Producto: p.nombre, 'Precio distribuidor': i?.precio_distribuidor ?? '', 'Sugerido mayorista': i?.precio_sugerido_mayorista ?? '', 'Sugerido público': i?.precio_sugerido_publico ?? '' }; })} /></>}

@@ -4,7 +4,7 @@ import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionBodega } from '@/lib/auth';
 import { fecha, hoy, nf } from '@/lib/format';
-import { Aviso, BotonLink, Campo, Card, PageHeader, Tabla, Vacio } from '@/components/ui';
+import { Aviso, BotonLink, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { anularUsoInsumo, registrarUsoInsumo } from '../acciones';
 
@@ -31,7 +31,7 @@ export default async function InsumosBodega({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Gestión"
         titulo="Insumos de bodega"
         sub="Insumos enológicos (levaduras, SO₂, taninos, clarificantes…). Cada uso se registra en un lote: descuenta el stock del depósito de bodega y suma al costo del lote. Los insumos secos (botella, tapón, etiqueta, caja) están en la Red."
         acciones={interno && <BotonLink href="/insumos?ambito=bodega" variante="secundario">Alta y costos de insumos</BotonLink>}

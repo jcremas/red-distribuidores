@@ -1,12 +1,12 @@
 {
- "pantallas": 129,
- "coherentes": 24,
+ "pantallas": 132,
+ "coherentes": 28,
  "conteo": {
-  "E1": 86,
+  "E1": 85,
   "E2": 6,
   "K1": 29,
-  "B1": 51,
-  "T1": 60,
+  "B1": 50,
+  "T1": 59,
   "F1": 11,
   "N1": 1,
   "N2": 3,
@@ -31,6 +31,12 @@
   {
    "ruta": "/administracion",
    "archivo": "app/(app)/administracion/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
+   "ruta": "/administracion/informes",
+   "archivo": "app/(app)/administracion/informes/page.tsx",
    "hallazgos": {},
    "otros": []
   },
@@ -234,6 +240,12 @@
     "E1": true,
     "U1": "p"
    },
+   "otros": []
+  },
+  {
+   "ruta": "/bodega/informes",
+   "archivo": "app/(app)/bodega/informes/page.tsx",
+   "hallazgos": {},
    "otros": []
   },
   {
@@ -783,7 +795,10 @@
     "F1": true,
     "U1": "d"
    },
-   "otros": []
+   "otros": [
+    "conteos_pagina",
+    "dev_pagina"
+   ]
   },
   {
    "ruta": "/costos",
@@ -887,7 +902,8 @@
    },
    "otros": [
     "pd",
-    "facturas"
+    "facturas",
+    "pagos_pagina"
    ]
   },
   {
@@ -967,6 +983,12 @@
    "otros": []
   },
   {
+   "ruta": "/informes",
+   "archivo": "app/(app)/informes/page.tsx",
+   "hallazgos": {},
+   "otros": []
+  },
+  {
    "ruta": "/insumos",
    "archivo": "app/(app)/insumos/page.tsx",
    "hallazgos": {
@@ -1011,6 +1033,7 @@
     "T1": true
    },
    "otros": [
+    "hist_pagina",
     "fecha"
    ]
   },
@@ -1023,6 +1046,7 @@
     "T1": true
    },
    "otros": [
+    "hist_pagina",
     "fecha"
    ]
   },
@@ -1202,11 +1226,7 @@
   {
    "ruta": "/productos",
    "archivo": "app/(app)/productos/page.tsx",
-   "hallazgos": {
-    "E1": true,
-    "B1": true,
-    "T1": true
-   },
+   "hallazgos": {},
    "otros": []
   },
   {
@@ -1230,6 +1250,7 @@
     "T1": true
    },
    "otros": [
+    "pagos_pagina",
     "facturas"
    ]
   },

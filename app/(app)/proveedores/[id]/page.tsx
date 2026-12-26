@@ -5,7 +5,7 @@ import { Paginador, armarUrl } from '@/components/svi/lista';
 import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { sesionInterna } from '@/lib/auth';
 import { MEDIOS, cant, et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
 import { ajusteCuentaProveedor, registrarComprobanteProveedor, registrarPagoProveedor } from '../../acciones';
 import { categoriasInsumo, nombreCategoria } from '@/lib/categorias-insumo';
@@ -48,7 +48,7 @@ export default async function Proveedor({
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Administración · Compras"
         titulo={p.razon_social}
         sub={<><Link href="/proveedores" className="link">← Proveedores</Link>{p.rubro && <> · {p.rubro}</>}{p.cuit && <> · CUIT {p.cuit}</>} · Plazo {p.dias_pago} días</>}
         acciones={<><Imprimir /><ExportarCSV nombre={`cc-${p.razon_social}`} filas={filas.map((m) => ({ Fecha: m.fecha, Concepto: et(m.tipo), Detalle: m.descripcion ?? '', Comprobante: m.comprobante ?? '', Importe: m.importe, Vence: m.vencimiento ?? '', Saldo: m.saldo }))} /></>}

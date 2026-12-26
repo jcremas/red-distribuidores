@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, fechaLocal, numero } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { iaConfigurada } from '@/lib/ia/asistente';
 import type { RespuestaIA } from '@/lib/ia/esquema';
@@ -123,7 +123,7 @@ export default async function AsistenteLote({ params, searchParams }: { params: 
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Vino"
         titulo={`Asistente · Lote ${l.codigo}`}
         sub={<><Link href={`/bodega/lotes/${l.id}`} className="link">← Volver al lote</Link> · Lee los análisis, las catas, el SO₂, las recomendaciones de las reglas y los movimientos del lote, y sugiere qué hacer. Orienta: decide el enólogo.</>}
       />

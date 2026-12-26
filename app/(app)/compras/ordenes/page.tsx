@@ -55,7 +55,7 @@ export default async function Ordenes({ searchParams }: { searchParams: Promise<
 
   return (
     <div className="font-svi">
-      <Encabezado sobre="Compras" titulo="Órdenes de compra" bajada={`${totalFilas} órdenes · ${plata(total)}`}
+      <Encabezado sobre="Administración · Compras" titulo="Órdenes de compra" bajada={`${totalFilas} órdenes · ${plata(total)}`}
         acciones={<Link href={url({ nuevo: '1', ver: undefined })} scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" /> Nueva orden</Link>} />
       <Aviso sp={sp} />
       <ChipsEstado opciones={chips} activo={activo ?? 'todas'} href={(id) => url({ estado: id === 'todas' ? undefined : id, ver: undefined, pagina: undefined })} />

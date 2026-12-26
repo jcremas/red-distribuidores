@@ -5,7 +5,7 @@ import { armarEscenaCorte } from '@/lib/escena-trasvase';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, litros, numero, nf } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader, Stat, Tabla, Vacio } from '@/components/ui';
+import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { aplicarMezclaCorte, aprobarCorte, descartarCorte, ejecutarCorte, guardarCorte, guardarPruebaCorte } from '../../acciones';
 
@@ -111,7 +111,7 @@ export default async function Corte({ params, searchParams }: { params: Promise<
 
   return (
     <>
-      <PageHeader
+      <PageHeader sobre="Bodega · Vino"
         titulo={`Corte ${c.codigo}${c.nombre ? ` · ${c.nombre}` : ''}`}
         sub={<>
           <Link href="/bodega/cortes" className="link">← Cortes</Link> · <Badge estado={c.estado}>{et(c.estado)}</Badge>
