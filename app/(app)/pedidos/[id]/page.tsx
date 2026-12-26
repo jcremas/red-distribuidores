@@ -63,7 +63,10 @@ export default async function Pedido({ params, searchParams }: { params: Promise
         titulo={`Pedido #${p.numero}`}
         bajada={<>{interno && <><Link className="link" href={`/distribuidores/${p.distribuidor_id}`}>{p.distribuidor}</Link> · </>}{fecha(p.fecha)}
           <span className="ml-2 inline-flex flex-wrap gap-1.5 align-middle">{p.sin_stock && <Insignia tono="vino">Sin stock</Insignia>}<Insignia tono={tonoEstado(p.modalidad)}>{et(p.modalidad)}</Insignia><Insignia tono={tonoEstado(p.estado)} punto>{et(p.estado)}</Insignia></span></>}
-        acciones={<Imprimir />}
+        acciones={<>
+          {p.modalidad === 'firme' && p.estado !== 'anulado' && <Link href={`/pedidos/tienda?${new URLSearchParams({ ...(interno ? { d: p.distribuidor_id } : {}), repetir: p.id })}`} className={BOTON.borde}>Volver a pedir</Link>}
+          <Imprimir />
+        </>}
       />
       <Aviso sp={sp} />
       {sp.ok && <VaciarCarritoGuardado clave={claveCarritoRed(p.distribuidor_id)} enCuenta={!interno} />}

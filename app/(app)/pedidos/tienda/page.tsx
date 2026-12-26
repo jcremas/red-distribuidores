@@ -5,17 +5,24 @@ import { Encabezado, Vacio } from '@/components/svi/pagina';
 import { Chip, armarUrl } from '@/components/svi/lista';
 import { BotonCarrito, CarritoProvider } from '@/components/tienda/carrito';
 import { Catalogo, type SpCatalogo } from '@/components/tienda/catalogo';
+import { RepetirAlAbrir } from '@/components/tienda/confirmar';
 import { claveCarritoRed, datosTienda } from './datos';
 
 // Tienda del distribuidor: el mismo catálogo y carrito que el portal de clientes, con su lista de precios y el
 // disponible del depósito de la bodega. El pedido se confirma en /pedidos/tienda/confirmar con enviarPedido.
-type Sp = SpCatalogo & { dep?: string; d?: string; ok?: string; error?: string };
+type Sp = SpCatalogo & { dep?: string; d?: string; ok?: string; error?: string; repetir?: string };
 
 export default async function TiendaDistribuidor({ searchParams }: { searchParams: Promise<Sp> }) {
   const sp = await searchParams;
   const d = await datosTienda(sp.dep, sp.d);
   if (!d.distribuidorId) return <ElegirDistribuidor ds={d.distribuidores} />;
   const depQ = `?${new URLSearchParams({ ...(d.interno ? { d: d.distribuidorId } : {}), ...(d.dep ? { dep: d.dep.id } : {}) })}`;
+  // «Volver a pedir»: lo pedido (pagadas + sin cargo, como se pidió) de un pedido de este distribuidor; RLS decide si se ve.
+  const repetir = sp.repetir && /^[0-9a-f-]{36}$/i.test(sp.repetir)
+    ? (await d.supabase.from('pedidos').select('numero, pedido_items(producto_id,cantidad,bonificadas)').eq('id', sp.repetir).eq('distribuidor_id', d.distribuidorId).maybeSingle()).data
+    : null;
+  const aRepetir = ((repetir?.pedido_items ?? []) as { producto_id: string; cantidad: number; bonificadas: number | null }[])
+    .map((i) => ({ producto_id: i.producto_id, cantidad: i.cantidad + (i.bonificadas ?? 0) }));
   const url = armarUrl('/pedidos/tienda', { d: d.interno ? d.distribuidorId : undefined, marca: sp.marca, q: sp.q, orden: sp.orden, color: sp.color, vista: sp.vista });
   return (
     <CarritoProvider clave={claveCarritoRed(d.distribuidorId)} productos={d.productos} enCuenta={!d.interno}
@@ -28,6 +35,7 @@ export default async function TiendaDistribuidor({ searchParams }: { searchParam
             <BotonCarrito />
           </>} />
         <Aviso sp={sp} />
+        <RepetirAlAbrir items={aRepetir} numero={repetir?.numero} />
         {d.deps.length > 1 && (
           <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Depósito">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Warehouse className="h-4 w-4" aria-hidden /> Sale de</span>

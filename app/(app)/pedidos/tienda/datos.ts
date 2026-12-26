@@ -60,7 +60,7 @@ export async function datosTienda(depId?: string, distId?: string) {
       cartel: carteles.get(p.id)?.cartel ?? null, es_promo: carteles.has(p.id), promo_nota: carteles.get(p.id)?.nota ?? null,
       ...(dep ? { disponible: disp.get(p.id) ?? 0 } : {}),
     }));
-  return {
+  return { supabase,
     interno: s.interno, distribuidores: (dists ?? []).map((d) => ({ id: d.id, nombre: d.razon_social, directo: d.tipo === 'revendedor_directo', conLista: !!d.lista_precio_id })),
     distribuidorId, distribuidor: s.interno ? elegido?.razon_social ?? '' : s.distribuidor?.razon_social ?? '',
     deps, dep, productos, campanas: campanas ?? [],
