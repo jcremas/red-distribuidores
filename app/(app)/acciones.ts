@@ -1482,6 +1482,27 @@ export async function crearPedidoCliente(f: FormData) {
   volver(`/cliente/pedidos/${data}`, { ok: 'Pedido enviado. La bodega lo revisa y se lo pasa a tu distribuidor.' });
 }
 
+/** Pedido de un cliente del portal cargado por la bodega (0061): mismas validaciones que el del portal; solo internos. */
+export async function crearPedidoClienteInterno(f: FormData) {
+  const { supabase } = await sesionInterna();
+  const cliente = txt(f, 'cliente_id');
+  const ruta = `/pedidos-clientes/nuevo${cliente ? `?cliente=${cliente}` : ''}`;
+  const lista: { producto_id: string; cantidad: number }[] = [];
+  for (const [k, v] of f.entries()) {
+    if (k.startsWith('cant_') && Number(v) > 0) lista.push({ producto_id: k.slice(5), cantidad: Math.round(Number(v)) });
+  }
+  if (!cliente) volver('/pedidos-clientes/nuevo', { error: 'Elegí el cliente' });
+  if (!lista.length) volver(ruta, { error: 'Agregá al menos un producto' });
+  const { data, error } = await supabase.rpc('crear_pedido_cliente_interno', {
+    p_cliente: cliente,
+    p_items: lista,
+    p_observaciones: txt(f, 'observaciones'),
+    p_fecha_deseada: txt(f, 'fecha_deseada'),
+  });
+  if (error) volver(ruta, { error: err(error) });
+  volver(`/pedidos-clientes/${data}`, { ok: 'Pedido cargado a nombre del cliente. Ya lo ve en su portal; ahora revisalo y derivalo.' });
+}
+
 export async function cancelarPedidoCliente(f: FormData) {
   const { supabase } = await sesion();
   const id = txt(f, 'id')!;

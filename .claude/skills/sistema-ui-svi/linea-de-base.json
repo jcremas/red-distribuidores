@@ -1,6 +1,6 @@
 {
- "pantallas": 132,
- "coherentes": 90,
+ "pantallas": 133,
+ "coherentes": 91,
  "conteo": {
   "E1": 0,
   "E2": 0,
@@ -896,6 +896,14 @@
    "archivo": "app/(app)/pedidos-clientes/[id]/page.tsx",
    "hallazgos": {},
    "otros": []
+  },
+  {
+   "ruta": "/pedidos-clientes/nuevo",
+   "archivo": "app/(app)/pedidos-clientes/nuevo/page.tsx",
+   "hallazgos": {},
+   "otros": [
+    "cliente"
+   ]
   },
   {
    "ruta": "/pedidos-todos",

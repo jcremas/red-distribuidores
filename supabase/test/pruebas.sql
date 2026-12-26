@@ -2717,9 +2717,7 @@ select mover_deposito(:'oculto58', 'ingreso', current_date, jsonb_build_array(js
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select deposito, sku, stock, reservado, disponible from stock_red() where sku = 'TN-MAL';
 select nombre, direccion from depositos_red() where nombre like '%58';
-\echo '-- el cliente del portal también lo ve'
-set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000581';
-select deposito, disponible from stock_red() where sku = 'TN-MAL';
+\echo '-- el cliente del portal ya no lo ve (0061): stock_red() le da Sin permiso (ver prueba 75)'
 \echo '-- pide 50 retirando: 30 con stock (retiro) y 20 sin stock, vinculados'
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select enviar_pedido(jsonb_build_object('deposito_id', :'dep58', 'entrega', 'retira', 'fecha_retiro', current_date + 2,
@@ -3871,4 +3869,73 @@ begin
   -- 23:30 de Argentina del 31/12 sigue siendo 31/12 (en UTC ya sería 1/1)
   assert ('2026-12-31 23:30:00-03'::timestamptz)::date = date '2026-12-31', 'una hora de la noche cambia de día';
 end $$;
+rollback;
+\echo '75) Pedido de cliente cargado por la bodega y stock de la bodega cerrado al cliente (0061)'
+begin;
+select c.id as cli75, p.id as p75
+  from clientes c join distribuidores d on d.id = c.distribuidor_id
+  join lista_precio_items lpi on lpi.lista_id = d.lista_precio_id
+  join productos p on p.id = lpi.producto_id and p.activo and p.en_tienda
+  where c.activo and d.activo order by c.razon_social, p.sku limit 1 \gset
+\set caja75 6
+update productos set unidades_por_caja = :caja75 where id = :'p75';
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000751', 'cliente75@prueba.com');
+update perfiles set rol = 'cliente', cliente_id = :'cli75' where id = '00000000-0000-0000-0000-000000000751';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select crear_pedido_cliente_interno(:'cli75', jsonb_build_array(jsonb_build_object('producto_id', :'p75', 'cantidad', :caja75 * 2)),
+  'Llamó por teléfono', current_date + 3) as ped75 \gset
+select pc.estado, pc.cliente_id = :'cli75' as su_cliente, pc.creado_por = '00000000-0000-0000-0000-00000000000a' as cargado_por_admin,
+       pc.observaciones, i.cantidad = :caja75 * 2 as cantidad_ok, i.precio_referencia is not null as precio_de_la_base
+  from pedidos_cliente pc join pedido_cliente_items i on i.pedido_id = pc.id where pc.id = :'ped75';
+\echo '-- el cliente lo ve en Mis pedidos y lo puede cancelar'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000751';
+select count(*) = 1 as cliente_lo_ve from pedidos_cliente where id = :'ped75';
+select cancelar_pedido_cliente(:'ped75');
+select estado from pedidos_cliente where id = :'ped75';
+\echo '-- el distribuidor sigue viendo el stock de la bodega'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select count(*) >= 0 as distribuidor_ve_stock from stock_red();
+savepoint s75;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: el cliente ya no ve el stock de la bodega'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000751';
+select * from stock_red();
+rollback to savepoint s75;
+\echo 'debe fallar: ni sus depósitos'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000751';
+select * from depositos_red();
+rollback to savepoint s75;
+\echo 'debe fallar: un distribuidor no carga a nombre de un cliente'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select crear_pedido_cliente_interno(:'cli75', jsonb_build_array(jsonb_build_object('producto_id', :'p75', 'cantidad', :caja75)));
+rollback to savepoint s75;
+\echo 'debe fallar: el cliente tampoco (usa su propia función)'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000751';
+select crear_pedido_cliente_interno(:'cli75', jsonb_build_array(jsonb_build_object('producto_id', :'p75', 'cantidad', :caja75)));
+rollback to savepoint s75;
+\echo 'debe fallar: botellas sueltas'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select crear_pedido_cliente_interno(:'cli75', jsonb_build_array(jsonb_build_object('producto_id', :'p75', 'cantidad', :caja75 + 1)));
+rollback to savepoint s75;
+\echo 'debe fallar: un borrador de la tienda'
+reset role;
+update productos set en_tienda = false where id = :'p75';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select crear_pedido_cliente_interno(:'cli75', jsonb_build_array(jsonb_build_object('producto_id', :'p75', 'cantidad', :caja75)));
+rollback to savepoint s75;
+\echo 'debe fallar: cliente inactivo'
+reset role;
+update clientes set activo = false where id = :'cli75';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select crear_pedido_cliente_interno(:'cli75', jsonb_build_array(jsonb_build_object('producto_id', :'p75', 'cantidad', :caja75)));
+rollback to savepoint s75;
+\echo 'debe fallar: sin sesión'
+reset role;
+set local role anon;
+select crear_pedido_cliente_interno(:'cli75', jsonb_build_array(jsonb_build_object('producto_id', :'p75', 'cantidad', :caja75)));
+rollback to savepoint s75;
+\set ON_ERROR_STOP 1
 rollback;
