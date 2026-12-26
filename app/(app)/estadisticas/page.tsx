@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesion } from '@/lib/auth';
-import { et, fecha, hoy, numero, pesos, nf } from '@/lib/format';
+import { et, fecha, hoy, numero, pesos, nf, diasDesdeHoy } from '@/lib/format';
 import { Badge, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
 import { Barras, Participacion } from '@/components/Barras';
@@ -25,7 +25,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const { supabase, interno } = await sesion();
   const h = hoy();
-  const haceUnAnio = new Date(Date.now() - 335 * 86400000).toISOString().slice(0, 7) + '-01';
+  const haceUnAnio = diasDesdeHoy(-335).slice(0, 7) + '-01';
   const desde = sp.desde || haceUnAnio;
   const hasta = sp.hasta || h;
   const d = interno ? sp.d || null : null;
@@ -87,7 +87,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
           <div className="flex gap-2 pb-2 text-xs">
             {[
               ['Este año', `${h.slice(0, 4)}-01-01`],
-              ['Últimos 90 días', new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10)],
+              ['Últimos 90 días', diasDesdeHoy(-90)],
               ['Últimos 12 meses', haceUnAnio],
             ].map(([l, v]) => (
               <Link key={l} href={'?' + new URLSearchParams({ tab, desde: v, hasta: h, ...(d ? { d } : {}), ...(tipo ? { tipo } : {}) }).toString()} className="link">{l}</Link>
@@ -435,7 +435,7 @@ async function Precios({ interno }: { interno: boolean }) {
       .from('relevamientos_precio')
       .select('fecha, precio, producto_competencia_id, productos_competencia(nombre, competidores(nombre), productos(nombre))')
       .eq('tipo_precio', 'publico')
-      .gte('fecha', new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10))
+      .gte('fecha', diasDesdeHoy(-365))
       .order('fecha'),
   ]);
 

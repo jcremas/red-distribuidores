@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { sesionCliente } from '@/lib/auth';
-import { fecha, hoy, numero, pesos } from '@/lib/format';
+import { fecha, hoy, numero, pesos, diasDesdeHoy } from '@/lib/format';
 import { beneficio, type CompraCliente, type PromoCliente } from '@/lib/portal';
 import { BotonLink, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
 
@@ -8,7 +8,7 @@ export default async function ResumenCliente() {
   const { supabase, perfil, cliente } = await sesionCliente();
   const h = hoy();
   const mes = h.slice(0, 7) + '-01';
-  const hace90 = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+  const hace90 = diasDesdeHoy(-90);
   const [{ data: compras }, { data: promos }, { count: enCurso }] = await Promise.all([
     supabase.rpc('compras_cliente', { p_desde: hace90 }),
     supabase.rpc('promos_cliente'),

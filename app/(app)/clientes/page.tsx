@@ -3,7 +3,7 @@ import { traerTodo } from '@/lib/traer-todo';
 import { sesion } from '@/lib/auth';
 import { cartera } from '@/lib/cartera';
 import { FiltroCartera } from '@/components/cartera';
-import { CANALES, et, fecha, numero, pesos } from '@/lib/format';
+import { CANALES, et, fecha, numero, pesos, diasDesdeHoy } from '@/lib/format';
 import { Aviso, Badge, Campo, Card, Filtros, Tabla, Vacio, PageHeader } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { guardarCliente, solicitarAccesoCliente } from '../acciones';
@@ -21,7 +21,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
     if (sp.q) q = q.ilike('razon_social', `%${sp.q}%`);
     return q;
   };
-  const desde = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+  const desde = diasDesdeHoy(-90);
   const [clientes, { data: ds }, ventas, { data: solicitudes }, { data: usuarios }, { data: listasCli }] = await Promise.all([
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     traerTodo<any>(consulta),

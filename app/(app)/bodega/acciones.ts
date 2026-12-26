@@ -1,5 +1,5 @@
 'use server';
-import { nf } from '@/lib/format';
+import { nf, diasDesdeHoy } from '@/lib/format';
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -918,7 +918,7 @@ export async function posponerRecomendacion(f: FormData) {
   const ruta = volverA(f, '/bodega/recomendaciones');
   if (!enologo) volver(ruta, { error: 'Las recomendaciones las pospone el enólogo' });
   const dias = Math.min(365, Math.max(1, nro(f, 'dias') ?? 30));
-  const hasta = new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10);
+  const hasta = diasDesdeHoy(dias);
   const { error } = await supabase.from('recomendaciones_pospuestas')
     .upsert({ lote_id: lote, regla_id: txt(f, 'regla_id'), hasta, nota: txt(f, 'nota') }, { onConflict: 'lote_id,regla_id' });
   volver(ruta, { error: err(error), ok: `Pospuesta ${dias} días` });
