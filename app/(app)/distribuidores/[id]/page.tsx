@@ -2,10 +2,30 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionInterna } from '@/lib/auth';
 import { cajas, et, fecha, hoy, numero, pesos } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
-import { Enviar } from '@/components/client';
+import type { ReactNode } from 'react';
+import { Plus } from 'lucide-react';
+import { Aviso } from '@/components/ui';
+import { BOTON, Encabezado, Panel, Vacio } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { Insignia } from '@/components/svi/insignias';
+import { tonoEstado } from '@/components/svi/tonos';
+import { EnviarSvi } from '@/components/svi/enviar';
+import { Campo } from '@/components/svi/hoja';
 import { FormDistribuidor } from '../FormDistribuidor';
 import { guardarObjetivo, registrarActividad } from '../../acciones';
+
+// Tabla en PC y renglones en el celular, dentro de un Panel
+function TablaOLista({ tabla, lista }: { tabla: ReactNode; lista: ReactNode }) {
+  return (
+    <>
+      <div className="-mx-5 hidden overflow-x-auto md:block">{tabla}</div>
+      <ul className="-mx-5 divide-y divide-border border-y border-border md:hidden">{lista}</ul>
+    </>
+  );
+}
+const enlaceChico = 'text-sm font-medium text-primary hover:underline';
+const renglon = 'flex items-center gap-3 px-5 py-2.5 text-sm';
+const caja = 'h-11 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground md:h-9';
 
 export default async function Ficha({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
@@ -34,191 +54,214 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
 
   const { data: historialListas } = await supabase.from('historial_listas_asignadas').select('*').eq('entidad', 'distribuidor').eq('distribuidor_id', id).order('fecha', { ascending: false }).limit(20);
 
+  const cobertura = (r: { dias_cobertura: number | null; cobertura_objetivo_dias: number }) => ({
+    texto: r.dias_cobertura === null ? '—' : `${r.dias_cobertura} d`,
+    bajo: r.dias_cobertura !== null && r.dias_cobertura < r.cobertura_objetivo_dias / 2,
+  });
+
   return (
-    <>
-      <PageHeader sobre="Red de Distribuidores"
+    <div className="font-svi">
+      <Link href="/distribuidores" className="mb-3 inline-flex min-h-[44px] items-center text-sm font-medium text-primary hover:underline md:min-h-0">← Distribuidores</Link>
+      <Encabezado sobre="Red de Distribuidores"
         titulo={D.razon_social}
-        sub={[D.tipo === 'revendedor_directo' && 'Revendedor directo (no suma stock a la red)', D.zona, D.localidad, D.contacto && `Contacto: ${D.contacto}`, D.telefono].filter(Boolean).join(' · ')}
+        bajada={[D.tipo === 'revendedor_directo' && 'Revendedor directo (no suma stock a la red)', D.zona, D.localidad, D.contacto && `Contacto: ${D.contacto}`, D.telefono].filter(Boolean).join(' · ')}
         acciones={
           <>
-            <BotonLink href={`/pedidos?nuevo=1&d=${id}`}>Nuevo pedido</BotonLink>
-            <BotonLink href={`/cuenta-corriente?d=${id}`} variante="secundario">Cuenta corriente</BotonLink>
-            <BotonLink href="#editar" variante="secundario">Editar datos</BotonLink>
+            <Link href={`/cuenta-corriente?d=${id}`} className={BOTON.borde}>Cuenta corriente</Link>
+            <a href="#editar" className={BOTON.borde}>Editar datos</a>
+            <Link href={`/pedidos?nuevo=1&d=${id}`} className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden />Nuevo pedido</Link>
           </>
-        }
-      />
+        } />
       <Aviso sp={sp} />
 
-      <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6 [&>*]:min-w-0">
-        <Stat label="Saldo" valor={pesos(S?.saldo)} href={`/cuenta-corriente?d=${id}`} />
-        <Stat label="Vencido" valor={pesos(S?.vencido)} tono={Number(S?.vencido) > 0 ? 'alerta' : 'ok'} />
-        <Stat label="Crédito disponible" valor={pesos(S?.credito_disponible)} tono={Number(S?.credito_disponible) < 0 ? 'alerta' : 'neutro'} detalle={`Límite ${pesos(D.limite_credito)} · ${D.dias_pago} días`} />
-        <Stat label="Stock" valor={`${numero(tot('total'))} u.`} detalle={`${numero(tot('firme'))} firme · ${numero(tot('consignacion'))} consig.`} />
-        <Stat label="Consignación" valor={pesos(tot('valor_consignacion'))} />
-        <Stat label="Sell-out 30 días" valor={`${numero(tot('vendidas_30d'))} u.`} />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6 [&>*]:min-w-0">
+        <Kpi etiqueta="Saldo" valor={pesos(S?.saldo)} href={`/cuenta-corriente?d=${id}`} />
+        <Kpi etiqueta="Vencido" valor={pesos(S?.vencido)} tono={Number(S?.vencido) > 0 ? 'peligro' : 'ok'} orden={1} />
+        <Kpi etiqueta="Crédito disponible" valor={pesos(S?.credito_disponible)} tono={Number(S?.credito_disponible) < 0 ? 'peligro' : 'neutro'} detalle={`Límite ${pesos(D.limite_credito)} · ${D.dias_pago} días`} orden={2} />
+        <Kpi etiqueta="Stock" valor={numero(tot('total'))} unidad="u." detalle={`${numero(tot('firme'))} firme · ${numero(tot('consignacion'))} consig.`} orden={3} />
+        <Kpi etiqueta="Consignación" valor={pesos(tot('valor_consignacion'))} orden={4} />
+        <Kpi etiqueta="Sell-out 30 días" valor={numero(tot('vendidas_30d'))} unidad="u." orden={5} />
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
-        <Card titulo="Stock por producto" acciones={<Link href={`/stock?d=${id}`} className="link text-xs">Ver detalle</Link>}>
-          <Tabla>
-            <thead><tr><th>Producto</th><th className="num">Firme</th><th className="num">Consig.</th><th className="num">Total</th><th className="num">Venta 30d</th><th className="num">Cobertura</th></tr></thead>
-            <tbody>
-              {st.map((r) => (
-                <tr key={r.producto_id}>
-                  <td>{r.producto}</td>
-                  <td className="num">{r.firme}</td>
-                  <td className="num">{r.consignacion}</td>
-                  <td className="num font-medium">{cajas(r.total, r.unidades_por_caja)}</td>
-                  <td className="num">{r.vendidas_30d}</td>
-                  <td className={`num ${r.dias_cobertura !== null && r.dias_cobertura < r.cobertura_objetivo_dias / 2 ? 'text-destructive' : ''}`}>
-                    {r.dias_cobertura === null ? '—' : `${r.dias_cobertura} d`}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Tabla>
-          {!st.length && <Vacio>Sin stock registrado.</Vacio>}
-        </Card>
+        <Panel titulo="Stock por producto" accion={<Link href={`/stock?d=${id}`} className={enlaceChico}>Ver detalle</Link>}>
+          {st.length ? (
+            <TablaOLista
+              tabla={
+                <table className="tabla w-full text-sm">
+                  <thead><tr><th>Producto</th><th className="num">Firme</th><th className="num">Consig.</th><th className="num">Total</th><th className="num">Venta 30d</th><th className="num">Cobertura</th></tr></thead>
+                  <tbody>
+                    {st.map((r) => (
+                      <tr key={r.producto_id}>
+                        <td>{r.producto}</td>
+                        <td className="num">{numero(r.firme)}</td>
+                        <td className="num">{numero(r.consignacion)}</td>
+                        <td className="num font-medium">{cajas(r.total, r.unidades_por_caja)}</td>
+                        <td className="num">{numero(r.vendidas_30d)}</td>
+                        <td className={`num ${cobertura(r).bajo ? 'text-destructive' : ''}`}>{cobertura(r).texto}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              }
+              lista={st.map((r) => (
+                <li key={r.producto_id} className={renglon}>
+                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{r.producto}</span>
+                    <span className="block text-xs text-muted-foreground">Firme {numero(r.firme)} · consig. {numero(r.consignacion)} · venta 30d {numero(r.vendidas_30d)}</span></span>
+                  <span className="text-right"><span className="block font-medium tabular-nums">{cajas(r.total, r.unidades_por_caja)}</span>
+                    <span className={`block text-xs ${cobertura(r).bajo ? 'text-destructive' : 'text-muted-foreground'}`}>{cobertura(r).texto}</span></span>
+                </li>
+              ))} />
+          ) : <Vacio titulo="Sin stock registrado" />}
+        </Panel>
 
-        <Card titulo="Últimos movimientos de cuenta" acciones={<Link href={`/cuenta-corriente?d=${id}`} className="link text-xs">Ver cuenta completa</Link>}>
-          <Tabla>
-            <thead><tr><th>Fecha</th><th>Concepto</th><th className="num">Importe</th><th>Vence</th></tr></thead>
-            <tbody>
-              {cc.data?.map((m) => (
-                <tr key={m.id}>
-                  <td>{fecha(m.fecha)}</td>
-                  <td>{et(m.tipo)}<div className="max-w-xs truncate text-xs text-muted-foreground">{m.descripcion}</div></td>
-                  <td className={`num ${m.importe < 0 ? 'text-success' : ''}`}>{pesos(m.importe)}</td>
-                  <td>{fecha(m.vencimiento)}</td>
-                </tr>
+        <Panel titulo="Últimos movimientos de cuenta" accion={<Link href={`/cuenta-corriente?d=${id}`} className={enlaceChico}>Ver cuenta completa</Link>}>
+          {cc.data?.length ? (
+            <ul className="-mx-5 divide-y divide-border border-y border-border">
+              {cc.data.map((m) => (
+                <li key={m.id} className={renglon}>
+                  <span className="min-w-0 flex-1"><span className="block font-medium">{et(m.tipo)}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{fecha(m.fecha)}{m.vencimiento ? ` · vence ${fecha(m.vencimiento)}` : ''}{m.descripcion ? ` · ${m.descripcion}` : ''}</span></span>
+                  <span className={`font-medium tabular-nums ${m.importe < 0 ? 'text-success' : ''}`}>{pesos(m.importe)}</span>
+                </li>
               ))}
-            </tbody>
-          </Tabla>
-          {!cc.data?.length && <Vacio>Sin movimientos.</Vacio>}
-        </Card>
+            </ul>
+          ) : <Vacio titulo="Sin movimientos" />}
+        </Panel>
 
-        <Card titulo="Evolución mensual (unidades)">
-          <Tabla>
-            <thead><tr><th>Mes</th><th className="num">Compras (sell-in)</th><th className="num">Ventas (sell-out)</th><th className="num">Objetivo</th><th className="num">Avance</th></tr></thead>
-            <tbody>
-              {mensual.data?.map((m) => (
-                <tr key={m.mes}>
-                  <td>{m.mes.slice(5, 7)}/{m.mes.slice(0, 4)}</td>
-                  <td className="num">{m.sell_in}</td>
-                  <td className="num">{m.sell_out}</td>
-                  <td className="num">{m.objetivo ?? '—'}</td>
-                  <td className="num">{m.objetivo ? `${Math.round((100 * m.sell_in) / m.objetivo)}%` : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </Tabla>
-          <form action={guardarObjetivo} className="mt-4 flex flex-wrap items-end gap-2 border-t border-border pt-4">
+        <Panel titulo="Evolución mensual" bajada="Unidades compradas (sell-in) y vendidas (sell-out) contra el objetivo">
+          {mensual.data?.length ? (
+            <TablaOLista
+              tabla={
+                <table className="tabla w-full text-sm">
+                  <thead><tr><th>Mes</th><th className="num">Compras (sell-in)</th><th className="num">Ventas (sell-out)</th><th className="num">Objetivo</th><th className="num">Avance</th></tr></thead>
+                  <tbody>
+                    {mensual.data.map((m) => (
+                      <tr key={m.mes}>
+                        <td className="tabular-nums">{m.mes.slice(5, 7)}/{m.mes.slice(0, 4)}</td>
+                        <td className="num">{numero(m.sell_in)}</td>
+                        <td className="num">{numero(m.sell_out)}</td>
+                        <td className="num">{m.objetivo ?? '—'}</td>
+                        <td className="num">{m.objetivo ? `${Math.round((100 * m.sell_in) / m.objetivo)}%` : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              }
+              lista={mensual.data.map((m) => (
+                <li key={m.mes} className={renglon}>
+                  <span className="w-16 shrink-0 font-medium tabular-nums">{m.mes.slice(5, 7)}/{m.mes.slice(0, 4)}</span>
+                  <span className="min-w-0 flex-1 text-xs text-muted-foreground">Compró {numero(m.sell_in)} · vendió {numero(m.sell_out)}{m.objetivo ? ` · objetivo ${m.objetivo}` : ''}</span>
+                  <span className="font-medium tabular-nums">{m.objetivo ? `${Math.round((100 * m.sell_in) / m.objetivo)}%` : '—'}</span>
+                </li>
+              ))} />
+          ) : <Vacio titulo="Sin meses con movimiento" />}
+          <form action={guardarObjetivo} className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-[auto_auto_auto] sm:items-end">
             <input type="hidden" name="distribuidor_id" value={id} />
-            <Campo label="Mes"><input type="month" name="mes" required defaultValue={hoy().slice(0, 7)} className="input" /></Campo>
-            <Campo label="Objetivo (unidades)"><input type="number" name="unidades_objetivo" min={0} required className="input w-36" /></Campo>
-            <Enviar variante="secundario">Fijar objetivo</Enviar>
+            <Campo etiqueta="Mes"><input type="month" name="mes" required defaultValue={hoy().slice(0, 7)} className={caja} /></Campo>
+            <Campo etiqueta="Objetivo (unidades)"><input type="number" name="unidades_objetivo" min={0} required inputMode="numeric" className={caja} /></Campo>
+            <div><EnviarSvi variante="borde">Fijar objetivo</EnviarSvi></div>
           </form>
-        </Card>
+        </Panel>
 
-        <Card titulo="Pedidos recientes" acciones={<Link href={`/pedidos?d=${id}`} className="link text-xs">Ver todos</Link>}>
-          <Tabla>
-            <thead><tr><th>#</th><th>Fecha</th><th>Tipo</th><th>Estado</th><th className="num">Unidades</th><th className="num">Total</th></tr></thead>
-            <tbody>
-              {pedidos.data?.map((p) => (
-                <tr key={p.id}>
-                  <td><Link href={`/pedidos/${p.id}`} className="link">#{p.numero}</Link></td>
-                  <td>{fecha(p.fecha)}</td>
-                  <td><Badge estado={p.modalidad}>{et(p.modalidad)}</Badge></td>
-                  <td><Badge estado={p.estado}>{et(p.estado)}</Badge></td>
-                  <td className="num">{p.unidades}</td>
-                  <td className="num">{pesos(p.total)}</td>
-                </tr>
+        <Panel titulo="Pedidos recientes" accion={<Link href={`/pedidos?d=${id}`} className={enlaceChico}>Ver todos</Link>}>
+          {pedidos.data?.length ? (
+            <ul className="-mx-5 divide-y divide-border border-y border-border">
+              {pedidos.data.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/pedidos/${p.id}`} className={`${renglon} hover:bg-accent/50`}>
+                    <span className="min-w-0 flex-1"><span className="block font-medium">#{p.numero} · {fecha(p.fecha)}</span>
+                      <span className="mt-0.5 flex flex-wrap gap-1.5"><Insignia tono={tonoEstado(p.modalidad)}>{et(p.modalidad)}</Insignia><Insignia tono={tonoEstado(p.estado)}>{et(p.estado)}</Insignia></span></span>
+                    <span className="text-right"><span className="block font-medium tabular-nums">{pesos(p.total)}</span><span className="block text-xs text-muted-foreground">{numero(p.unidades)} u.</span></span>
+                  </Link>
+                </li>
               ))}
-            </tbody>
-          </Tabla>
-          {!pedidos.data?.length && <Vacio>Sin pedidos.</Vacio>}
-        </Card>
+            </ul>
+          ) : <Vacio titulo="Sin pedidos" />}
+        </Panel>
 
-        <Card titulo={`Clientes (${clientes.data?.length ?? 0})`} acciones={<Link href={`/clientes?d=${id}`} className="link text-xs">Ver todos</Link>}>
-          <ul className="divide-y divide-border text-sm">
-            {clientes.data?.slice(0, 8).map((c) => (
-              <li key={c.id} className="flex justify-between py-2">
-                <span>{c.razon_social} <span className="text-muted-foreground">· {et(c.canal)} · {c.localidad}</span></span>
-                {c.origen === 'referido' && <Badge tono="vino">Referido</Badge>}
-              </li>
-            ))}
-          </ul>
-          {!clientes.data?.length && <Vacio>Sin clientes cargados.</Vacio>}
+        <Panel titulo={`Clientes (${clientes.data?.length ?? 0})`} accion={<Link href={`/clientes?d=${id}`} className={enlaceChico}>Ver todos</Link>}>
+          {clientes.data?.length ? (
+            <ul className="divide-y divide-border text-sm">
+              {clientes.data.slice(0, 8).map((c) => (
+                <li key={c.id} className="flex items-center justify-between gap-2 py-2">
+                  <span className="min-w-0">{c.razon_social} <span className="text-muted-foreground">· {et(c.canal)} · {c.localidad}</span></span>
+                  {c.origen === 'referido' && <Insignia tono="info">Referido</Insignia>}
+                </li>
+              ))}
+            </ul>
+          ) : <Vacio titulo="Sin clientes cargados" />}
           {!!referidos.data?.length && (
             <div className="mt-4 border-t border-border pt-3 text-sm">
-              <div className="mb-2 text-xs font-medium uppercase text-muted-foreground">Referidos enviados</div>
+              <div className="mb-2 text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">Referidos enviados</div>
               {referidos.data.map((r) => (
-                <div key={r.id} className="flex justify-between py-1">
+                <div key={r.id} className="flex items-center justify-between gap-2 py-1">
                   <span>{r.nombre}</span>
-                  <Badge estado={r.estado}>{et(r.estado)}</Badge>
+                  <Insignia tono={tonoEstado(r.estado)}>{et(r.estado)}</Insignia>
                 </div>
               ))}
             </div>
           )}
-        </Card>
+        </Panel>
 
-        <Card titulo="Actividades (visitas, degustaciones, capacitaciones)">
-          <form action={registrarActividad} className="mb-4 flex flex-wrap items-end gap-2">
+        <Panel titulo="Actividades" bajada="Visitas, degustaciones, capacitaciones">
+          <form action={registrarActividad} className="mb-4 grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="distribuidor_id" value={id} />
-            <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
-            <Campo label="Tipo">
-              <select name="tipo" className="input">
+            <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className={caja} /></Campo>
+            <Campo etiqueta="Tipo">
+              <select name="tipo" className={caja}>
                 {['visita', 'degustacion', 'capacitacion', 'llamada', 'evento', 'otro'].map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}
               </select>
             </Campo>
-            <Campo label="Cliente (opcional)">
-              <select name="cliente_id" className="input w-44">
+            <Campo etiqueta="Cliente (opcional)">
+              <select name="cliente_id" className={caja}>
                 <option value="">—</option>
                 {clientes.data?.map((c) => <option key={c.id} value={c.id}>{c.razon_social}</option>)}
               </select>
             </Campo>
-            <Campo label="Descripción" className="min-w-52 flex-1"><input name="descripcion" required className="input w-full" /></Campo>
-            <Enviar variante="secundario">Registrar</Enviar>
+            <Campo etiqueta="Descripción"><input name="descripcion" required className={caja} /></Campo>
+            <div className="sm:col-span-2"><EnviarSvi variante="borde">Registrar</EnviarSvi></div>
           </form>
-          <ul className="space-y-2 text-sm">
-            {actividades.data?.map((a) => (
-              <li key={a.id}>
-                <span className="text-muted-foreground">{fecha(a.fecha)}</span> · <span className="font-medium capitalize">{a.tipo}</span>
-                {a.clientes && <> · {(a.clientes as { razon_social: string }).razon_social}</>} — {a.descripcion}
+          {actividades.data?.length ? (
+            <ul className="space-y-2 text-sm">
+              {actividades.data.map((a) => (
+                <li key={a.id}>
+                  <span className="tabular-nums text-muted-foreground">{fecha(a.fecha)}</span> · <span className="font-medium capitalize">{a.tipo}</span>
+                  {a.clientes && <> · {(a.clientes as { razon_social: string }).razon_social}</>} — {a.descripcion}
+                </li>
+              ))}
+            </ul>
+          ) : <Vacio titulo="Sin actividades registradas" />}
+        </Panel>
+      </div>
+
+      <Panel titulo="Historial de listas de precios" className="mt-6">
+        {historialListas?.length ? (
+          <ul className="divide-y divide-border">
+            {historialListas.map((h) => (
+              <li key={h.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2.5 text-sm">
+                <span className="w-24 shrink-0 tabular-nums text-muted-foreground">{fecha(h.fecha)}</span>
+                <span>{h.lista_anterior ? <Link href={`/listas/${h.lista_anterior}`} className="link">{h.nombre_anterior ?? 'Lista'}</Link> : <span className="text-muted-foreground">—</span>}</span>
+                <span aria-hidden className="text-muted-foreground">→</span><span className="sr-only">pasó a</span>
+                <span className="font-medium">{h.lista_nueva ? <Link href={`/listas/${h.lista_nueva}`} className="link">{h.nombre_nuevo ?? 'Lista'}</Link> : <span className="font-normal text-muted-foreground">Sin lista</span>}</span>
               </li>
             ))}
           </ul>
-        </Card>
-      </div>
-
-      <Card titulo="Historial de listas de precios" className="mt-6">
-        {historialListas?.length ? (
-          <Tabla>
-            <thead><tr><th>Fecha</th><th>Tenía</th><th>Pasó a</th></tr></thead>
-            <tbody>
-              {historialListas.map((h) => (
-                <tr key={h.id}>
-                  <td>{fecha(h.fecha)}</td>
-                  <td>{h.lista_anterior ? <Link href={`/listas/${h.lista_anterior}`} className="link">{h.nombre_anterior ?? 'Lista'}</Link> : <span className="text-muted-foreground">—</span>}</td>
-                  <td>{h.lista_nueva ? <Link href={`/listas/${h.lista_nueva}`} className="link">{h.nombre_nuevo ?? 'Lista'}</Link> : <span className="text-muted-foreground">Sin lista</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </Tabla>
-        ) : <p className="text-sm text-muted-foreground">Sin cambios de lista registrados.</p>}
-        <p className="mt-2 text-xs text-muted-foreground">
+        ) : <Vacio titulo="Sin cambios de lista registrados" />}
+        <p className="mt-3 text-xs text-muted-foreground">
           Las listas para sus clientes (vinotecas, supermercados…) están en <Link href={`/listas-clientes?d=${id}`} className="link">Listas para clientes</Link>.
         </p>
-      </Card>
+      </Panel>
 
       <div id="editar" className="scroll-mt-4" />
-      <Card titulo="Editar datos del distribuidor" className="mt-6">
+      <Panel titulo="Editar datos del distribuidor" className="mt-6"
+        bajada={undefined}>
         <div className="mb-4 text-sm text-muted-foreground">
           Usuarios con acceso al portal:{' '}
           {usuarios.data?.length ? usuarios.data.map((u) => `${u.nombre} (${u.email})${u.activo ? '' : ' [inactivo]'}`).join(', ') : <>ninguno — <Link className="link" href="/usuarios">crear usuario</Link></>}
         </div>
         <FormDistribuidor d={D} listas={listas.data ?? []} vendedores={vendedores.data ?? []} />
-      </Card>
-    </>
+      </Panel>
+    </div>
   );
 }

@@ -2,14 +2,22 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { cajas, et, fecha, hoy, pesos, nf } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Tabla, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar, Imprimir } from '@/components/client';
+import { BOTON, Encabezado, Panel } from '@/components/svi/pagina';
+import { Insignia } from '@/components/svi/insignias';
+import { tonoEstado } from '@/components/svi/tonos';
+import { EnviarSvi } from '@/components/svi/enviar';
+import { Campo } from '@/components/svi/hoja';
 import { agregarCargoPedido, avanzarEnvio, cambiarEstadoPedido, entregarPedido, facturarPedido, guardarEnvio, quitarCargoPedido, quitarItemPedido, responderPropuesta, responderSinStock } from '../../acciones';
 import { BotonValor } from '@/components/boton-valor';
 import { RecorridoPedido } from '@/components/svi/seguimiento';
 import { VaciarCarritoGuardado } from '@/components/tienda/confirmar';
 import { seguimientoDistribuidor, siguientePasoInterno } from '@/lib/seguimiento';
 import { claveCarritoRed } from '../tienda/datos';
+
+const caja = 'h-11 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground md:h-9';
+const formGrilla = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:items-end';
 
 export default async function Pedido({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
@@ -49,11 +57,13 @@ export default async function Pedido({ params, searchParams }: { params: Promise
   const facturable = interno && p.modalidad === 'firme' && ['confirmado', 'entregado'].includes(p.estado) && !factura;
 
   return (
-    <>
-      <PageHeader sobre={interno ? 'Red · Ventas' : 'Mi negocio'}
+    <div className="font-svi">
+      <Link href="/pedidos" className="mb-3 inline-flex min-h-[44px] items-center text-sm font-medium text-primary hover:underline md:min-h-0 print:hidden">← Pedidos</Link>
+      <Encabezado sobre={interno ? 'Red · Ventas' : 'Mi negocio'}
         titulo={`Pedido #${p.numero}`}
-        sub={<>{interno && <Link className="link" href={`/distribuidores/${p.distribuidor_id}`}>{p.distribuidor}</Link>} · {fecha(p.fecha)}</>}
-        acciones={<>{p.sin_stock && <Badge tono="vino">Sin stock</Badge>}<Badge estado={p.modalidad}>{et(p.modalidad)}</Badge><Badge estado={p.estado}>{et(p.estado)}</Badge><Imprimir /></>}
+        bajada={<>{interno && <><Link className="link" href={`/distribuidores/${p.distribuidor_id}`}>{p.distribuidor}</Link> · </>}{fecha(p.fecha)}
+          <span className="ml-2 inline-flex flex-wrap gap-1.5 align-middle">{p.sin_stock && <Insignia tono="vino">Sin stock</Insignia>}<Insignia tono={tonoEstado(p.modalidad)}>{et(p.modalidad)}</Insignia><Insignia tono={tonoEstado(p.estado)} punto>{et(p.estado)}</Insignia></span></>}
+        acciones={<Imprimir />}
       />
       <Aviso sp={sp} />
       {sp.ok && <VaciarCarritoGuardado clave={claveCarritoRed(p.distribuidor_id)} />}
@@ -69,8 +79,9 @@ export default async function Pedido({ params, searchParams }: { params: Promise
           </section>
         );
       })()}
-      <Card>
-        <Tabla>
+      <Panel titulo="Productos">
+        <div className="-mx-5 hidden overflow-x-auto md:block">
+        <table className="tabla w-full text-sm">
           <thead><tr><th>Producto</th><th className="num">Cantidad (paga)</th><th className="num">Sin cargo</th><th className="num">Precio lista (unidad)</th><th className="num">Desc.</th><th className="num">Precio neto (unidad)</th><th className="num">Subtotal</th><th>Campaña</th>{editable && <th></th>}</tr></thead>
           <tbody>
             {items?.map((i) => (
@@ -101,7 +112,27 @@ export default async function Pedido({ params, searchParams }: { params: Promise
               <td colSpan={editable ? 2 : 1}></td>
             </tr>
           </tbody>
-        </Tabla>
+        </table>
+        </div>
+        <ul className="-mx-5 divide-y divide-border border-y border-border md:hidden">
+          {items?.map((i) => (
+            <li key={i.id} className="flex items-start gap-3 px-5 py-3 text-sm">
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{i.productos.nombre}</span>
+                <span className="block text-xs text-muted-foreground">{i.cantidad} u. · {cajas(i.cantidad, i.productos.unidades_por_caja)}{i.bonificadas ? ` · ${i.bonificadas} sin cargo` : ''} · {pesos(i.precio_unitario)} c/u{Number(i.descuento_pct) ? ` (−${i.descuento_pct}%)` : ''}</span>
+                {i.campanas?.nombre && <span className="block text-xs text-muted-foreground">{i.campanas.nombre}</span>}
+                {editable && (
+                  <form action={quitarItemPedido} className="mt-1">
+                    <input type="hidden" name="id" value={id} /><input type="hidden" name="item_id" value={i.id} />
+                    <button className="min-h-[44px] text-xs text-muted-foreground hover:text-destructive">Quitar</button>
+                  </form>
+                )}
+              </span>
+              <span className="font-medium tabular-nums">{pesos(i.subtotal)}</span>
+            </li>
+          ))}
+          <li className="flex items-center justify-between px-5 py-3 text-sm font-semibold"><span>Total · {p.unidades} u.</span><span className="text-base tabular-nums">{pesos(p.total)}</span></li>
+        </ul>
         {(!!cargos?.length || (interno && p.modalidad === 'firme' && p.estado !== 'anulado' && !factura)) && (
           <div className="mt-4 border-t border-border pt-3">
             <h3 className="text-sm font-semibold">Otros conceptos de la factura</h3>
@@ -125,16 +156,16 @@ export default async function Pedido({ params, searchParams }: { params: Promise
               </ul>
             )}
             {interno && p.modalidad === 'firme' && p.estado !== 'anulado' && !factura && (
-              <form action={agregarCargoPedido} className="mt-3 flex flex-wrap items-end gap-2 print:hidden">
+              <form action={agregarCargoPedido} className={`mt-3 ${formGrilla} print:hidden`}>
                 <input type="hidden" name="id" value={id} />
-                <Campo label="Tipo">
-                  <select name="tipo" className="input" defaultValue="flete">
+                <Campo etiqueta="Tipo">
+                  <select name="tipo" className={caja} defaultValue="flete">
                     <option value="flete">Flete</option><option value="embalaje">Embalaje</option><option value="urgente">Entrega urgente</option><option value="otro">Otro</option>
                   </select>
                 </Campo>
-                <Campo label="Concepto (sale en la factura)"><input name="concepto" required className="input w-64" placeholder="Embalaje de regalo, envío en el día…" /></Campo>
-                <Campo label="Importe"><input name="importe" type="number" min={0.01} step="0.01" required className="input w-32" /></Campo>
-                <Enviar>Agregar</Enviar>
+                <Campo etiqueta="Concepto (sale en la factura)"><input name="concepto" required className={caja} placeholder="Embalaje de regalo, envío en el día…" /></Campo>
+                <Campo etiqueta="Importe"><input name="importe" type="number" min={0.01} step="0.01" required className={caja} /></Campo>
+                <EnviarSvi>Agregar</EnviarSvi>
               </form>
             )}
           </div>
@@ -150,11 +181,11 @@ export default async function Pedido({ params, searchParams }: { params: Promise
         {p.modalidad === 'firme' && p.estado === 'entregado' && !factura && (
           <p className="mt-3 text-sm text-warning-foreground">Entregado y todavía sin facturar: no genera deuda hasta que se facture.</p>
         )}
-      </Card>
+      </Panel>
 
       {!!lotesBotella.length && (
-        <Card titulo="Lotes de botella entregados" className="mt-6">
-          <Tabla>
+        <Panel titulo="Lotes de botella entregados" className="mt-6">
+          <div className="-mx-5 hidden overflow-x-auto md:block"><table className="tabla w-full text-sm">
             <thead><tr><th>Producto</th><th>Lote</th><th>Embotellado</th><th className="text-right">Botellas</th></tr></thead>
             <tbody>
               {lotesBotella.map((l, i) => (
@@ -166,8 +197,17 @@ export default async function Pedido({ params, searchParams }: { params: Promise
                 </tr>
               ))}
             </tbody>
-          </Tabla>
-        </Card>
+          </table></div>
+          <ul className="-mx-5 divide-y divide-border border-y border-border md:hidden">
+            {lotesBotella.map((l, i) => (
+              <li key={i} className="flex items-center gap-3 px-5 py-2.5 text-sm">
+                <span className="min-w-0 flex-1"><span className="block font-medium">{l.lote_etiqueta ?? l.lote_botella ?? <span className="font-normal text-muted-foreground">Sin lote registrado</span>}</span>
+                  <span className="block text-xs text-muted-foreground">{l.producto}{l.fecha_embotellado ? ` · embotellado ${fecha(l.fecha_embotellado)}` : ''}</span></span>
+                <span className="tabular-nums">{nf(Number(l.botellas))}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
 
       {vc?.pedido_cliente_id && interno && (
@@ -178,13 +218,13 @@ export default async function Pedido({ params, searchParams }: { params: Promise
       )}
 
       {(!!envios.length || (interno && abierto)) && (
-        <Card titulo="Envío" className="mt-6">
+        <Panel titulo="Envío" className="mt-6">
           {envios.length ? (
             <ul className="space-y-3 text-sm">
               {envios.map((e) => (
                 <li key={e.id ?? e.envio_id} className="flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    Envío #{e.numero} · <b>{e.transportista}</b> · {fecha(e.fecha)} · <Badge estado={e.estado}>{et(e.estado)}</Badge>
+                    Envío #{e.numero} · <b>{e.transportista}</b> · {fecha(e.fecha)} · <Insignia tono={tonoEstado(e.estado)}>{et(e.estado)}</Insignia>
                     {e.remito && <> · Remito {e.remito}</>}{e.seguimiento && <> · Seguimiento {e.seguimiento}</>}
                     {interno && e.costo_estimado != null && <> · Flete estimado {pesos(Number(e.costo_estimado))}</>}
                     {interno && e.factura && <> · Factura {e.factura}</>}
@@ -192,9 +232,9 @@ export default async function Pedido({ params, searchParams }: { params: Promise
                   {interno && ['programado', 'en_viaje'].includes(e.estado) && (
                     <form action={avanzarEnvio} className="flex gap-2 print:hidden">
                       <input type="hidden" name="envio_id" value={e.id} /><input type="hidden" name="volver" value={`/pedidos/${id}`} />
-                      {e.estado === 'programado' && <BotonValor name="estado" value="en_viaje" className="btn-sec">En viaje</BotonValor>}
-                      <BotonValor name="estado" value="entregado" className="btn-sec">Entregado</BotonValor>
-                      {!e.factura && <BotonValor name="estado" value="anulado" className="btn-sec">Anular</BotonValor>}
+                      {e.estado === 'programado' && <BotonValor name="estado" value="en_viaje" className={BOTON.borde}>En viaje</BotonValor>}
+                      <BotonValor name="estado" value="entregado" className={BOTON.borde}>Entregado</BotonValor>
+                      {!e.factura && <BotonValor name="estado" value="anulado" className={BOTON.borde}>Anular</BotonValor>}
                     </form>
                   )}
                 </li>
@@ -205,36 +245,36 @@ export default async function Pedido({ params, searchParams }: { params: Promise
           )}
           {interno && abierto && (
             transportistas?.length ? (
-              <form action={guardarEnvio} className="mt-4 flex flex-wrap items-end gap-2 print:hidden">
+              <form action={guardarEnvio} className={`mt-4 ${formGrilla} print:hidden`}>
                 <input type="hidden" name="pedido_id" value={id} />
-                <Campo label="Transportista">
-                  <select name="transportista_id" required className="input">
+                <Campo etiqueta="Transportista">
+                  <select name="transportista_id" required className={caja}>
                     {transportistas.map((t) => <option key={t.id} value={t.id}>{t.razon_social}</option>)}
                   </select>
                 </Campo>
                 {!!depositos?.length && (
-                  <Campo label="Sale del depósito">
-                    <select name="deposito_id" className="input" defaultValue={p.deposito_id ?? ''}>
+                  <Campo etiqueta="Sale del depósito">
+                    <select name="deposito_id" className={caja} defaultValue={p.deposito_id ?? ''}>
                       <option value="">El del pedido</option>
                       {depositos.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
                     </select>
                   </Campo>
                 )}
-                <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
-                <Campo label="Flete estimado" ayuda="Queda a pagar hasta que llegue su factura."><input name="costo_estimado" type="number" min={0} step="0.01" className="input w-32" /></Campo>
-                <Campo label="Remito"><input name="remito" className="input w-32" /></Campo>
-                <Campo label="N° de seguimiento"><input name="seguimiento" className="input w-36" /></Campo>
-                <Enviar>Asignar transportista</Enviar>
+                <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className={caja} /></Campo>
+                <Campo etiqueta="Flete estimado" ayuda="Queda a pagar hasta que llegue su factura."><input name="costo_estimado" type="number" min={0} step="0.01" className={caja} /></Campo>
+                <Campo etiqueta="Remito"><input name="remito" className={caja} /></Campo>
+                <Campo etiqueta="N° de seguimiento"><input name="seguimiento" className={caja} /></Campo>
+                <EnviarSvi>Asignar transportista</EnviarSvi>
               </form>
             ) : (
               <p className="mt-3 text-xs text-muted-foreground">Para asignar un envío, marcá un proveedor como transportista en <Link className="link" href="/envios">Envíos</Link>.</p>
             )
           )}
-        </Card>
+        </Panel>
       )}
 
       {(p.deposito_id || p.sin_stock || p.origen_numero || p.sin_stock_id) && (
-        <Card titulo={p.sin_stock ? 'Pedido sin stock' : 'Entrega'} className="mt-6">
+        <Panel titulo={p.sin_stock ? 'Pedido sin stock' : 'Entrega'} className="mt-6">
           <div className="space-y-1 text-sm">
             {depNombre && <p>Depósito: <b>{depNombre}</b></p>}
             {!p.sin_stock && <p>{p.entrega === 'retira' ? <>Lo retira el distribuidor{p.fecha_retiro && <> · fecha probable <b>{fecha(p.fecha_retiro)}</b></>}</> : 'Envío de la bodega'}</p>}
@@ -242,7 +282,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
             {p.sin_stock && (
               <>
                 {p.origen_numero && <p>Se separó del pedido <Link className="link" href={`/pedidos/${p.pedido_origen_id}`}>#{p.origen_numero}</Link> (lo que sí había en stock).</p>}
-                <p>Lo necesita para el <b>{fecha(p.fecha_necesidad)}</b> · Respuesta: <Badge estado={p.estado_stock}>{et(p.estado_stock)}</Badge></p>
+                <p>Lo necesita para el <b>{fecha(p.fecha_necesidad)}</b> · Respuesta: <Insignia tono={tonoEstado(p.estado_stock)}>{et(p.estado_stock)}</Insignia></p>
                 {p.fecha_propuesta && <p>Fecha propuesta por la bodega: <b>{fecha(p.fecha_propuesta)}</b></p>}
                 {p.fecha_comprometida && <p>Fecha comprometida: <b>{fecha(p.fecha_comprometida)}</b>{p.entrega === 'retira' && ' (lo retira el distribuidor)'}</p>}
                 {p.respuesta_nota && <p className="text-muted-foreground">Bodega: {p.respuesta_nota}</p>}
@@ -252,44 +292,44 @@ export default async function Pedido({ params, searchParams }: { params: Promise
             )}
           </div>
           {p.sin_stock && abierto && interno && ['pendiente', 'propuesta'].includes(p.estado_stock) && (
-            <form action={responderSinStock} className="mt-4 flex flex-wrap items-end gap-3 print:hidden">
+            <form action={responderSinStock} className={`mt-4 ${formGrilla} print:hidden`}>
               <input type="hidden" name="id" value={id} />
-              <Campo label="Otra fecha (para proponer)"><input type="date" name="fecha" min={hoy()} className="input" /></Campo>
-              <Campo label="Nota (obligatoria para rechazar)"><input name="nota" className="input w-72" placeholder="Entra con la próxima producción…" /></Campo>
-              <BotonValor name="respuesta" value="acepta" className="btn">Acepto para el {fecha(p.fecha_necesidad)}</BotonValor>
-              <BotonValor name="respuesta" value="propone" className="btn-sec">Proponer la otra fecha</BotonValor>
+              <Campo etiqueta="Otra fecha (para proponer)"><input type="date" name="fecha" min={hoy()} className={caja} /></Campo>
+              <Campo etiqueta="Nota (obligatoria para rechazar)"><input name="nota" className={caja} placeholder="Entra con la próxima producción…" /></Campo>
+              <BotonValor name="respuesta" value="acepta" className={BOTON.primario}>Acepto para el {fecha(p.fecha_necesidad)}</BotonValor>
+              <BotonValor name="respuesta" value="propone" className={BOTON.borde}>Proponer la otra fecha</BotonValor>
               <BotonValor name="respuesta" value="rechaza" className="btn-peligro">Rechazar</BotonValor>
             </form>
           )}
           {p.sin_stock && abierto && ['pendiente', 'propuesta'].includes(p.estado_stock) && (!interno || p.estado_stock === 'propuesta') && (
-            <form action={responderPropuesta} className="mt-4 flex flex-wrap items-end gap-3 print:hidden">
+            <form action={responderPropuesta} className={`mt-4 ${formGrilla} print:hidden`}>
               <input type="hidden" name="id" value={id} />
-              <Campo label={interno ? 'Respuesta del distribuidor (si te avisó por otro medio)' : 'Comentario (opcional)'}><input name="nota" className="input w-72" /></Campo>
-              {p.estado_stock === 'propuesta' && <BotonValor name="acepta" value="si" className="btn">Acepto el {fecha(p.fecha_propuesta)}</BotonValor>}
+              <Campo etiqueta={interno ? 'Respuesta del distribuidor (si te avisó por otro medio)' : 'Comentario (opcional)'}><input name="nota" className={caja} /></Campo>
+              {p.estado_stock === 'propuesta' && <BotonValor name="acepta" value="si" className={BOTON.primario}>Acepto el {fecha(p.fecha_propuesta)}</BotonValor>}
               <BotonValor name="acepta" value="no" className="btn-peligro">Desistir del pedido</BotonValor>
             </form>
           )}
-        </Card>
+        </Panel>
       )}
 
       {(entregable || facturable || (interno && abierto && !factura)) && (
         <div className="mt-6 grid gap-6 lg:grid-cols-2 print:hidden">
           {facturable && (
-            <Card titulo="Facturar">
+            <Panel titulo="Facturar">
               <p className="mb-3 text-sm text-muted-foreground">
                 Genera la factura en la cuenta corriente del distribuidor: recién ahí nace la deuda. Se puede facturar antes o después de entregar. Una vez facturado, el pedido no cambia sus ítems ni se anula (se corrige con nota de crédito).
               </p>
-              <form action={facturarPedido} className="flex flex-wrap items-end gap-3">
+              <form action={facturarPedido} className={`${formGrilla}`}>
                 <input type="hidden" name="id" value={id} />
-                <Campo label="N° de factura *"><input name="numero" required className="input" placeholder="A-0001-00001234" /></Campo>
-                <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
-                <Campo label="Vencimiento" ayuda="Vacío: fecha + plazo de pago del distribuidor."><input type="date" name="vencimiento" className="input" /></Campo>
+                <Campo etiqueta="N° de factura *"><input name="numero" required className={caja} placeholder="A-0001-00001234" /></Campo>
+                <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className={caja} /></Campo>
+                <Campo etiqueta="Vencimiento" ayuda="Vacío: fecha + plazo de pago del distribuidor."><input type="date" name="vencimiento" className={caja} /></Campo>
                 <Enviar confirmar={`¿Facturar el pedido #${p.numero} por ${pesos(totalFactura)}?`}>Facturar</Enviar>
               </form>
-            </Card>
+            </Panel>
           )}
           {entregable && (
-          <Card titulo="Entregar">
+          <Panel titulo="Entregar">
             <p className="mb-3 text-sm text-muted-foreground">
               {p.modalidad === 'firme'
                 ? factura
@@ -297,12 +337,12 @@ export default async function Pedido({ params, searchParams }: { params: Promise
                   : 'Suma la mercadería al stock del distribuidor. No genera deuda: queda a facturar, salvo que marques "Facturar ahora".'
                 : 'Suma la mercadería al stock en consignación del distribuidor. No genera deuda: lo que venda a sus clientes queda a facturar.'}
             </p>
-            <form action={entregarPedido} className="flex flex-wrap items-end gap-3">
+            <form action={entregarPedido} className={`${formGrilla}`}>
               <input type="hidden" name="id" value={id} />
-              <Campo label="Fecha de entrega"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
+              <Campo etiqueta="Fecha de entrega"><input type="date" name="fecha" defaultValue={hoy()} className={caja} /></Campo>
               {!!depositos?.length && (
-                <Campo label="Sale del depósito">
-                  <select name="deposito_id" className="input" defaultValue={p.deposito_id ?? ''}>
+                <Campo etiqueta="Sale del depósito">
+                  <select name="deposito_id" className={caja} defaultValue={p.deposito_id ?? ''}>
                     <option value="">No descontar de un depósito</option>
                     {depositos.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
                   </select>
@@ -310,28 +350,28 @@ export default async function Pedido({ params, searchParams }: { params: Promise
               )}
               {p.modalidad === 'firme' && !factura && (
                 <>
-                  <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="facturar" /> Facturar ahora</label>
-                  <Campo label="N° de factura"><input name="nro_factura" className="input" placeholder="A-0001-00001234" /></Campo>
+                  <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" name="facturar" className="h-4 w-4" /> Facturar ahora</label>
+                  <Campo etiqueta="N° de factura"><input name="nro_factura" className={caja} placeholder="A-0001-00001234" /></Campo>
                 </>
               )}
               <Enviar confirmar="¿Confirmás la entrega? No se puede deshacer (luego se corrige con una devolución).">Entregar pedido</Enviar>
             </form>
-          </Card>
+          </Panel>
           )}
           {interno && abierto && !factura && (
-          <Card titulo="Estado">
+          <Panel titulo="Estado">
             <form action={cambiarEstadoPedido} className="flex flex-wrap gap-2">
               <input type="hidden" name="id" value={id} />
-              {p.estado !== 'confirmado' && !esperaRespuesta && <BotonValor name="estado" value="confirmado" className="btn-sec">Confirmar</BotonValor>}
+              {p.estado !== 'confirmado' && !esperaRespuesta && <BotonValor name="estado" value="confirmado" className={BOTON.borde}>Confirmar</BotonValor>}
               <BotonValor name="estado" value="anulado" className="btn-peligro">Anular pedido</BotonValor>
             </form>
-          </Card>
+          </Panel>
           )}
         </div>
       )}
       {!interno && p.estado === 'solicitado' && !p.sin_stock && (
         <p className="mt-4 text-sm text-muted-foreground">Recibimos tu pedido. Te avisamos cuando esté confirmado y despachado.</p>
       )}
-    </>
+    </div>
   );
 }
