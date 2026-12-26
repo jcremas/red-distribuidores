@@ -2,8 +2,17 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
+import { Encabezado, Panel, Vacio } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { Insignia } from '@/components/svi/insignias';
+import { tonoEstado } from '@/components/svi/tonos';
+import { EnviarSvi } from '@/components/svi/enviar';
+import { Campo } from '@/components/svi/hoja';
+import { ListaAdaptable } from '@/components/svi/lista';
+
+const caja = 'h-11 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground md:h-9';
 import { facturarConsignacion, facturarPedido } from '../../acciones';
 
 type Item = {
@@ -33,11 +42,25 @@ export default async function AFacturar({ searchParams }: { searchParams: Promis
   const totPed = entregados.reduce((s, p) => s + Number(p.importe), 0);
   const totCons = items.reduce((s, i) => s + Number(i.importe), 0);
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const formFacturar = (p: any) => (
+    <form action={facturarPedido} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="id" value={p.id} />
+      <input type="hidden" name="volver" value="/cuenta-corriente/a-facturar" />
+      <input name="numero" required className={`${caja} w-40`} placeholder="N° de factura" aria-label={`Número de factura del pedido #${p.numero}`} />
+      <input type="date" name="fecha" defaultValue={hoy()} className={`${caja} w-auto`} aria-label="Fecha de la factura" />
+      <EnviarSvi variante="borde">Facturar</EnviarSvi>
+    </form>
+  );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const estadoPedido = (p: any) => <Insignia tono={tonoEstado(p.estado)}>{p.estado === 'entregado' ? `Entregado ${fecha(p.fecha_entrega)}` : 'Confirmado, sin entregar'}</Insignia>;
+
   return (
-    <>
-      <PageHeader sobre="Red · Cobranzas"
+    <div className="font-svi">
+      <Link href="/cuenta-corriente" className="mb-3 inline-flex min-h-[44px] items-center text-sm font-medium text-primary hover:underline md:min-h-0 print:hidden">← Cuenta corriente</Link>
+      <Encabezado sobre="Red · Cobranzas"
         titulo="A facturar"
-        sub={<><Link href="/cuenta-corriente" className="link">← Cuenta corriente</Link> · La deuda del distribuidor nace con la factura: lo que está acá todavía no es deuda</>}
+        bajada="La deuda del distribuidor nace con la factura: lo que está acá todavía no es deuda"
         acciones={
           <ExportarCSV
             nombre="a-facturar"
@@ -49,86 +72,86 @@ export default async function AFacturar({ searchParams }: { searchParams: Promis
         }
       />
       <Aviso sp={sp} />
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <Stat label="Pedidos entregados sin facturar" valor={pesos(totPed)} detalle={`${entregados.length} pedidos`} tono={entregados.length ? 'alerta' : 'ok'} />
-        <Stat label="Consignación vendida sin facturar" valor={pesos(totCons)} detalle={`${porDist.size} distribuidores`} tono={items.length ? 'alerta' : 'ok'} />
-        <Stat label="Total a facturar" valor={pesos(totPed + totCons)} />
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <Kpi etiqueta="Pedidos entregados sin facturar" valor={pesos(totPed)} detalle={`${entregados.length} pedidos`} tono={entregados.length ? 'alerta' : 'ok'} />
+        <Kpi etiqueta="Consignación vendida sin facturar" valor={pesos(totCons)} detalle={`${porDist.size} distribuidores`} tono={items.length ? 'alerta' : 'ok'} orden={1} />
+        <Kpi etiqueta="Total a facturar" valor={pesos(totPed + totCons)} orden={2} />
       </div>
 
-      <Card titulo={`Pedidos en firme sin facturar (${pedidos?.length ?? 0})`} className="mb-6">
-        {pedidos?.length ? (
-          <Tabla>
-            <thead><tr><th>Pedido</th><th>Distribuidor</th><th>Estado</th><th className="num">Unidades</th><th className="num">Importe</th><th>Facturar</th></tr></thead>
-            <tbody>
-              {pedidos.map((p) => (
-                <tr key={p.id}>
-                  <td><Link href={`/pedidos/${p.id}`} className="link">#{p.numero}</Link><div className="text-xs text-muted-foreground">{fecha(p.fecha)}</div></td>
-                  <td>{p.distribuidor}</td>
-                  <td><Badge estado={p.estado}>{p.estado === 'entregado' ? `Entregado ${fecha(p.fecha_entrega)}` : 'Confirmado, sin entregar'}</Badge></td>
-                  <td className="num">{p.unidades}</td>
-                  <td className="num font-medium">{pesos(p.importe)}</td>
-                  <td>
-                    <form action={facturarPedido} className="flex flex-wrap items-center gap-2">
-                      <input type="hidden" name="id" value={p.id} />
-                      <input type="hidden" name="volver" value="/cuenta-corriente/a-facturar" />
-                      <input name="numero" required className="input w-40" placeholder="N° de factura" aria-label={`Número de factura del pedido #${p.numero}`} />
-                      <input type="date" name="fecha" defaultValue={hoy()} className="input" aria-label="Fecha de la factura" />
-                      <Enviar variante="secundario">Facturar</Enviar>
-                    </form>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Tabla>
-        ) : (
-          <Vacio>No hay pedidos en firme sin facturar.</Vacio>
-        )}
+      <section className="mb-6">
+        <h2 className="mb-2 text-[15px] font-semibold">Pedidos en firme sin facturar <span className="font-normal text-muted-foreground">· {pedidos?.length ?? 0}</span></h2>
+        <ListaAdaptable
+          vacio={pedidos?.length ? undefined : <Vacio titulo="Nada para facturar" texto="No hay pedidos en firme sin facturar." />}
+          tabla={
+            <table className="tabla w-full text-sm">
+              <thead><tr><th>Pedido</th><th>Distribuidor</th><th>Estado</th><th className="num">Unidades</th><th className="num">Importe</th><th>Facturar</th></tr></thead>
+              <tbody>
+                {pedidos?.map((p) => (
+                  <tr key={p.id}>
+                    <td><Link href={`/pedidos/${p.id}`} className="link">#{p.numero}</Link><div className="text-xs text-muted-foreground">{fecha(p.fecha)}</div></td>
+                    <td>{p.distribuidor}</td>
+                    <td>{estadoPedido(p)}</td>
+                    <td className="num">{p.unidades}</td>
+                    <td className="num font-medium">{pesos(p.importe)}</td>
+                    <td>{formFacturar(p)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          }
+          tarjetas={(pedidos ?? []).map((p) => (
+            <li key={p.id} className="space-y-2 px-4 py-3 text-sm">
+              <div className="flex items-start gap-3">
+                <span className="min-w-0 flex-1">
+                  <Link href={`/pedidos/${p.id}`} className="block font-medium text-primary hover:underline">#{p.numero} · {p.distribuidor}</Link>
+                  <span className="block text-xs text-muted-foreground">{fecha(p.fecha)} · {p.unidades} u.</span>
+                  <span className="mt-1 block">{estadoPedido(p)}</span>
+                </span>
+                <span className="font-medium tabular-nums">{pesos(p.importe)}</span>
+              </div>
+              {formFacturar(p)}
+            </li>
+          ))} />
         <p className="mt-2 text-xs text-muted-foreground">El vencimiento es la fecha de la factura más el plazo de pago del distribuidor. Para elegir otro, facturá desde el pedido.</p>
-      </Card>
+      </section>
 
-      <Card titulo="Consignación vendida sin facturar">
+      <Panel titulo="Consignación vendida sin facturar"
+        bajada="Se factura a precio de la lista del distribuidor vigente el día de cada venta. Las ventas de consignación anteriores a esta versión ya se habían cargado como deuda al venderse y no aparecen acá.">
         {porDist.size ? (
           <div className="grid gap-6">
             {[...porDist.entries()].map(([id, g]) => (
-              <div key={id} className="rounded-lg border border-border p-4">
+              <div key={id} className="rounded-xl border border-border p-4">
                 <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-semibold">{g.nombre}</h3>
-                  <span className="text-sm">{g.unidades} u · <strong>{pesos(g.total)}</strong></span>
+                  <span className="text-sm">{g.unidades} u · <strong className="tabular-nums">{pesos(g.total)}</strong></span>
                 </div>
-                <Tabla>
-                  <thead><tr><th>Vendido</th><th>Cliente</th><th>Producto</th><th className="num">Cant.</th><th className="num">Precio</th><th className="num">Importe</th></tr></thead>
-                  <tbody>
-                    {g.items.map((i) => (
-                      <tr key={i.venta_item_id}>
-                        <td>{fecha(i.fecha)}{i.comprobante && <div className="text-xs text-muted-foreground">{i.comprobante}</div>}</td>
-                        <td>{i.cliente ?? '—'}</td>
-                        <td>{i.producto}</td>
-                        <td className="num">{i.cantidad}</td>
-                        <td className="num">{pesos(i.precio_consignacion)}</td>
-                        <td className="num">{pesos(i.importe)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Tabla>
-                <form action={facturarConsignacion} className="mt-3 flex flex-wrap items-end gap-3 print:hidden">
+                <ul className="divide-y divide-border border-y border-border text-sm">
+                  {g.items.map((i) => (
+                    <li key={i.venta_item_id} className="flex items-start gap-3 py-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block">{i.cantidad} × {i.producto}</span>
+                        <span className="block text-xs text-muted-foreground"><span className="tabular-nums">{fecha(i.fecha)}</span>{i.comprobante ? ` · ${i.comprobante}` : ''} · {i.cliente ?? 'sin cliente'} · {pesos(i.precio_consignacion)} c/u</span>
+                      </span>
+                      <span className="tabular-nums">{pesos(i.importe)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <form action={facturarConsignacion} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end print:hidden">
                   <input type="hidden" name="distribuidor_id" value={id} />
                   <input type="hidden" name="volver" value="/cuenta-corriente/a-facturar" />
-                  <Campo label="Vendido hasta" ayuda="Factura todo lo vendido hasta esta fecha"><input type="date" name="hasta" defaultValue={hoy()} className="input" /></Campo>
-                  <Campo label="N° de factura *"><input name="numero" required className="input" placeholder="A-0001-00001234" /></Campo>
-                  <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
-                  <Campo label="Vencimiento" ayuda="Vacío: fecha + plazo de pago"><input type="date" name="vencimiento" className="input" /></Campo>
-                  <Enviar confirmar={`¿Facturar a ${g.nombre} la consignación vendida hasta la fecha indicada?`}>Facturar</Enviar>
+                  <Campo etiqueta="Vendido hasta" ayuda="Factura todo lo vendido hasta esta fecha"><input type="date" name="hasta" defaultValue={hoy()} className={caja} /></Campo>
+                  <Campo etiqueta="N° de factura *"><input name="numero" required className={caja} placeholder="A-0001-00001234" /></Campo>
+                  <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className={caja} /></Campo>
+                  <Campo etiqueta="Vencimiento" ayuda="Vacío: fecha + plazo de pago"><input type="date" name="vencimiento" className={caja} /></Campo>
+                  <div><Enviar confirmar={`¿Facturar a ${g.nombre} la consignación vendida hasta la fecha indicada?`}>Facturar</Enviar></div>
                 </form>
               </div>
             ))}
           </div>
         ) : (
-          <Vacio>No hay consignación vendida sin facturar.</Vacio>
+          <Vacio titulo="Nada para facturar" texto="No hay consignación vendida sin facturar." />
         )}
-        <p className="mt-2 text-xs text-muted-foreground">
-          Se factura a precio de la lista del distribuidor vigente el día de cada venta. Las ventas de consignación anteriores a esta versión ya se habían cargado como deuda al venderse y no aparecen acá.
-        </p>
-      </Card>
-    </>
+      </Panel>
+    </div>
   );
 }

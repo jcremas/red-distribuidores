@@ -1,12 +1,12 @@
 {
  "pantallas": 132,
- "coherentes": 32,
+ "coherentes": 33,
  "conteo": {
-  "E1": 72,
-  "E2": 6,
-  "K1": 23,
-  "B1": 39,
-  "T1": 46,
+  "E1": 70,
+  "E2": 5,
+  "K1": 21,
+  "B1": 37,
+  "T1": 45,
   "F1": 5,
   "N1": 1,
   "N2": 1,
@@ -867,10 +867,6 @@
    "ruta": "/cuenta-corriente",
    "archivo": "app/(app)/cuenta-corriente/page.tsx",
    "hallazgos": {
-    "E1": true,
-    "E2": true,
-    "K1": true,
-    "B1": true,
     "U1": "d, f, pago, v"
    },
    "otros": [
@@ -882,12 +878,7 @@
   {
    "ruta": "/cuenta-corriente/a-facturar",
    "archivo": "app/(app)/cuenta-corriente/a-facturar/page.tsx",
-   "hallazgos": {
-    "E1": true,
-    "K1": true,
-    "B1": true,
-    "T1": true
-   },
+   "hallazgos": {},
    "otros": []
   },
   {

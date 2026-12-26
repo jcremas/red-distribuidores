@@ -5,8 +5,10 @@ import { resumenAFacturar } from '@/lib/resumenes';
 import { sesion } from '@/lib/auth';
 import { cartera as carteraVendedor } from '@/lib/cartera';
 import { MEDIOS, et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
-import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
+import { Aviso } from '@/components/ui';
+import { ExportarCSV, Imprimir } from '@/components/client';
+import { EnviarSvi } from '@/components/svi/enviar';
+import { tonoEstado } from '@/components/svi/tonos';
 import { ComprobantePago } from '@/components/comprobante-pago';
 import { enlacesComprobantes } from '@/lib/comprobantes';
 import { ajusteCuenta, registrarComprobante, registrarPago, revisarPago } from '../acciones';
@@ -14,8 +16,10 @@ import { BotonValor } from '@/components/boton-valor';
 import { Banknote, Plus, Receipt, TriangleAlert, Wallet } from 'lucide-react';
 import { Kpi } from '@/components/svi/kpi';
 import { Insignia } from '@/components/svi/insignias';
-import { Aparecer, BOTON, Encabezado, Panel, Vacio as Vacio2 } from '@/components/svi/pagina';
-import { Dato, Hoja, NumeroGrande } from '@/components/svi/hoja';
+import { Aparecer, BOTON, Encabezado, Panel, Vacio } from '@/components/svi/pagina';
+import { Campo, Dato, Hoja, NumeroGrande } from '@/components/svi/hoja';
+
+const caja = 'h-11 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground md:h-9';
 import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, Paginador, SelectorVista, armarUrl } from '@/components/svi/lista';
 
 const masDias = (n: number) => {
@@ -28,8 +32,8 @@ function FormPago({ distribuidores, d, interno, usuario }: { distribuidores: { i
   return (
     <form action={registrarPago} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {interno ? (
-        <Campo label="Distribuidor *">
-          <select name="distribuidor_id" required defaultValue={d ?? ''} className="input w-full">
+        <Campo etiqueta="Distribuidor *">
+          <select name="distribuidor_id" required defaultValue={d ?? ''} className={caja}>
             <option value="">Elegí…</option>
             {distribuidores.map((x) => <option key={x.id} value={x.id}>{x.razon_social}</option>)}
           </select>
@@ -37,20 +41,20 @@ function FormPago({ distribuidores, d, interno, usuario }: { distribuidores: { i
       ) : (
         <input type="hidden" name="distribuidor_id" value={d ?? ''} />
       )}
-      <Campo label="Fecha del pago"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
-      <Campo label="Importe *"><input type="number" name="importe" step="0.01" min={0.01} required className="input w-full" /></Campo>
-      <Campo label="Tipo de pago">
-        <select name="medio" className="input w-full">{MEDIOS.map((m) => <option key={m} value={m}>{et(m)}</option>)}</select>
+      <Campo etiqueta="Fecha del pago"><input type="date" name="fecha" defaultValue={hoy()} className={caja} /></Campo>
+      <Campo etiqueta="Importe *"><input type="number" name="importe" step="0.01" min={0.01} required className={caja} /></Campo>
+      <Campo etiqueta="Tipo de pago">
+        <select name="medio" className={caja}>{MEDIOS.map((m) => <option key={m} value={m}>{et(m)}</option>)}</select>
       </Campo>
-      <Campo label="Número" ayuda="N° de cheque, operación o comprobante. Obligatorio en cheques."><input name="numero" className="input w-full" /></Campo>
-      <Campo label="Banco"><input name="banco" className="input w-full" /></Campo>
-      <Campo label="Vencimiento" ayuda="Fecha de cobro del cheque / eCheq. Obligatoria en cheques."><input type="date" name="fecha_acreditacion" className="input w-full" /></Campo>
-      <Campo label="Notas"><input name="notas" className="input w-full" /></Campo>
+      <Campo etiqueta="Número" ayuda="N° de cheque, operación o comprobante. Obligatorio en cheques."><input name="numero" className={caja} /></Campo>
+      <Campo etiqueta="Banco"><input name="banco" className={caja} /></Campo>
+      <Campo etiqueta="Vencimiento" ayuda="Fecha de cobro del cheque / eCheq. Obligatoria en cheques."><input type="date" name="fecha_acreditacion" className={caja} /></Campo>
+      <Campo etiqueta="Notas"><input name="notas" className={caja} /></Campo>
       <div className="sm:col-span-2 lg:col-span-4">
         <span className="mb-1 block text-xs font-medium text-muted-foreground">Comprobante (foto o captura de la transferencia, opcional)</span>
         <ComprobantePago usuario={usuario} />
       </div>
-      <div><Enviar>{interno ? 'Registrar pago' : 'Informar pago'}</Enviar></div>
+      <div><EnviarSvi>{interno ? 'Registrar pago' : 'Informar pago'}</EnviarSvi></div>
     </form>
   );
 }
@@ -97,7 +101,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
     const tonoFac = (e: string) => (e === 'vencida' ? 'peligro' : e === 'parcial' ? 'alerta' : 'neutro') as 'peligro' | 'alerta' | 'neutro';
     return (
       <div className="font-svi">
-        <PageHeader sobre={interno ? 'Red · Cobranzas' : 'Cuenta'} titulo="Cuenta corriente" sub="Cuánto te debe cada distribuidor, qué está vencido y qué pagos faltan confirmar"
+        <Encabezado sobre={interno ? 'Red · Cobranzas' : 'Cuenta'} titulo="Cuenta corriente" bajada="Cuánto te debe cada distribuidor, qué está vencido y qué pagos faltan confirmar"
           acciones={<>
             <ExportarCSV nombre="saldos" filas={todos.map((s) => ({ Distribuidor: s.distribuidor, Saldo: s.saldo, Vencido: s.vencido, 'Limite credito': s.limite_credito, 'Ultimo pago': s.ultimo_pago ?? '' }))} />
             <Link href={url({ pago: '1', ver: undefined })} scroll={false} className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Registrar pago</Link>
@@ -146,7 +150,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
               ? <Chip href={url({ v: c.v === c.yo ? undefined : c.yo, ver: undefined })} activo={c.v === c.yo}>Mi cartera</Chip>
               : c.v ? <Chip href={url({ v: undefined })} activo>Cartera de {c.vendedores.find((x) => x.id === c.v)?.nombre}</Chip> : null)}
           </>} />
-        {enTarjetas ? (!filas.length ? <section className="card-soft p-5"><Vacio2 titulo="Nadie con estos criterios" texto="Probá con otro filtro o tocá Limpiar." /></section> : (
+        {enTarjetas ? (!filas.length ? <section className="card-soft p-5"><Vacio titulo="Nadie con estos criterios" texto="Probá con otro filtro o tocá Limpiar." /></section> : (
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filas.map((r) => (
               <li key={r.distribuidor_id}>
@@ -169,7 +173,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
             ))}
           </ul>
         )) : <ListaAdaptable
-          vacio={!filas.length ? <Vacio2 titulo="Nadie con estos criterios" texto="Probá con otro filtro o tocá Limpiar." /> : undefined}
+          vacio={!filas.length ? <Vacio titulo="Nadie con estos criterios" texto="Probá con otro filtro o tocá Limpiar." /> : undefined}
           tabla={
             <table className="w-full text-sm">
               <thead><tr className="border-b border-border text-left text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
@@ -200,7 +204,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
 
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           <Panel titulo="Vencimientos" bajada="Facturas vencidas y por vencer en 15 días">
-            {!vencimientos?.length ? <Vacio2 titulo="Nada vencido ni por vencer" /> : (
+            {!vencimientos?.length ? <Vacio titulo="Nada vencido ni por vencer" /> : (
               <ul className="-mx-2">{vencimientos.slice(0, 12).map((f) => (
                 <li key={f.id}><Link href={url({ ver: f.distribuidor_id })} scroll={false} className="flex min-h-[44px] items-center gap-3 rounded-lg px-2 py-2 hover:bg-accent/60">
                   <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{f.distribuidor}</span><span className="block text-xs text-muted-foreground">{et(f.tipo)} {f.comprobante} · vence {fecha(f.vencimiento)}{f.dias_vencida ? ` · hace ${f.dias_vencida} días` : ''}</span></span>
@@ -210,7 +214,7 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
             )}
           </Panel>
           <Panel titulo="Cheques y eCheqs en cartera" bajada="Por fecha de cobro">
-            {!cartera?.length ? <Vacio2 titulo="Sin cheques a cobrar" /> : (
+            {!cartera?.length ? <Vacio titulo="Sin cheques a cobrar" /> : (
               <ul className="-mx-2">{cartera.slice(0, 12).map((ch) => (
                 <li key={ch.id} className="flex min-h-[44px] items-center gap-3 px-2 py-2">
                   <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{ch.distribuidores?.razon_social}</span><span className="block text-xs text-muted-foreground">{ch.banco} {ch.numero} · cobro {fecha(ch.fecha_acreditacion)}</span></span>
@@ -284,19 +288,22 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
   const enlace = armarUrl('/cuenta-corriente', { d: interno ? d : undefined, facturas: sp.facturas, pagina: sp.pagina, pagos_pagina: sp.pagos_pagina });
   const hoyStr = hoy();
 
+  const tarjeta = 'flex items-start gap-3 px-4 py-3 text-sm';
+
   return (
-    <>
+    <div className="font-svi">
+      {interno && <Link href="/cuenta-corriente" className="mb-3 inline-flex min-h-[44px] items-center text-sm font-medium text-primary hover:underline md:min-h-0 print:hidden">← Todos los distribuidores</Link>}
       <Encabezado sobre="Red · Cobranzas"
         titulo={interno ? `Cuenta corriente · ${s?.distribuidor ?? ''}` : 'Mi cuenta corriente'}
-        bajada={interno ? <Link href="/cuenta-corriente" className="link">← Todos los distribuidores</Link> : `Plazo de pago: ${s?.dias_pago ?? '—'} días`}
+        bajada={interno ? <>Plazo de pago: {s?.dias_pago ?? '—'} días · <Link href={`/distribuidores/${d}`} className="link">Ficha del distribuidor</Link></> : `Plazo de pago: ${s?.dias_pago ?? '—'} días`}
         acciones={<><Imprimir /><ExportarCSV nombre="cuenta-corriente" filas={filas.map((m) => ({ Fecha: m.fecha, Concepto: et(m.tipo), Detalle: m.descripcion ?? '', Comprobante: m.comprobante ?? '', Importe: m.importe, Vence: m.vencimiento ?? '', Saldo: m.saldo }))} /></>}
       />
       <Aviso sp={sp} />
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Saldo" valor={pesos(s?.saldo)} />
-        <Stat label="Vencido" valor={pesos(s?.vencido)} tono={Number(s?.vencido) > 0 ? 'alerta' : 'ok'} />
-        <Stat label="A vencer" valor={pesos(Math.max(0, Number(s?.saldo ?? 0) - Number(s?.vencido ?? 0)))} />
-        <Stat label="Crédito disponible" valor={pesos(s?.credito_disponible)} detalle={`Límite ${pesos(s?.limite_credito)}`} tono={Number(s?.credito_disponible) < 0 ? 'alerta' : 'neutro'} />
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi etiqueta="Saldo" icono={Wallet} valor={pesos(s?.saldo)} />
+        <Kpi etiqueta="Vencido" icono={TriangleAlert} valor={pesos(s?.vencido)} tono={Number(s?.vencido) > 0 ? 'peligro' : 'ok'} orden={1} />
+        <Kpi etiqueta="A vencer" valor={pesos(Math.max(0, Number(s?.saldo ?? 0) - Number(s?.vencido ?? 0)))} orden={2} />
+        <Kpi etiqueta="Crédito disponible" valor={pesos(s?.credito_disponible)} detalle={`Límite ${pesos(s?.limite_credito)}`} tono={Number(s?.credito_disponible) < 0 ? 'peligro' : 'neutro'} orden={3} />
       </div>
       {(af.consignacion_unidades > 0 || af.pedidos_unidades > 0) ? (
         <p className="mb-6 rounded-lg border border-warning/40 bg-warning/15 px-4 py-3 text-sm text-warning-foreground">
@@ -307,127 +314,170 @@ export default async function CuentaCorriente({ searchParams }: { searchParams: 
           {interno && <> · <Link href="/cuenta-corriente/a-facturar" className="link">Facturar →</Link></>}
         </p>
       ) : null}
-      <Card
-        titulo={verTodas ? `Facturas (${facturas.length})` : `Facturas pendientes (${facturas.length})`}
-        className="mb-6"
-        acciones={
-          <Link href={enlace({ facturas: verTodas ? undefined : 'todas' })} scroll={false} className="link text-xs">
-            {verTodas ? 'Ver solo pendientes' : 'Ver todas, incluidas las pagadas'}
-          </Link>
-        }
-      >
-        <Tabla>
-          <thead><tr><th>Fecha</th><th>Comprobante</th><th>Vence</th><th className="num">Importe</th><th className="num">Pagado</th><th className="num">Pendiente</th><th>Estado</th></tr></thead>
-          <tbody>
-            {facturasVisibles.map((f) => (
-              <tr key={f.id}>
-                <td>{fecha(f.fecha)}</td>
-                <td>{et(f.tipo)} <span className="text-xs">{f.comprobante}</span><div className="max-w-xs truncate text-xs text-muted-foreground">{f.descripcion}</div></td>
-                <td className={f.estado === 'vencida' ? 'text-destructive' : ''}>{fecha(f.vencimiento)}{f.dias_vencida ? <div className="text-xs">hace {f.dias_vencida} días</div> : null}</td>
-                <td className="num">{pesos(f.importe)}</td>
-                <td className="num text-success">{Number(f.cancelado) > 0 ? pesos(f.cancelado) : ''}</td>
-                <td className="num font-medium">{Number(f.pendiente) > 0 ? pesos(f.pendiente) : ''}</td>
-                <td><Badge estado={f.estado}>{et(f.estado)}</Badge></td>
-              </tr>
-            ))}
-          </tbody>
-        </Tabla>
-        {!facturasVisibles.length && <Vacio>{verTodas ? 'Sin facturas.' : 'No hay facturas pendientes.'}</Vacio>}
+
+      <section className="mb-6">
+        <div className="mb-2 flex flex-wrap items-center gap-1.5">
+          <h2 className="mr-2 text-[15px] font-semibold">{verTodas ? 'Facturas' : 'Facturas pendientes'} <span className="font-normal text-muted-foreground">· {facturas.length}</span></h2>
+          <Chip href={enlace({ facturas: undefined })} activo={!verTodas}>Pendientes</Chip>
+          <Chip href={enlace({ facturas: 'todas' })} activo={verTodas}>Todas, incluidas las pagadas</Chip>
+        </div>
+        <ListaAdaptable
+          vacio={facturasVisibles.length ? undefined : <Vacio titulo={verTodas ? 'Sin facturas' : 'No hay facturas pendientes'} />}
+          tabla={
+            <table className="tabla w-full text-sm">
+              <thead><tr><th>Fecha</th><th>Comprobante</th><th>Vence</th><th className="num">Importe</th><th className="num">Pagado</th><th className="num">Pendiente</th><th>Estado</th></tr></thead>
+              <tbody>
+                {facturasVisibles.map((f) => (
+                  <tr key={f.id}>
+                    <td className="tabular-nums">{fecha(f.fecha)}</td>
+                    <td>{et(f.tipo)} <span className="text-xs">{f.comprobante}</span><div className="max-w-xs truncate text-xs text-muted-foreground">{f.descripcion}</div></td>
+                    <td className={`tabular-nums ${f.estado === 'vencida' ? 'text-destructive' : ''}`}>{fecha(f.vencimiento)}{f.dias_vencida ? <div className="text-xs">hace {f.dias_vencida} días</div> : null}</td>
+                    <td className="num">{pesos(f.importe)}</td>
+                    <td className="num text-success">{Number(f.cancelado) > 0 ? pesos(f.cancelado) : ''}</td>
+                    <td className="num font-medium">{Number(f.pendiente) > 0 ? pesos(f.pendiente) : ''}</td>
+                    <td><Insignia tono={tonoEstado(f.estado)}>{et(f.estado)}</Insignia></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          }
+          tarjetas={facturasVisibles.map((f) => (
+            <li key={f.id} className={tarjeta}>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{et(f.tipo)} {f.comprobante}</span>
+                <span className={`block text-xs ${f.estado === 'vencida' ? 'text-destructive' : 'text-muted-foreground'}`}>{fecha(f.fecha)} · vence {fecha(f.vencimiento)}{f.dias_vencida ? ` · hace ${f.dias_vencida} días` : ''}</span>
+                {f.descripcion && <span className="block truncate text-xs text-muted-foreground">{f.descripcion}</span>}
+              </span>
+              <span className="text-right">
+                <span className="block font-medium tabular-nums">{pesos(Number(f.pendiente) > 0 ? f.pendiente : f.importe)}</span>
+                <Insignia tono={tonoEstado(f.estado)}>{et(f.estado)}</Insignia>
+              </span>
+            </li>
+          ))} />
         <p className="mt-2 text-xs text-muted-foreground">Los pagos y notas de crédito cancelan primero las facturas que vencen antes.</p>
-      </Card>
+      </section>
 
-      <Card titulo="Movimientos" acciones={filas.length > POR_PAGINA ? (
-        <Link href={enlace({ pagina: todosMovs ? undefined : 'todas' })} scroll={false} className="link text-xs">{todosMovs ? 'Ver de a 50' : `Ver los ${filas.length} (para imprimir)`}</Link>
-      ) : undefined}>
-        <Tabla>
-          <thead><tr><th>Fecha</th><th>Concepto</th><th>Comprobante</th><th>Vence</th><th className="num">Debe</th><th className="num">Haber</th><th className="num">Saldo</th></tr></thead>
-          <tbody>
-            {filasVisibles.map((m) => (
-              <tr key={m.id}>
-                <td>{fecha(m.fecha)}</td>
-                <td>{et(m.tipo)}<div className="max-w-sm truncate text-xs text-muted-foreground">{m.descripcion}</div></td>
-                <td className="text-xs">{m.comprobante}</td>
-                <td className={m.importe > 0 && m.vencimiento && m.vencimiento < hoyStr ? 'text-destructive' : ''}>{fecha(m.vencimiento)}</td>
-                <td className="num">{m.importe > 0 ? pesos(m.importe) : ''}</td>
-                <td className="num text-success">{m.importe < 0 ? pesos(-m.importe) : ''}</td>
-                <td className="num font-medium">{pesos(m.saldo)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </Tabla>
-        {!filas.length && <Vacio>Sin movimientos.</Vacio>}
+      <section className="mb-6">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[15px] font-semibold">Movimientos <span className="font-normal text-muted-foreground">· {filas.length}</span></h2>
+          {filas.length > POR_PAGINA && <Link href={enlace({ pagina: todosMovs ? undefined : 'todas' })} scroll={false} className="link text-xs">{todosMovs ? 'Ver de a 50' : `Ver los ${filas.length} (para imprimir)`}</Link>}
+        </div>
+        <ListaAdaptable
+          vacio={filas.length ? undefined : <Vacio titulo="Sin movimientos" />}
+          tabla={
+            <table className="tabla w-full text-sm">
+              <thead><tr><th>Fecha</th><th>Concepto</th><th>Comprobante</th><th>Vence</th><th className="num">Debe</th><th className="num">Haber</th><th className="num">Saldo</th></tr></thead>
+              <tbody>
+                {filasVisibles.map((m) => (
+                  <tr key={m.id}>
+                    <td className="tabular-nums">{fecha(m.fecha)}</td>
+                    <td>{et(m.tipo)}<div className="max-w-sm truncate text-xs text-muted-foreground">{m.descripcion}</div></td>
+                    <td className="text-xs">{m.comprobante}</td>
+                    <td className={`tabular-nums ${m.importe > 0 && m.vencimiento && m.vencimiento < hoyStr ? 'text-destructive' : ''}`}>{fecha(m.vencimiento)}</td>
+                    <td className="num">{m.importe > 0 ? pesos(m.importe) : ''}</td>
+                    <td className="num text-success">{m.importe < 0 ? pesos(-m.importe) : ''}</td>
+                    <td className="num font-medium">{pesos(m.saldo)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          }
+          tarjetas={filasVisibles.map((m) => (
+            <li key={m.id} className={tarjeta}>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{et(m.tipo)}{m.comprobante ? <span className="font-normal text-muted-foreground"> · {m.comprobante}</span> : null}</span>
+                <span className="block text-xs text-muted-foreground">{fecha(m.fecha)}{m.vencimiento ? <> · vence <span className={m.importe > 0 && m.vencimiento < hoyStr ? 'text-destructive' : ''}>{fecha(m.vencimiento)}</span></> : null}</span>
+                {m.descripcion && <span className="block truncate text-xs text-muted-foreground">{m.descripcion}</span>}
+              </span>
+              <span className="text-right">
+                <span className={`block font-medium tabular-nums ${m.importe < 0 ? 'text-success' : ''}`}>{m.importe < 0 ? `−${pesos(-m.importe)}` : `+${pesos(m.importe)}`}</span>
+                <span className="block text-xs tabular-nums text-muted-foreground">saldo {pesos(m.saldo)}</span>
+              </span>
+            </li>
+          ))} />
         {!todosMovs && <Paginador total={filas.length} pagina={paginaMovs} porPagina={POR_PAGINA} href={(n) => enlace({ pagina: n > 1 ? String(n) : undefined })} />}
-      </Card>
+      </section>
 
-      <Card titulo="Pagos" className="mt-6">
-        <Tabla>
-          <thead><tr><th>Fecha</th><th>Tipo</th><th>Número</th><th>Banco</th><th>Vencimiento</th><th className="num">Importe</th><th>Estado</th><th>Comprobante</th></tr></thead>
-          <tbody>
-            {pagos?.map((p) => (
-              <tr key={p.id}>
-                <td>{fecha(p.fecha)}</td>
-                <td>{et(p.medio)}{p.notas && <div className="max-w-xs truncate text-xs text-muted-foreground">{p.notas}</div>}</td>
-                <td className="text-xs">{p.numero ?? '—'}</td>
-                <td className="text-xs">{p.banco ?? '—'}</td>
-                <td>{fecha(p.fecha_acreditacion)}</td>
-                <td className="num">{pesos(p.importe)}</td>
-                <td><Badge estado={p.estado}>{et(p.estado)}</Badge></td>
-                <td>{p.comprobante_archivo && enlacePagos.get(p.comprobante_archivo) ? <a href={enlacePagos.get(p.comprobante_archivo)} target="_blank" rel="noopener noreferrer" className="link text-xs">Ver</a> : '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </Tabla>
-        {!pagos?.length && <Vacio>Sin pagos registrados.</Vacio>}
+      <section className="mb-6">
+        <h2 className="mb-2 text-[15px] font-semibold">Pagos <span className="font-normal text-muted-foreground">· {totalPagos ?? 0}</span></h2>
+        <ListaAdaptable
+          vacio={pagos?.length ? undefined : <Vacio titulo="Sin pagos registrados" />}
+          tabla={
+            <table className="tabla w-full text-sm">
+              <thead><tr><th>Fecha</th><th>Tipo</th><th>Número</th><th>Banco</th><th>Vencimiento</th><th className="num">Importe</th><th>Estado</th><th>Comprobante</th></tr></thead>
+              <tbody>
+                {pagos?.map((p) => (
+                  <tr key={p.id}>
+                    <td className="tabular-nums">{fecha(p.fecha)}</td>
+                    <td>{et(p.medio)}{p.notas && <div className="max-w-xs truncate text-xs text-muted-foreground">{p.notas}</div>}</td>
+                    <td className="text-xs">{p.numero ?? '—'}</td>
+                    <td className="text-xs">{p.banco ?? '—'}</td>
+                    <td className="tabular-nums">{fecha(p.fecha_acreditacion)}</td>
+                    <td className="num">{pesos(p.importe)}</td>
+                    <td><Insignia tono={tonoEstado(p.estado)}>{et(p.estado)}</Insignia></td>
+                    <td>{p.comprobante_archivo && enlacePagos.get(p.comprobante_archivo) ? <a href={enlacePagos.get(p.comprobante_archivo)} target="_blank" rel="noopener noreferrer" className="link text-xs">Ver</a> : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          }
+          tarjetas={(pagos ?? []).map((p) => (
+            <li key={p.id} className={tarjeta}>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{et(p.medio)}{p.numero ? <span className="font-normal text-muted-foreground"> · {p.numero}</span> : null}</span>
+                <span className="block text-xs text-muted-foreground">{fecha(p.fecha)}{p.banco ? ` · ${p.banco}` : ''}{p.fecha_acreditacion ? ` · vence ${fecha(p.fecha_acreditacion)}` : ''}</span>
+                {p.comprobante_archivo && enlacePagos.get(p.comprobante_archivo) && <a href={enlacePagos.get(p.comprobante_archivo)} target="_blank" rel="noopener noreferrer" className="link text-xs">Ver comprobante</a>}
+              </span>
+              <span className="text-right"><span className="block font-medium tabular-nums">{pesos(p.importe)}</span><Insignia tono={tonoEstado(p.estado)}>{et(p.estado)}</Insignia></span>
+            </li>
+          ))} />
         <Paginador total={totalPagos ?? 0} pagina={paginaPagos} porPagina={POR_PAGINA} href={(n) => enlace({ pagos_pagina: n > 1 ? String(n) : undefined })} />
-      </Card>
+      </section>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card titulo={interno ? 'Registrar pago recibido' : 'Informar un pago'}>
+      <div className="grid gap-6 lg:grid-cols-2 print:hidden">
+        <Panel titulo={interno ? 'Registrar pago recibido' : 'Informar un pago'} bajada={interno ? undefined : 'El pago se acredita en tu cuenta cuando lo confirmamos.'}>
           <FormPago distribuidores={ds ?? []} d={d} interno={interno} usuario={user.id} />
-          {!interno && <p className="mt-2 text-xs text-muted-foreground">El pago se acredita en tu cuenta cuando lo confirmamos.</p>}
-        </Card>
+        </Panel>
         {interno && (
-          <Card titulo="Cargar factura o nota de crédito">
+          <Panel titulo="Cargar factura o nota de crédito" bajada="Las facturas de pedidos se generan solas al entregar el pedido; usá esto para las que no salen de la app.">
             <form action={registrarComprobante} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="distribuidor_id" value={d} />
-              <Campo label="Tipo">
-                <select name="tipo" className="input w-full">
+              <Campo etiqueta="Tipo">
+                <select name="tipo" className={caja}>
                   <option value="factura">Factura (aumenta la deuda)</option>
                   <option value="nota_credito">Nota de crédito (a favor del distribuidor)</option>
                 </select>
               </Campo>
-              <Campo label="Número *"><input name="numero" required className="input w-full" placeholder="A-0001-00001234" /></Campo>
-              <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
-              <Campo label="Importe *"><input type="number" name="importe" step="0.01" min={0.01} required className="input w-full" /></Campo>
-              <Campo label="Vencimiento" ayuda={`Si lo dejás vacío: fecha + ${s?.dias_pago ?? 30} días (plazo del distribuidor). No aplica a notas de crédito.`}>
-                <input type="date" name="vencimiento" className="input w-full" />
+              <Campo etiqueta="Número *"><input name="numero" required className={caja} placeholder="A-0001-00001234" /></Campo>
+              <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className={caja} /></Campo>
+              <Campo etiqueta="Importe *"><input type="number" name="importe" step="0.01" min={0.01} required inputMode="decimal" className={caja} /></Campo>
+              <Campo etiqueta="Vencimiento" ayuda={`Si lo dejás vacío: fecha + ${s?.dias_pago ?? 30} días (plazo del distribuidor). No aplica a notas de crédito.`}>
+                <input type="date" name="vencimiento" className={caja} />
               </Campo>
-              <Campo label="Descripción"><input name="descripcion" className="input w-full" placeholder="Flete, factura anterior al sistema…" /></Campo>
-              <div><Enviar>Registrar comprobante</Enviar></div>
+              <Campo etiqueta="Descripción"><input name="descripcion" className={caja} placeholder="Flete, factura anterior al sistema…" /></Campo>
+              <div><EnviarSvi>Registrar comprobante</EnviarSvi></div>
             </form>
-            <p className="mt-2 text-xs text-muted-foreground">Las facturas de pedidos se generan solas al entregar el pedido; usá esto para las que no salen de la app.</p>
-          </Card>
+          </Panel>
         )}
         {interno && (
-          <Card titulo="Ajuste de cuenta">
+          <Panel titulo="Ajuste de cuenta" bajada="Para cargar la deuda que ya tiene hoy, usá un débito “Saldo inicial” con su vencimiento.">
             <form action={ajusteCuenta} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="distribuidor_id" value={d} />
-              <Campo label="Tipo">
-                <select name="signo" className="input w-full">
+              <Campo etiqueta="Tipo">
+                <select name="signo" className={caja}>
                   <option value="debito">Débito (aumenta la deuda)</option>
                   <option value="credito">Crédito (a favor del distribuidor)</option>
                 </select>
               </Campo>
-              <Campo label="Importe *"><input type="number" name="importe" step="0.01" min={0.01} required className="input w-full" /></Campo>
-              <Campo label="Vencimiento"><input type="date" name="vencimiento" className="input w-full" /></Campo>
-              <Campo label="Comprobante"><input name="comprobante" className="input w-full" /></Campo>
-              <Campo label="Descripción *" className="sm:col-span-2"><input name="descripcion" required className="input w-full" placeholder="Saldo inicial, flete, interés por mora, bonificación…" /></Campo>
-              <div><Enviar variante="secundario">Registrar ajuste</Enviar></div>
+              <Campo etiqueta="Importe *"><input type="number" name="importe" step="0.01" min={0.01} required inputMode="decimal" className={caja} /></Campo>
+              <Campo etiqueta="Vencimiento"><input type="date" name="vencimiento" className={caja} /></Campo>
+              <Campo etiqueta="Comprobante"><input name="comprobante" className={caja} /></Campo>
+              <div className="sm:col-span-2"><Campo etiqueta="Descripción *"><input name="descripcion" required className={caja} placeholder="Saldo inicial, flete, interés por mora, bonificación…" /></Campo></div>
+              <div><EnviarSvi variante="borde">Registrar ajuste</EnviarSvi></div>
             </form>
-            <p className="mt-2 text-xs text-muted-foreground">Para cargar la deuda que ya tiene hoy, usá un débito “Saldo inicial” con su vencimiento.</p>
-          </Card>
+          </Panel>
         )}
       </div>
-    </>
+    </div>
   );
 }
