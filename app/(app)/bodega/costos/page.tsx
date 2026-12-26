@@ -1,3 +1,4 @@
+import { traerTodo } from '@/lib/traer-todo';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
@@ -191,8 +192,14 @@ export default async function CostosBodega({ searchParams }: { searchParams: Pro
     );
   }
 
-  const { data, error } = await supabase.rpc('costos_lotes', { p_hasta: hasta });
-  const filas = (data ?? []) as CostoLote[];
+  // en tandas: con más de 1000 lotes la lista y los totales quedaban cortados sin aviso
+  let filas: CostoLote[] = [];
+  let error: { message: string } | null = null;
+  try {
+    filas = await traerTodo<CostoLote>(() => supabase.rpc('costos_lotes', { p_hasta: hasta }).order('codigo').order('lote_id'));
+  } catch (e) {
+    error = { message: (e as Error).message };
+  }
   const tot = (k: (typeof CONCEPTOS)[number] | 'total' | 'litros') => filas.reduce((s, f) => s + Number(f[k]), 0);
   const incompletos = filas.filter((f) => f.incompleto);
   return (

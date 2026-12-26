@@ -1,3 +1,4 @@
+import { traerTodo } from '@/lib/traer-todo';
 import Link from 'next/link';
 import { sesionCliente } from '@/lib/auth';
 import { fecha, hoy, numero, pesos, diasDesdeHoy } from '@/lib/format';
@@ -12,8 +13,9 @@ export default async function ResumenCliente() {
   const h = hoy();
   const mes = h.slice(0, 7) + '-01';
   const hace90 = diasDesdeHoy(-90);
-  const [{ data: compras }, { data: promos }, { count: enCurso }] = await Promise.all([
-    supabase.rpc('compras_cliente', { p_desde: hace90 }),
+  // compras en tandas (como Mis compras): con más de 1000 renglones en 90 días los totales quedaban cortados
+  const [compras, { data: promos }, { count: enCurso }] = await Promise.all([
+    traerTodo<CompraCliente>(() => supabase.rpc('compras_cliente', { p_desde: hace90 }).order('fecha').order('venta_id').order('producto_id').order('cantidad')),
     supabase.rpc('promos_cliente'),
     supabase.from('pedidos_cliente').select('id', { count: 'exact', head: true }).in('estado', ['enviado', 'derivado', 'confirmado']),
   ]);

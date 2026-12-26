@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { AvisoFallaCarga } from './aviso-falla-carga';
 
 /** Entrada suave escalonada (45 ms por elemento, máximo 12). */
 export function Aparecer({ orden = 0, className = '', children }: { orden?: number; className?: string; children: ReactNode }) {
@@ -8,6 +9,8 @@ export function Aparecer({ orden = 0, className = '', children }: { orden?: numb
 
 export function Encabezado({ sobre, titulo, bajada, acciones }: { sobre?: string; titulo: string; bajada?: ReactNode; acciones?: ReactNode }) {
   return (
+    <>
+    <AvisoFallaCarga />
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {sobre && <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{sobre}</p>}
@@ -16,6 +19,7 @@ export function Encabezado({ sobre, titulo, bajada, acciones }: { sobre?: string
       </div>
       {acciones && <div className="flex shrink-0 flex-wrap items-center gap-2">{acciones}</div>}
     </div>
+    </>
   );
 }
 
