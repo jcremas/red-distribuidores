@@ -4,10 +4,14 @@ import { Paginador, armarUrl } from '@/components/svi/lista';
 import { notFound } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV, Imprimir } from '@/components/client';
 import { AvisarCambios, type CambioLista } from '@/components/avisar-cambios';
 import { aplicarModeloLista, asignarListaCliente, aumentarListaCliente, avisarCambiosListaCliente, guardarListaCliente } from '../../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 const ACCION: Record<string, string> = { alta: 'Alta', cambio: 'Cambio', baja: 'Baja' };
 const variacion = (a: number | null, b: number | null) => (a && b ? `${((b / a - 1) * 100).toFixed(1)}%` : '—');
@@ -46,9 +50,9 @@ export default async function ListaCliente({ params, searchParams }: { params: P
 
   return (
     <>
-      <PageHeader sobre={interno ? 'Administración · Configuración' : 'Comercial'}
+      <Encabezado sobre={interno ? 'Administración · Configuración' : 'Comercial'}
         titulo={l.nombre}
-        sub={`Lista para clientes de ${l.distribuidores?.razon_social ?? '—'} · precios por unidad, netos`}
+        bajada={`Lista para clientes de ${l.distribuidores?.razon_social ?? '—'} · precios por unidad, netos`}
         acciones={
           <>
             <Link href="/listas-clientes" className="btn-sec print:hidden">Volver</Link>
@@ -59,16 +63,16 @@ export default async function ListaCliente({ params, searchParams }: { params: P
       />
       <Aviso sp={sp} />
 
-      <Card titulo="Ver la lista en una fecha" className="mb-6 print:hidden">
+      <Panel titulo="Ver la lista en una fecha" className="mb-6 print:hidden">
         <form className="flex flex-wrap items-end gap-3">
-          <Campo label="Fecha"><input type="date" name="fecha" defaultValue={sp.fecha ?? ''} max={hoy()} required className="input" /></Campo>
+          <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={sp.fecha ?? ''} max={hoy()} required className="input" /></Campo>
           <Enviar variante="secundario">Ver</Enviar>
           {sp.fecha && <Link href={`/listas-clientes/${id}`} className="link pb-2 text-sm">Volver a hoy</Link>}
         </form>
         {historica && (
           <div className="mt-4">
             <p className="mb-2 text-sm text-muted-foreground">Así estaba la lista al cierre del <b>{fecha(sp.fecha!)}</b>, comparada con hoy.</p>
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th>Producto</th><th className="num">Precio el {fecha(sp.fecha!)}</th><th className="num">Precio hoy</th><th className="num">Variación</th></tr></thead>
               <tbody>
                 {(productos ?? []).filter((p) => historica.some((h) => h.producto_id === p.id) || item(p.id)).map((p) => {
@@ -84,17 +88,17 @@ export default async function ListaCliente({ params, searchParams }: { params: P
                   );
                 })}
               </tbody>
-            </Tabla>
+            </TablaApilada>
             {!historica.length && <Vacio>La lista no tenía precios en esa fecha.</Vacio>}
           </div>
         )}
-      </Card>
+      </Panel>
 
       {!!modelos?.length && (
-        <Card titulo="Aplicar un modelo de la bodega" className="mb-6 print:hidden">
+        <Panel titulo="Aplicar un modelo de la bodega" className="mb-6 print:hidden">
           <form action={aplicarModeloLista} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="lista_id" value={id} />
-            <Campo label="Modelo">
+            <Campo etiqueta="Modelo">
               <select name="modelo_id" required defaultValue={l.modelo_id ?? ''} className="input w-80">
                 <option value="">— Elegí —</option>
                 {modelos.map((m) => (
@@ -109,32 +113,32 @@ export default async function ListaCliente({ params, searchParams }: { params: P
               {modeloActual ? `Basada en el modelo ${modeloActual.nombre}. ` : ''}Recalcula desde la lista de la bodega del distribuidor; usalo cuando la bodega cambie sus precios.
             </span>
           </form>
-        </Card>
+        </Panel>
       )}
 
-      <Card titulo="Aumento general" className="mb-6 print:hidden">
+      <Panel titulo="Aumento general" className="mb-6 print:hidden">
         <form action={aumentarListaCliente} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="lista_id" value={id} />
-          <Campo label="Aumento %"><input name="pct" type="number" step="0.1" required className="input w-28" placeholder="6.5" /></Campo>
-          <Campo label="Redondear a múltiplos de $"><input name="redondeo" type="number" defaultValue={10} min={1} className="input w-28" /></Campo>
+          <Campo etiqueta="Aumento %"><input name="pct" type="number" step="0.1" required className="input w-28" placeholder="6.5" /></Campo>
+          <Campo etiqueta="Redondear a múltiplos de $"><input name="redondeo" type="number" defaultValue={10} min={1} className="input w-28" /></Campo>
           <Enviar variante="secundario" confirmar="¿Aplicar el aumento a todos los precios de esta lista?">Aplicar a toda la lista</Enviar>
           <span className="pb-2 text-xs text-muted-foreground">Queda en el historial. Usá un % negativo para bajar.</span>
         </form>
-      </Card>
+      </Panel>
 
       <form action={guardarListaCliente}>
         <input type="hidden" name="lista_id" value={id} />
         <input type="hidden" name="productos" value={P.map((p) => p.id).join(',')} />
-        <Card titulo="Precios (por unidad)" acciones={<Enviar>Guardar</Enviar>}>
+        <Panel titulo="Precios (por unidad)" accion={<Enviar>Guardar</Enviar>}>
           <div className="mb-4 flex flex-wrap items-end gap-3 print:hidden">
-            <Campo label="Nombre"><input name="nombre" defaultValue={l.nombre} className="input w-56" /></Campo>
-            <Campo label="Notas"><input name="notas" defaultValue={l.notas ?? ''} className="input w-72" /></Campo>
+            <Campo etiqueta="Nombre"><input name="nombre" defaultValue={l.nombre} className="input w-56" /></Campo>
+            <Campo etiqueta="Notas"><input name="notas" defaultValue={l.notas ?? ''} className="input w-72" /></Campo>
             <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="activa" defaultChecked={l.activa} /> Activa</label>
           </div>
           <p className="mb-3 text-sm text-muted-foreground">
             Dejá el precio vacío para sacar un producto de la lista. El margen es sobre el precio al que el distribuidor le compra a la bodega.
           </p>
-          <Tabla>
+          <TablaApilada>
             <thead><tr><th>Producto</th><th className="num">Costo distribuidor</th><th className="num">Sugerido mayorista</th><th className="num">Precio de esta lista</th><th className="num">Margen</th><th className="num">Público sugerido</th></tr></thead>
             <tbody>
               {P.map((p) => {
@@ -153,12 +157,12 @@ export default async function ListaCliente({ params, searchParams }: { params: P
                 );
               })}
             </tbody>
-          </Tabla>
+          </TablaApilada>
           {!P.length && <Vacio>El distribuidor todavía no tiene una lista de la bodega asignada.</Vacio>}
-        </Card>
+        </Panel>
       </form>
 
-      <Card titulo={`Clientes con esta lista (${asignados.length})`} className="mt-6 print:hidden">
+      <Panel titulo={`Clientes con esta lista (${asignados.length})`} className="mt-6 print:hidden">
         {asignados.length ? (
           <ul className="mb-4 flex flex-wrap gap-2 text-sm">
             {asignados.map((c) => <li key={c.id}><Link href={`/clientes/${c.id}`} className="link">{c.razon_social}</Link></li>)}
@@ -182,21 +186,21 @@ export default async function ListaCliente({ params, searchParams }: { params: P
             </div>
           </form>
         ) : <p className="text-sm text-muted-foreground">Todos los clientes activos del distribuidor ya tienen esta lista.</p>}
-      </Card>
+      </Panel>
 
       <AvisarCambios accion={avisarCambiosListaCliente} listaId={id} cambios={(cambios ?? []) as CambioLista[]} avisadoHasta={l.avisado_hasta ?? null}
         destinatarios={`los usuarios de ${asignados.filter((c) => c.activo).length === 1 ? 'el cliente' : `los ${asignados.filter((c) => c.activo).length} clientes`} con esta lista (sin el nombre de la lista ni tu costo)`} />
 
-      <Card titulo="Historial de cambios" className="mt-6 print:hidden">
+      <Panel titulo="Historial de cambios" className="mt-6 print:hidden">
         {historial?.length ? (
-          <Tabla>
+          <TablaApilada>
             <thead><tr><th>Fecha</th><th>Producto</th><th>Qué pasó</th><th className="num">Antes</th><th className="num">Ahora</th><th className="num">Variación</th>{interno && <th>Quién</th>}</tr></thead>
             <tbody>
               {historial.map((h) => (
                 <tr key={h.id}>
                   <td>{fecha(h.fecha)}</td>
                   <td>{h.productos?.nombre}</td>
-                  <td>{h.accion === 'baja' ? <Badge tono="gris">Baja</Badge> : h.accion === 'alta' ? <Badge tono="verde">Alta</Badge> : ACCION[h.accion]}</td>
+                  <td>{h.accion === 'baja' ? <Insignia tono="neutro">Baja</Insignia> : h.accion === 'alta' ? <Insignia tono="ok">Alta</Insignia> : ACCION[h.accion]}</td>
                   <td className="num">{pesos(h.precio_anterior)}</td>
                   <td className="num">{pesos(h.precio_nuevo)}</td>
                   <td className="num">{h.accion === 'cambio' ? variacion(Number(h.precio_anterior), Number(h.precio_nuevo)) : '—'}</td>
@@ -204,11 +208,11 @@ export default async function ListaCliente({ params, searchParams }: { params: P
                 </tr>
               ))}
             </tbody>
-          </Tabla>
+          </TablaApilada>
         ) : <Vacio>Sin cambios registrados.</Vacio>}
         <p className="mt-2 text-xs text-muted-foreground">Se muestran los últimos 60. Para ver la lista completa de un día, usá “Ver la lista en una fecha”.</p>
         <Paginador total={nHist ?? 0} pagina={numeroPagina(sp.hist_pagina)} porPagina={POR_PAGINA} href={(n) => armarUrl(`/listas-clientes/${id}`, { fecha: sp.fecha })({ hist_pagina: n > 1 ? String(n) : undefined })} />
-      </Card>
+      </Panel>
     </>
   );
 }

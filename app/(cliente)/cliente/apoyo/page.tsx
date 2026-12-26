@@ -1,7 +1,8 @@
 import { sesionCliente } from '@/lib/auth';
 import { traerTodo } from '@/lib/traer-todo';
-import { Aviso, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { ListaSolicitudes, NuevaSolicitud, type Solicitud } from '@/components/apoyo';
+import { Encabezado } from '@/components/svi/pagina';
 
 export default async function ApoyoCliente({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
@@ -10,7 +11,7 @@ export default async function ApoyoCliente({ searchParams }: { searchParams: Pro
   const data = await traerTodo<any>(() => supabase.from('solicitudes_apoyo').select('*').order('numero', { ascending: false }).order('id'));
   return (
     <>
-      <PageHeader sobre="Portal de clientes" titulo="Apoyo comercial" sub="Pedile a la bodega degustaciones, material POP, capacitación, fichas técnicas o muestras" />
+      <Encabezado sobre="Portal de clientes" titulo="Apoyo comercial" bajada="Pedile a la bodega degustaciones, material POP, capacitación, fichas técnicas o muestras" />
       <Aviso sp={sp} />
       <div className="grid gap-6 xl:grid-cols-5">
         <div className="xl:col-span-2"><NuevaSolicitud /></div>

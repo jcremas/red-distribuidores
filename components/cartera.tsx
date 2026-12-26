@@ -1,6 +1,6 @@
 import type { Cartera } from '@/lib/cartera';
 
-/** Selector de cartera para los formularios de filtro (GET). Va dentro de <Filtros>. */
+/** Selector de cartera para los formularios de filtro (GET). Va dentro de <FormFiltros>. */
 export function FiltroCartera({ c }: { c: Cartera }) {
   if (!c.vendedores.length) return null;
   const mia = c.vendedores.some((x) => x.id === c.yo);

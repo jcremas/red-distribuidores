@@ -1,6 +1,8 @@
 import { et } from '@/lib/format';
 import { tamanoLegible, type RecursoConEnlace } from '@/lib/material';
-import { Badge, Card, Vacio } from '@/components/ui';
+import { Vacio } from '@/components/ui';
+import { Insignia } from '@/components/svi/insignias';
+import { Panel } from '@/components/svi/pagina';
 
 /** Material descargable agrupado por producto (o "General"), para el portal y para la bodega. */
 export function ListaMaterial({
@@ -12,7 +14,7 @@ export function ListaMaterial({
   productos: Record<string, string>;
   acciones?: (r: RecursoConEnlace) => React.ReactNode;
 }) {
-  if (!recursos.length) return <Card><Vacio>Todavía no hay material cargado.</Vacio></Card>;
+  if (!recursos.length) return <Panel><Vacio>Todavía no hay material cargado.</Vacio></Panel>;
   const grupos = new Map<string, RecursoConEnlace[]>();
   for (const r of recursos) {
     const g = r.producto_id ? productos[r.producto_id] ?? 'Otros productos' : 'General';
@@ -22,7 +24,7 @@ export function ListaMaterial({
   return (
     <div className="space-y-6">
       {orden.map((g) => (
-        <Card key={g} titulo={g}>
+        <Panel key={g} titulo={g}>
           <ul className="divide-y divide-border">
             {grupos.get(g)!.map((r) => (
               <li key={r.id} className={`flex flex-wrap items-center gap-3 py-3 ${r.activo ? '' : 'opacity-50'}`}>
@@ -35,8 +37,8 @@ export function ListaMaterial({
                     {r.descripcion && ` · ${r.descripcion}`}
                   </div>
                 </div>
-                {r.visible_para === 'distribuidores' && <Badge tono="vino">Solo distribuidores</Badge>}
-                {!r.activo && <Badge tono="gris">Oculto</Badge>}
+                {r.visible_para === 'distribuidores' && <Insignia tono="vino">Solo distribuidores</Insignia>}
+                {!r.activo && <Insignia tono="neutro">Oculto</Insignia>}
                 {r.enlace ? (
                   <a href={r.enlace} target="_blank" rel="noopener noreferrer" className="btn-sec">{r.archivo ? 'Descargar' : 'Abrir link'}</a>
                 ) : (
@@ -46,7 +48,7 @@ export function ListaMaterial({
               </li>
             ))}
           </ul>
-        </Card>
+        </Panel>
       ))}
     </div>
   );

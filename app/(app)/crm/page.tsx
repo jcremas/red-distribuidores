@@ -3,11 +3,17 @@ import { traerTodo } from '@/lib/traer-todo';
 import { consultaOportunidades } from '@/lib/consultas/crm';
 import { sesionInterna } from '@/lib/auth';
 import { TIPOS_CUENTA, et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { guardarOportunidad } from '../acciones';
 import { TareaFila, responsablesInternos } from './componentes';
 import { TableroCrm } from './tablero';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function Crm({
   searchParams,
@@ -51,9 +57,9 @@ export default async function Crm({
 
   return (
     <>
-      <PageHeader sobre="Red · Ventas"
+      <Encabezado sobre="Red · Ventas"
         titulo="CRM"
-        sub="Oportunidades, contactos y seguimiento comercial"
+        bajada="Oportunidades, contactos y seguimiento comercial"
         acciones={<>
           <Link href="/crm/cuentas" className="btn-sec">Cuentas y contactos</Link>
           <Link href="/crm/graficos" className="btn-sec">Gráficos</Link>
@@ -76,10 +82,10 @@ export default async function Crm({
       </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Oportunidades abiertas" valor={abiertas.length} detalle={pesos(suma(abiertas, 'monto_estimado'))} />
-        <Stat label="Pronóstico ponderado" valor={pesos(suma(abiertas, 'monto_ponderado'))} detalle="Monto × probabilidad de la etapa" />
-        <Stat label="Ganadas (30 días)" valor={ganadas.length} detalle={`${pesos(suma(ganadas, 'monto_estimado'))} · ${perdidas.length} perdidas`} tono="ok" />
-        <Stat label="Tareas vencidas" valor={vencidas.length} detalle={`${deHoy.length} para hoy`} tono={vencidas.length ? 'alerta' : 'neutro'} />
+        <Kpi etiqueta="Oportunidades abiertas" valor={abiertas.length} detalle={pesos(suma(abiertas, 'monto_estimado'))} />
+        <Kpi etiqueta="Pronóstico ponderado" valor={pesos(suma(abiertas, 'monto_ponderado'))} detalle="Monto × probabilidad de la etapa" />
+        <Kpi etiqueta="Ganadas (30 días)" valor={ganadas.length} detalle={`${pesos(suma(ganadas, 'monto_estimado'))} · ${perdidas.length} perdidas`} tono="ok" />
+        <Kpi etiqueta="Tareas vencidas" valor={vencidas.length} detalle={`${deHoy.length} para hoy`} tono={vencidas.length ? 'peligro' : 'neutro'} />
       </div>
 
       <TableroCrm
@@ -91,7 +97,7 @@ export default async function Crm({
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card titulo={`Tareas${responsable ? '' : ' del equipo'}`}>
+        <Panel titulo={`Tareas${responsable ? '' : ' del equipo'}`}>
           {vencidas.length + deHoy.length + proximas.length ? (
             <>
               {!!vencidas.length && <><h3 className="mt-1 text-xs font-semibold uppercase text-destructive">Vencidas</h3><ul className="divide-y divide-border">{vencidas.map((t) => <TareaFila key={t.id} t={t} volver={`/crm${filtro({})}`} />)}</ul></>}
@@ -99,33 +105,33 @@ export default async function Crm({
               {!!proximas.length && <><h3 className="mt-3 text-xs font-semibold uppercase text-muted-foreground">Próximas</h3><ul className="divide-y divide-border">{proximas.map((t) => <TareaFila key={t.id} t={t} volver={`/crm${filtro({})}`} />)}</ul></>}
             </>
           ) : <Vacio>No hay tareas pendientes.</Vacio>}
-        </Card>
-        <Card titulo="Nueva oportunidad">
+        </Panel>
+        <Panel titulo="Nueva oportunidad">
           <form action={guardarOportunidad} className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="volver" value="/crm" />
-            <Campo label="Cuenta *" ayuda="¿No está? Creala en Cuentas y contactos" className="sm:col-span-2">
+            <Campo etiqueta="Cuenta *" ayuda="¿No está? Creala en Cuentas y contactos" className="sm:col-span-2">
               <select name="cuenta_id" required className="input w-full">
                 <option value="">Elegí…</option>
                 {cuentas?.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
               </select>
             </Campo>
-            <Campo label="Título *" className="sm:col-span-2"><input name="titulo" required className="input w-full" placeholder="Carta de vinos 2027, alta como distribuidor zona Cuyo…" /></Campo>
-            <Campo label="Etapa">
+            <Campo etiqueta="Título *" className="sm:col-span-2"><input name="titulo" required className="input w-full" placeholder="Carta de vinos 2027, alta como distribuidor zona Cuyo…" /></Campo>
+            <Campo etiqueta="Etapa">
               <select name="etapa_id" className="input w-full">{columnas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select>
             </Campo>
-            <Campo label="Monto estimado"><input name="monto_estimado" type="number" min={0} step="0.01" className="input w-full" /></Campo>
-            <Campo label="Cierre estimado"><input name="fecha_cierre_estimada" type="date" className="input w-full" /></Campo>
-            <Campo label="Responsable">
+            <Campo etiqueta="Monto estimado"><input name="monto_estimado" type="number" min={0} step="0.01" className="input w-full" /></Campo>
+            <Campo etiqueta="Cierre estimado"><input name="fecha_cierre_estimada" type="date" className="input w-full" /></Campo>
+            <Campo etiqueta="Responsable">
               <select name="responsable_id" defaultValue={user.id} className="input w-full">{responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</select>
             </Campo>
             <div><Enviar>Crear oportunidad</Enviar></div>
           </form>
-        </Card>
+        </Panel>
       </div>
 
       {!!cerradas.length && (
-        <Card titulo="Cerradas en los últimos 30 días" className="mt-6">
-          <Tabla>
+        <Panel titulo="Cerradas en los últimos 30 días" className="mt-6">
+          <TablaApilada>
             <thead><tr><th>Cerrada</th><th>Cuenta</th><th>Oportunidad</th><th>Resultado</th><th className="num">Monto</th><th>Motivo de pérdida</th><th>Responsable</th></tr></thead>
             <tbody>
               {cerradas.map((o) => (
@@ -133,15 +139,15 @@ export default async function Crm({
                   <td>{fecha(o.cerrada_en)}</td>
                   <td>{o.cuenta}</td>
                   <td><Link href={`/crm/oportunidades/${o.id}`} className="link">{o.titulo}</Link></td>
-                  <td><Badge estado={o.estado}>{o.etapa}</Badge></td>
+                  <td><Insignia tono={tonoEstado(o.estado)}>{o.etapa}</Insignia></td>
                   <td className="num">{pesos(o.monto_estimado)}</td>
                   <td className="max-w-xs truncate text-xs">{o.motivo_perdida}</td>
                   <td>{o.responsable}</td>
                 </tr>
               ))}
             </tbody>
-          </Tabla>
-        </Card>
+          </TablaApilada>
+        </Panel>
       )}
     </>
   );

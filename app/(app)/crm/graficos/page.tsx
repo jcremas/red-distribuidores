@@ -2,9 +2,14 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { TIPOS_CUENTA, et, hoy, numero, pesos } from '@/lib/format';
-import { Card, Filtros, Campo, Stat, Tabla, PageHeader } from '@/components/ui';
+
 import { Barras, BarrasH } from '@/components/Barras';
 import { responsablesInternos } from '../componentes';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { FormFiltros } from '@/components/svi/lista';
+import { Campo } from '@/components/svi/hoja';
 
 const METRICAS = { cantidad: 'Cantidad', monto: 'Monto estimado', ponderado: 'Pronóstico ponderado' } as const;
 type Metrica = keyof typeof METRICAS;
@@ -96,39 +101,39 @@ export default async function Graficos({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader sobre="Red · Ventas" titulo="Gráficos del CRM" sub={<><Link href="/crm" className="link">← Tablero</Link> · embudo de oportunidades abiertas y resultados</>} />
-      <Filtros>
-        <Campo label="Responsable">
+      <Encabezado sobre="Red · Ventas" titulo="Gráficos del CRM" bajada={<><Link href="/crm" className="link">← Tablero</Link> · embudo de oportunidades abiertas y resultados</>} />
+      <FormFiltros>
+        <Campo etiqueta="Responsable">
           <select name="r" defaultValue={sp.r ?? ''} className="input">
             <option value="">Todo el equipo</option>
             {responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
           </select>
         </Campo>
-        <Campo label="Tipo de cuenta">
+        <Campo etiqueta="Tipo de cuenta">
           <select name="tipo" defaultValue={sp.tipo ?? ''} className="input">
             <option value="">Todos</option>
             {TIPOS_CUENTA.map((t) => <option key={t} value={t}>{et(t)}</option>)}
           </select>
         </Campo>
-        <Campo label="Resultados de los últimos">
+        <Campo etiqueta="Resultados de los últimos">
           <select name="dias" defaultValue={String(dias)} className="input">
             {[30, 90, 180, 365].map((d) => <option key={d} value={d}>{d} días</option>)}
           </select>
         </Campo>
         {sp.m && <input type="hidden" name="m" value={sp.m} />}
         <button className="btn-sec">Aplicar</button>
-      </Filtros>
+      </FormFiltros>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Abiertas" valor={numero(totalAbiertas)} detalle={pesos(sum(abiertas, 'monto_estimado'))} />
-        <Stat label="Pronóstico ponderado" valor={pesos(sum(abiertas, 'monto_ponderado'))} detalle="Monto × probabilidad de la etapa" />
-        <Stat label={`Tasa de éxito (${dias} días)`} valor={tasa === null ? '—' : `${tasa.toFixed(0)}%`} detalle={`${ganadas.length} ganadas · ${perdidas.length} perdidas`} />
-        <Stat label={`Ganado (${dias} días)`} valor={pesos(sum(ganadas, 'monto_estimado'))} detalle={ciclo === null ? undefined : `Ciclo promedio: ${Math.round(ciclo)} días`} />
+        <Kpi etiqueta="Abiertas" valor={numero(totalAbiertas)} detalle={pesos(sum(abiertas, 'monto_estimado'))} />
+        <Kpi etiqueta="Pronóstico ponderado" valor={pesos(sum(abiertas, 'monto_ponderado'))} detalle="Monto × probabilidad de la etapa" />
+        <Kpi etiqueta={`Tasa de éxito (${dias} días)`} valor={tasa === null ? '—' : `${tasa.toFixed(0)}%`} detalle={`${ganadas.length} ganadas · ${perdidas.length} perdidas`} />
+        <Kpi etiqueta={`Ganado (${dias} días)`} valor={pesos(sum(ganadas, 'monto_estimado'))} detalle={ciclo === null ? undefined : `Ciclo promedio: ${Math.round(ciclo)} días`} />
       </div>
 
-      <Card
+      <Panel
         titulo="Embudo de oportunidades abiertas"
-        acciones={
+        accion={
           <div className="flex gap-1 text-xs">
             {(Object.keys(METRICAS) as Metrica[]).map((k) => (
               <Link key={k} href={filtro({ m: k === 'cantidad' ? undefined : k })} className={metrica === k ? 'btn !px-2 !py-1 !text-xs' : 'btn-sec !px-2 !py-1 !text-xs'}>{METRICAS[k]}</Link>
@@ -150,7 +155,7 @@ export default async function Graficos({ searchParams }: { searchParams: Promise
         />
         <details className="mt-3 text-sm">
           <summary className="cursor-pointer text-xs text-muted-foreground">Ver como tabla</summary>
-          <Tabla>
+          <TablaApilada>
             <thead><tr><th>Etapa</th><th className="num">Oportunidades</th><th className="num">% de abiertas</th><th className="num">Monto</th><th className="num">Prob.</th><th className="num">Ponderado</th></tr></thead>
             <tbody>
               {embudo.map((e) => (
@@ -161,18 +166,18 @@ export default async function Graficos({ searchParams }: { searchParams: Promise
                 </tr>
               ))}
             </tbody>
-          </Tabla>
+          </TablaApilada>
         </details>
         <p className="mt-2 text-xs text-muted-foreground">Foto de hoy: cuántas oportunidades hay en cada etapa. Pasá el mouse por una barra para ver el detalle.</p>
-      </Card>
+      </Panel>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card titulo="Ganado por mes (monto estimado)">
+        <Panel titulo="Ganado por mes (monto estimado)">
           <Barras datos={ganadasMes} formato={(n) => pesos(n)} alto={180} />
-        </Card>
-        <Card titulo={`Motivos de pérdida (${dias} días)`}>
+        </Panel>
+        <Panel titulo={`Motivos de pérdida (${dias} días)`}>
           <BarrasH formato={(n) => `${numero(n)}`} datos={motivosVis.map(([m, n]) => ({ etiqueta: m, valor: n, detalle: [`${n} oportunidades perdidas`] }))} />
-        </Card>
+        </Panel>
       </div>
     </>
   );

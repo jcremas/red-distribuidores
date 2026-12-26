@@ -2,10 +2,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesion } from '@/lib/auth';
 import { et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Campo, Card, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { DetalleSolicitud, type Solicitud } from '@/components/apoyo';
 import { actualizarSolicitudApoyo, registrarGastoApoyo } from '../../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function SolicitudApoyo({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
@@ -20,7 +22,7 @@ export default async function SolicitudApoyo({ params, searchParams }: { params:
   if (!interno) {
     return (
       <>
-        <PageHeader sobre={interno ? 'Red · Ventas' : 'Comercial'} titulo={titulo} sub={s.solicitado_por === 'cliente' ? `Pedida por tu cliente ${s.clientes?.razon_social}` : undefined} acciones={volver} />
+        <Encabezado sobre={interno ? 'Red · Ventas' : 'Comercial'} titulo={titulo} bajada={s.solicitado_por === 'cliente' ? `Pedida por tu cliente ${s.clientes?.razon_social}` : undefined} acciones={volver} />
         <Aviso sp={sp} />
         <div className="max-w-3xl"><DetalleSolicitud s={s} /></div>
       </>
@@ -36,42 +38,42 @@ export default async function SolicitudApoyo({ params, searchParams }: { params:
 
   return (
     <>
-      <PageHeader sobre="Red · Ventas" titulo={titulo} sub={`${et(s.tipo)} · de ${de}`} acciones={volver} />
+      <Encabezado sobre="Red · Ventas" titulo={titulo} bajada={`${et(s.tipo)} · de ${de}`} acciones={volver} />
       <Aviso sp={sp} />
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <DetalleSolicitud s={s} />
           {s.clientes && (
-            <Card titulo="Cliente">
+            <Panel titulo="Cliente">
               <div className="text-sm">{s.clientes.razon_social}{s.clientes.localidad ? ` · ${s.clientes.localidad}` : ''}{s.clientes.contacto ? ` · ${s.clientes.contacto}` : ''}{s.clientes.telefono ? ` · ${s.clientes.telefono}` : ''}</div>
-            </Card>
+            </Panel>
           )}
         </div>
         <div className="space-y-6">
-          <Card titulo="Atender">
+          <Panel titulo="Atender">
             <form action={actualizarSolicitudApoyo} className="space-y-3">
               <input type="hidden" name="id" value={s.id} />
-              <Campo label="Estado">
+              <Campo etiqueta="Estado">
                 <select name="estado" defaultValue={s.estado} className="input w-full">
                   {['nueva', 'en_curso', 'resuelta', 'rechazada'].map((e) => <option key={e} value={e}>{et(e)}</option>)}
                 </select>
               </Campo>
-              <Campo label="Responsable">
+              <Campo etiqueta="Responsable">
                 <select name="responsable_id" defaultValue={s.responsable_id ?? ''} className="input w-full">
                   <option value="">—</option>
                   {equipo?.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
                 </select>
               </Campo>
-              <Campo label="Respuesta" ayuda="La ve quien la pidió. Obligatoria para rechazar.">
+              <Campo etiqueta="Respuesta" ayuda="La ve quien la pidió. Obligatoria para rechazar.">
                 <textarea name="respuesta" rows={3} defaultValue={s.respuesta ?? ''} className="input w-full" />
               </Campo>
-              <Campo label="Notas internas" ayuda="Solo las ve el equipo de la bodega">
+              <Campo etiqueta="Notas internas" ayuda="Solo las ve el equipo de la bodega">
                 <textarea name="notas" rows={3} defaultValue={notas?.notas ?? ''} className="input w-full" />
               </Campo>
               <Enviar>Guardar</Enviar>
             </form>
-          </Card>
-          <Card titulo="Gasto comercial">
+          </Panel>
+          <Panel titulo="Gasto comercial">
             {gasto ? (
               <p className="text-sm">
                 Registrado: {pesos(gasto.importe)} el {fecha(gasto.fecha)} ({et(gasto.categoria)}). Suma en el ROI de {s.distribuidores?.razon_social}. Se ve en <Link className="link" href="/costos">Costos y gastos</Link>.
@@ -81,14 +83,14 @@ export default async function SolicitudApoyo({ params, searchParams }: { params:
                 <input type="hidden" name="id" value={s.id} />
                 <p className="text-xs text-muted-foreground">Lo que costó atenderla (vino, personal, material). Se imputa a {s.distribuidores?.razon_social} y entra en su ROI.</p>
                 <div className="grid grid-cols-2 gap-3">
-                  <Campo label="Importe *"><input name="importe" type="number" min={1} step="0.01" required className="input w-full" /></Campo>
-                  <Campo label="Fecha"><input name="fecha" type="date" defaultValue={hoy()} className="input w-full" /></Campo>
+                  <Campo etiqueta="Importe *"><input name="importe" type="number" min={1} step="0.01" required className="input w-full" /></Campo>
+                  <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={hoy()} className="input w-full" /></Campo>
                 </div>
-                <Campo label="Descripción"><input name="descripcion" className="input w-full" placeholder={`Apoyo comercial #${s.numero}`} /></Campo>
+                <Campo etiqueta="Descripción"><input name="descripcion" className="input w-full" placeholder={`Apoyo comercial #${s.numero}`} /></Campo>
                 <Enviar variante="secundario">Registrar gasto</Enviar>
               </form>
             )}
-          </Card>
+          </Panel>
         </div>
       </div>
     </>

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { fecha, hoy } from '@/lib/format';
 import { Aviso } from '@/components/ui';
 import { Encabezado, Vacio } from '@/components/svi/pagina';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
 import { Insignia } from '@/components/svi/insignias';
 import { CAMPO, Campo, ChipsEstado, Hoja, PieRegistrar } from '@/components/svi/hoja';
 import { sesionCompras, cantidad } from '../comun';
@@ -43,7 +44,7 @@ export default async function Necesidades({ searchParams }: { searchParams: Prom
       {!filas.length ? <Vacio titulo="Nada por acá" texto="Cargá el stock mínimo y el plazo de reposición de los insumos (botón Editar) y planificá los embotellados para ver qué hay que comprar y cuándo." /> : (
         <form action={solicitarNecesidades} className="space-y-4">
           <section className="card-soft overflow-x-auto">
-            <table className="tabla min-w-full text-sm">
+            <TablaApilada alRas>
               <thead><tr><th className="w-8"></th><th>Insumo</th><th className="num">Stock</th><th className="num">Mínimo</th><th className="num">En camino</th><th className="num">Pedido</th><th className="num">Planificado</th><th className="num">Faltan</th><th>Pedir antes del</th><th className="num">Cantidad a pedir</th><th></th></tr></thead>
               <tbody>
                 {filas.map((n) => (
@@ -62,7 +63,7 @@ export default async function Necesidades({ searchParams }: { searchParams: Prom
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TablaApilada>
           </section>
           {filas.some((n) => Number(n.faltante) > 0) && (
             <div className="card-soft flex flex-wrap items-end gap-3 p-4">

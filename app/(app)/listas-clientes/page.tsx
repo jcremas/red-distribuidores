@@ -2,9 +2,14 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { redirect } from 'next/navigation';
 import { sesion } from '@/lib/auth';
-import { Aviso, Badge, Campo, Card, Filtros, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { crearListaCliente, guardarModeloLista } from '../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { FormFiltros } from '@/components/svi/lista';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function ListasClientes({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; d?: string }> }) {
   const sp = await searchParams;
@@ -32,9 +37,9 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader sobre={interno ? 'Administración · Configuración' : 'Comercial'}
+      <Encabezado sobre={interno ? 'Administración · Configuración' : 'Comercial'}
         titulo="Listas para clientes"
-        sub={
+        bajada={
           interno
             ? 'Cada distribuidor tiene sus listas por tipo de cliente (vinotecas, supermercados, restaurantes…). Las pueden editar la bodega y el distribuidor; cada cambio queda en el historial.'
             : 'Tus listas por tipo de cliente (vinotecas, supermercados, restaurantes…). Asignale una a cada cliente: su pedido arranca con esos precios. Cada cambio queda en el historial.'
@@ -42,41 +47,41 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
       />
       <Aviso sp={sp} />
       {interno && (
-        <Filtros>
+        <FormFiltros>
           <Link href="/listas-clientes" className={!sp.d ? 'font-semibold' : 'link'}>Todos los distribuidores</Link>
           {ds?.map((d) => <Link key={d.id} href={`?d=${d.id}`} className={sp.d === d.id ? 'font-semibold' : 'link'}>{d.razon_social}</Link>)}
-        </Filtros>
+        </FormFiltros>
       )}
-      <Card>
-        <Tabla>
+      <Panel>
+        <TablaApilada>
           <thead><tr>{interno && <th>Distribuidor</th>}<th>Lista</th><th className="num">Productos</th><th className="num">Clientes</th><th></th></tr></thead>
           <tbody>
             {L.map((l) => (
               <tr key={l.id}>
                 {interno && <td>{l.distribuidores?.razon_social}</td>}
-                <td><Link className="link" href={`/listas-clientes/${l.id}`}>{l.nombre}</Link> {!l.activa && <Badge>Inactiva</Badge>}{l.notas && <div className="text-xs text-muted-foreground">{l.notas}</div>}</td>
+                <td><Link className="link" href={`/listas-clientes/${l.id}`}>{l.nombre}</Link> {!l.activa && <Insignia>Inactiva</Insignia>}{l.notas && <div className="text-xs text-muted-foreground">{l.notas}</div>}</td>
                 <td className="num">{cant(l.id)}</td>
                 <td className="num">{usan(l.id) || '—'}</td>
                 <td><Link className="link text-xs" href={`/listas-clientes/${l.id}`}>Ver y editar</Link></td>
               </tr>
             ))}
           </tbody>
-        </Tabla>
+        </TablaApilada>
         {!L.length && <Vacio>Todavía no hay listas para clientes.</Vacio>}
-      </Card>
+      </Panel>
 
-      <Card titulo="Nueva lista" className="mt-6">
+      <Panel titulo="Nueva lista" className="mt-6">
         <form action={crearListaCliente} className="flex flex-wrap items-end gap-3">
           {interno && (
-            <Campo label="Distribuidor *">
+            <Campo etiqueta="Distribuidor *">
               <select name="distribuidor_id" required defaultValue={sp.d ?? ''} className="input w-56">
                 <option value="">— Elegí —</option>
                 {ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
               </select>
             </Campo>
           )}
-          <Campo label="Nombre *"><input name="nombre" required className="input w-56" placeholder="Vinotecas" /></Campo>
-          <Campo label="Arrancar con">
+          <Campo etiqueta="Nombre *"><input name="nombre" required className="input w-56" placeholder="Vinotecas" /></Campo>
+          <Campo etiqueta="Arrancar con">
             <select name="base" defaultValue={Ma[0] ? `modelo:${Ma[0].id}` : 'mayorista'} className="input w-72">
               {Ma.map((m) => <option key={m.id} value={`modelo:${m.id}`}>Modelo {m.nombre} ({reglaModelo(m)})</option>)}
               <option value="mayorista">El sugerido mayorista de la bodega</option>
@@ -86,13 +91,13 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
               ))}
             </select>
           </Campo>
-          <Campo label="Ajuste %" ayuda="Sobre la base (no aplica a modelos)"><input name="pct" type="number" step="0.1" defaultValue={0} className="input w-24" /></Campo>
-          <Campo label="Notas"><input name="notas" className="input w-56" placeholder="Supermercados de barrio" /></Campo>
+          <Campo etiqueta="Ajuste %" ayuda="Sobre la base (no aplica a modelos)"><input name="pct" type="number" step="0.1" defaultValue={0} className="input w-24" /></Campo>
+          <Campo etiqueta="Notas"><input name="notas" className="input w-56" placeholder="Supermercados de barrio" /></Campo>
           <Enviar>Crear lista</Enviar>
         </form>
-      </Card>
+      </Panel>
 
-      <Card titulo="Modelos de la bodega" className="mt-6">
+      <Panel titulo="Modelos de la bodega" className="mt-6">
         <div className="p-4">
           <p className="mb-3 text-sm text-muted-foreground">
             {interno
@@ -100,7 +105,7 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
               : 'Criterios que propone la bodega. Elegí uno en "Arrancar con" al crear una lista; después podés ajustar los precios a mano o volver a aplicarlo desde la lista.'}
           </p>
           {interno ? (
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th>Nombre · Base · Ajuste % · Redondeo $ · Descripción</th></tr></thead>
               <tbody>
                 {M.map((m) => (
@@ -120,7 +125,7 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
                   </tr>
                 ))}
               </tbody>
-            </Tabla>
+            </TablaApilada>
           ) : (
             <ul className="space-y-1 text-sm">
               {Ma.map((m) => <li key={m.id}><b>{m.nombre}</b>: {reglaModelo(m)}{m.descripcion && <span className="text-muted-foreground"> · {m.descripcion}</span>}</li>)}
@@ -130,18 +135,18 @@ export default async function ListasClientes({ searchParams }: { searchParams: P
           {interno && !M.length && <Vacio>Todavía no hay modelos.</Vacio>}
           {interno && (
             <form action={guardarModeloLista} className="mt-4 flex flex-wrap items-end gap-3 border-t border-border pt-4">
-              <Campo label="Nuevo modelo *"><input name="nombre" required className="input w-40" placeholder="Vinotecas" /></Campo>
-              <Campo label="Base">
+              <Campo etiqueta="Nuevo modelo *"><input name="nombre" required className="input w-40" placeholder="Vinotecas" /></Campo>
+              <Campo etiqueta="Base">
                 <select name="base" defaultValue="mayorista" className="input w-44"><option value="mayorista">Sugerido mayorista</option><option value="publico">Sugerido público</option></select>
               </Campo>
-              <Campo label="Ajuste %" ayuda="Negativo para bajar"><input name="pct" type="number" step="0.1" defaultValue={0} className="input w-24" /></Campo>
-              <Campo label="Redondeo $"><input name="redondeo" type="number" step="0.01" min="0.01" defaultValue={10} className="input w-24" /></Campo>
-              <Campo label="Descripción"><input name="descripcion" className="input w-56" placeholder="Vinotecas de barrio" /></Campo>
+              <Campo etiqueta="Ajuste %" ayuda="Negativo para bajar"><input name="pct" type="number" step="0.1" defaultValue={0} className="input w-24" /></Campo>
+              <Campo etiqueta="Redondeo $"><input name="redondeo" type="number" step="0.01" min="0.01" defaultValue={10} className="input w-24" /></Campo>
+              <Campo etiqueta="Descripción"><input name="descripcion" className="input w-56" placeholder="Vinotecas de barrio" /></Campo>
               <Enviar>Crear modelo</Enviar>
             </form>
           )}
         </div>
-      </Card>
+      </Panel>
     </>
   );
 }

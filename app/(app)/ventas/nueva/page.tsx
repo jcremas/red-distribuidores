@@ -28,6 +28,7 @@ export default async function NuevaVenta({ searchParams }: { searchParams: Promi
 
   return (
     <>
+      <Link href="/ventas" className="mb-3 inline-flex min-h-[44px] items-center text-sm font-medium text-primary hover:underline md:min-h-0">← Ventas</Link>
       <Encabezado sobre={interno ? 'Red · Ventas' : 'Mi negocio'} titulo="Registrar venta" bajada="Cargá cada venta a un cliente. Si vendés mercadería en consignación, se factura automáticamente a tu cuenta." />
       <Aviso sp={sp} />
       <form action={registrarVenta} className="space-y-6">

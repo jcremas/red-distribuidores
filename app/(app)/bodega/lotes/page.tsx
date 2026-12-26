@@ -6,6 +6,7 @@ import { ESTADOS_LOTE, et, fecha, hoy, pesos, nf } from '@/lib/format';
 import { Aviso } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
 import { Encabezado, Panel, Vacio, BOTON } from '@/components/svi/pagina';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
 import { Insignia, PuntoVino } from '@/components/svi/insignias';
 import { FichaLateral, Pestanas } from '@/components/svi/ficha-lateral';
 import { BarraApilada, LineaLimite } from '@/components/svi/graficos';
@@ -127,7 +128,7 @@ export default async function Lotes({ searchParams }: { searchParams: Promise<Sp
           <div className="p-5"><Vacio titulo="Sin lotes" texto="No hay lotes con esos filtros." /></div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="tabla min-w-full text-sm">
+            <TablaApilada alRas>
               <thead><tr><th>Lote</th><th>Composición</th><th className="num">Contenido</th><th className="num">Vasijas</th><th className="num">Órdenes</th><th>Añada</th><th>Etapa</th><th>Dueño</th></tr></thead>
               <tbody>
                 {filas.map((l) => {
@@ -152,7 +153,7 @@ export default async function Lotes({ searchParams }: { searchParams: Promise<Sp
                   );
                 })}
               </tbody>
-            </table>
+            </TablaApilada>
           </div>
         )}
       </section>

@@ -3,11 +3,16 @@ import { traerTodo } from '@/lib/traer-todo';
 import { consultaCuentasCrm } from '@/lib/consultas/crm';
 import { sesionInterna } from '@/lib/auth';
 import { TIPOS_CUENTA, et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Filtros, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { cuentaDesde } from '../../acciones';
 import { responsablesInternos } from '../componentes';
 import { FormCuenta } from './FormCuenta';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { FormFiltros } from '@/components/svi/lista';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function Cuentas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; tipo?: string; q?: string; r?: string; inactivas?: string }> }) {
   const sp = await searchParams;
@@ -28,21 +33,21 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader sobre="Red · Ventas"
+      <Encabezado sobre="Red · Ventas"
         titulo="Cuentas y contactos"
-        sub={<><Link href="/crm" className="link">← CRM</Link> · prospectos de distribuidor, clientes directos y clientes de la red</>}
+        bajada={<><Link href="/crm" className="link">← CRM</Link> · prospectos de distribuidor, clientes directos y clientes de la red</>}
         acciones={<ExportarCSV nombre="cuentas-crm" exportar={{ clave: 'cuentas-crm', filtros: { tipo: sp.tipo, r: sp.r, inactivas: sp.inactivas, q: sp.q } }} />}
       />
       <Aviso sp={sp} />
-      <Filtros>
-        <Campo label="Buscar"><input name="q" defaultValue={sp.q ?? ''} className="input" placeholder="Nombre o localidad" /></Campo>
-        <Campo label="Tipo">
+      <FormFiltros>
+        <Campo etiqueta="Buscar"><input name="q" defaultValue={sp.q ?? ''} className="input" placeholder="Nombre o localidad" /></Campo>
+        <Campo etiqueta="Tipo">
           <select name="tipo" defaultValue={sp.tipo ?? ''} className="input">
             <option value="">Todos</option>
             {TIPOS_CUENTA.map((t) => <option key={t} value={t}>{et(t)}</option>)}
           </select>
         </Campo>
-        <Campo label="Responsable">
+        <Campo etiqueta="Responsable">
           <select name="r" defaultValue={sp.r ?? ''} className="input">
             <option value="">Todos</option>
             {responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
@@ -50,14 +55,14 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
         </Campo>
         <label className="mb-2 flex items-center gap-1 text-xs"><input type="checkbox" name="inactivas" value="1" defaultChecked={!!sp.inactivas} /> Incluir inactivas</label>
         <button className="btn-sec">Filtrar</button>
-      </Filtros>
-      <Card>
-        <Tabla>
+      </FormFiltros>
+      <Panel>
+        <TablaApilada>
           <thead><tr><th>Cuenta</th><th>Tipo</th><th>Lugar</th><th>Contacto</th><th className="num">Oport. abiertas</th><th>Última actividad</th><th>Próxima tarea</th><th>Responsable</th></tr></thead>
           <tbody>
             {cuentas?.map((c) => (
               <tr key={c.id}>
-                <td><Link href={`/crm/cuentas/${c.id}`} className="link">{c.nombre}</Link>{!c.activo && <> <Badge>Inactiva</Badge></>}</td>
+                <td><Link href={`/crm/cuentas/${c.id}`} className="link">{c.nombre}</Link>{!c.activo && <> <Insignia>Inactiva</Insignia></>}</td>
                 <td className="text-xs">{et(c.tipo)}{c.canal && <div className="text-muted-foreground">{et(c.canal)}</div>}</td>
                 <td className="text-xs">{[c.localidad, c.provincia].filter(Boolean).join(', ')}</td>
                 <td className="text-xs">{c.contacto_principal}{c.contactos > 1 && <span className="text-muted-foreground"> +{c.contactos - 1}</span>}</td>
@@ -68,16 +73,16 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
               </tr>
             ))}
           </tbody>
-        </Tabla>
+        </TablaApilada>
         {!cuentas?.length && <Vacio>No hay cuentas con ese filtro.</Vacio>}
-      </Card>
+      </Panel>
 
-      <Card titulo="Nueva cuenta" className="mt-6"><FormCuenta responsables={responsables} yo={user.id} /></Card>
+      <Panel titulo="Nueva cuenta" className="mt-6"><FormCuenta responsables={responsables} yo={user.id} /></Panel>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card titulo="Traer un cliente de la red">
+        <Panel titulo="Traer un cliente de la red">
           <form action={cuentaDesde} className="flex flex-wrap items-end gap-2">
-            <Campo label="Cliente de un distribuidor" className="min-w-64 flex-1">
+            <Campo etiqueta="Cliente de un distribuidor" className="min-w-64 flex-1">
               <select name="cliente_id" required className="input w-full">
                 <option value="">Elegí…</option>
                 {clientes?.filter((c) => !usados.has(c.id)).map((c) => (
@@ -89,10 +94,10 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
             <Enviar variante="secundario">Crear cuenta</Enviar>
           </form>
           <p className="mt-2 text-xs text-muted-foreground">Copia sus datos y su contacto, y queda vinculada al cliente.</p>
-        </Card>
-        <Card titulo="Traer un distribuidor">
+        </Panel>
+        <Panel titulo="Traer un distribuidor">
           <form action={cuentaDesde} className="flex flex-wrap items-end gap-2">
-            <Campo label="Distribuidor" className="min-w-64 flex-1">
+            <Campo etiqueta="Distribuidor" className="min-w-64 flex-1">
               <select name="distribuidor_id" required className="input w-full">
                 <option value="">Elegí…</option>
                 {distribuidores?.filter((d) => !usados.has(d.id)).map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
@@ -101,7 +106,7 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
             <Enviar variante="secundario">Crear cuenta</Enviar>
           </form>
           <p className="mt-2 text-xs text-muted-foreground">Para llevar contactos y oportunidades con un distribuidor oficial (ampliar zona, nuevos productos…).</p>
-        </Card>
+        </Panel>
       </div>
     </>
   );

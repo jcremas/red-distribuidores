@@ -1,10 +1,11 @@
 import { sesion } from '@/lib/auth';
-import { Paginador, armarUrl } from '@/components/svi/lista';
+import { Paginador, armarUrl, FormFiltros } from '@/components/svi/lista';
 import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { traerTodo } from '@/lib/traer-todo';
 import { et, TIPOS_APOYO } from '@/lib/format';
-import { Aviso, Filtros, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { ListaSolicitudes, NuevaSolicitud, type Solicitud } from '@/components/apoyo';
+import { Encabezado } from '@/components/svi/pagina';
 
 const ESTADOS = ['nueva', 'en_curso', 'resuelta', 'rechazada'];
 
@@ -27,16 +28,16 @@ export default async function Apoyo({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      <PageHeader sobre={interno ? 'Red · Ventas' : 'Comercial'}
+      <Encabezado sobre={interno ? 'Red · Ventas' : 'Comercial'}
         titulo="Apoyo comercial"
-        sub={
+        bajada={
           interno
             ? 'Degustaciones, material POP, capacitaciones, fichas y muestras que piden distribuidores y clientes. Lo que cueste se registra como gasto comercial y entra en el ROI.'
             : 'Pedile a la bodega degustaciones, material POP, capacitación, fichas técnicas o muestras, para vos o para tus clientes'
         }
       />
       <Aviso sp={sp} />
-      <Filtros>
+      <FormFiltros>
         <select name="estado" defaultValue={estado} className="input">
           <option value="abiertas">Abiertas (nuevas y en curso)</option>
           <option value="">Todas</option>
@@ -53,7 +54,7 @@ export default async function Apoyo({ searchParams }: { searchParams: Promise<{ 
           </select>
         )}
         <button className="btn-sec">Filtrar</button>
-      </Filtros>
+      </FormFiltros>
       <div className="grid gap-6 xl:grid-cols-5">
         <div className="xl:col-span-3"><ListaSolicitudes solicitudes={(data ?? []) as Solicitud[]} base="/apoyo" conQuien={interno || !esDirecto} />
           <Paginador total={count ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={(n) => armarUrl('/apoyo', { estado: sp.estado, tipo: sp.tipo, d: sp.d })({ pagina: n > 1 ? String(n) : undefined })} /></div>

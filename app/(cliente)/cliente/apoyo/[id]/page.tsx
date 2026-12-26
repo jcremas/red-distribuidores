@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionCliente } from '@/lib/auth';
-import { Aviso, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { DetalleSolicitud, type Solicitud } from '@/components/apoyo';
+import { Encabezado } from '@/components/svi/pagina';
 
 export default async function SolicitudCliente({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
@@ -13,7 +14,7 @@ export default async function SolicitudCliente({ params, searchParams }: { param
   const s = data as Solicitud;
   return (
     <>
-      <PageHeader sobre="Portal de clientes" titulo={`Solicitud de apoyo #${s.numero}`} acciones={<Link href="/cliente/apoyo" className="btn-sec">Volver</Link>} />
+      <Encabezado sobre="Portal de clientes" titulo={`Solicitud de apoyo #${s.numero}`} acciones={<Link href="/cliente/apoyo" className="btn-sec">Volver</Link>} />
       <Aviso sp={sp} />
       <div className="max-w-3xl"><DetalleSolicitud s={s} /></div>
     </>

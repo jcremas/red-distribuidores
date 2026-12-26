@@ -2,10 +2,13 @@ import { redirect } from 'next/navigation';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesion } from '@/lib/auth';
 import { et, fecha } from '@/lib/format';
-import { Aviso, Campo, Card, Tabla, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { FormCrearUsuario } from '@/components/crear-usuario';
 import { actualizarPerfil, cambiarClaveUsuario, crearUsuario, descartarSolicitudRegistro, rechazarSolicitudAcceso } from '../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function Usuarios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; cliente?: string }> }) {
   const sp = await searchParams;
@@ -27,10 +30,10 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader sobre="Administración · Configuración" titulo="Usuarios" sub="Quién entra a la app: tu equipo (admin / vendedor), los usuarios del portal de cada distribuidor y los clientes de la red" />
+      <Encabezado sobre="Administración · Configuración" titulo="Usuarios" bajada="Quién entra a la app: tu equipo (admin / vendedor), los usuarios del portal de cada distribuidor y los clientes de la red" />
       <Aviso sp={sp} />
       {!!registros?.length && (
-        <Card titulo={`Solicitudes de acceso desde el login (${registros.length})`} className="mb-6">
+        <Panel titulo={`Solicitudes de acceso desde el login (${registros.length})`} className="mb-6">
           <p className="mb-3 text-sm text-muted-foreground">
             Personas sin usuario que pidieron acceso desde la pantalla de ingreso. Para aprobar, elegí el rol y a qué distribuidor o cliente
             pertenece, y poné una contraseña inicial: se crea el usuario y la solicitud queda aprobada. Si un cliente todavía no está cargado,
@@ -51,41 +54,41 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                 <div className="flex flex-wrap items-end gap-3">
                   <form action={crearUsuario} className="flex flex-wrap items-end gap-2">
                     <input type="hidden" name="registro_id" value={x.id} />
-                    <Campo label="Nombre"><input name="nombre" defaultValue={x.nombre} required className="input w-40 py-1" /></Campo>
-                    <Campo label="Email"><input name="email" type="email" defaultValue={x.email} required className="input w-48 py-1" /></Campo>
-                    <Campo label="Rol">
+                    <Campo etiqueta="Nombre"><input name="nombre" defaultValue={x.nombre} required className="input w-40 py-1" /></Campo>
+                    <Campo etiqueta="Email"><input name="email" type="email" defaultValue={x.email} required className="input w-48 py-1" /></Campo>
+                    <Campo etiqueta="Rol">
                       <select name="rol" defaultValue={x.tipo === 'cliente' ? 'cliente' : 'distribuidor'} className="input py-1">
                         {['distribuidor', 'cliente', 'vendedor', 'admin', 'enologo', 'operario_bodega'].map((r) => <option key={r} value={r}>{et(r)}</option>)}
                       </select>
                     </Campo>
-                    <Campo label="Distribuidor (rol distribuidor)">
+                    <Campo etiqueta="Distribuidor (rol distribuidor)">
                       <select name="distribuidor_id" defaultValue="" className="input w-48 py-1">
                         <option value="">—</option>
                         {ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
                       </select>
                     </Campo>
-                    <Campo label="Cliente (rol cliente)">
+                    <Campo etiqueta="Cliente (rol cliente)">
                       <select name="cliente_id" defaultValue="" className="input w-48 py-1">
                         <option value="">—</option>
                         {opcionesClientes}
                       </select>
                     </Campo>
-                    <Campo label="Contraseña inicial"><input name="password" required minLength={8} className="input w-36 py-1" /></Campo>
+                    <Campo etiqueta="Contraseña inicial"><input name="password" required minLength={8} className="input w-36 py-1" /></Campo>
                     <Enviar>Aprobar y crear</Enviar>
                   </form>
                   <form action={descartarSolicitudRegistro} className="flex items-end gap-2">
                     <input type="hidden" name="id" value={x.id} />
-                    <Campo label="Motivo"><input name="motivo" required className="input w-40 py-1" placeholder="No es de la red" /></Campo>
+                    <Campo etiqueta="Motivo"><input name="motivo" required className="input w-40 py-1" placeholder="No es de la red" /></Campo>
                     <Enviar variante="secundario">Descartar</Enviar>
                   </form>
                 </div>
               </div>
             ))}
           </div>
-        </Card>
+        </Panel>
       )}
       {!!solicitudes?.length && (
-        <Card titulo={`Solicitudes de acceso de clientes (${solicitudes.length})`} className="mb-6">
+        <Panel titulo={`Solicitudes de acceso de clientes (${solicitudes.length})`} className="mb-6">
           <p className="mb-3 text-sm text-muted-foreground">
             Los distribuidores piden acceso al portal para sus clientes. Al aprobar se crea el usuario con rol Cliente: el cliente ve el catálogo con precios
             sugeridos, las promociones para clientes y sus compras; nunca el precio de compra del distribuidor.
@@ -101,23 +104,23 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                   <input type="hidden" name="rol" value="cliente" />
                   <input type="hidden" name="cliente_id" value={x.cliente_id} />
                   <input type="hidden" name="solicitud_id" value={x.id} />
-                  <Campo label="Nombre"><input name="nombre" defaultValue={x.nombre} required className="input py-1" /></Campo>
-                  <Campo label="Email"><input name="email" type="email" defaultValue={x.email} required className="input py-1" /></Campo>
-                  <Campo label="Contraseña inicial"><input name="password" required minLength={8} className="input w-40 py-1" /></Campo>
+                  <Campo etiqueta="Nombre"><input name="nombre" defaultValue={x.nombre} required className="input py-1" /></Campo>
+                  <Campo etiqueta="Email"><input name="email" type="email" defaultValue={x.email} required className="input py-1" /></Campo>
+                  <Campo etiqueta="Contraseña inicial"><input name="password" required minLength={8} className="input w-40 py-1" /></Campo>
                   <Enviar>Aprobar y crear</Enviar>
                 </form>
                 <form action={rechazarSolicitudAcceso} className="flex items-end gap-2">
                   <input type="hidden" name="id" value={x.id} />
-                  <Campo label="Motivo"><input name="motivo" required className="input w-44 py-1" placeholder="Ya tiene usuario" /></Campo>
+                  <Campo etiqueta="Motivo"><input name="motivo" required className="input w-44 py-1" placeholder="Ya tiene usuario" /></Campo>
                   <Enviar variante="secundario">Rechazar</Enviar>
                 </form>
               </div>
             ))}
           </div>
-        </Card>
+        </Panel>
       )}
-      <Card>
-        <Tabla>
+      <Panel>
+        <TablaApilada>
           <thead><tr><th>Usuario</th><th>Rol</th><th>Distribuidor / cliente</th><th>Activo</th><th></th></tr></thead>
           <tbody>
             {perfiles?.map((p) => (
@@ -148,31 +151,31 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
               </tr>
             ))}
           </tbody>
-        </Tabla>
-      </Card>
-      <Card titulo="Cambiar la contraseña de un usuario" className="mt-6">
+        </TablaApilada>
+      </Panel>
+      <Panel titulo="Cambiar la contraseña de un usuario" className="mt-6">
         <p className="mb-3 text-sm text-muted-foreground">
           Para cuando alguien se olvidó la clave y no puede recuperarla por email. Le ponés una nueva, se la pasás y después la cambia en "Mi usuario".
         </p>
         <form action={cambiarClaveUsuario} className="flex flex-wrap items-end gap-3">
-          <Campo label="Usuario">
+          <Campo etiqueta="Usuario">
             <select name="id" required defaultValue="" className="input w-72">
               <option value="">Elegí…</option>
               {perfiles?.filter((p) => p.id !== user.id).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {p.email} ({et(p.rol)})</option>)}
             </select>
           </Campo>
-          <Campo label="Nueva contraseña"><input name="password" required minLength={8} autoComplete="new-password" className="input w-48" /></Campo>
+          <Campo etiqueta="Nueva contraseña"><input name="password" required minLength={8} autoComplete="new-password" className="input w-48" /></Campo>
           <Enviar>Cambiar contraseña</Enviar>
         </form>
-      </Card>
-      <Card titulo="Crear usuario" className="mt-6">
+      </Panel>
+      <Panel titulo="Crear usuario" className="mt-6">
         <FormCrearUsuario
           accion={crearUsuario}
           clienteInicial={sp.cliente}
           distribuidores={(ds ?? []).map((d) => ({ id: d.id, razon_social: d.razon_social, contacto: d.contacto, email: d.email, tieneUsuario: (perfiles ?? []).some((p) => p.distribuidor_id === d.id) }))}
           clientes={clientes.map((c) => ({ id: c.id, razon_social: c.razon_social, contacto: c.contacto, email: c.email, extra: c.distribuidores?.razon_social, tieneUsuario: (perfiles ?? []).some((p) => p.cliente_id === c.id) }))}
         />
-      </Card>
+      </Panel>
     </>
   );
 }

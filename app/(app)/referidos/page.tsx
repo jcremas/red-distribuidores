@@ -1,8 +1,14 @@
 import { sesion } from '@/lib/auth';
 import { CANALES, et, fecha } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { actualizarReferido, crearReferido } from '../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 const ESTADOS = ['nuevo', 'contactado', 'en_negociacion', 'convertido', 'perdido'];
 
@@ -20,19 +26,19 @@ export default async function Referidos({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader sobre={interno ? 'Red · Ventas' : 'Comercial'}
+      <Encabezado sobre={interno ? 'Red · Ventas' : 'Comercial'}
         titulo="Referidos"
-        sub={interno ? 'Clientes potenciales que le derivás a cada distribuidor, y qué hizo con ellos' : 'Clientes potenciales que te derivamos. Actualizá el estado de cada uno.'}
+        bajada={interno ? 'Clientes potenciales que le derivás a cada distribuidor, y qué hizo con ellos' : 'Clientes potenciales que te derivamos. Actualizá el estado de cada uno.'}
       />
       <Aviso sp={sp} />
       <div className="mb-6 grid gap-3 sm:grid-cols-4">
-        <Stat label="Abiertos" valor={R.length - cerrados.length} />
-        <Stat label="Convertidos" valor={conv} tono="ok" />
-        <Stat label="Tasa de conversión" valor={cerrados.length ? `${Math.round((100 * conv) / cerrados.length)}%` : '—'} detalle="sobre referidos cerrados" />
-        <Stat label="Sin gestión +7 días" valor={R.filter((r) => ['nuevo', 'contactado'].includes(r.estado) && dias(r.fecha_ultimo_estado) > 7).length} tono="alerta" />
+        <Kpi etiqueta="Abiertos" valor={R.length - cerrados.length} />
+        <Kpi etiqueta="Convertidos" valor={conv} tono="ok" />
+        <Kpi etiqueta="Tasa de conversión" valor={cerrados.length ? `${Math.round((100 * conv) / cerrados.length)}%` : '—'} detalle="sobre referidos cerrados" />
+        <Kpi etiqueta="Sin gestión +7 días" valor={R.filter((r) => ['nuevo', 'contactado'].includes(r.estado) && dias(r.fecha_ultimo_estado) > 7).length} tono="peligro" />
       </div>
-      <Card>
-        <Tabla>
+      <Panel>
+        <TablaApilada>
           <thead><tr><th>Referido</th>{interno && <th>Distribuidor</th>}<th>Canal</th><th>Contacto</th><th>Derivado</th><th>Estado</th><th>Actualizar</th></tr></thead>
           <tbody>
             {R.map((r) => {
@@ -45,7 +51,7 @@ export default async function Referidos({ searchParams }: { searchParams: Promis
                   <td className="text-xs">{r.contacto}<div className="text-muted-foreground">{r.telefono} {r.email}</div></td>
                   <td>{fecha(r.fecha)}</td>
                   <td>
-                    <Badge estado={r.estado}>{et(r.estado)}</Badge>
+                    <Insignia tono={tonoEstado(r.estado)}>{et(r.estado)}</Insignia>
                     <div className={`text-xs ${quieto ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>hace {dias(r.fecha_ultimo_estado)} d</div>
                   </td>
                   <td>
@@ -67,30 +73,30 @@ export default async function Referidos({ searchParams }: { searchParams: Promis
               );
             })}
           </tbody>
-        </Tabla>
+        </TablaApilada>
         {!R.length && <Vacio>No hay referidos.</Vacio>}
-      </Card>
+      </Panel>
 
       {interno && (
-        <Card titulo="Derivar un cliente potencial" className="mt-6">
+        <Panel titulo="Derivar un cliente potencial" className="mt-6">
           <form action={crearReferido} className="space-y-3">
             <div className="grid-form">
-              <Campo label="Distribuidor que lo atiende *">
+              <Campo etiqueta="Distribuidor que lo atiende *">
                 <select name="distribuidor_id" required className="input w-full"><option value="">Elegí…</option>{ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}</select>
               </Campo>
-              <Campo label="Nombre del comercio *"><input name="nombre" required className="input w-full" /></Campo>
-              <Campo label="Canal"><select name="canal" className="input w-full">{CANALES.map((c) => <option key={c} value={c}>{et(c)}</option>)}</select></Campo>
-              <Campo label="Provincia"><input name="provincia" className="input w-full" /></Campo>
-              <Campo label="Localidad"><input name="localidad" className="input w-full" /></Campo>
-              <Campo label="Contacto"><input name="contacto" className="input w-full" /></Campo>
-              <Campo label="Teléfono"><input name="telefono" className="input w-full" /></Campo>
-              <Campo label="Email"><input name="email" type="email" className="input w-full" /></Campo>
-              <Campo label="Notas"><input name="notas" className="input w-full" placeholder="Qué busca, quién lo contactó…" /></Campo>
+              <Campo etiqueta="Nombre del comercio *"><input name="nombre" required className="input w-full" /></Campo>
+              <Campo etiqueta="Canal"><select name="canal" className="input w-full">{CANALES.map((c) => <option key={c} value={c}>{et(c)}</option>)}</select></Campo>
+              <Campo etiqueta="Provincia"><input name="provincia" className="input w-full" /></Campo>
+              <Campo etiqueta="Localidad"><input name="localidad" className="input w-full" /></Campo>
+              <Campo etiqueta="Contacto"><input name="contacto" className="input w-full" /></Campo>
+              <Campo etiqueta="Teléfono"><input name="telefono" className="input w-full" /></Campo>
+              <Campo etiqueta="Email"><input name="email" type="email" className="input w-full" /></Campo>
+              <Campo etiqueta="Notas"><input name="notas" className="input w-full" placeholder="Qué busca, quién lo contactó…" /></Campo>
             </div>
             <Enviar>Derivar</Enviar>
             <p className="text-xs text-muted-foreground">Cuando el distribuidor lo marque como “Convertido”, se crea automáticamente como su cliente (origen: referido).</p>
           </form>
-        </Card>
+        </Panel>
       )}
     </>
   );
