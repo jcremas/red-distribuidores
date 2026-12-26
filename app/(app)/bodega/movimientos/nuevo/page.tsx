@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { COLORES_VINO, ESTADOS_LOTE, et, hoy, REGIMENES, TIPOS_MERMA, TIPOS_MOV_VINO, nf } from '@/lib/format';
-import { Aviso, Campo, Card, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { ComposicionEditor, RenglonesVino, type ExistenciaOpcion, type VasijaOpcion } from '@/components/bodega-client';
 import { registrarMovimientoVino } from '../../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Campo } from '@/components/svi/hoja';
 
 const AYUDA: Record<string, string> = {
   ingreso: 'Entra vino (o mosto) nuevo a la bodega: se crea un lote con su composición y dueño.',
@@ -71,7 +73,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader sobre="Bodega · Vino" titulo="Registrar movimiento" sub={<Link href="/bodega/movimientos" className="link">← Movimientos</Link>} />
+      <Encabezado sobre="Bodega · Vino" titulo="Registrar movimiento" bajada={<Link href="/bodega/movimientos" className="link">← Movimientos</Link>} />
       <Aviso sp={sp} />
 
       <div className="mb-4 flex flex-wrap gap-2 text-sm">
@@ -80,7 +82,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
         ))}
       </div>
 
-      <Card titulo={et(tipo)}>
+      <Panel titulo={et(tipo)}>
         <p className="mb-4 text-sm text-muted-foreground">{AYUDA[tipo]}</p>
         <FormOffline action={registrarMovimientoVino} tipo="movimiento" etiqueta={`${et(tipo)} ({fecha_efecto})`} className="space-y-5" key={tipo}>
           <input type="hidden" name="tipo" value={tipo} />
@@ -89,15 +91,15 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
             <div className="rounded-lg border border-border p-3">
               <div className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Lote nuevo</div>
               <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-5">
-                <Campo label="Nombre (opcional)" ayuda="El código se pone solo (L27-0001)"><input name="lote_nombre" className="input w-full" placeholder={tipo === 'corte' ? 'Blend Reserva' : 'Malbec Valle de Uco'} /></Campo>
+                <Campo etiqueta="Nombre (opcional)" ayuda="El código se pone solo (L27-0001)"><input name="lote_nombre" className="input w-full" placeholder={tipo === 'corte' ? 'Blend Reserva' : 'Malbec Valle de Uco'} /></Campo>
                 {conComposicion && (
                   <>
-                    <Campo label="Régimen">
+                    <Campo etiqueta="Régimen">
                       <select name="regimen" className="input w-full" defaultValue="propio">
                         {REGIMENES.map((r) => <option key={r} value={r}>{r === 'terceros' ? 'De terceros (elaboramos para un productor)' : r === 'compra' ? 'Compra (vino/uva comprada, es nuestro)' : et(r)}</option>)}
                       </select>
                     </Campo>
-                    <Campo label="Dueño (solo de terceros)">
+                    <Campo etiqueta="Dueño (solo de terceros)">
                       <select name="propietario_id" className="input w-full" defaultValue="">
                         <option value="">— Bodega —</option>
                         {((duenos ?? []) as { id: string; nombre: string }[]).map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
@@ -105,13 +107,13 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
                     </Campo>
                   </>
                 )}
-                <Campo label="Color">
+                <Campo etiqueta="Color">
                   <select name="color" className="input w-full" defaultValue={tipo === 'corte' || tipo === 'division' ? '' : 'tinto'}>
                     <option value="">{tipo === 'division' ? 'Igual al lote de origen' : '—'}</option>
                     {COLORES_VINO.map((c) => <option key={c} value={c}>{et(c)}</option>)}
                   </select>
                 </Campo>
-                <Campo label="Estado">
+                <Campo etiqueta="Estado">
                   <select name="estado" className="input w-full" defaultValue="">
                     <option value="">{tipo === 'division' ? 'Igual al lote de origen' : 'Vino nuevo'}</option>
                     {ESTADOS_LOTE.filter((e) => e !== 'agotado').map((e) => <option key={e} value={e}>{et(e)}</option>)}
@@ -131,10 +133,10 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
 
           {tipo === 'tratamiento' && (
             <div className="grid gap-3 md:grid-cols-3">
-              <Campo label="Producto"><input name="producto" required className="input w-full" placeholder="Metabisulfito, bentonita…" /></Campo>
-              <Campo label="Dosis"><input name="dosis" className="input w-full" placeholder="3" /></Campo>
-              <Campo label="Unidad"><input name="unidad_dosis" className="input w-full" placeholder="g/hL" /></Campo>
-              <Campo label="Insumo de bodega usado" ayuda="Opcional: descuenta el stock y suma al costo del lote" className="md:col-span-2">
+              <Campo etiqueta="Producto"><input name="producto" required className="input w-full" placeholder="Metabisulfito, bentonita…" /></Campo>
+              <Campo etiqueta="Dosis"><input name="dosis" className="input w-full" placeholder="3" /></Campo>
+              <Campo etiqueta="Unidad"><input name="unidad_dosis" className="input w-full" placeholder="g/hL" /></Campo>
+              <Campo etiqueta="Insumo de bodega usado" ayuda="Opcional: descuenta el stock y suma al costo del lote" className="md:col-span-2">
                 <select name="insumo_id" className="input w-full">
                   <option value="">—</option>
                   {((insumosBodega ?? []) as { id: string; nombre: string; unidad: string; stock: number | null }[]).map((i) => (
@@ -142,21 +144,21 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
                   ))}
                 </select>
               </Campo>
-              <Campo label="Cantidad total usada"><input name="insumo_cantidad" type="number" step="any" min={0} className="input w-full" /></Campo>
+              <Campo etiqueta="Cantidad total usada"><input name="insumo_cantidad" type="number" step="any" min={0} className="input w-full" /></Campo>
             </div>
           )}
 
           <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-5">
-            <Campo label="Fecha"><input name="fecha_efecto" type="date" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
+            <Campo etiqueta="Fecha"><input name="fecha_efecto" type="date" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
             {tipo === 'merma' && (
-              <Campo label="Tipo de merma">
+              <Campo etiqueta="Tipo de merma">
                 <select name="merma_tipo" required className="input w-full">{TIPOS_MERMA.map((m) => <option key={m} value={m}>{et(m)}</option>)}</select>
               </Campo>
             )}
-            <Campo label={tipo === 'ajuste' || tipo === 'salida' ? 'Motivo (obligatorio)' : 'Motivo'} className="lg:col-span-2">
+            <Campo etiqueta={tipo === 'ajuste' || tipo === 'salida' ? 'Motivo (obligatorio)' : 'Motivo'} className="lg:col-span-2">
               <input name="motivo" required={tipo === 'ajuste' || tipo === 'salida'} className="input w-full" placeholder={tipo === 'salida' ? 'Fraccionamiento, venta a granel…' : ''} />
             </Campo>
-            <Campo label="Notas" className="lg:col-span-2"><input name="notas" className="input w-full" /></Campo>
+            <Campo etiqueta="Notas" className="lg:col-span-2"><input name="notas" className="input w-full" /></Campo>
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
@@ -173,7 +175,7 @@ export default async function NuevoMovimiento({ searchParams }: { searchParams: 
             <Enviar>Registrar</Enviar>
           </div>
         </FormOffline>
-      </Card>
+      </Panel>
     </>
   );
 }

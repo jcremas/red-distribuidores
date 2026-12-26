@@ -1,8 +1,14 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, litros, numero } from '@/lib/format';
-import { Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Vacio } from '@/components/ui';
 import { Barras, Columnas, Sankey, type SankeyNodo } from '@/components/bodega';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { tonoDeColor } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 type Flujo = { origen: string; destino: string; litros: number };
 type Mes = { mes: string; entradas: number; salidas: number; mermas: number; ajustes: number };
@@ -84,12 +90,12 @@ export default async function TableroBodega({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader sobre="Bodega · Mapa" titulo="Tablero de la bodega" sub={<>Balance de litros del período: de dónde vino el vino, a dónde fue y lo que se perdió en el camino. Lote por lote, en el <Link href="/bodega/rio" className="link">río del vino</Link>.</>} />
+      <Encabezado sobre="Bodega · Mapa" titulo="Tablero de la bodega" bajada={<>Balance de litros del período: de dónde vino el vino, a dónde fue y lo que se perdió en el camino. Lote por lote, en el <Link href="/bodega/rio" className="link">río del vino</Link>.</>} />
 
-      <Card className="mb-6">
+      <Panel className="mb-6">
         <form className="flex flex-wrap items-end gap-3 text-sm">
-          <Campo label="Desde"><input type="date" name="desde" defaultValue={desde} className="input" /></Campo>
-          <Campo label="Hasta"><input type="date" name="hasta" defaultValue={hasta} className="input" /></Campo>
+          <Campo etiqueta="Desde"><input type="date" name="desde" defaultValue={desde} className="input" /></Campo>
+          <Campo etiqueta="Hasta"><input type="date" name="hasta" defaultValue={hasta} className="input" /></Campo>
           <button className="btn-sec">Ver</button>
           <span className="flex flex-wrap gap-2">
             {rapidos.map((q) => (
@@ -97,37 +103,37 @@ export default async function TableroBodega({ searchParams }: { searchParams: Pr
             ))}
           </span>
         </form>
-      </Card>
+      </Panel>
 
       {error ? (
         <Vacio>No se pudo armar el tablero: {error.message}</Vacio>
       ) : (
         <>
           <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-            <Stat label="Existencia al inicio" valor={litros(inicial)} detalle={fecha(desde)} />
-            <Stat label="Entradas" valor={litros(entradas)} detalle="uva encubada, ingresos, saldos" />
-            <Stat label="Salidas" valor={litros(salidas)} detalle={`${numero(r?.movimientos ?? 0)} movimientos`} />
-            <Stat label="Mermas" valor={litros(mermas)} detalle={base ? `${((mermas * 100) / base).toFixed(2)}% de lo que pasó por la bodega` : undefined} tono={mermas ? 'alerta' : 'neutro'} />
-            <Stat label="Ajustes e inventario" valor={`${difs > 0 ? '+' : ''}${litros(difs)}`} detalle="neto" tono={difs ? 'alerta' : 'neutro'} href="/bodega/inventario" />
-            <Stat label="Existencia al final" valor={litros(final)} detalle={fecha(hasta)} href="/bodega/lotes" />
+            <Kpi etiqueta="Existencia al inicio" valor={litros(inicial)} detalle={fecha(desde)} />
+            <Kpi etiqueta="Entradas" valor={litros(entradas)} detalle="uva encubada, ingresos, saldos" />
+            <Kpi etiqueta="Salidas" valor={litros(salidas)} detalle={`${numero(r?.movimientos ?? 0)} movimientos`} />
+            <Kpi etiqueta="Mermas" valor={litros(mermas)} detalle={base ? `${((mermas * 100) / base).toFixed(2)}% de lo que pasó por la bodega` : undefined} tono={mermas ? 'peligro' : 'neutro'} />
+            <Kpi etiqueta="Ajustes e inventario" valor={`${difs > 0 ? '+' : ''}${litros(difs)}`} detalle="neto" tono={difs ? 'peligro' : 'neutro'} href="/bodega/inventario" />
+            <Kpi etiqueta="Existencia al final" valor={litros(final)} detalle={fecha(hasta)} href="/bodega/lotes" />
           </div>
 
-          <Card titulo="Flujo del vino" className="mb-6">
+          <Panel titulo="Flujo del vino" className="mb-6">
             <Sankey nodos={nodos} links={flujo.map((f) => ({ de: f.origen, a: f.destino, valor: Number(f.litros) }))} titulo={`Flujo del vino entre ${fecha(desde)} y ${fecha(hasta)}`} />
             <p className="mt-2 text-xs text-muted-foreground">
               Existencia al inicio + entradas = salidas + mermas + ajustes + existencia al final. Trasiegos, cortes, divisiones y cambios de dueño no cambian el total;
               los movimientos anulados no cuentan. Pasá el mouse por una banda para ver los litros.
             </p>
-          </Card>
+          </Panel>
 
           <div className="mb-6 grid gap-6 lg:grid-cols-2">
-            <Card titulo="Por mes">
+            <Panel titulo="Por mes">
               {!r?.meses.length ? (
                 <Vacio>Sin movimientos en el período.</Vacio>
               ) : (
                 <>
                   <Columnas datos={r.meses.map((m) => ({ etiqueta: nombreMes(m.mes), valor: Number(m.salidas), detalle: `entradas ${litros(m.entradas)}` }))} formato={litros} titulo="Salidas por mes" alto={160} />
-                  <Tabla>
+                  <TablaApilada>
                     <thead><tr><th>Mes</th><th className="text-right">Entradas</th><th className="text-right">Salidas</th><th className="text-right">Mermas</th><th className="text-right">Ajustes</th></tr></thead>
                     <tbody>
                       {r.meses.map((m) => (
@@ -140,22 +146,22 @@ export default async function TableroBodega({ searchParams }: { searchParams: Pr
                         </tr>
                       ))}
                     </tbody>
-                  </Tabla>
+                  </TablaApilada>
                 </>
               )}
-            </Card>
+            </Panel>
             <div className="space-y-6">
-              <Card titulo="Mermas por tipo">
+              <Panel titulo="Mermas por tipo">
                 <Barras filas={flujo.filter((f) => f.destino.startsWith('merma:')).map((f) => ({ etiqueta: et(f.destino.slice(6)), valor: Number(f.litros), color: 'oklch(var(--destructive))' }))} />
-              </Card>
-              <Card titulo="Para atender">
+              </Panel>
+              <Panel titulo="Para atender">
                 {!alertas.length ? (
                   <p className="text-sm text-success">Todo en orden.</p>
                 ) : (
                   <ul className="space-y-2 text-sm">
                     {alertas.map((a) => (
                       <li key={a.t} className="flex items-center gap-2">
-                        <Badge tono={a.tono}>{a.tono === 'rojo' ? 'Urgente' : a.tono === 'ambar' ? 'Revisar' : 'Info'}</Badge>
+                        <Insignia tono={tonoDeColor(a.tono)}>{a.tono === 'rojo' ? 'Urgente' : a.tono === 'ambar' ? 'Revisar' : 'Info'}</Insignia>
                         <Link href={a.href} className="link">{a.t}</Link>
                       </li>
                     ))}
@@ -175,7 +181,7 @@ export default async function TableroBodega({ searchParams }: { searchParams: Pr
                     {Number(r.ultimo_inventario.litros_sistema) > 0 && ` (${((Number(r.ultimo_inventario.diferencia) * 100) / Number(r.ultimo_inventario.litros_sistema)).toFixed(2)}%)`}.
                   </p>
                 )}
-              </Card>
+              </Panel>
             </div>
           </div>
         </>

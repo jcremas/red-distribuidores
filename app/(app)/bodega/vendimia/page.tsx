@@ -2,8 +2,13 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, kg, litros } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, BotonLink, Vacio } from '@/components/ui';
 import { Barras, Columnas } from '@/components/bodega';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { tonoDeColor } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
 
 type Resumen = {
   kg: number; recepciones: number; kg_sin_encubar: number; recepciones_sin_encubar: number; brix_promedio: number | null;
@@ -35,9 +40,9 @@ export default async function Vendimia({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader sobre="Bodega · Elaboración"
+      <Encabezado sobre="Bodega · Elaboración"
         titulo={`Vendimia ${c}`}
-        sub="La uva que entra: pesadas en báscula, muestras de recepción y encubado. Lo de terceros queda a nombre del productor."
+        bajada="La uva que entra: pesadas en báscula, muestras de recepción y encubado. Lo de terceros queda a nombre del productor."
         acciones={
           <>
             {operaBodega && <BotonLink href="/bodega/vendimia/recepciones">Cargar pesada</BotonLink>}
@@ -57,51 +62,51 @@ export default async function Vendimia({ searchParams }: { searchParams: Promise
       )}
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        <Stat label="Uva recibida" valor={kg(r.kg ?? 0)} detalle={`${r.recepciones ?? 0} pesadas`} />
-        <Stat label="Sin encubar" valor={kg(r.kg_sin_encubar ?? 0)} detalle={`${r.recepciones_sin_encubar ?? 0} pesadas`} tono={Number(r.kg_sin_encubar) > 0 ? 'alerta' : 'neutro'} />
-        <Stat label="°Brix promedio" valor={r.brix_promedio ?? '—'} detalle="ponderado por kg" />
-        <Stat label="Mosto encubado" valor={litros(r.litros ?? 0)} detalle={`${r.lotes ?? 0} lotes`} />
-        <Stat label="Rendimiento" valor={r.rendimiento ? `${r.rendimiento} L` : '—'} detalle="cada 100 kg" />
-        <Stat label="Uva de terceros" valor={kg(r.por_regimen?.find((x) => x.regimen === 'terceros')?.kg ?? 0)} detalle="elaborada a su nombre" />
+        <Kpi etiqueta="Uva recibida" valor={kg(r.kg ?? 0)} detalle={`${r.recepciones ?? 0} pesadas`} />
+        <Kpi etiqueta="Sin encubar" valor={kg(r.kg_sin_encubar ?? 0)} detalle={`${r.recepciones_sin_encubar ?? 0} pesadas`} tono={Number(r.kg_sin_encubar) > 0 ? 'peligro' : 'neutro'} />
+        <Kpi etiqueta="°Brix promedio" valor={r.brix_promedio ?? '—'} detalle="ponderado por kg" />
+        <Kpi etiqueta="Mosto encubado" valor={litros(r.litros ?? 0)} detalle={`${r.lotes ?? 0} lotes`} />
+        <Kpi etiqueta="Rendimiento" valor={r.rendimiento ? `${r.rendimiento} L` : '—'} detalle="cada 100 kg" />
+        <Kpi etiqueta="Uva de terceros" valor={kg(r.por_regimen?.find((x) => x.regimen === 'terceros')?.kg ?? 0)} detalle="elaborada a su nombre" />
       </div>
 
       {!r.recepciones ? (
-        <Card className="mb-6">
+        <Panel className="mb-6">
           <Vacio>
             Todavía no entró uva en la campaña {c}.{' '}
             {operaBodega && <Link href="/bodega/vendimia/recepciones" className="link">Cargar la primera pesada</Link>}
           </Vacio>
-        </Card>
+        </Panel>
       ) : (
         <>
-          <Card titulo="Kilos recibidos por día" className="mb-6">
+          <Panel titulo="Kilos recibidos por día" className="mb-6">
             <Columnas
               titulo="Kilos de uva recibidos por día"
               datos={(r.por_dia ?? []).map((d) => ({ etiqueta: fecha(d.fecha).slice(0, 5), valor: Number(d.kg), detalle: `${d.recepciones} pesadas` }))}
               formato={kgN}
             />
-          </Card>
+          </Panel>
           <div className="mb-6 grid gap-6 lg:grid-cols-3">
-            <Card titulo="Por varietal">
+            <Panel titulo="Por varietal">
               <Barras filas={(r.por_varietal ?? []).map((v) => ({ etiqueta: v.varietal, valor: Number(v.kg) }))} formato={kgN} />
-            </Card>
-            <Card titulo="De quién es la uva">
+            </Panel>
+            <Panel titulo="De quién es la uva">
               <Barras filas={(r.por_regimen ?? []).map((v) => ({ etiqueta: et(v.regimen), valor: Number(v.kg), color: COLOR_REGIMEN[v.regimen] }))} total={Number(r.kg)} formato={kgN} />
-            </Card>
-            <Card titulo="Por productor">
+            </Panel>
+            <Panel titulo="Por productor">
               <Barras filas={(r.por_productor ?? []).slice(0, 10).map((v) => ({ etiqueta: v.productor, valor: Number(v.kg), color: COLOR_REGIMEN[v.regimen] }))} formato={kgN} />
-            </Card>
+            </Panel>
           </div>
         </>
       )}
 
-      <Card titulo={`Uva sin encubar (${pendientes.length})`}>
+      <Panel titulo={`Uva sin encubar (${pendientes.length})`}>
         {!pendientes.length ? (
           <Vacio>No hay uva esperando: todo lo recibido ya está en vasija.</Vacio>
         ) : (
           <form action="/bodega/vendimia/encubar" method="get">
             <p className="mb-3 text-sm text-muted-foreground">Tildá las pesadas que van juntas a la misma pileta. La uva de un productor que elaboramos a su nombre va sola.</p>
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th></th><th>Nº</th><th>Fecha</th><th>Uva</th><th>Varietal</th><th className="text-right">Neto</th><th className="text-right">°Brix</th><th>Sanidad</th></tr></thead>
               <tbody>
                 {pendientes.map((p) => (
@@ -109,7 +114,7 @@ export default async function Vendimia({ searchParams }: { searchParams: Promise
                     <td><input type="checkbox" name="r" value={p.id} className="h-4 w-4" aria-label={`Pesada ${p.numero}`} /></td>
                     <td className="font-medium">{p.numero}</td>
                     <td>{fecha(p.fecha)}</td>
-                    <td>{p.regimen === 'propio' ? 'Propia' : <>{p.productor} <Badge tono={p.regimen === 'terceros' ? 'azul' : 'gris'}>{et(p.regimen)}</Badge></>}</td>
+                    <td>{p.regimen === 'propio' ? 'Propia' : <>{p.productor} <Insignia tono={tonoDeColor(p.regimen === 'terceros' ? 'azul' : 'gris')}>{et(p.regimen)}</Insignia></>}</td>
                     <td>{p.varietal}{p.origen && <span className="text-xs text-muted-foreground"> · {p.origen}</span>}</td>
                     <td className="text-right tabular-nums">{kg(p.neto_kg)}</td>
                     <td className="text-right tabular-nums">{p.brix ?? '—'}</td>
@@ -117,11 +122,11 @@ export default async function Vendimia({ searchParams }: { searchParams: Promise
                   </tr>
                 ))}
               </tbody>
-            </Tabla>
+            </TablaApilada>
             {operaBodega && <div className="mt-4"><button className="btn">Encubar lo tildado</button></div>}
           </form>
         )}
-      </Card>
+      </Panel>
     </>
   );
 }

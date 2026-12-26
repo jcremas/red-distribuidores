@@ -1,10 +1,13 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
-import { Aviso, Campo, Card, Tabla, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { borrarLimiteColor, guardarLimiteColor, guardarParametro } from '../../acciones';
 import { COLORES_VINO, et } from '@/lib/format';
 import type { Parametro } from '../form-analisis';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 const n = (v: number | null) => (v == null ? '' : String(v));
 
@@ -23,14 +26,14 @@ export default async function Parametros({ searchParams }: { searchParams: Promi
   const fila = 'grid items-end gap-2 grid-cols-2 md:grid-cols-[2fr_1fr_4rem_5rem_5rem_5rem_5rem_4rem_auto_auto]';
   return (
     <>
-      <PageHeader sobre="Bodega · Calidad"
+      <Encabezado sobre="Bodega · Calidad"
         titulo="Parámetros de análisis"
-        sub={<><Link href="/bodega/analisis" className="link">← Análisis</Link> · El rango posible frena errores de carga (un pH de 36 en vez de 3,6). Los límites de alerta marcan el valor en el tablero. Vienen cargados con los máximos del INV y la bibliografía técnica (ver la fuente de cada uno); el enólogo los confirma o ajusta a los criterios de la bodega. Los límites por color pisan al general.</>}
+        bajada={<><Link href="/bodega/analisis" className="link">← Análisis</Link> · El rango posible frena errores de carga (un pH de 36 en vez de 3,6). Los límites de alerta marcan el valor en el tablero. Vienen cargados con los máximos del INV y la bibliografía técnica (ver la fuente de cada uno); el enólogo los confirma o ajusta a los criterios de la bodega. Los límites por color pisan al general.</>}
       />
       <Aviso sp={sp} />
-      <Card className="mb-6">
+      <Panel className="mb-6">
         {!enologo ? (
-          <Tabla>
+          <TablaApilada>
             <thead><tr><th>Parámetro</th><th>Unidad</th><th className="text-right">Rango posible</th><th className="text-right">Alerta</th><th>Fuente</th></tr></thead>
             <tbody>
               {P.filter((p) => p.activo).map((p) => (
@@ -43,7 +46,7 @@ export default async function Parametros({ searchParams }: { searchParams: Promi
                 </tr>
               ))}
             </tbody>
-          </Tabla>
+          </TablaApilada>
         ) : (
           <div className="space-y-3">
             <div className={`${fila} hidden text-xs font-medium text-muted-foreground md:grid`}>
@@ -74,8 +77,8 @@ export default async function Parametros({ searchParams }: { searchParams: Promi
             ))}
           </div>
         )}
-      </Card>
-      <Card titulo="Límites por color de vino" className="mb-6">
+      </Panel>
+      <Panel titulo="Límites por color de vino" className="mb-6">
         <p className="mb-3 text-xs text-muted-foreground">Para un vino de ese color reemplazan el límite general del parámetro (por ejemplo, el INV permite más SO₂ total en blancos que en tintos).</p>
         {!L.length ? <p className="text-sm text-muted-foreground">No hay límites por color.</p> : (
           <div className="space-y-2">
@@ -109,37 +112,37 @@ export default async function Parametros({ searchParams }: { searchParams: Promi
         )}
         {enologo && (
           <form action={guardarLimiteColor} className="mt-4 grid gap-3 md:grid-cols-6">
-            <Campo label="Parámetro" className="md:col-span-2">
+            <Campo etiqueta="Parámetro" className="md:col-span-2">
               <select name="parametro_id" required className="input w-full">
                 <option value="">Elegí…</option>
                 {P.filter((p) => p.activo).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </select>
             </Campo>
-            <Campo label="Color">
+            <Campo etiqueta="Color">
               <select name="color" required className="input w-full">{COLORES_VINO.map((c) => <option key={c} value={c}>{et(c)}</option>)}</select>
             </Campo>
-            <Campo label="Alerta bajo"><input name="alerta_min" inputMode="decimal" className="input w-full" /></Campo>
-            <Campo label="Alerta alto"><input name="alerta_max" inputMode="decimal" className="input w-full" /></Campo>
+            <Campo etiqueta="Alerta bajo"><input name="alerta_min" inputMode="decimal" className="input w-full" /></Campo>
+            <Campo etiqueta="Alerta alto"><input name="alerta_max" inputMode="decimal" className="input w-full" /></Campo>
             <div className="flex items-end"><Enviar>Agregar</Enviar></div>
-            <Campo label="Fuente" className="md:col-span-6"><input name="fuente" className="input w-full" placeholder="Norma, estudio o criterio de la bodega" /></Campo>
+            <Campo etiqueta="Fuente" className="md:col-span-6"><input name="fuente" className="input w-full" placeholder="Norma, estudio o criterio de la bodega" /></Campo>
           </form>
         )}
-      </Card>
+      </Panel>
 
       {enologo && (
-        <Card titulo="Agregar un parámetro">
+        <Panel titulo="Agregar un parámetro">
           <form action={guardarParametro} className="grid gap-3 md:grid-cols-4 lg:grid-cols-8">
-            <Campo label="Nombre" className="lg:col-span-2"><input name="nombre" required className="input w-full" placeholder="Ácido tartárico" /></Campo>
-            <Campo label="Unidad"><input name="unidad" className="input w-full" placeholder="g/L" /></Campo>
-            <Campo label="Decimales"><input name="decimales" defaultValue="2" inputMode="numeric" className="input w-full" /></Campo>
-            <Campo label="Mín. posible"><input name="minimo" inputMode="decimal" className="input w-full" /></Campo>
-            <Campo label="Máx. posible"><input name="maximo" inputMode="decimal" className="input w-full" /></Campo>
-            <Campo label="Alerta bajo"><input name="alerta_min" inputMode="decimal" className="input w-full" /></Campo>
-            <Campo label="Alerta alto"><input name="alerta_max" inputMode="decimal" className="input w-full" /></Campo>
+            <Campo etiqueta="Nombre" className="lg:col-span-2"><input name="nombre" required className="input w-full" placeholder="Ácido tartárico" /></Campo>
+            <Campo etiqueta="Unidad"><input name="unidad" className="input w-full" placeholder="g/L" /></Campo>
+            <Campo etiqueta="Decimales"><input name="decimales" defaultValue="2" inputMode="numeric" className="input w-full" /></Campo>
+            <Campo etiqueta="Mín. posible"><input name="minimo" inputMode="decimal" className="input w-full" /></Campo>
+            <Campo etiqueta="Máx. posible"><input name="maximo" inputMode="decimal" className="input w-full" /></Campo>
+            <Campo etiqueta="Alerta bajo"><input name="alerta_min" inputMode="decimal" className="input w-full" /></Campo>
+            <Campo etiqueta="Alerta alto"><input name="alerta_max" inputMode="decimal" className="input w-full" /></Campo>
             <div className="flex items-end"><Enviar>Agregar</Enviar></div>
-            <Campo label="Fuente del límite" className="md:col-span-4 lg:col-span-8"><input name="fuente" className="input w-full" /></Campo>
+            <Campo etiqueta="Fuente del límite" className="md:col-span-4 lg:col-span-8"><input name="fuente" className="input w-full" /></Campo>
           </form>
-        </Card>
+        </Panel>
       )}
     </>
   );

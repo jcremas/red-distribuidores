@@ -4,7 +4,7 @@ import { RepeticionTrasvase } from '@/components/svi/trasvase';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { COLORES_VINO, ESTADOS_LOTE, et, fecha, hoy, kg, litros, pesos, nf } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, BotonLink, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { ComposicionEditor } from '@/components/bodega-client';
 import { LineaTiempo, colorVino } from '@/components/bodega';
@@ -15,6 +15,12 @@ import { flecha, gramosMetabisulfito, valorAnalisis } from '../../analisis/valor
 import { TablaCatas, type Cata } from '../../catas/tabla-catas';
 import { FormControl } from '../../fermentaciones/form-control';
 import { ListaRecomendaciones, type Recomendacion } from '../../recomendaciones/lista';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function Lote({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
@@ -79,9 +85,9 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
 
   return (
     <>
-      <PageHeader sobre="Bodega · Vino"
+      <Encabezado sobre="Bodega · Vino"
         titulo={`Lote ${l.codigo}${l.nombre ? ` · ${l.nombre}` : ''}`}
-        sub={<><Link href="/bodega/lotes" className="link">← Lotes</Link> · {et(l.tipo)} · {l.regimen === 'terceros' ? `de ${l.propietario}` : et(l.regimen)} · alta {fecha(l.created_at)}</>}
+        bajada={<><Link href="/bodega/lotes" className="link">← Lotes</Link> · {et(l.tipo)} · {l.regimen === 'terceros' ? `de ${l.propietario}` : et(l.regimen)} · alta {fecha(l.created_at)}</>}
         acciones={
           operaBodega && Number(l.litros) > 0 && (
             <>
@@ -100,18 +106,18 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
       {sp.ok && <RepeticionTrasvase />}
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Litros" valor={litros(l.litros)} detalle={Number(l.reservado) ? `${litros(l.reservado)} reservados por pendientes` : undefined} />
-        <Stat label="Vasijas" valor={l.vasijas} detalle={l.vasijas_codigos ?? undefined} />
-        <Stat label="Estado" valor={<span className="text-lg">{et(l.estado)}</span>} />
-        <Stat label="Color" valor={<span className="flex items-center gap-2 text-lg"><span className="inline-block h-4 w-4 rounded-full" style={{ background: colorVino(l.color) }} />{et(l.color)}</span>} />
+        <Kpi etiqueta="Litros" valor={litros(l.litros)} detalle={Number(l.reservado) ? `${litros(l.reservado)} reservados por pendientes` : undefined} />
+        <Kpi etiqueta="Vasijas" valor={l.vasijas} detalle={l.vasijas_codigos ?? undefined} />
+        <Kpi etiqueta="Estado" valor={<span className="text-lg">{et(l.estado)}</span>} />
+        <Kpi etiqueta="Color" valor={<span className="flex items-center gap-2 text-lg"><span className="inline-block h-4 w-4 rounded-full" style={{ background: colorVino(l.color) }} />{et(l.color)}</span>} />
       </div>
 
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
-        <Card titulo="Dónde está">
+        <Panel titulo="Dónde está">
           {!ex?.filter((e) => Number(e.saldo) > 0).length ? (
             <Vacio>El lote no tiene vino.</Vacio>
           ) : (
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th>Vasija</th><th className="text-right">Litros</th><th className="text-right">Disponible</th></tr></thead>
               <tbody>
                 {ex.filter((e) => Number(e.saldo) > 0).map((e) => (
@@ -122,11 +128,11 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                   </tr>
                 ))}
               </tbody>
-            </Tabla>
+            </TablaApilada>
           )}
-        </Card>
+        </Panel>
 
-        <Card titulo="Composición">
+        <Panel titulo="Composición">
           {!comp?.length ? <p className="mb-3 text-sm text-muted-foreground">Sin composición cargada.</p> : (
             <div className="mb-3">
               <div className="svi-barra-h mb-3 flex h-4 overflow-hidden rounded-full">
@@ -154,15 +160,15 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               </form>
             </details>
           )}
-        </Card>
+        </Panel>
       </div>
 
       {(enElaboracion || !!controles?.length || !!encubados?.length) && (
-        <Card titulo="Elaboración" className="mb-6">
+        <Panel titulo="Elaboración" className="mb-6">
           {!!encubados?.length && (
             <div className="mb-5">
               <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Uva de origen</div>
-              <Tabla>
+              <TablaApilada>
                 <thead><tr><th>Encubado</th><th>Fecha</th><th>Pesadas</th><th className="text-right">Uva</th><th className="text-right">Mosto</th><th className="text-right">Rendimiento</th><th>Estado</th></tr></thead>
                 <tbody>
                   {encubados.map((e) => (
@@ -173,11 +179,11 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                       <td className="text-right tabular-nums">{kg(e.kg)}</td>
                       <td className="text-right tabular-nums">{litros(e.litros)}</td>
                       <td className="text-right tabular-nums">{nf(Number(e.rendimiento))} L/100 kg</td>
-                      <td><Badge estado={e.vigente ? e.movimiento_estado : 'anulado'}>{e.vigente ? et(e.movimiento_estado) : 'Anulado'}</Badge></td>
+                      <td><Insignia tono={tonoEstado(e.vigente ? e.movimiento_estado : 'anulado')}>{e.vigente ? et(e.movimiento_estado) : 'Anulado'}</Insignia></td>
                     </tr>
                   ))}
                 </tbody>
-              </Tabla>
+              </TablaApilada>
             </div>
           )}
           <div className="mb-5 grid gap-6 md:grid-cols-2">
@@ -202,7 +208,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
             </details>
           )}
           {!!controles?.length && (
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th>Cuándo</th><th>Vasija</th><th className="text-right">Densidad</th><th className="text-right">°C</th><th className="text-right">°Brix</th><th>Labor</th><th>Notas</th><th></th></tr></thead>
               <tbody>
                 {controles.map((c) => (
@@ -226,27 +232,27 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                   </tr>
                 ))}
               </tbody>
-            </Tabla>
+            </TablaApilada>
           )}
-        </Card>
+        </Panel>
       )}
 
       {!!recs?.length && (
-        <Card titulo="Recomendaciones" className="mb-6 scroll-mt-4" id="recomendaciones"
-          acciones={<div className="flex gap-2"><BotonLink href={`/bodega/lotes/${l.id}/asistente`}>Asistente IA</BotonLink><BotonLink href="/bodega/recomendaciones/reglas" variante="secundario">Reglas</BotonLink></div>}>
+        <Panel titulo="Recomendaciones" className="mb-6 scroll-mt-4" id="recomendaciones"
+          accion={<div className="flex gap-2"><BotonLink href={`/bodega/lotes/${l.id}/asistente`}>Asistente IA</BotonLink><BotonLink href="/bodega/recomendaciones/reglas" variante="secundario">Reglas</BotonLink></div>}>
           <p className="mb-1 text-xs text-muted-foreground">Según los últimos análisis, la última cata y el estado del lote. Orientativas: decide el enólogo.</p>
           <ListaRecomendaciones recs={recs as Recomendacion[]} nombres={Object.fromEntries(parametros.map((p) => [p.codigo, p.nombre]))} enologo={enologo} volver={`/bodega/lotes/${l.id}`} />
-        </Card>
+        </Panel>
       )}
 
-      <Card titulo="Análisis de laboratorio" className="mb-6 scroll-mt-4" id="analisis"
-        acciones={<div className="flex gap-2"><BotonLink href={`/bodega/lotes/${l.id}/asistente`} variante="secundario">Asistente IA</BotonLink>{operaBodega && <BotonLink href={`/bodega/analisis/nuevo?lote=${l.id}`} variante="secundario">Cargar análisis</BotonLink>}</div>}>
+      <Panel titulo="Análisis de laboratorio" className="mb-6 scroll-mt-4" id="analisis"
+        accion={<div className="flex gap-2"><BotonLink href={`/bodega/lotes/${l.id}/asistente`} variante="secundario">Asistente IA</BotonLink>{operaBodega && <BotonLink href={`/bodega/analisis/nuevo?lote=${l.id}`} variante="secundario">Cargar análisis</BotonLink>}</div>}>
         {so2?.so2_molecular != null && (
           <div className={`mb-4 rounded-md border p-3 text-sm ${so2.sentido ? 'border-warning/40 bg-warning/15' : 'border-border bg-muted/50'}`}>
             <div className="font-medium">
               SO₂ molecular {valorAnalisis(so2.so2_molecular, 2)} mg/L
               {so2.molecular_objetivo != null && <span className="font-normal text-muted-foreground"> · objetivo {valorAnalisis(so2.molecular_objetivo, 1)} mg/L para {so2.color ?? 'el vino'}</span>}
-              {so2.sentido === 'bajo' && <span className="ml-2"><Badge tono="ambar">bajo</Badge></span>}
+              {so2.sentido === 'bajo' && <span className="ml-2"><Insignia tono="alerta">bajo</Insignia></span>}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">
               Con SO₂ libre {valorAnalisis(so2.so2_libre, 0)} mg/L ({fecha(so2.fecha_so2_libre)}) y pH {valorAnalisis(so2.ph, 2)} ({fecha(so2.fecha_ph)}).
@@ -263,7 +269,7 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
         )}
         {!!analisis?.length && <p className="mb-2 text-xs text-muted-foreground">Fuera de los límites de alerta (según el color del vino): ▲ alto, ▼ bajo.</p>}
         {!analisis?.length ? <Vacio>Sin análisis cargados.</Vacio> : (
-          <Tabla>
+          <TablaApilada>
             <thead>
               <tr>
                 <th>Muestra</th><th>Laboratorio</th>
@@ -301,17 +307,17 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                 );
               })}
             </tbody>
-          </Tabla>
+          </TablaApilada>
         )}
-      </Card>
+      </Panel>
 
-      <Card titulo="Catas" className="mb-6 scroll-mt-4" id="catas"
-        acciones={operaBodega && <BotonLink href={`/bodega/catas/nueva?lote=${l.id}`} variante="secundario">Cargar cata</BotonLink>}>
+      <Panel titulo="Catas" className="mb-6 scroll-mt-4" id="catas"
+        accion={operaBodega && <BotonLink href={`/bodega/catas/nueva?lote=${l.id}`} variante="secundario">Cargar cata</BotonLink>}>
         {!catas?.length ? <Vacio>Sin catas cargadas.</Vacio> : <TablaCatas catas={catas as Cata[]} conLote={false} enologo={enologo} volver={`/bodega/lotes/${l.id}`} />}
-      </Card>
+      </Panel>
 
       {(!!padres?.length || !!hijos?.length || l.lote_padre_id) && (
-        <Card titulo="Genealogía" className="mb-6">
+        <Panel titulo="Genealogía" className="mb-6">
           <div className="grid items-center gap-4 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
             <div className="space-y-2">
               {(padres ?? []).map((p) => {
@@ -335,12 +341,12 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               {!hijos?.length && <span className="text-xs text-muted-foreground">Todavía no se usó en otro lote</span>}
             </div>
           </div>
-        </Card>
+        </Panel>
       )}
 
       {!!embs?.length && (
-        <Card titulo="Embotellados" className="mb-6">
-          <Tabla>
+        <Panel titulo="Embotellados" className="mb-6">
+          <TablaApilada>
             <thead><tr><th>Lote de botella</th><th>Fecha</th><th>Producto</th><th className="text-right">Botellas</th><th className="text-right">Litros</th><th>Depósito</th><th>Estado</th></tr></thead>
             <tbody>
               {embs.map((b) => (
@@ -351,24 +357,24 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                   <td className="text-right tabular-nums">{nf((b.botellas ?? b.botellas_plan))}</td>
                   <td className="text-right tabular-nums">{litros(b.litros_usados)}</td>
                   <td>{b.deposito_nombre}</td>
-                  <td><Badge estado={b.estado}>{et(b.estado)}</Badge></td>
+                  <td><Insignia tono={tonoEstado(b.estado)}>{et(b.estado)}</Insignia></td>
                 </tr>
               ))}
             </tbody>
-          </Tabla>
-        </Card>
+          </TablaApilada>
+        </Panel>
       )}
 
       {costear && (
-        <Card titulo="Costo del lote" className="mb-6 scroll-mt-4" id="costo"
-          acciones={<Link href="/bodega/costos" className="text-xs text-muted-foreground hover:underline">Todos los costos</Link>}>
+        <Panel titulo="Costo del lote" className="mb-6 scroll-mt-4" id="costo"
+          accion={<Link href="/bodega/costos" className="text-xs text-muted-foreground hover:underline">Todos los costos</Link>}>
           {costo && (
             <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-8">
               {(['origen', 'insumos', 'elaboracion', 'guarda', 'financiero', 'otros'] as const).map((c) => (
-                <Stat key={c} label={et(`costo_${c}`)} valor={Number(costo[c]) ? pesos(costo[c]) : '—'} />
+                <Kpi key={c} etiqueta={et(`costo_${c}`)} valor={Number(costo[c]) ? pesos(costo[c]) : '—'} />
               ))}
-              <Stat label="Total" valor={pesos(costo.total)} detalle={litros(costo.litros)} />
-              <Stat label="Por litro" valor={costo.costo_litro == null ? '—' : pesos(costo.costo_litro)} tono={costo.incompleto ? 'alerta' : 'neutro'}
+              <Kpi etiqueta="Total" valor={pesos(costo.total)} detalle={litros(costo.litros)} />
+              <Kpi etiqueta="Por litro" valor={costo.costo_litro == null ? '—' : pesos(costo.costo_litro)} tono={costo.incompleto ? 'peligro' : 'neutro'}
                 detalle={costo.incompleto ? 'incompleto: falta algún precio' : 'a hoy'} />
             </div>
           )}
@@ -378,8 +384,8 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               <div className="text-xs font-medium text-muted-foreground">Precio de origen del vino que entró sin uva</div>
               <p className="text-xs text-muted-foreground">Saldo inicial, vino comprado a granel o recibido de un productor sin liquidación. La uva encubada se costea sola.</p>
               <div className="flex flex-wrap items-end gap-2">
-                <Campo label="$ por litro"><input name="precio_litro" type="number" step="any" min={0} defaultValue={origenLote?.precio_litro ?? ''} className="input w-36" /></Campo>
-                <Campo label="Notas" className="flex-1"><input name="notas" defaultValue={origenLote?.notas ?? ''} className="input w-full" /></Campo>
+                <Campo etiqueta="$ por litro"><input name="precio_litro" type="number" step="any" min={0} defaultValue={origenLote?.precio_litro ?? ''} className="input w-36" /></Campo>
+                <Campo etiqueta="Notas" className="flex-1"><input name="notas" defaultValue={origenLote?.notas ?? ''} className="input w-full" /></Campo>
                 <Enviar variante="secundario">Guardar</Enviar>
               </div>
             </form>
@@ -387,21 +393,21 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
               <input type="hidden" name="lote_id" value={l.id} />
               <div className="text-xs font-medium text-muted-foreground">Agregar un cargo a mano</div>
               <div className="grid gap-2 md:grid-cols-4">
-                <Campo label="Fecha"><input name="fecha" type="date" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
-                <Campo label="Concepto">
+                <Campo etiqueta="Fecha"><input name="fecha" type="date" defaultValue={hoy()} max={hoy()} className="input w-full" /></Campo>
+                <Campo etiqueta="Concepto">
                   <select name="concepto" className="input w-full">
                     {['otros', 'origen', 'insumos', 'elaboracion', 'guarda'].map((c) => <option key={c} value={c}>{et(`costo_${c}`)}</option>)}
                   </select>
                 </Campo>
-                <Campo label="Importe $"><input name="importe" type="number" step="any" required className="input w-full" /></Campo>
-                <Campo label="Detalle"><input name="descripcion" required className="input w-full" placeholder="Flete, análisis…" /></Campo>
+                <Campo etiqueta="Importe $"><input name="importe" type="number" step="any" required className="input w-full" /></Campo>
+                <Campo etiqueta="Detalle"><input name="descripcion" required className="input w-full" placeholder="Flete, análisis…" /></Campo>
               </div>
               <Enviar variante="secundario">Agregar cargo</Enviar>
             </form>
           </div>
           {!!cargos?.length && (
             <div className="mt-4">
-              <Tabla>
+              <TablaApilada>
                 <thead><tr><th>Fecha</th><th>Concepto</th><th>Detalle</th><th className="text-right">Importe</th><th></th></tr></thead>
                 <tbody>
                   {cargos.map((c) => (
@@ -417,16 +423,16 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                     </tr>
                   ))}
                 </tbody>
-              </Tabla>
+              </TablaApilada>
             </div>
           )}
-        </Card>
+        </Panel>
       )}
 
       {!!recall.length && (
-        <Card titulo="Dónde está este vino embotellado (recall)" className="mb-6">
+        <Panel titulo="Dónde está este vino embotellado (recall)" className="mb-6">
           <p className="mb-3 text-xs text-muted-foreground">Incluye los lotes que salieron de este (cortes, divisiones, cambios de dueño). La asignación de botellas a pedidos es automática (primero el stock más viejo).</p>
-          <Tabla>
+          <TablaApilada>
             <thead><tr><th>Lote de vino</th><th>Lote de botella</th><th>Fecha</th><th>Producto</th><th className="text-right">Botellas</th><th className="text-right">En depósitos</th><th className="text-right">Entregadas</th><th className="text-right">Distribuidores</th></tr></thead>
             <tbody>
               {recall.map((r) => (
@@ -442,15 +448,15 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                 </tr>
               ))}
             </tbody>
-          </Tabla>
-        </Card>
+          </TablaApilada>
+        </Panel>
       )}
 
       {(!!usos?.length || operaBodega) && (
-        <Card titulo="Insumos usados" className="mb-6"
-          acciones={operaBodega && <BotonLink href={`/bodega/insumos?lote=${l.id}`} variante="secundario">Registrar uso</BotonLink>}>
+        <Panel titulo="Insumos usados" className="mb-6"
+          accion={operaBodega && <BotonLink href={`/bodega/insumos?lote=${l.id}`} variante="secundario">Registrar uso</BotonLink>}>
           {!usos?.length ? <Vacio>Sin insumos enológicos registrados.</Vacio> : (
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th>Nº</th><th>Fecha</th><th>Insumo</th><th className="text-right">Cantidad</th><th>Notas</th></tr></thead>
               <tbody>
                 {usos.map((u) => (
@@ -462,14 +468,14 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                   </tr>
                 ))}
               </tbody>
-            </Tabla>
+            </TablaApilada>
           )}
-        </Card>
+        </Panel>
       )}
 
-      <Card titulo="Historial" className="mb-6">
+      <Panel titulo="Historial" className="mb-6">
         {!movs?.length ? <Vacio>Sin movimientos.</Vacio> : (
-          <Tabla>
+          <TablaApilada>
             <thead><tr><th>Nº</th><th>Fecha</th><th>Tipo</th><th>Vasijas</th><th>Motivo</th><th>Por</th><th>Estado</th></tr></thead>
             <tbody>
               {movs.map((m) => {
@@ -484,30 +490,30 @@ export default async function Lote({ params, searchParams }: { params: Promise<{
                     </td>
                     <td className="text-xs text-muted-foreground">{m.motivo}</td>
                     <td className="text-xs text-muted-foreground">{m.creado_por_nombre}</td>
-                    <td><Badge estado={anulado ? 'anulado' : m.estado}>{anulado ? 'Anulado' : et(m.estado)}</Badge></td>
+                    <td><Insignia tono={tonoEstado(anulado ? 'anulado' : m.estado)}>{anulado ? 'Anulado' : et(m.estado)}</Insignia></td>
                   </tr>
                 );
               })}
             </tbody>
-          </Tabla>
+          </TablaApilada>
         )}
-      </Card>
+      </Panel>
 
-      <Card titulo={enologo ? 'Datos del lote' : 'Datos del lote (los edita el enólogo)'}>
+      <Panel titulo={enologo ? 'Datos del lote' : 'Datos del lote (los edita el enólogo)'}>
         <form action={guardarLote} className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
           <input type="hidden" name="id" value={l.id} />
-          <Campo label="Nombre" className="lg:col-span-2"><input name="nombre" defaultValue={l.nombre ?? ''} disabled={!enologo} className="input w-full" /></Campo>
-          <Campo label="Estado">
+          <Campo etiqueta="Nombre" className="lg:col-span-2"><input name="nombre" defaultValue={l.nombre ?? ''} disabled={!enologo} className="input w-full" /></Campo>
+          <Campo etiqueta="Estado">
             <select name="estado" defaultValue={l.estado} disabled={!enologo} className="input w-full">{ESTADOS_LOTE.map((e) => <option key={e} value={e}>{et(e)}</option>)}</select>
           </Campo>
-          <Campo label="Color">
+          <Campo etiqueta="Color">
             <select name="color" defaultValue={l.color ?? ''} disabled={!enologo} className="input w-full"><option value="">—</option>{COLORES_VINO.map((c) => <option key={c} value={c}>{et(c)}</option>)}</select>
           </Campo>
-          <Campo label="Tipificación" className="lg:col-span-2"><input name="tipificacion" defaultValue={l.tipificacion ?? ''} disabled={!enologo} className="input w-full" placeholder="Reserva, joven, base espumante…" /></Campo>
-          <Campo label="Notas" className="md:col-span-3 lg:col-span-5"><input name="notas" defaultValue={l.notas ?? ''} disabled={!enologo} className="input w-full" /></Campo>
+          <Campo etiqueta="Tipificación" className="lg:col-span-2"><input name="tipificacion" defaultValue={l.tipificacion ?? ''} disabled={!enologo} className="input w-full" placeholder="Reserva, joven, base espumante…" /></Campo>
+          <Campo etiqueta="Notas" className="md:col-span-3 lg:col-span-5"><input name="notas" defaultValue={l.notas ?? ''} disabled={!enologo} className="input w-full" /></Campo>
           {enologo && <div className="flex items-end"><Enviar>Guardar</Enviar></div>}
         </form>
-      </Card>
+      </Panel>
     </>
   );
 }

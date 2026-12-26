@@ -5,9 +5,15 @@ import { armarEscenaCorte } from '@/lib/escena-trasvase';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, litros, numero, nf } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { aplicarMezclaCorte, aprobarCorte, descartarCorte, ejecutarCorte, guardarCorte, guardarPruebaCorte } from '../../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 type Control = { nivel: 'bloqueo' | 'alerta'; control: string; detalle: string };
 type Estimado = {
@@ -111,10 +117,10 @@ export default async function Corte({ params, searchParams }: { params: Promise<
 
   return (
     <>
-      <PageHeader sobre="Bodega · Vino"
+      <Encabezado sobre="Bodega · Vino"
         titulo={`Corte ${c.codigo}${c.nombre ? ` · ${c.nombre}` : ''}`}
-        sub={<>
-          <Link href="/bodega/cortes" className="link">← Cortes</Link> · <Badge estado={c.estado}>{et(c.estado)}</Badge>
+        bajada={<>
+          <Link href="/bodega/cortes" className="link">← Cortes</Link> · <Insignia tono={tonoEstado(c.estado)}>{et(c.estado)}</Insignia>
           {c.lote_id && c.estado === 'ejecutado' && <> · nació el lote <Link href={`/bodega/lotes/${c.lote_id}`} className="link">{c.lote_codigo}</Link></>}
           {c.movimiento_numero && <> · movimiento <Link href="/bodega/movimientos" className="link">#{c.movimiento_numero}</Link> ({et(c.movimiento_estado)})</>}
         </>}
@@ -123,42 +129,42 @@ export default async function Corte({ params, searchParams }: { params: Promise<
       {sp.ok && c.estado === 'ejecutado' && <RepeticionTrasvase clave={`corte:${c.id}`} confirmado={`Corte ejecutado · ${c.codigo}`} />}
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Litros del corte" valor={litros(total)} detalle={`${comps.filter((x) => Number(x.litros) > 0).length} lotes con litros`} />
-        <Stat label="Etiqueta posible" valor={<span className="text-lg">{etiqueta.nombre ?? 'Sin variedad'}</span>} detalle={et(etiqueta.tipo)} />
-        <Stat label="Corte de prueba" valor={<span className="text-lg">{c.prueba_fecha ? fecha(c.prueba_fecha) : '—'}</span>} detalle={c.prueba_puntaje != null ? `${c.prueba_puntaje} pts` : 'sin cargar'} />
-        <Stat label="Planificó" valor={<span className="text-lg">{c.creado_por_nombre ?? '—'}</span>}
+        <Kpi etiqueta="Litros del corte" valor={litros(total)} detalle={`${comps.filter((x) => Number(x.litros) > 0).length} lotes con litros`} />
+        <Kpi etiqueta="Etiqueta posible" valor={<span className="text-lg">{etiqueta.nombre ?? 'Sin variedad'}</span>} detalle={et(etiqueta.tipo)} />
+        <Kpi etiqueta="Corte de prueba" valor={<span className="text-lg">{c.prueba_fecha ? fecha(c.prueba_fecha) : '—'}</span>} detalle={c.prueba_puntaje != null ? `${c.prueba_puntaje} pts` : 'sin cargar'} />
+        <Kpi etiqueta="Planificó" valor={<span className="text-lg">{c.creado_por_nombre ?? '—'}</span>}
           detalle={c.aprobado_en ? `aprobó ${c.aprobado_por_nombre ?? '—'} · ${fecha(c.aprobado_en)}` : 'sin aprobar'} />
       </div>
 
       {editable ? (
-        <Card titulo="Borrador" className="mb-6" id="borrador">
+        <Panel titulo="Borrador" className="mb-6" id="borrador">
           <form action={guardarCorte} className="space-y-4">
             <input type="hidden" name="id" value={c.id} />
             <div className="grid gap-3 md:grid-cols-5">
-              <Campo label="Nombre del corte"><input name="nombre" defaultValue={c.nombre ?? ''} className="input w-full" /></Campo>
-              <Campo label="Nombre del lote que nace"><input name="nombre_lote" defaultValue={c.nombre_lote ?? ''} className="input w-full" placeholder={etiqueta.nombre ?? ''} /></Campo>
-              <Campo label="Color">
+              <Campo etiqueta="Nombre del corte"><input name="nombre" defaultValue={c.nombre ?? ''} className="input w-full" /></Campo>
+              <Campo etiqueta="Nombre del lote que nace"><input name="nombre_lote" defaultValue={c.nombre_lote ?? ''} className="input w-full" placeholder={etiqueta.nombre ?? ''} /></Campo>
+              <Campo etiqueta="Color">
                 <select name="color" defaultValue={c.color ?? ''} className="input w-full">
                   <option value="">—</option>
                   {['tinto', 'blanco', 'rosado', 'naranjo'].map((x) => <option key={x} value={x}>{et(x)}</option>)}
                 </select>
               </Campo>
-              <Campo label="Estado del lote nuevo" ayuda="Vacío: el menos avanzado de los componentes">
+              <Campo etiqueta="Estado del lote nuevo" ayuda="Vacío: el menos avanzado de los componentes">
                 <select name="estado_lote" defaultValue={c.estado_lote ?? ''} className="input w-full">
                   <option value="">Automático</option>
                   {['vino_nuevo', 'en_crianza', 'estabilizado', 'listo'].map((x) => <option key={x} value={x}>{et(x)}</option>)}
                 </select>
               </Campo>
-              <Campo label="Fecha prevista"><input type="date" name="fecha_plan" defaultValue={c.fecha_plan ?? ''} className="input w-full" /></Campo>
+              <Campo etiqueta="Fecha prevista"><input type="date" name="fecha_plan" defaultValue={c.fecha_plan ?? ''} className="input w-full" /></Campo>
             </div>
 
             <fieldset className="rounded-lg border border-border p-3">
               <legend className="px-1 text-xs font-medium text-muted-foreground">Lotes candidatos: litros de cada uno, o un total y el % de cada uno</legend>
               <div className="mb-2 flex items-end gap-2 text-sm">
-                <Campo label="Total (si cargás %)"><input name="total" inputMode="decimal" className="input w-32 text-right" placeholder={String(total || '')} /></Campo>
+                <Campo etiqueta="Total (si cargás %)"><input name="total" inputMode="decimal" className="input w-32 text-right" placeholder={String(total || '')} /></Campo>
               </div>
               {!comps.length ? <p className="text-sm text-muted-foreground">Sumá al menos dos lotes.</p> : (
-                <Tabla>
+                <TablaApilada>
                   <thead>
                     <tr>
                       <th>Lote</th><th>Composición</th><th className="text-right">Disponible</th>
@@ -187,10 +193,10 @@ export default async function Corte({ params, searchParams }: { params: Promise<
                       );
                     })}
                   </tbody>
-                </Tabla>
+                </TablaApilada>
               )}
               <div className="mt-2 flex flex-wrap items-end gap-2">
-                <Campo label="Sumar un lote">
+                <Campo etiqueta="Sumar un lote">
                   <select name="nuevo_lote" defaultValue="" className="input w-96 max-w-full">
                     <option value="">—</option>
                     {(candidatos ?? []).filter((l) => !loteIds.includes(l.id)).map((l) => (
@@ -205,7 +211,7 @@ export default async function Corte({ params, searchParams }: { params: Promise<
             <fieldset className="rounded-lg border border-border p-3">
               <legend className="px-1 text-xs font-medium text-muted-foreground">Vasijas de destino (con una sola, recibe todo)</legend>
               {(cd ?? []).length > 0 && (
-                <Tabla>
+                <TablaApilada>
                   <thead><tr><th>Vasija</th><th className="text-right">Capacidad</th><th>Hoy tiene</th><th className="text-right">Recibe</th><th>Quitar</th></tr></thead>
                   <tbody>
                     {(cd ?? []).map((d) => {
@@ -221,10 +227,10 @@ export default async function Corte({ params, searchParams }: { params: Promise<
                       );
                     })}
                   </tbody>
-                </Tabla>
+                </TablaApilada>
               )}
               <div className="mt-2">
-                <Campo label="Sumar una vasija (vacías u ocupadas por un lote del corte)">
+                <Campo etiqueta="Sumar una vasija (vacías u ocupadas por un lote del corte)">
                   <select name="nueva_vasija" defaultValue="" className="input w-96 max-w-full">
                     <option value="">—</option>
                     {vasijasLibres.map((v) => <option key={v.id} value={v.id}>{v.codigo} · {numero(v.capacidad_l)} L{Number(v.litros) > 0 ? ` · tiene ${numero(v.litros)} L de ${v.lote_codigo}` : ' · vacía'}</option>)}
@@ -232,13 +238,13 @@ export default async function Corte({ params, searchParams }: { params: Promise<
                 </Campo>
               </div>
             </fieldset>
-            <Campo label="Notas"><textarea name="notas" defaultValue={c.notas ?? ''} rows={2} className="input w-full" /></Campo>
+            <Campo etiqueta="Notas"><textarea name="notas" defaultValue={c.notas ?? ''} rows={2} className="input w-full" /></Campo>
             <Enviar>Guardar y recalcular</Enviar>
           </form>
-        </Card>
+        </Panel>
       ) : (
-        <Card titulo="Lotes del corte" className="mb-6">
-          <Tabla>
+        <Panel titulo="Lotes del corte" className="mb-6">
+          <TablaApilada>
             <thead><tr><th>Lote</th><th>Composición</th><th className="text-right">Litros</th><th className="text-right">%</th></tr></thead>
             <tbody>
               {comps.filter((x) => Number(x.litros) > 0).map((x) => (
@@ -250,10 +256,10 @@ export default async function Corte({ params, searchParams }: { params: Promise<
                 </tr>
               ))}
             </tbody>
-          </Tabla>
+          </TablaApilada>
           <p className="mt-2 text-sm text-muted-foreground">Destino: {(cd ?? []).map((d) => `${vas.get(d.vasija_id)?.codigo ?? '—'} (${litros(d.litros)})`).join(' · ') || '—'}</p>
           {c.notas && <p className="mt-1 text-sm text-muted-foreground">{c.notas}</p>}
-        </Card>
+        </Panel>
       )}
 
       {escena && escena.estado !== 'vacia' && (
@@ -263,19 +269,19 @@ export default async function Corte({ params, searchParams }: { params: Promise<
       )}
 
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
-        <Card titulo="Composición resultante">
+        <Panel titulo="Composición resultante">
           {!composicion.length ? <Vacio>Cargá litros a los lotes.</Vacio> : (
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th>Varietal</th><th>Añada</th><th>Origen</th><th className="text-right">%</th></tr></thead>
               <tbody>
                 {composicion.map((x, i) => (
                   <tr key={i}><td>{x.varietal}</td><td>{x.anada ?? '—'}</td><td>{x.origen ?? '—'}</td><td className="text-right tabular-nums">{fmt(x.pct, 2)} %</td></tr>
                 ))}
               </tbody>
-            </Tabla>
+            </TablaApilada>
           )}
-        </Card>
-        <Card titulo="Etiqueta">
+        </Panel>
+        <Panel titulo="Etiqueta">
           <p className="text-lg font-semibold">{etiqueta.nombre ?? 'No se puede nombrar la variedad'}</p>
           <p className="mb-2 text-sm text-muted-foreground">{et(etiqueta.tipo)}</p>
           {etiqueta.avisos?.length > 0 && <ul className="mb-2 list-disc pl-5 text-sm text-warning-foreground">{etiqueta.avisos.map((a, i) => <li key={i}>{a}</li>)}</ul>}
@@ -286,13 +292,13 @@ export default async function Corte({ params, searchParams }: { params: Promise<
               {etiqueta.regla.fuente ? ` Fuente: ${etiqueta.regla.fuente}.` : ''} Es orientativo: confirmá con la norma vigente antes de imprimir.
             </p>
           )}
-        </Card>
+        </Panel>
       </div>
 
-      <Card titulo="Análisis estimado" className="mb-6">
+      <Panel titulo="Análisis estimado" className="mb-6">
         {!estimados.length ? <Vacio>Los lotes no tienen análisis cargados: no hay con qué estimar.</Vacio> : (
           <>
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th>Parámetro</th><th>Cómo se estima</th><th className="text-right">Estimado</th><th className="text-right">Rango de los lotes</th><th className="text-right">Datos</th><th className="text-right">Corte de prueba</th><th></th></tr></thead>
               <tbody>
                 {estimados.map((e) => (
@@ -305,53 +311,53 @@ export default async function Corte({ params, searchParams }: { params: Promise<
                     <td className="text-right tabular-nums">
                       {e.prueba != null ? <>{fmt(e.prueba, e.decimales)}{e.valor != null && <span className="text-xs text-muted-foreground"> ({Number(e.prueba) - Number(e.valor) >= 0 ? '+' : ''}{fmt(Number(e.prueba) - Number(e.valor), e.decimales)})</span>}</> : '—'}
                     </td>
-                    <td>{e.fuera && <Badge tono="rojo">{e.fuera}</Badge>}</td>
+                    <td>{e.fuera && <Insignia tono="peligro">{e.fuera}</Insignia>}</td>
                   </tr>
                 ))}
               </tbody>
-            </Tabla>
+            </TablaApilada>
             <p className="mt-2 text-xs text-muted-foreground">
               Se usa el último análisis de cada lote. Lo estimado es orientativo y nunca habilita una operación: para pH, color y SO₂ libre solo se muestra el rango, porque no se mezclan en forma lineal (el SO₂ libre se combina, el pH depende de la capacidad buffer). Medilo en el corte de prueba.
             </p>
           </>
         )}
-      </Card>
+      </Panel>
 
       {borrador && (
-        <Card titulo="Controles" className="mb-6">
+        <Panel titulo="Controles" className="mb-6">
           {!controles.length ? <p className="text-sm text-success">Sin observaciones.</p> : (
             <ul className="space-y-2">
               {controles.map((x, i) => <li key={i} className={`rounded-lg border px-3 py-2 text-sm ${COLOR_NIVEL[x.nivel]}`}><span className="font-semibold">{x.control}:</span> {x.detalle}</li>)}
             </ul>
           )}
-        </Card>
+        </Panel>
       )}
 
       {editable && (
-        <Card titulo="Optimizador: sugerir proporciones" className="mb-6" id="optimizador">
+        <Panel titulo="Optimizador: sugerir proporciones" className="mb-6" id="optimizador">
           <form className="space-y-3" action={`/bodega/cortes/${c.id}#optimizador`}>
             <input type="hidden" name="opt" value="1" />
             <div className="grid gap-3 md:grid-cols-6">
-              <Campo label="Litros del corte"><input name="total" inputMode="decimal" defaultValue={sp.total ?? (total || '')} className="input w-full" required /></Campo>
+              <Campo etiqueta="Litros del corte"><input name="total" inputMode="decimal" defaultValue={sp.total ?? (total || '')} className="input w-full" required /></Campo>
               {OBJETIVOS.map((k) => (
-                <Campo key={k} label={`${nombreParam.get(k)?.nombre ?? et(k)} objetivo`}><input name={`o_${k}`} inputMode="decimal" defaultValue={sp[`o_${k}`] ?? ''} className="input w-full" /></Campo>
+                <Campo key={k} etiqueta={`${nombreParam.get(k)?.nombre ?? et(k)} objetivo`}><input name={`o_${k}`} inputMode="decimal" defaultValue={sp[`o_${k}`] ?? ''} className="input w-full" /></Campo>
               ))}
             </div>
             <div className="grid gap-3 md:grid-cols-4">
-              <Campo label="Varietal mínimo">
+              <Campo etiqueta="Varietal mínimo">
                 <select name="var" defaultValue={sp.var ?? ''} className="input w-full">
                   <option value="">—</option>
                   {varietales.map((v) => <option key={v} value={v}>{v}</option>)}
                 </select>
               </Campo>
-              <Campo label="… con al menos (%)"><input name="var_min" inputMode="decimal" defaultValue={sp.var_min ?? '85'} className="input w-full" /></Campo>
-              <Campo label="Añada">
+              <Campo etiqueta="… con al menos (%)"><input name="var_min" inputMode="decimal" defaultValue={sp.var_min ?? '85'} className="input w-full" /></Campo>
+              <Campo etiqueta="Añada">
                 <select name="anada" defaultValue={sp.anada ?? ''} className="input w-full">
                   <option value="">—</option>
                   {anadas.map((v) => <option key={v} value={v}>{v}</option>)}
                 </select>
               </Campo>
-              <Campo label="… con al menos (%)"><input name="anada_min" inputMode="decimal" defaultValue={sp.anada_min ?? '85'} className="input w-full" /></Campo>
+              <Campo etiqueta="… con al menos (%)"><input name="anada_min" inputMode="decimal" defaultValue={sp.anada_min ?? '85'} className="input w-full" /></Campo>
             </div>
             <p className="text-xs text-muted-foreground">
               Prueba todas las proporciones (de a 1 % con hasta 3 lotes, de a 2 % con 4, de a 5 % con 5, de a 10 % con 6) dentro de los Mín / Máx % y del disponible de cada lote,
@@ -363,7 +369,7 @@ export default async function Corte({ params, searchParams }: { params: Promise<
           {sp.opt && !errorOpt && !sugerencias.length && <p className="mt-3 text-sm text-muted-foreground">Ninguna combinación cumple las condiciones: aflojá los mínimos o los límites por lote.</p>}
           {sugerencias.length > 0 && (
             <div className="mt-4">
-              <Tabla>
+              <TablaApilada>
                 <thead><tr><th>#</th><th>Proporciones</th><th>Estimado vs objetivo</th><th>Varietales</th><th className="text-right">Desvío</th><th></th></tr></thead>
                 <tbody>
                   {sugerencias.map((s) => (
@@ -383,35 +389,35 @@ export default async function Corte({ params, searchParams }: { params: Promise<
                     </tr>
                   ))}
                 </tbody>
-              </Tabla>
+              </TablaApilada>
             </div>
           )}
-        </Card>
+        </Panel>
       )}
 
       {(borrador || c.estado === 'aprobado') && enologo && (
-        <Card titulo="Corte de prueba" className="mb-6" id="prueba">
+        <Panel titulo="Corte de prueba" className="mb-6" id="prueba">
           <form action={guardarPruebaCorte} className="space-y-3">
             <input type="hidden" name="id" value={c.id} />
             <p className="text-xs text-muted-foreground">La muestra armada en el laboratorio con estas proporciones: cargá lo medido para compararlo con lo estimado.</p>
             <div className="grid gap-3 md:grid-cols-6">
-              <Campo label="Fecha"><input type="date" name="fecha" defaultValue={c.prueba_fecha ?? hoy()} className="input w-full" /></Campo>
-              <Campo label="Puntaje (0–100)"><input name="puntaje" inputMode="decimal" defaultValue={c.prueba_puntaje ?? ''} className="input w-full" /></Campo>
+              <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={c.prueba_fecha ?? hoy()} className="input w-full" /></Campo>
+              <Campo etiqueta="Puntaje (0–100)"><input name="puntaje" inputMode="decimal" defaultValue={c.prueba_puntaje ?? ''} className="input w-full" /></Campo>
               {estimados.map((e) => (
-                <Campo key={e.codigo} label={`${e.nombre}${e.unidad ? ` (${e.unidad})` : ''}`}>
+                <Campo key={e.codigo} etiqueta={`${e.nombre}${e.unidad ? ` (${e.unidad})` : ''}`}>
                   <input name={`v_${e.codigo}`} inputMode="decimal" defaultValue={e.prueba != null ? String(e.prueba).replace('.', ',') : ''} className="input w-full" />
                 </Campo>
               ))}
             </div>
-            <Campo label="Notas de cata"><textarea name="notas" rows={2} defaultValue={c.prueba_notas ?? ''} className="input w-full" /></Campo>
+            <Campo etiqueta="Notas de cata"><textarea name="notas" rows={2} defaultValue={c.prueba_notas ?? ''} className="input w-full" /></Campo>
             <Enviar variante="secundario">Guardar corte de prueba</Enviar>
           </form>
-        </Card>
+        </Panel>
       )}
-      {!enologo && c.prueba_notas && <Card titulo="Corte de prueba" className="mb-6"><p className="text-sm">{c.prueba_notas}</p></Card>}
+      {!enologo && c.prueba_notas && <Panel titulo="Corte de prueba" className="mb-6"><p className="text-sm">{c.prueba_notas}</p></Panel>}
 
       {borrador && (
-        <Card titulo="Aprobación" className="mb-6">
+        <Panel titulo="Aprobación" className="mb-6">
           {jefeEnologia ? (
             bloqueos.length ? <p className="text-sm text-destructive">No se puede aprobar todavía: resolvé los bloqueos de arriba.</p> : (
               <form action={aprobarCorte} className="space-y-2">
@@ -424,11 +430,11 @@ export default async function Corte({ params, searchParams }: { params: Promise<
               </form>
             )
           ) : <p className="text-sm text-muted-foreground">Lo aprueba el jefe de enología. Hasta entonces el borrador no reserva vino.</p>}
-        </Card>
+        </Panel>
       )}
 
       {c.estado === 'aprobado' && (
-        <Card titulo="Ejecución" className="mb-6">
+        <Panel titulo="Ejecución" className="mb-6">
           {enologo ? (
             <form action={ejecutarCorte} className="space-y-2">
               <input type="hidden" name="id" value={c.id} />
@@ -437,19 +443,19 @@ export default async function Corte({ params, searchParams }: { params: Promise<
               <Enviar confirmar="¿Confirmar que el corte se hizo?">Registrar corte hecho</Enviar>
             </form>
           ) : <p className="text-sm text-muted-foreground">Aprobado: falta que el enólogo registre que se hizo.</p>}
-        </Card>
+        </Panel>
       )}
 
       {((borrador && enologo) || (c.estado === 'aprobado' && jefeEnologia)) && (
-        <Card titulo="Descartar" className="mb-6">
+        <Panel titulo="Descartar" className="mb-6">
           <form action={descartarCorte} className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="id" value={c.id} />
-            <Campo label="Motivo"><input name="motivo" required className="input w-80" /></Campo>
+            <Campo etiqueta="Motivo"><input name="motivo" required className="input w-80" /></Campo>
             <Enviar variante="secundario" confirmar="¿Descartar el corte?">{c.estado === 'aprobado' ? 'Descartar y liberar la reserva' : 'Descartar borrador'}</Enviar>
           </form>
-        </Card>
+        </Panel>
       )}
-      {c.estado === 'descartado' && <Card className="mb-6"><p className="text-sm text-destructive">Descartado el {fecha(c.descartado_en)}: {c.motivo_descarte}</p></Card>}
+      {c.estado === 'descartado' && <Panel className="mb-6"><p className="text-sm text-destructive">Descartado el {fecha(c.descartado_en)}: {c.motivo_descarte}</p></Panel>}
     </>
   );
 }

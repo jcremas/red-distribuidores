@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { et, litros } from '@/lib/format';
-import { Card, Vacio, PageHeader } from '@/components/ui';
+import { Vacio } from '@/components/ui';
 import { qrDataUrl, urlBase } from '@/lib/qr';
 import { Imprimir } from '@/components/client';
+import { Encabezado, Panel } from '@/components/svi/pagina';
 
 type Sp = { s?: string; e?: string; t?: string };
 
@@ -30,12 +31,12 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
   return (
     <>
       <div className="print:hidden">
-        <PageHeader sobre="Bodega · Instalaciones"
+        <Encabezado sobre="Bodega · Instalaciones"
           titulo="Etiquetas QR de las vasijas"
-          sub={<><Link href="/bodega/vasijas" className="link">← Vasijas</Link> · Imprimilas y pegalas en cada vasija: al escanearlas con el celular se abre la vasija (y, en un inventario, el formulario para medirla).</>}
+          bajada={<><Link href="/bodega/vasijas" className="link">← Vasijas</Link> · Imprimilas y pegalas en cada vasija: al escanearlas con el celular se abre la vasija (y, en un inventario, el formulario para medirla).</>}
           acciones={<Imprimir />}
         />
-        <Card className="mb-6">
+        <Panel className="mb-6">
           <form className="flex flex-wrap items-end gap-3 text-sm">
             <label className="flex flex-col gap-1">
               <span className="text-neutral-600">Sector</span>
@@ -56,7 +57,7 @@ export default async function Etiquetas({ searchParams }: { searchParams: Promis
             <button className="btn-sec">Ver</button>
             <span className="text-neutral-500">{etiquetas.length} etiquetas</span>
           </form>
-        </Card>
+        </Panel>
       </div>
 
       {!etiquetas.length ? (

@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { hoy, litros } from '@/lib/format';
-import { Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Vacio } from '@/components/ui';
 import { CATEGORIAS_RIO, COLOR_VINO, Rio, resumenRio, type RioDatos } from '@/components/rio-vino';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 // Río del vino (0045): los lotes como cauces en el tiempo, con afluentes y efluentes.
 export default async function RioVino({ searchParams }: { searchParams: Promise<{ desde?: string; hasta?: string; periodo?: string; lote?: string }> }) {
@@ -36,9 +39,9 @@ export default async function RioVino({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader sobre="Bodega · Mapa"
+      <Encabezado sobre="Bodega · Mapa"
         titulo={loteSel ? `Río del lote ${loteSel.codigo}` : 'Río del vino'}
-        sub={
+        bajada={
           loteSel ? (
             <>De dónde vino y a dónde fue el vino de <Link href={`/bodega/lotes/${lote}`} className="link">{loteSel.codigo}</Link>: sus antecesores, sus descendientes y lo que entró y salió. <Link href={q({ lote: null })} className="link">Ver toda la bodega</Link></>
           ) : (
@@ -47,12 +50,12 @@ export default async function RioVino({ searchParams }: { searchParams: Promise<
         }
       />
 
-      <Card className="mb-6">
+      <Panel className="mb-6">
         <form className="flex flex-wrap items-end gap-3 text-sm">
           {lote && <input type="hidden" name="lote" value={lote} />}
-          <Campo label="Desde"><input type="date" name="desde" defaultValue={desde} className="input" /></Campo>
-          <Campo label="Hasta"><input type="date" name="hasta" defaultValue={hasta} className="input" /></Campo>
-          <Campo label="Agrupar por">
+          <Campo etiqueta="Desde"><input type="date" name="desde" defaultValue={desde} className="input" /></Campo>
+          <Campo etiqueta="Hasta"><input type="date" name="hasta" defaultValue={hasta} className="input" /></Campo>
+          <Campo etiqueta="Agrupar por">
             <select name="periodo" defaultValue={periodo} className="input">
               <option value="semana">Semana</option>
               <option value="mes">Mes</option>
@@ -66,13 +69,13 @@ export default async function RioVino({ searchParams }: { searchParams: Promise<
             ))}
           </span>
         </form>
-      </Card>
+      </Panel>
 
       {error || !datos ? (
         <Vacio>No se pudo armar el río: {error?.message}</Vacio>
       ) : (
         <>
-          <Card className="mb-6">
+          <Panel className="mb-6">
             <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
               {colores.map((c) => (
                 <span key={c} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-4 rounded-sm" style={{ background: COLOR_VINO[c] ?? 'oklch(var(--gold))' }} />{c ? `Vino ${c}` : 'Sin color'}</span>
@@ -83,11 +86,11 @@ export default async function RioVino({ searchParams }: { searchParams: Promise<
             </div>
             <Rio datos={datos} resaltar={lote ?? undefined} />
             <p className="mt-2 text-xs text-muted-foreground">Pasá el mouse por un cauce para ver los litros. Los trasiegos y tratamientos no cambian los cauces. Lo pendiente y lo anulado no cuenta.</p>
-          </Card>
+          </Panel>
 
-          <Card titulo="Por lote">
+          <Panel titulo="Por lote">
             {!filas.length ? <Vacio>Sin lotes en el período.</Vacio> : (
-              <Tabla>
+              <TablaApilada>
                 <thead><tr><th>Lote</th><th>Estado</th><th className="text-right">Al inicio</th><th className="text-right">Afluentes</th><th className="text-right">De otros lotes</th><th className="text-right">A otros lotes</th><th className="text-right">Efluentes</th><th className="text-right">Al final</th><th></th></tr></thead>
                 <tbody>
                   {filas.map((l) => (
@@ -104,9 +107,9 @@ export default async function RioVino({ searchParams }: { searchParams: Promise<
                     </tr>
                   ))}
                 </tbody>
-              </Tabla>
+              </TablaApilada>
             )}
-          </Card>
+          </Panel>
         </>
       )}
     </>

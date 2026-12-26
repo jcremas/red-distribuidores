@@ -3,10 +3,13 @@ import { traerTodo } from '@/lib/traer-todo';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { COLORES_VINO, et, fecha, hoy, kg, nf } from '@/lib/format';
-import { Aviso, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { VasijasEncubado, type VasijaOpcion } from '@/components/bodega-client';
 import { encubarUva } from '../../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function Encubar({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; r?: string | string[] }> }) {
   const sp = await searchParams;
@@ -43,15 +46,15 @@ export default async function Encubar({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader sobre="Bodega · Elaboración"
+      <Encabezado sobre="Bodega · Elaboración"
         titulo="Encubar uva"
-        sub={<><Link href="/bodega/vendimia" className="link">← Vendimia</Link> · la uva se convierte en mosto y entra a una o varias vasijas como un lote</>}
+        bajada={<><Link href="/bodega/vendimia" className="link">← Vendimia</Link> · la uva se convierte en mosto y entra a una o varias vasijas como un lote</>}
       />
       <Aviso sp={sp} />
 
-      <Card titulo={`Uva que se encuba: ${kg(totalKg)}`} className="mb-6">
+      <Panel titulo={`Uva que se encuba: ${kg(totalKg)}`} className="mb-6">
         {!R.length ? <Vacio>No se encontraron las pesadas.</Vacio> : (
-          <Tabla>
+          <TablaApilada>
             <thead><tr><th>Nº</th><th>Fecha</th><th>Uva</th><th>Varietal</th><th className="text-right">Neto</th><th className="text-right">°Brix</th><th>Estado</th></tr></thead>
             <tbody>
               {R.map((r) => (
@@ -66,7 +69,7 @@ export default async function Encubar({ searchParams }: { searchParams: Promise<
                 </tr>
               ))}
             </tbody>
-          </Tabla>
+          </TablaApilada>
         )}
         <p className="mt-3 text-sm text-muted-foreground">
           {regimen === 'terceros'
@@ -75,30 +78,30 @@ export default async function Encubar({ searchParams }: { searchParams: Promise<
               ? <>Incluye uva comprada: el lote es de la bodega, régimen <b>compra</b>.</>
               : <>Uva propia: el lote es de la bodega.</>}
         </p>
-      </Card>
+      </Panel>
 
       {noDisponibles.length > 0 || mezclaMal ? (
-        <Card>
+        <Panel>
           <p className="text-sm text-destructive">
             {noDisponibles.length > 0
               ? `Las pesadas ${noDisponibles.map((r) => r.numero).join(', ')} no están disponibles (ya encubadas o anuladas).`
               : 'La uva de un productor que elaboramos a su nombre va sola: no se junta con uva propia, comprada ni de otro productor.'}{' '}
             <Link href="/bodega/vendimia" className="link">Volver y elegir de nuevo</Link>
           </p>
-        </Card>
+        </Panel>
       ) : (
         <form action={encubarUva}>
           {R.map((r) => <input key={r.id} type="hidden" name="recepcion" value={r.id} />)}
-          <Card titulo="A qué lote va" className="mb-6">
+          <Panel titulo="A qué lote va" className="mb-6">
             <div className="space-y-5">
               <div>
                 <label className="flex items-center gap-2 text-sm font-medium"><input type="radio" name="destino" value="nuevo" defaultChecked /> Lote nuevo</label>
                 <div className="mt-2 grid gap-3 pl-6 md:grid-cols-3">
-                  <Campo label="Nombre"><input name="nombre" defaultValue={`${varietales} ${R[0]?.fecha?.slice(0, 4) ?? ''}`.trim()} className="input w-full" /></Campo>
-                  <Campo label="Color">
+                  <Campo etiqueta="Nombre"><input name="nombre" defaultValue={`${varietales} ${R[0]?.fecha?.slice(0, 4) ?? ''}`.trim()} className="input w-full" /></Campo>
+                  <Campo etiqueta="Color">
                     <select name="color" defaultValue="tinto" className="input w-full">{COLORES_VINO.map((c) => <option key={c} value={c}>{et(c)}</option>)}</select>
                   </Campo>
-                  <Campo label="Arranca como">
+                  <Campo etiqueta="Arranca como">
                     <select name="estado" defaultValue="mosto" className="input w-full"><option value="mosto">Mosto</option><option value="en_fermentacion">En fermentación</option></select>
                   </Campo>
                 </div>
@@ -117,14 +120,14 @@ export default async function Encubar({ searchParams }: { searchParams: Promise<
                 </div>
               )}
             </div>
-          </Card>
-          <Card titulo="A qué vasijas entra el mosto" className="mb-6">
+          </Panel>
+          <Panel titulo="A qué vasijas entra el mosto" className="mb-6">
             <VasijasEncubado vasijas={vasijas} kg={totalKg} />
             <div className="mt-4 grid gap-3 md:grid-cols-3">
-              <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
-              <Campo label="Notas" className="md:col-span-2"><input name="notas" className="input w-full" placeholder="Despalillado, sulfitado, enzimas…" /></Campo>
+              <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
+              <Campo etiqueta="Notas" className="md:col-span-2"><input name="notas" className="input w-full" placeholder="Despalillado, sulfitado, enzimas…" /></Campo>
             </div>
-          </Card>
+          </Panel>
           <div className="flex flex-wrap items-center gap-4">
             {enologo && (
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="confirmar" defaultChecked className="h-4 w-4" /> Confirmar en el acto</label>

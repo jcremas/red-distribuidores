@@ -5,9 +5,14 @@ import { traerTodo } from '@/lib/traer-todo';
 import { redirect } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, kg, litros, pesos, nf } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, BotonLink, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { anularLiquidacionUva } from '../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { tonoDeColor, tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
 
 export default async function Liquidaciones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; pagina?: string }> }) {
   const sp = await searchParams;
@@ -51,9 +56,9 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader sobre="Bodega · Gestión"
+      <Encabezado sobre="Bodega · Gestión"
         titulo="Liquidaciones de uva"
-        sub="Compra de uva (le debemos al productor) y servicio de elaboración (nos debe), con pago en vino. Todo queda en la cuenta corriente del proveedor."
+        bajada="Compra de uva (le debemos al productor) y servicio de elaboración (nos debe), con pago en vino. Todo queda en la cuenta corriente del proveedor."
         acciones={
           <ExportarCSV
             nombre="liquidaciones-uva"
@@ -64,32 +69,32 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
       <Aviso sp={sp} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Pesadas sin liquidar" valor={(pend ?? []).length} detalle={kg((pend ?? []).reduce((s, r) => s + Number(r.neto_kg), 0))} tono={(pend ?? []).length ? 'alerta' : 'neutro'} />
-        <Stat label="Compras liquidadas" valor={pesos(aPagar)} detalle="facturas en la cuenta de los productores" />
-        <Stat label="Servicio a cobrar" valor={pesos(aCobrar)} detalle="después del pago en vino" />
-        <Stat label="Cobrado en vino" valor={pesos(enVino)} />
+        <Kpi etiqueta="Pesadas sin liquidar" valor={(pend ?? []).length} detalle={kg((pend ?? []).reduce((s, r) => s + Number(r.neto_kg), 0))} tono={(pend ?? []).length ? 'peligro' : 'neutro'} />
+        <Kpi etiqueta="Compras liquidadas" valor={pesos(aPagar)} detalle="facturas en la cuenta de los productores" />
+        <Kpi etiqueta="Servicio a cobrar" valor={pesos(aCobrar)} detalle="después del pago en vino" />
+        <Kpi etiqueta="Cobrado en vino" valor={pesos(enVino)} />
       </div>
 
       <div className="mb-6 grid gap-6 lg:grid-cols-3">
-        <Card titulo="Para liquidar" className="lg:col-span-2">
+        <Panel titulo="Para liquidar" className="lg:col-span-2">
           {!G.length ? <Vacio>No hay uva comprada ni elaborada para terceros sin liquidar.</Vacio> : (
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th>Productor</th><th>Qué</th><th className="text-right">Pesadas</th><th className="text-right">Kg</th><th></th></tr></thead>
               <tbody>
                 {G.map((g) => (
                   <tr key={`${g.prov}|${g.tipo}`}>
                     <td className="font-medium">{g.productor}</td>
-                    <td><Badge tono={g.tipo === 'compra' ? 'vino' : 'azul'}>{g.tipo === 'compra' ? 'Compra de uva' : 'Elaboración'}</Badge>{g.sinEncubar > 0 && <span className="ml-2 text-xs text-muted-foreground">{g.sinEncubar} sin encubar</span>}</td>
+                    <td><Insignia tono={tonoDeColor(g.tipo === 'compra' ? 'vino' : 'azul')}>{g.tipo === 'compra' ? 'Compra de uva' : 'Elaboración'}</Insignia>{g.sinEncubar > 0 && <span className="ml-2 text-xs text-muted-foreground">{g.sinEncubar} sin encubar</span>}</td>
                     <td className="text-right tabular-nums">{g.pesadas}</td>
                     <td className="text-right tabular-nums">{kg(g.kg)}</td>
                     <td className="text-right"><BotonLink href={`/bodega/liquidaciones/nueva?prov=${g.prov}&tipo=${g.tipo}`} variante="secundario">Liquidar</BotonLink></td>
                   </tr>
                 ))}
               </tbody>
-            </Tabla>
+            </TablaApilada>
           )}
-        </Card>
-        <Card titulo="Vino de terceros en la bodega">
+        </Panel>
+        <Panel titulo="Vino de terceros en la bodega">
           {!porDueno.size ? <Vacio>No hay vino de terceros.</Vacio> : (
             <ul className="space-y-1 text-sm">
               {[...porDueno.values()].sort((a, b) => b.litros - a.litros).map((x) => (
@@ -104,12 +109,12 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
             </div>
           )}
           <p className="mt-4 text-xs text-muted-foreground">El cambio de dueño del vino (p. ej. cobro del servicio en vino) lo registra el enólogo desde el lote.</p>
-        </Card>
+        </Panel>
       </div>
 
-      <Card titulo="Liquidaciones">
+      <Panel titulo="Liquidaciones">
         {!liqs?.length ? <Vacio>Todavía no hay liquidaciones.</Vacio> : (
-          <Tabla>
+          <TablaApilada>
             <thead><tr><th>Nº</th><th>Fecha</th><th>Productor</th><th>Tipo</th><th>Pesadas</th><th className="text-right">Cantidad</th><th className="text-right">Precio</th><th className="text-right">Importe</th><th className="text-right">En vino</th><th>Estado</th><th></th></tr></thead>
             <tbody>
               {liqs.map((l) => (
@@ -123,7 +128,7 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
                   <td className="text-right tabular-nums">{pesos(l.precio)}</td>
                   <td className="text-right tabular-nums">{pesos(l.importe)}</td>
                   <td className="text-right tabular-nums text-xs">{l.vino_litros ? <>{litros(l.vino_litros)}<div>{pesos(l.vino_importe)}</div></> : '—'}</td>
-                  <td><Badge estado={l.anulada ? 'anulado' : 'confirmado'}>{l.anulada ? 'Anulada' : 'Vigente'}</Badge>{l.anulada && l.motivo_anulacion && <div className="text-xs">{l.motivo_anulacion}</div>}</td>
+                  <td><Insignia tono={tonoEstado(l.anulada ? 'anulado' : 'confirmado')}>{l.anulada ? 'Anulada' : 'Vigente'}</Insignia>{l.anulada && l.motivo_anulacion && <div className="text-xs">{l.motivo_anulacion}</div>}</td>
                   <td>
                     {!l.anulada && (
                       <details>
@@ -139,9 +144,9 @@ export default async function Liquidaciones({ searchParams }: { searchParams: Pr
                 </tr>
               ))}
             </tbody>
-          </Tabla>
+          </TablaApilada>
         )}
-      </Card>
+      </Panel>
       <Paginador total={count ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={(n) => (n > 1 ? `/bodega/liquidaciones?pagina=${n}` : '/bodega/liquidaciones')} />
     </>
   );

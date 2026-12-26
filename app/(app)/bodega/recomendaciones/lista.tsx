@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { et, fecha } from '@/lib/format';
-import { Badge } from '@/components/ui';
+
 import { Enviar } from '@/components/client';
 import { crearOrdenRecomendacion, posponerRecomendacion, reactivarRecomendacion } from '../acciones';
 import { valorAnalisis } from '../analisis/valor';
+import { tonoDeColor } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
 
 export type Recomendacion = {
   lote_id: string; lote_codigo: string; lote_nombre: string | null; regla_id: string; codigo: string; nombre: string;
@@ -26,7 +28,7 @@ export function ListaRecomendaciones({ recs, nombres, enologo, volver, conLote =
       {ordenarRecomendaciones(recs).map((r) => (
         <li key={`${r.lote_id}:${r.regla_id}`} className="py-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tono={r.prioridad === 'alta' ? 'rojo' : r.prioridad === 'normal' ? 'ambar' : 'gris'}>{r.prioridad === 'alta' ? 'Prioridad alta' : r.prioridad === 'normal' ? 'Prioridad normal' : 'Prioridad baja'}</Badge>
+            <Insignia tono={tonoDeColor(r.prioridad === 'alta' ? 'rojo' : r.prioridad === 'normal' ? 'ambar' : 'gris')}>{r.prioridad === 'alta' ? 'Prioridad alta' : r.prioridad === 'normal' ? 'Prioridad normal' : 'Prioridad baja'}</Insignia>
             {conLote && <Link href={`/bodega/lotes/${r.lote_id}#recomendaciones`} className="link font-medium">{r.lote_codigo}</Link>}
             <span className="font-medium">{r.nombre}</span>
             {r.orden_id && <Link href="/bodega/ordenes" className="text-xs link">Orden Nº {r.orden_numero} ({et(r.orden_estado ?? '')})</Link>}

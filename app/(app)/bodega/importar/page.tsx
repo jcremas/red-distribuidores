@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
-import { Aviso, Card, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Importador, type Columna } from '@/components/importador-bodega';
 import { importarSaldos, importarVasijas } from '../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
 
 const VASIJAS: Columna[] = [
   { clave: 'establecimiento', titulo: 'Establecimiento', obligatoria: true, ejemplo: ['Bodega Central', 'Bodega Central', 'Bodega Central'], ayuda: 'si no existe se crea' },
@@ -43,13 +44,13 @@ export default async function Importar({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader sobre="Bodega · Gestión"
+      <Encabezado sobre="Bodega · Gestión"
         titulo="Importar planillas"
-        sub="Para arrancar: cargá de una vez las vasijas y el vino que ya hay en la bodega, desde las planillas del relevamiento"
+        bajada="Para arrancar: cargá de una vez las vasijas y el vino que ya hay en la bodega, desde las planillas del relevamiento"
       />
       <Aviso sp={sp} />
       {!enologo ? (
-        <Card><p className="text-sm text-muted-foreground">La importación la hace el enólogo (o un administrador).</p></Card>
+        <Panel><p className="text-sm text-muted-foreground">La importación la hace el enólogo (o un administrador).</p></Panel>
       ) : (
         <>
           <ol className="mb-4 grid gap-3 text-sm md:grid-cols-2">
@@ -66,7 +67,7 @@ export default async function Importar({ searchParams }: { searchParams: Promise
               </Link>
             </li>
           </ol>
-          <Card titulo={p === 'vasijas' ? 'Vasijas' : 'Saldos iniciales de vino'}>
+          <Panel titulo={p === 'vasijas' ? 'Vasijas' : 'Saldos iniciales de vino'}>
             <p className="mb-4 text-sm text-muted-foreground">
               {p === 'vasijas'
                 ? 'Descargá la plantilla, completala en Excel (una fila por vasija) y pegala o subila. Se puede importar varias veces: las vasijas con el mismo código se actualizan.'
@@ -77,7 +78,7 @@ export default async function Importar({ searchParams }: { searchParams: Promise
             ) : (
               <Importador key="saldos" nombre="saldos-iniciales" columnas={SALDOS} accion={importarSaldos} conFecha />
             )}
-          </Card>
+          </Panel>
         </>
       )}
     </>

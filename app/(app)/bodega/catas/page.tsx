@@ -3,8 +3,8 @@ import { Paginador } from '@/components/svi/lista';
 import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import Link from 'next/link';
 import { FlaskConical, Plus } from 'lucide-react';
-import { Aviso, Card } from '@/components/ui';
-import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
+import { Aviso } from '@/components/ui';
+import { BOTON, Encabezado, Vacio, Panel } from '@/components/svi/pagina';
 import { TablaCatas, type Cata } from './tabla-catas';
 
 export default async function Catas({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; pagina?: string }> }) {
@@ -20,9 +20,9 @@ export default async function Catas({ searchParams }: { searchParams: Promise<{ 
           {operaBodega && <Link href="/bodega/catas/nueva" className={BOTON.primario}><Plus className="h-4 w-4" aria-hidden /> Nueva cata</Link>}
         </>} />
       <Aviso sp={sp} />
-      <Card>
+      <Panel>
         {!data?.length ? <Vacio titulo="Todavía no hay catas" /> : <TablaCatas catas={data as Cata[]} conLote enologo={enologo} volver="/bodega/catas" />}
-      </Card>
+      </Panel>
       <Paginador total={count ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={(n) => (n > 1 ? `/bodega/catas?pagina=${n}` : '/bodega/catas')} />
     </div>
   );

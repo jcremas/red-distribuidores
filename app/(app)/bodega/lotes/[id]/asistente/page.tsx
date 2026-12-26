@@ -2,12 +2,16 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, fechaLocal, numero } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { iaConfigurada } from '@/lib/ia/asistente';
 import type { RespuestaIA } from '@/lib/ia/esquema';
 import { consultarAsistenteLote, crearOrdenAsistente, decidirConsultaIA, guardarConfigIA } from '../../../acciones';
 import { BotonValor } from '@/components/boton-valor';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { tonoDeColor, tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { Campo } from '@/components/svi/hoja';
 
 // La consulta al asistente puede tardar un par de minutos.
 export const maxDuration = 300;
@@ -32,7 +36,7 @@ function Respuesta({ c, loteId, enologo }: { c: Consulta; loteId: string; enolog
           <ul className="space-y-2">
             {r.diagnostico.map((d, i) => (
               <li key={i}>
-                <Badge tono={TONO_GRAVEDAD[d.gravedad]}>{et(d.gravedad)}</Badge> <span className="font-medium">{d.problema}</span>
+                <Insignia tono={tonoDeColor(TONO_GRAVEDAD[d.gravedad])}>{et(d.gravedad)}</Insignia> <span className="font-medium">{d.problema}</span>
                 {d.evidencia && <div className="text-xs text-muted-foreground">{d.evidencia}</div>}
               </li>
             ))}
@@ -47,7 +51,7 @@ function Respuesta({ c, loteId, enologo }: { c: Consulta; loteId: string; enolog
               <li key={i} className="rounded-lg border border-border p-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <span className="font-medium">{i + 1}. {a.titulo}</span> <Badge estado={a.prioridad}>{et(a.prioridad)}</Badge>{' '}
+                    <span className="font-medium">{i + 1}. {a.titulo}</span> <Insignia tono={tonoEstado(a.prioridad)}>{et(a.prioridad)}</Insignia>{' '}
                     <span className="text-xs text-muted-foreground">{et(a.tipo_orden)}</span>
                   </div>
                   {enologo && (
@@ -92,7 +96,7 @@ function Respuesta({ c, loteId, enologo }: { c: Consulta; loteId: string; enolog
         <form action={decidirConsultaIA} className="flex flex-wrap items-end gap-2 border-t border-border pt-3">
           <input type="hidden" name="id" value={c.id} />
           <input type="hidden" name="lote_id" value={loteId} />
-          <Campo label="¿Sirvió? (ayuda a evaluar el asistente)" className="min-w-64 flex-1">
+          <Campo etiqueta="¿Sirvió? (ayuda a evaluar el asistente)" className="min-w-64 flex-1">
             <input name="nota_decision" defaultValue={c.nota_decision ?? ''} className="input w-full" placeholder="Comentario opcional: qué estuvo bien o mal" />
           </Campo>
           <BotonValor name="decision" value="util" className={c.decision === 'util' ? 'btn' : 'btn-sec'}>Sirvió</BotonValor>
@@ -123,13 +127,13 @@ export default async function AsistenteLote({ params, searchParams }: { params: 
 
   return (
     <>
-      <PageHeader sobre="Bodega · Vino"
+      <Encabezado sobre="Bodega · Vino"
         titulo={`Asistente · Lote ${l.codigo}`}
-        sub={<><Link href={`/bodega/lotes/${l.id}`} className="link">← Volver al lote</Link> · Lee los análisis, las catas, el SO₂, las recomendaciones de las reglas y los movimientos del lote, y sugiere qué hacer. Orienta: decide el enólogo.</>}
+        bajada={<><Link href={`/bodega/lotes/${l.id}`} className="link">← Volver al lote</Link> · Lee los análisis, las catas, el SO₂, las recomendaciones de las reglas y los movimientos del lote, y sugiere qué hacer. Orienta: decide el enólogo.</>}
       />
       <Aviso sp={sp} />
 
-      <Card titulo="Nueva consulta" className="mb-4">
+      <Panel titulo="Nueva consulta" className="mb-4">
         {!configurada ? (
           <p className="text-sm text-muted-foreground">
             Falta configurar la clave de la API de Claude. Un administrador la crea en platform.claude.com (API Keys) y la carga en Vercel →
@@ -142,7 +146,7 @@ export default async function AsistenteLote({ params, searchParams }: { params: 
         ) : (
           <form action={consultarAsistenteLote} className="space-y-3">
             <input type="hidden" name="lote_id" value={l.id} />
-            <Campo label="Pregunta (opcional)" ayuda="Sin pregunta, hace una lectura general del lote.">
+            <Campo etiqueta="Pregunta (opcional)" ayuda="Sin pregunta, hace una lectura general del lote.">
               <textarea name="pregunta" rows={3} maxLength={2000} className="input w-full" placeholder="¿Cómo bajo la volátil sin afectar el aroma? ¿Está listo para fraccionar? ¿Por qué se frenó la fermentación?" />
             </Campo>
             <div className="flex flex-wrap items-center gap-3">
@@ -151,15 +155,15 @@ export default async function AsistenteLote({ params, searchParams }: { params: 
             </div>
           </form>
         )}
-      </Card>
+      </Panel>
 
       {!consultas.length ? (
-        <Card><Vacio>Todavía no se consultó al asistente por este lote.</Vacio></Card>
+        <Panel><Vacio>Todavía no se consultó al asistente por este lote.</Vacio></Panel>
       ) : (
         consultas.map((c, i) => (
-          <Card key={c.id} className="mb-4"
+          <Panel key={c.id} className="mb-4"
             titulo={<>Consulta Nº {c.numero} · {hora(c.created_at)}{c.pedido_por_nombre ? ` · ${c.pedido_por_nombre}` : ''}</>}
-            acciones={c.estado === 'error' ? <Badge tono="rojo">Error</Badge> : c.estado === 'en_curso' ? <Badge tono="ambar">Sin terminar</Badge> : c.decision !== 'pendiente' ? <Badge tono={c.decision === 'util' ? 'verde' : 'gris'}>{c.decision === 'util' ? 'Sirvió' : 'No sirvió'}</Badge> : undefined}>
+            accion={c.estado === 'error' ? <Insignia tono="peligro">Error</Insignia> : c.estado === 'en_curso' ? <Insignia tono="alerta">Sin terminar</Insignia> : c.decision !== 'pendiente' ? <Insignia tono={tonoDeColor(c.decision === 'util' ? 'verde' : 'gris')}>{c.decision === 'util' ? 'Sirvió' : 'No sirvió'}</Insignia> : undefined}>
             {c.pregunta && <p className="mb-3 rounded-lg bg-muted/50 p-3 text-sm italic">“{c.pregunta}”</p>}
             {c.estado === 'error' ? (
               <p className="text-sm text-destructive">{c.error}</p>
@@ -174,19 +178,19 @@ export default async function AsistenteLote({ params, searchParams }: { params: 
               </details>
             )}
             {c.tokens_entrada != null && <p className="mt-2 text-right text-xs text-muted-foreground">{c.modelo} · {numero(c.tokens_entrada)} + {numero(c.tokens_salida)} tokens</p>}
-          </Card>
+          </Panel>
         ))
       )}
 
       {admin && cfg && (
-        <Card titulo="Configuración del asistente (administrador)">
+        <Panel titulo="Configuración del asistente (administrador)">
           <form action={guardarConfigIA} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="volver" value={ruta} />
             <label className="flex h-9 items-center gap-2 text-sm"><input type="checkbox" name="activo" defaultChecked={cfg.activo} /> Activo</label>
-            <Campo label="Tope de consultas en 24 h"><input name="consultas_por_dia" inputMode="numeric" defaultValue={cfg.consultas_por_dia} className="input w-28 tabular-nums" /></Campo>
+            <Campo etiqueta="Tope de consultas en 24 h"><input name="consultas_por_dia" inputMode="numeric" defaultValue={cfg.consultas_por_dia} className="input w-28 tabular-nums" /></Campo>
             <Enviar variante="secundario">Guardar</Enviar>
           </form>
-        </Card>
+        </Panel>
       )}
     </>
   );
