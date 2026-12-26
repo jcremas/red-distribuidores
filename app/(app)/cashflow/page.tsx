@@ -3,8 +3,16 @@ import { traerTodo } from '@/lib/traer-todo';
 import { resumenAFacturar } from '@/lib/resumenes';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, nf, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Filtros, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
+import { BOTON, Encabezado, Panel, Vacio } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { Insignia } from '@/components/svi/insignias';
+import { EnviarSvi } from '@/components/svi/enviar';
+import { Campo, Hoja } from '@/components/svi/hoja';
+import { ListaAdaptable } from '@/components/svi/lista';
+
+const caja = 'h-11 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground md:h-9';
 import { Barras } from '@/components/Barras';
 import { guardarCuentaFondos, guardarIngresoPrevisto, marcarIngresoPrevisto, registrarSaldoFondos } from '../acciones';
 
@@ -74,11 +82,15 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
   const primerNegativo = filas.find((r) => r.saldo_final < 0);
   const nombrePeriodo = (d: string) => (porMes ? `${MESES[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}` : `semana del ${fecha(d)}`);
 
+  const volverA = `/cashflow?${qs}`;
+  const conMovimiento = (r: { ingresos: number; egresos: number }) => Number(r.ingresos) > 0 || Number(r.egresos) > 0;
+  const nombreOrigen = ['Cobro facturas', 'Cheques terceros', 'Otros ingresos', 'Proveedores', 'Pendientes', 'Cheques propios'];
+
   return (
-    <>
-      <PageHeader sobre="Administración · Finanzas"
+    <div className="font-svi">
+      <Encabezado sobre="Administración · Finanzas"
         titulo="Cashflow"
-        sub="Proyección de caja: lo disponible hoy, lo que vamos a cobrar y lo que vamos a pagar"
+        bajada="Proyección de caja: lo disponible hoy, lo que vamos a cobrar y lo que vamos a pagar"
         acciones={
           <ExportarCSV
             nombre={`cashflow-${h}`}
@@ -92,21 +104,22 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
       />
       <Aviso sp={{ ok: sp.ok, error: sp.error ?? error?.message }} />
 
-      <Filtros>
-        <Campo label="Horizonte">
-          <select name="h" defaultValue={meses} className="input">{[3, 6, 12].map((m) => <option key={m} value={m}>{m} meses</option>)}</select>
-        </Campo>
-        <Campo label="Ver por">
-          <select name="p" defaultValue={porMes ? 'mes' : 'semana'} className="input"><option value="semana">Semana</option><option value="mes">Mes</option></select>
-        </Campo>
-        <Campo label="Facturas vencidas de distribuidores: se cobra" ayuda="Supuesto sobre lo que ya está vencido">
-          <div className="flex gap-2">
-            <select name="pct" defaultValue={pct} className="input">{[0, 25, 50, 75, 100].map((x) => <option key={x} value={x}>{x} %</option>)}</select>
-            <select name="dias" defaultValue={dias} className="input">{[7, 15, 30, 60, 90].map((x) => <option key={x} value={x}>en {x} días</option>)}</select>
+      <form action="/cashflow" className="mb-5 grid grid-cols-2 gap-3 rounded-xl border border-border bg-card p-3 sm:flex sm:flex-wrap sm:items-end print:hidden">
+        <label className="text-xs text-muted-foreground">Horizonte
+          <select name="h" defaultValue={meses} className={`mt-1 ${caja}`}>{[3, 6, 12].map((m) => <option key={m} value={m}>{m} meses</option>)}</select>
+        </label>
+        <label className="text-xs text-muted-foreground">Ver por
+          <select name="p" defaultValue={porMes ? 'mes' : 'semana'} className={`mt-1 ${caja}`}><option value="semana">Semana</option><option value="mes">Mes</option></select>
+        </label>
+        <fieldset className="col-span-2 text-xs text-muted-foreground sm:col-span-1">
+          <legend>Facturas vencidas de distribuidores: se cobra</legend>
+          <div className="mt-1 grid grid-cols-2 gap-2">
+            <select name="pct" defaultValue={pct} aria-label="Porcentaje que se cobra" className={caja}>{[0, 25, 50, 75, 100].map((x) => <option key={x} value={x}>{x} %</option>)}</select>
+            <select name="dias" defaultValue={dias} aria-label="En cuántos días" className={caja}>{[7, 15, 30, 60, 90].map((x) => <option key={x} value={x}>en {x} días</option>)}</select>
           </div>
-        </Campo>
-        <button className="btn-sec">Ver</button>
-      </Filtros>
+        </fieldset>
+        <button className={`${BOTON.borde} col-span-2 sm:col-span-1`}>Ver</button>
+      </form>
 
       {primerNegativo && (
         <div className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -115,20 +128,18 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
         </div>
       )}
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Stat
-          label="Disponible hoy"
-          valor={pesos(disponible)}
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <Kpi etiqueta="Disponible hoy" valor={pesos(disponible)}
           detalle={!activas.length ? 'Cargá tus cajas y bancos abajo' : desactualizado ? `Hay saldos viejos (${fecha(masVieja)}): actualizalos` : `Saldos al ${fecha(masVieja)}`}
-          tono={desactualizado ? 'alerta' : 'neutro'}
-        />
-        <Stat label={`Ingresos a ${meses} meses`} valor={pesos(totIng)} tono="ok" />
-        <Stat label={`Egresos a ${meses} meses`} valor={pesos(totEgr)} />
-        <Stat label={`Saldo al ${fecha(hasta)}`} valor={pesos(saldo)} tono={saldo < 0 ? 'alerta' : 'neutro'} />
-        <Stat label="Punto más bajo" valor={pesos(minimo?.saldo_final ?? disponible)} detalle={minimo ? nombrePeriodo(minimo.inicio) : undefined} tono={(minimo?.saldo_final ?? 0) < 0 ? 'alerta' : 'neutro'} />
+          tono={desactualizado ? 'alerta' : 'neutro'} />
+        <Kpi etiqueta={`Ingresos a ${meses} meses`} valor={pesos(totIng)} tono="ok" orden={1} />
+        <Kpi etiqueta={`Egresos a ${meses} meses`} valor={pesos(totEgr)} orden={2} />
+        <Kpi etiqueta={`Saldo al ${fecha(hasta)}`} valor={pesos(saldo)} tono={saldo < 0 ? 'peligro' : 'neutro'} orden={3} />
+        <Kpi etiqueta="Punto más bajo" valor={pesos(minimo?.saldo_final ?? disponible)} detalle={minimo ? nombrePeriodo(minimo.inicio) : undefined} tono={(minimo?.saldo_final ?? 0) < 0 ? 'peligro' : 'neutro'} orden={4} />
       </div>
 
-      <Card titulo={`Saldo proyectado al cierre de cada ${porMes ? 'mes' : 'semana'}`} className="mb-6">
+      <Panel titulo={`Saldo proyectado al cierre de cada ${porMes ? 'mes' : 'semana'}`} className="mb-6"
+        bajada="Barras hacia abajo: saldo negativo. Pasá el mouse o tocá cada barra para ver lo que entra y sale.">
         <Barras
           datos={filas.map((r) => ({
             etiqueta: corto(r.inicio, porMes),
@@ -138,142 +149,159 @@ export default async function Cashflow({ searchParams }: { searchParams: Promise
           formato={enMiles}
           alto={220}
         />
-        <p className="mt-1 text-xs text-muted-foreground">Barras hacia abajo: saldo negativo. Pasá el mouse sobre cada barra para ver lo que entra y sale. El detalle está en la tabla.</p>
-      </Card>
+      </Panel>
 
-      <Card titulo={`Por ${porMes ? 'mes' : 'semana'}`} className="mb-6">
-        <Tabla>
-          <thead>
-            <tr>
-              <th>{porMes ? 'Mes' : 'Semana del'}</th><th className="num">Saldo inicial</th>
-              <th className="num">Cobro facturas</th><th className="num">Cheques terceros</th><th className="num">Otros ingresos</th>
-              <th className="num">Proveedores</th><th className="num">Pendientes</th><th className="num">Cheques propios</th>
-              <th className="num">Neto</th><th className="num">Saldo final</th><th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {filas.map((r) => (
-              <tr key={r.inicio} className={sp.ver === r.inicio ? 'bg-accent/40' : ''}>
-                <td>{porMes ? nombrePeriodo(r.inicio) : fecha(r.inicio)}</td>
-                <td className="num text-muted-foreground">{pesos(r.saldo_inicial)}</td>
-                {ORIGENES.map((o, i) => (
-                  <td key={o} className={`num ${Number(r[o]) === 0 ? 'text-muted-foreground' : i < 3 ? 'text-success' : ''}`}>{Number(r[o]) === 0 ? '—' : pesos(i < 3 ? r[o] : -r[o])}</td>
+      <section className="mb-6">
+        <h2 className="mb-2 text-[15px] font-semibold">Por {porMes ? 'mes' : 'semana'}</h2>
+        <ListaAdaptable
+          vacio={filas.length ? undefined : <Vacio titulo="Sin datos" />}
+          tabla={
+            <table className="tabla w-full text-sm">
+              <thead>
+                <tr>
+                  <th>{porMes ? 'Mes' : 'Semana del'}</th><th className="num">Saldo inicial</th>
+                  {nombreOrigen.map((n) => <th key={n} className="num">{n}</th>)}
+                  <th className="num">Neto</th><th className="num">Saldo final</th><th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {filas.map((r) => (
+                  <tr key={r.inicio} className={sp.ver === r.inicio ? 'bg-accent/40' : ''}>
+                    <td>{porMes ? nombrePeriodo(r.inicio) : fecha(r.inicio)}</td>
+                    <td className="num text-muted-foreground">{pesos(r.saldo_inicial)}</td>
+                    {ORIGENES.map((o, i) => (
+                      <td key={o} className={`num ${Number(r[o]) === 0 ? 'text-muted-foreground' : i < 3 ? 'text-success' : ''}`}>{Number(r[o]) === 0 ? '—' : pesos(i < 3 ? r[o] : -r[o])}</td>
+                    ))}
+                    <td className={`num ${Number(r.neto) < 0 ? 'text-destructive' : ''}`}>{pesos(r.neto)}</td>
+                    <td className={`num font-medium ${r.saldo_final < 0 ? 'text-destructive' : ''}`}>{pesos(r.saldo_final)}</td>
+                    <td className="text-right">{conMovimiento(r) && <Link href={`/cashflow?${qs}&ver=${r.inicio}`} className="link text-xs">Detalle</Link>}</td>
+                  </tr>
                 ))}
-                <td className={`num ${Number(r.neto) < 0 ? 'text-destructive' : ''}`}>{pesos(r.neto)}</td>
-                <td className={`num font-medium ${r.saldo_final < 0 ? 'text-destructive' : ''}`}>{pesos(r.saldo_final)}</td>
-                <td className="text-right">{(Number(r.ingresos) > 0 || Number(r.egresos) > 0) && <Link href={`/cashflow?${qs}&ver=${r.inicio}#detalle`} className="link text-xs">Detalle</Link>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </Tabla>
-        {!filas.length && <Vacio>Sin datos.</Vacio>}
+              </tbody>
+            </table>
+          }
+          tarjetas={filas.map((r) => {
+            const cuerpo = (
+              <>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{porMes ? nombrePeriodo(r.inicio) : `Semana del ${fecha(r.inicio)}`}</span>
+                  <span className="block text-xs text-muted-foreground">Entra <span className="text-success">{pesos(r.ingresos)}</span> · sale {pesos(r.egresos)} · neto <span className={Number(r.neto) < 0 ? 'text-destructive' : ''}>{pesos(r.neto)}</span></span>
+                </span>
+                <span className="text-right"><span className={`block font-medium tabular-nums ${r.saldo_final < 0 ? 'text-destructive' : ''}`}>{pesos(r.saldo_final)}</span><span className="block text-xs text-muted-foreground">saldo final</span></span>
+              </>
+            );
+            return (
+              <li key={r.inicio}>
+                {conMovimiento(r)
+                  ? <Link href={`/cashflow?${qs}&ver=${r.inicio}`} className={`flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent/50 ${sp.ver === r.inicio ? 'bg-accent/40' : ''}`}>{cuerpo}</Link>
+                  : <div className="flex items-center gap-3 px-4 py-3 text-sm">{cuerpo}</div>}
+              </li>
+            );
+          })} />
         <p className="mt-2 text-xs text-muted-foreground">
           Las facturas de distribuidores entran en su vencimiento. Lo entregado o vendido en consignación y todavía sin facturar ({pesos(aFacturar)}, ver <Link href="/cuenta-corriente/a-facturar" className="link">A facturar</Link>) no entra hasta que se facture. Lo ya vencido entra según el supuesto de arriba. Los cheques de terceros entran en su fecha de cobro, incluidos los depositados. Lo que tenemos que pagar y ya venció se cuenta para hoy. No se consideran oportunidades del CRM ni pagos informados sin confirmar.
         </p>
-      </Card>
+      </section>
 
       {sp.ver && (
-        <Card titulo={`Detalle: ${nombrePeriodo(sp.ver)}`} className="mb-6" acciones={<Link href={`/cashflow?${qs}`} className="link text-xs">Cerrar</Link>}>
-          <div id="detalle" />
-          <Tabla>
-            <thead><tr><th>Fecha</th><th>Origen</th><th>Concepto</th><th className="num">Entra</th><th className="num">Sale</th></tr></thead>
-            <tbody>
+        <Hoja cerrar={volverA} sobre="Cashflow" titulo={`Detalle: ${nombrePeriodo(sp.ver)}`} ancho="lg"
+          bajada={(() => { const f = filas.find((r) => r.inicio === sp.ver); return f ? `Entra ${pesos(f.ingresos)} · sale ${pesos(f.egresos)} · saldo final ${pesos(f.saldo_final)}` : undefined; })()}>
+          {detalle?.length ? (
+            <ul className="divide-y divide-border">
               {((detalle ?? []) as Mov[]).map((m) => (
-                <tr key={`${m.origen}-${m.ref}`}>
-                  <td>{fecha(m.fecha)}</td>
-                  <td><Badge tono={m.importe > 0 ? 'verde' : 'gris'}>{et(m.origen)}</Badge>{m.vencido && <div className="text-xs text-warning-foreground">vencido</div>}</td>
-                  <td>{m.concepto}</td>
-                  <td className="num text-success">{m.importe > 0 ? pesos(m.importe) : ''}</td>
-                  <td className="num">{m.importe < 0 ? pesos(-m.importe) : ''}</td>
-                </tr>
+                <li key={`${m.origen}-${m.ref}`} className="flex items-start gap-3 py-2.5 text-sm">
+                  <span className="min-w-0 flex-1">
+                    <span className="block">{m.concepto}</span>
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                      <span className="tabular-nums">{fecha(m.fecha)}</span>
+                      <Insignia tono={m.importe > 0 ? 'ok' : 'neutro'}>{et(m.origen)}</Insignia>
+                      {m.vencido && <span className="text-warning-foreground">vencido</span>}
+                    </span>
+                  </span>
+                  <span className={`font-medium tabular-nums ${m.importe > 0 ? 'text-success' : ''}`}>{m.importe > 0 ? `+${pesos(m.importe)}` : `−${pesos(-m.importe)}`}</span>
+                </li>
               ))}
-            </tbody>
-          </Tabla>
-          {!detalle?.length && <Vacio>Sin movimientos en este período.</Vacio>}
-        </Card>
+            </ul>
+          ) : <Vacio titulo="Sin movimientos en este período" />}
+        </Hoja>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2 print:hidden">
-        <Card titulo="Cajas y bancos">
+        <Panel titulo="Cajas y bancos" bajada="El saldo se actualiza a mano (por ejemplo, una vez por semana con el extracto). La proyección usa el último saldo cargado de cada cuenta activa.">
           {cuentas?.length ? (
-            <Tabla>
-              <thead><tr><th>Cuenta</th><th className="num">Saldo</th><th>Al</th><th>Actualizar saldo</th></tr></thead>
-              <tbody>
-                {cuentas.map((c) => (
-                  <tr key={c.cuenta_id} className={c.activa ? '' : 'text-muted-foreground'}>
-                    <td>{c.nombre}<div className="text-xs text-muted-foreground">{et(c.tipo)}{!c.activa && ' · inactiva'}</div></td>
-                    <td className="num font-medium">{pesos(c.saldo)}</td>
-                    <td className={c.fecha && c.fecha < sumarDias(h, -7) ? 'text-warning-foreground' : ''}>{fecha(c.fecha)}</td>
-                    <td>
-                      <form action={registrarSaldoFondos} className="flex gap-2">
-                        <input type="hidden" name="cuenta_id" value={c.cuenta_id} />
-                        <input type="hidden" name="volver" value={`/cashflow?${qs}`} />
-                        <input type="number" name="saldo" step="0.01" required className="input w-32" aria-label={`Saldo de ${c.nombre} hoy`} placeholder="Saldo hoy" />
-                        <Enviar variante="secundario">Guardar</Enviar>
-                      </form>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Tabla>
+            <ul className="divide-y divide-border">
+              {cuentas.map((c) => (
+                <li key={c.cuenta_id} className={`grid gap-2 py-3 text-sm sm:grid-cols-[1fr_auto] sm:items-center ${c.activa ? '' : 'text-muted-foreground'}`}>
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0"><span className="block font-medium">{c.nombre}</span>
+                      <span className="block text-xs text-muted-foreground">{et(c.tipo)}{!c.activa && ' · inactiva'} · al <span className={c.fecha && c.fecha < sumarDias(h, -7) ? 'text-warning-foreground' : ''}>{fecha(c.fecha)}</span></span></span>
+                    <span className="font-medium tabular-nums">{pesos(c.saldo)}</span>
+                  </span>
+                  <form action={registrarSaldoFondos} className="flex gap-2">
+                    <input type="hidden" name="cuenta_id" value={c.cuenta_id} />
+                    <input type="hidden" name="volver" value={volverA} />
+                    <input type="number" name="saldo" step="0.01" required inputMode="decimal" className={`${caja} sm:w-36`} aria-label={`Saldo de ${c.nombre} hoy`} placeholder="Saldo hoy" />
+                    <EnviarSvi variante="borde">Guardar</EnviarSvi>
+                  </form>
+                </li>
+              ))}
+            </ul>
           ) : (
-            <Vacio>Cargá tus cuentas para que la proyección arranque del saldo real.</Vacio>
+            <Vacio titulo="Sin cuentas" texto="Cargá tus cuentas para que la proyección arranque del saldo real." />
           )}
-          <form action={guardarCuentaFondos} className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-4">
-            <input type="hidden" name="volver" value={`/cashflow?${qs}`} />
-            <Campo label="Nueva cuenta" className="sm:col-span-2"><input name="nombre" required className="input w-full" placeholder="Banco Galicia cta. cte." /></Campo>
-            <Campo label="Tipo">
-              <select name="tipo" className="input w-full">{['banco', 'caja', 'billetera', 'inversion', 'otro'].map((t) => <option key={t} value={t}>{et(t)}</option>)}</select>
+          <form action={guardarCuentaFondos} className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
+            <input type="hidden" name="volver" value={volverA} />
+            <Campo etiqueta="Nueva cuenta"><input name="nombre" required className={caja} placeholder="Banco Galicia cta. cte." /></Campo>
+            <Campo etiqueta="Tipo">
+              <select name="tipo" className={caja}>{['banco', 'caja', 'billetera', 'inversion', 'otro'].map((t) => <option key={t} value={t}>{et(t)}</option>)}</select>
             </Campo>
-            <Campo label="Saldo hoy"><input type="number" name="saldo" step="0.01" className="input w-full" /></Campo>
-            <div><Enviar variante="secundario">Agregar cuenta</Enviar></div>
+            <Campo etiqueta="Saldo hoy"><input type="number" name="saldo" step="0.01" inputMode="decimal" className={caja} /></Campo>
+            <div className="self-end"><EnviarSvi variante="borde">Agregar cuenta</EnviarSvi></div>
           </form>
-          <p className="mt-2 text-xs text-muted-foreground">El saldo se actualiza a mano (por ejemplo, una vez por semana con el extracto). La proyección usa el último saldo cargado de cada cuenta activa.</p>
-        </Card>
+        </Panel>
 
-        <Card titulo="Otros ingresos previstos">
+        <Panel titulo="Otros ingresos previstos">
           {ingresos?.length ? (
-            <Tabla>
-              <thead><tr><th>Fecha</th><th>Concepto</th><th className="num">Importe</th><th></th></tr></thead>
-              <tbody>
-                {ingresos.map((i) => (
-                  <tr key={i.id}>
-                    <td className={i.fecha < h ? 'text-warning-foreground' : ''}>{fecha(i.fecha)}</td>
-                    <td>{i.concepto}<div className="text-xs text-muted-foreground">{et(i.categoria)}{i.notas && ` · ${i.notas}`}</div></td>
-                    <td className="num">{pesos(i.importe)}</td>
-                    <td className="whitespace-nowrap text-right">
-                      <form action={marcarIngresoPrevisto} className="inline">
-                        <input type="hidden" name="id" value={i.id} />
-                        <input type="hidden" name="volver" value={`/cashflow?${qs}`} />
-                        <Enviar variante="secundario">Cobrado</Enviar>
-                      </form>
-                      <form action={marcarIngresoPrevisto} className="ml-2 inline">
-                        <input type="hidden" name="id" value={i.id} />
-                        <input type="hidden" name="accion" value="borrar" />
-                        <input type="hidden" name="volver" value={`/cashflow?${qs}`} />
-                        <Enviar variante="peligro" confirmar={`¿Borrar "${i.concepto}"?`}>Borrar</Enviar>
-                      </form>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Tabla>
+            <ul className="divide-y divide-border">
+              {ingresos.map((i) => (
+                <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-sm">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{i.concepto}</span>
+                    <span className="block text-xs text-muted-foreground"><span className={i.fecha < h ? 'text-warning-foreground' : ''}>{fecha(i.fecha)}</span> · {et(i.categoria)}{i.notas && ` · ${i.notas}`}</span>
+                  </span>
+                  <span className="font-medium tabular-nums">{pesos(i.importe)}</span>
+                  <span className="flex w-full justify-end gap-2 sm:w-auto">
+                    <form action={marcarIngresoPrevisto}>
+                      <input type="hidden" name="id" value={i.id} />
+                      <input type="hidden" name="volver" value={volverA} />
+                      <EnviarSvi variante="borde">Cobrado</EnviarSvi>
+                    </form>
+                    <form action={marcarIngresoPrevisto}>
+                      <input type="hidden" name="id" value={i.id} />
+                      <input type="hidden" name="accion" value="borrar" />
+                      <input type="hidden" name="volver" value={volverA} />
+                      <Enviar variante="peligro" confirmar={`¿Borrar "${i.concepto}"?`}>Borrar</Enviar>
+                    </form>
+                  </span>
+                </li>
+              ))}
+            </ul>
           ) : (
-            <Vacio>Sin otros ingresos previstos.</Vacio>
+            <Vacio titulo="Sin otros ingresos previstos" />
           )}
           <form action={guardarIngresoPrevisto} className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
-            <input type="hidden" name="volver" value={`/cashflow?${qs}`} />
-            <Campo label="Concepto *"><input name="concepto" required className="input w-full" placeholder="Préstamo, venta directa, aporte…" /></Campo>
-            <Campo label="Categoría">
-              <select name="categoria" className="input w-full">{['venta', 'prestamo', 'aporte', 'reintegro', 'otro'].map((c) => <option key={c} value={c}>{et(c)}</option>)}</select>
+            <input type="hidden" name="volver" value={volverA} />
+            <Campo etiqueta="Concepto *"><input name="concepto" required className={caja} placeholder="Préstamo, venta directa, aporte…" /></Campo>
+            <Campo etiqueta="Categoría">
+              <select name="categoria" className={caja}>{['venta', 'prestamo', 'aporte', 'reintegro', 'otro'].map((c) => <option key={c} value={c}>{et(c)}</option>)}</select>
             </Campo>
-            <Campo label="Importe *"><input type="number" name="importe" step="0.01" min={0.01} required className="input w-full" /></Campo>
-            <Campo label="Fecha *"><input type="date" name="fecha" required className="input w-full" /></Campo>
-            <div><Enviar variante="secundario">Agregar</Enviar></div>
+            <Campo etiqueta="Importe *"><input type="number" name="importe" step="0.01" min={0.01} required inputMode="decimal" className={caja} /></Campo>
+            <Campo etiqueta="Fecha *"><input type="date" name="fecha" required className={caja} /></Campo>
+            <div><EnviarSvi variante="borde">Agregar</EnviarSvi></div>
           </form>
           <p className="mt-2 text-xs text-muted-foreground">Lo que vamos a pagar se carga en <Link href="/pagos" className="link">Pagos y pendientes</Link> o como factura en cada proveedor.</p>
-        </Card>
+        </Panel>
       </div>
-    </>
+    </div>
   );
 }
