@@ -61,7 +61,8 @@ export default async function PedidosClientes({ searchParams }: { searchParams: 
           interno
             ? 'Lo que piden las vinotecas y restaurantes desde el portal: revisalos y derivalos a su distribuidor'
             : 'Pedidos de tus clientes que la bodega te derivó: confirmalos con tu precio y marcalos entregados (se registra la venta sola)'
-        } />
+        }
+        acciones={interno ? <Link href="/pedidos-clientes/nuevo" className={BOTON.primario}>Cargar pedido de un cliente</Link> : undefined} />
       <Aviso sp={sp} />
 
       <div className="mb-4 space-y-3">

@@ -1,8 +1,8 @@
 {
  "resumen": {
-  "archivos": 228,
-  "pantallas": 132,
-  "pantallasLimpias": 131,
+  "archivos": 229,
+  "pantallas": 133,
+  "pantallasLimpias": 132,
   "pantallasSinSvi": 8,
   "crudo": 6,
   "fijo": 1,
@@ -27,7 +27,7 @@
   },
   {
    "archivo": "app/(app)/acciones.ts",
-   "lineas": 1760,
+   "lineas": 1781,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -1599,8 +1599,21 @@
    "cliente": false
   },
   {
+   "archivo": "app/(app)/pedidos-clientes/nuevo/page.tsx",
+   "lineas": 100,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": true,
+   "esPantalla": true,
+   "cliente": false
+  },
+  {
    "archivo": "app/(app)/pedidos-clientes/page.tsx",
-   "lineas": 130,
+   "lineas": 131,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
