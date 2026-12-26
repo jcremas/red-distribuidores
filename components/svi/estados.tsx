@@ -35,9 +35,9 @@ export function ErrorPantalla({ reset, inicio = '/' }: { reset: () => void; inic
     <div role="alert" className="card-soft mx-auto mt-10 max-w-md p-6 text-center">
       <TriangleAlert className="mx-auto h-8 w-8 text-destructive" aria-hidden />
       <h1 className="mt-3 font-display text-2xl font-semibold text-foreground">No pudimos mostrar esta pantalla</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Puede ser la conexión o un problema momentáneo. Lo que ya estaba guardado no se perdió.</p>
+      <p className="mt-2 text-sm text-muted-foreground">Puede ser la conexión, un problema momentáneo o una versión nueva del sistema. Lo que ya estaba guardado no se perdió.</p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={reset} className="btn"><RotateCcw className="mr-2 h-4 w-4" aria-hidden />Reintentar</button>
+        <button type="button" onClick={() => { reset(); location.reload(); }} className="btn"><RotateCcw className="mr-2 h-4 w-4" aria-hidden />Reintentar</button>
         <Link href={inicio} className="btn-sec">Ir al inicio</Link>
       </div>
     </div>

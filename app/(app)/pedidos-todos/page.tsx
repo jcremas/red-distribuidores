@@ -60,7 +60,7 @@ const COLS_D = 'id,numero,fecha,created_at,fecha_entrega,distribuidor,distribuid
 const COLS_C = '*, pedido_cliente_items(*), clientes(razon_social), distribuidores!pedidos_cliente_distribuidor_id_fkey(razon_social)';
 // Situación → estados, en la base (para paginar y contar sin traer todo).
 const CERRADOS_D = ['anulado'];
-const CERRADOS_C = ['anulado', 'rechazado', 'cancelado'];
+const CERRADOS_C = ['rechazado', 'cancelado']; // estados de pedidos_cliente (no tiene «anulado»: la base rechazaba el filtro)
 const ordenFilas = (a: Fila, b: Fila) => b.fecha.localeCompare(a.fecha) || b.numero - a.numero;
 
 export default async function TodosLosPedidos({ searchParams }: { searchParams: Promise<Sp> }) {
