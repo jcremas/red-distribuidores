@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { PackageCheck } from 'lucide-react';
-import { fecha } from '@/lib/format';
+import { fecha, hoy } from '@/lib/format';
 import { Aviso } from '@/components/ui';
 import { Encabezado, Vacio } from '@/components/svi/pagina';
 import { Insignia } from '@/components/svi/insignias';
@@ -16,7 +16,7 @@ export default async function Recepciones({ searchParams }: { searchParams: Prom
   const { data } = await supabase.rpc('ordenes_compra_a_recibir');
   const filas = (data ?? []) as Fila[];
   const ordenes = [...new Map(filas.map((f) => [f.orden_id, f])).values()];
-  const hoyIso = new Date().toISOString().slice(0, 10);
+  const hoyIso = hoy();
   const sel = sp.ver ? ordenes.find((o) => o.orden_id === sp.ver) : null;
   return (
     <div className="font-svi">

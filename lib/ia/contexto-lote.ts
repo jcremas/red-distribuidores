@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { hoy } from '@/lib/format';
 
 /**
  * Lo que se le manda al asistente sobre un lote. Solo datos técnicos del vino:
@@ -33,7 +34,7 @@ export async function contextoLote(supabase: SupabaseClient, loteId: string) {
 
   const par = new Map((pars ?? []).map((p) => [p.id, p]));
   return {
-    fecha_consulta: new Date().toISOString().slice(0, 10),
+    fecha_consulta: hoy(),
     lote: {
       codigo: l.codigo, tipo: l.tipo, regimen: l.regimen, estado: l.estado, color: l.color, tipificacion: l.tipificacion,
       litros: Number(l.litros), vasijas: l.vasijas, composicion: l.composicion, notas: l.notas, creado: String(l.created_at).slice(0, 10),

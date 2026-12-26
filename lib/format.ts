@@ -20,6 +20,8 @@ export function cajas(unidades: number, porCaja = 6) {
 }
 
 export const hoy = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10); // hora Argentina
+/** Fecha (AAAA-MM-DD) de hoy en Argentina más `n` días (negativo = hacia atrás). */
+export const diasDesdeHoy = (n: number) => new Date(Date.parse(`${hoy()}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 
 export const etiquetas: Record<string, string> = {
   // Envíos y conceptos (0054, 0055)

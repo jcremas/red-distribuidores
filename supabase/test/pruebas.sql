@@ -3860,4 +3860,15 @@ set local role anon;
 select * from resumen_cheques(current_date);
 rollback to savepoint s73;
 \set ON_ERROR_STOP 1
+\echo '74) Hora de Argentina (0059): la base y las conexiones nuevas usan America/Argentina/Buenos_Aires'
+do $$
+declare conf text[];
+begin
+  select setconfig into conf from pg_db_role_setting where setrole = 0 and setdatabase = (select oid from pg_database where datname = current_database());
+  assert 'TimeZone=America/Argentina/Buenos_Aires' = any(conf) or 'timezone=America/Argentina/Buenos_Aires' = any(conf), 'la base no tiene la zona horaria: ' || coalesce(conf::text, 'sin configuración');
+  assert current_setting('TimeZone') = 'America/Argentina/Buenos_Aires', 'la sesión no usa la hora de Argentina';
+  assert current_date = (now() at time zone 'America/Argentina/Buenos_Aires')::date, 'current_date no es el día argentino';
+  -- 23:30 de Argentina del 31/12 sigue siendo 31/12 (en UTC ya sería 1/1)
+  assert ('2026-12-31 23:30:00-03'::timestamptz)::date = date '2026-12-31', 'una hora de la noche cambia de día';
+end $$;
 rollback;
