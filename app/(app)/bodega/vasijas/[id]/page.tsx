@@ -3,11 +3,15 @@ import { traerTodo } from '@/lib/traer-todo';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, litros } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, BotonLink, Vacio } from '@/components/ui';
 import { VasijaDibujo, type VasijaMapa } from '@/components/bodega';
 import { FormVasija, type Sector } from '../form-vasija';
 import { FormMedir } from '../../inventario/form-medir';
 import { TablaAforo, type PuntoAforo } from '../aforo';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { tonoDeColor, tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
 
 export default async function Vasija({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; cm?: string }> }) {
   const { id } = await params;
@@ -53,15 +57,15 @@ export default async function Vasija({ params, searchParams }: { params: Promise
 
   return (
     <>
-      <PageHeader sobre="Bodega · Instalaciones"
+      <Encabezado sobre="Bodega · Instalaciones"
         titulo={`Vasija ${v.codigo}`}
-        sub={<><Link href="/bodega/vasijas" className="link">← Vasijas</Link> · {v.establecimiento} · {v.sector} · {et(v.tipo)}</>}
+        bajada={<><Link href="/bodega/vasijas" className="link">← Vasijas</Link> · {v.establecimiento} · {v.sector} · {et(v.tipo)}</>}
         acciones={operaBodega && <BotonLink href={`/bodega/movimientos/nuevo?tipo=trasiego&vasija=${v.id}`}>Mover vino desde acá</BotonLink>}
       />
       <Aviso sp={sp} />
 
       {enInv && inv && operaBodega && (
-        <Card titulo={`Inventario #${inv.numero}: ${enInv.litros_medidos == null ? 'medí esta vasija' : `medida en ${litros(enInv.litros_medidos)}`}`} className="mb-6 border-primary/40">
+        <Panel titulo={`Inventario #${inv.numero}: ${enInv.litros_medidos == null ? 'medí esta vasija' : `medida en ${litros(enInv.litros_medidos)}`}`} className="mb-6 border-primary/40">
           <FormMedir
             inventarioId={enInv.inventario_id} vasijaId={v.id} codigo={v.codigo} medido={enInv.litros_medidos == null ? null : Number(enInv.litros_medidos)}
             metodo={enInv.metodo} nota={enInv.nota} loteId={enInv.lote_id} vacia={vacia} lotes={lotesVivos ?? []}
@@ -70,11 +74,11 @@ export default async function Vasija({ params, searchParams }: { params: Promise
           <p className="mt-2 text-xs text-muted-foreground">
             Según el sistema tiene {litros(v.litros)}. <Link href={`/bodega/inventario/${enInv.inventario_id}?f=pendientes`} className="link">Ver las que faltan medir</Link>
           </p>
-        </Card>
+        </Panel>
       )}
 
       <div className="mb-6 grid gap-6 lg:grid-cols-[auto_1fr]">
-        <Card>
+        <Panel>
           <div className="flex items-center gap-6">
             <VasijaDibujo v={v as VasijaMapa} ancho={v.tipo === 'barrica' ? 150 : 110} />
             <div className="space-y-1 text-sm">
@@ -82,18 +86,18 @@ export default async function Vasija({ params, searchParams }: { params: Promise
               <div className="text-muted-foreground">de {litros(v.capacidad_l)} · {Math.round(Number(v.ocupacion_pct))}%</div>
               <div className="text-muted-foreground">Libre: {litros(Math.max(0, Number(v.capacidad_l) - Number(v.litros)))}</div>
               <div className="flex flex-wrap gap-1 pt-1">
-                <Badge tono={v.estado === 'operativa' ? 'verde' : 'ambar'}>{et(v.estado)}</Badge>
-                {Number(v.litros) === 0 && <Badge tono={v.limpia ? 'verde' : 'gris'}>{v.limpia ? 'Limpia' : 'Sin lavar'}</Badge>}
-                {v.control_temperatura && <Badge tono="azul">Con frío</Badge>}
+                <Insignia tono={tonoDeColor(v.estado === 'operativa' ? 'verde' : 'ambar')}>{et(v.estado)}</Insignia>
+                {Number(v.litros) === 0 && <Insignia tono={tonoDeColor(v.limpia ? 'verde' : 'gris')}>{v.limpia ? 'Limpia' : 'Sin lavar'}</Insignia>}
+                {v.control_temperatura && <Insignia tono="info">Con frío</Insignia>}
               </div>
             </div>
           </div>
-        </Card>
-        <Card titulo="Contenido">
+        </Panel>
+        <Panel titulo="Contenido">
           {!ex?.length ? (
             <Vacio>Vacía.</Vacio>
           ) : (
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th>Lote</th><th>Composición</th><th>Dueño</th><th>Estado</th><th className="text-right">Litros</th><th className="text-right">Reservado</th></tr></thead>
               <tbody>
                 {ex.map((e) => {
@@ -110,16 +114,16 @@ export default async function Vasija({ params, searchParams }: { params: Promise
                   );
                 })}
               </tbody>
-            </Tabla>
+            </TablaApilada>
           )}
-        </Card>
+        </Panel>
       </div>
 
-      <Card titulo="Historial de la vasija" className="mb-6">
+      <Panel titulo="Historial de la vasija" className="mb-6">
         {!movs?.length ? (
           <Vacio>Sin movimientos.</Vacio>
         ) : (
-          <Tabla>
+          <TablaApilada>
             <thead><tr><th>Nº</th><th>Fecha</th><th>Tipo</th><th>Lotes</th><th className="text-right">Litros en esta vasija</th><th>Por</th><th>Estado</th></tr></thead>
             <tbody>
               {movs.map((m) => {
@@ -133,27 +137,27 @@ export default async function Vasija({ params, searchParams }: { params: Promise
                     <td>{ls}</td>
                     <td className={`text-right tabular-nums ${n > 0 ? 'text-success' : n < 0 ? 'text-destructive' : ''}`}>{n > 0 ? '+' : ''}{litros(n)}</td>
                     <td className="text-muted-foreground">{m.creado_por_nombre}</td>
-                    <td><Badge estado={m.anulado_por_mov ? 'anulado' : m.estado}>{m.anulado_por_mov ? 'Anulado' : et(m.estado)}</Badge></td>
+                    <td><Insignia tono={tonoEstado(m.anulado_por_mov ? 'anulado' : m.estado)}>{m.anulado_por_mov ? 'Anulado' : et(m.estado)}</Insignia></td>
                   </tr>
                 );
               })}
             </tbody>
-          </Tabla>
+          </TablaApilada>
         )}
-      </Card>
+      </Panel>
 
-      <Card titulo="Tabla de aforo" className="mb-6">
+      <Panel titulo="Tabla de aforo" className="mb-6">
         <TablaAforo
           vasijaId={v.id} capacidad={Number(raw.capacidad_l)} puntos={(aforo ?? []) as PuntoAforo[]}
           medida={raw.aforo_medida === 'vacio' ? 'vacio' : 'altura'} alturaTotal={raw.aforo_altura_cm == null ? null : Number(raw.aforo_altura_cm)}
           fechaAforo={raw.aforo_fecha} origen={raw.aforo_origen} cm={sp.cm} resultado={convertido} errorConv={errorConv} editable={enologo}
         />
-      </Card>
+      </Panel>
 
-      <Card titulo={enologo ? 'Datos de la vasija' : 'Datos de la vasija (los edita el enólogo)'}>
+      <Panel titulo={enologo ? 'Datos de la vasija' : 'Datos de la vasija (los edita el enólogo)'}>
         <FormVasija v={raw} sectores={sectores} editable={enologo} />
         <p className="mt-3 text-xs text-muted-foreground">Código QR interno: {raw.qr} · <Link href={`/bodega/vasijas/etiquetas?s=${raw.sector_id}`} className="link">Imprimir etiquetas</Link></p>
-      </Card>
+      </Panel>
     </>
   );
 }

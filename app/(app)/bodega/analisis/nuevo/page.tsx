@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
-import { Aviso, Card, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { FormAnalisis, type Parametro } from '../form-analisis';
 import { datosFormulario } from '../datos';
+import { Encabezado, Panel } from '@/components/svi/pagina';
 
 export default async function NuevoAnalisis({ searchParams }: { searchParams: Promise<{ lote?: string; ok?: string; error?: string }> }) {
   const sp = await searchParams;
@@ -14,12 +15,12 @@ export default async function NuevoAnalisis({ searchParams }: { searchParams: Pr
   const lote = sp.lote ? d.lotes.find((l) => l.id === sp.lote) : undefined;
   return (
     <>
-      <PageHeader sobre="Bodega · Calidad"
+      <Encabezado sobre="Bodega · Calidad"
         titulo={lote ? `Análisis de ${lote.codigo}` : 'Cargar análisis'}
-        sub={<><Link href={lote ? `/bodega/lotes/${lote.id}` : '/bodega/analisis'} className="link">← Volver</Link> · Completá solo los parámetros que midió el laboratorio.</>}
+        bajada={<><Link href={lote ? `/bodega/lotes/${lote.id}` : '/bodega/analisis'} className="link">← Volver</Link> · Completá solo los parámetros que midió el laboratorio.</>}
       />
       <Aviso sp={sp} />
-      <Card>
+      <Panel>
         {!operaBodega ? (
           <p className="text-sm text-muted-foreground">Tu usuario puede ver la bodega pero no cargar análisis.</p>
         ) : (
@@ -32,7 +33,7 @@ export default async function NuevoAnalisis({ searchParams }: { searchParams: Pr
             volver={lote ? `/bodega/lotes/${lote.id}` : '/bodega/analisis/nuevo'}
           />
         )}
-      </Card>
+      </Panel>
     </>
   );
 }

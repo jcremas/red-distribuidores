@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionBodega } from '@/lib/auth';
-import { Aviso, BotonLink, Card, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, BotonLink, Vacio } from '@/components/ui';
 import { ListaRecomendaciones, type Recomendacion } from './lista';
+import { Encabezado, Panel } from '@/components/svi/pagina';
 
 export default async function Recomendaciones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string }> }) {
   const sp = await searchParams;
@@ -19,9 +20,9 @@ export default async function Recomendaciones({ searchParams }: { searchParams: 
   const lotes = [...new Set(recs.map((r) => r.lote_id))];
   return (
     <>
-      <PageHeader sobre="Bodega · Calidad"
+      <Encabezado sobre="Bodega · Calidad"
         titulo="Recomendaciones"
-        sub="Lo que sugieren las reglas de la bodega con los últimos análisis, la última cata y el estado de cada lote con vino. Son orientativas: decide el enólogo."
+        bajada="Lo que sugieren las reglas de la bodega con los últimos análisis, la última cata y el estado de cada lote con vino. Son orientativas: decide el enólogo."
         acciones={<BotonLink href="/bodega/recomendaciones/reglas" variante="secundario">Reglas</BotonLink>}
       />
       <Aviso sp={sp} />
@@ -30,15 +31,15 @@ export default async function Recomendaciones({ searchParams }: { searchParams: 
         <Link href="/bodega/recomendaciones?ver=pospuestas" className={ver === 'pospuestas' ? 'font-semibold' : 'link'}>Pospuestas ({todas.filter((r) => !r.vigente).length})</Link>
       </div>
       {!recs.length ? (
-        <Card><Vacio>{ver === 'vigentes' ? 'No hay recomendaciones para los lotes con vino.' : 'No hay recomendaciones pospuestas.'}</Vacio></Card>
+        <Panel><Vacio>{ver === 'vigentes' ? 'No hay recomendaciones para los lotes con vino.' : 'No hay recomendaciones pospuestas.'}</Vacio></Panel>
       ) : (
         lotes.map((id) => {
           const r = recs.filter((x) => x.lote_id === id);
           return (
-            <Card key={id} titulo={`${r[0].lote_codigo}${r[0].lote_nombre ? ` · ${r[0].lote_nombre}` : ''}`} className="mb-4"
-              acciones={<BotonLink href={`/bodega/lotes/${id}`} variante="secundario">Ver lote</BotonLink>}>
+            <Panel key={id} titulo={`${r[0].lote_codigo}${r[0].lote_nombre ? ` · ${r[0].lote_nombre}` : ''}`} className="mb-4"
+              accion={<BotonLink href={`/bodega/lotes/${id}`} variante="secundario">Ver lote</BotonLink>}>
               <ListaRecomendaciones recs={r} nombres={nombres} enologo={enologo} volver={`/bodega/recomendaciones${ver === 'pospuestas' ? '?ver=pospuestas' : ''}`} />
-            </Card>
+            </Panel>
           );
         })
       )}

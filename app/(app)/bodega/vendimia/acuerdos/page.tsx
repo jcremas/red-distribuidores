@@ -1,9 +1,14 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { et, hoy, kg, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { guardarAcuerdo, guardarPreciosAcuerdo } from '../../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { tonoDeColor } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function Acuerdos({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; c?: string }> }) {
   const sp = await searchParams;
@@ -21,62 +26,62 @@ export default async function Acuerdos({ searchParams }: { searchParams: Promise
 
   const campos = (a?: (typeof lista)[number]) => (
     <>
-      <Campo label="Productor" className="lg:col-span-2">
+      <Campo etiqueta="Productor" className="lg:col-span-2">
         <select name="proveedor_id" required defaultValue={a?.proveedor_id ?? ''} className="input w-full">
           <option value="">— Elegí —</option>
           {prods.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
         </select>
       </Campo>
-      <Campo label="Tipo">
+      <Campo etiqueta="Tipo">
         <select name="tipo" defaultValue={a?.tipo ?? 'compra'} className="input w-full">
           <option value="compra">Compra de uva</option>
           <option value="elaboracion">Elaboración a su nombre</option>
         </select>
       </Campo>
-      <Campo label="Campaña"><input name="campania" required inputMode="numeric" defaultValue={a?.campania ?? c} className="input w-full" /></Campo>
-      <Campo label="Varietal"><input name="varietal" defaultValue={a?.varietal ?? ''} className="input w-full" /></Campo>
-      <Campo label="Origen"><input name="origen" defaultValue={a?.origen ?? ''} className="input w-full" /></Campo>
-      <Campo label="Kg estimados"><input name="kg_estimados" inputMode="decimal" defaultValue={a?.kg_estimados ?? ''} className="input w-full" /></Campo>
-      <Campo label="Notas" className="lg:col-span-4"><input name="notas" defaultValue={a?.notas ?? ''} className="input w-full" placeholder="Condiciones, contacto, calidad esperada…" /></Campo>
+      <Campo etiqueta="Campaña"><input name="campania" required inputMode="numeric" defaultValue={a?.campania ?? c} className="input w-full" /></Campo>
+      <Campo etiqueta="Varietal"><input name="varietal" defaultValue={a?.varietal ?? ''} className="input w-full" /></Campo>
+      <Campo etiqueta="Origen"><input name="origen" defaultValue={a?.origen ?? ''} className="input w-full" /></Campo>
+      <Campo etiqueta="Kg estimados"><input name="kg_estimados" inputMode="decimal" defaultValue={a?.kg_estimados ?? ''} className="input w-full" /></Campo>
+      <Campo etiqueta="Notas" className="lg:col-span-4"><input name="notas" defaultValue={a?.notas ?? ''} className="input w-full" placeholder="Condiciones, contacto, calidad esperada…" /></Campo>
     </>
   );
 
   return (
     <>
-      <PageHeader sobre="Bodega · Elaboración"
+      <Encabezado sobre="Bodega · Elaboración"
         titulo={`Acuerdos con productores · ${c}`}
-        sub={<><Link href="/bodega/vendimia" className="link">← Vendimia</Link> · qué uva esperamos de cada productor. Los precios los ve y carga solo el equipo interno.</>}
+        bajada={<><Link href="/bodega/vendimia" className="link">← Vendimia</Link> · qué uva esperamos de cada productor. Los precios los ve y carga solo el equipo interno.</>}
       />
       <Aviso sp={sp} />
       {!prods.length && (
-        <Card className="mb-6"><p className="text-sm text-muted-foreground">Los productores son proveedores de la app. Pedile al administrador que los cargue en Proveedores.</p></Card>
+        <Panel className="mb-6"><p className="text-sm text-muted-foreground">Los productores son proveedores de la app. Pedile al administrador que los cargue en Proveedores.</p></Panel>
       )}
 
       {enologo && prods.length > 0 && (
-        <Card titulo="Nuevo acuerdo" className="mb-6">
+        <Panel titulo="Nuevo acuerdo" className="mb-6">
           <form action={guardarAcuerdo} className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
             {campos()}
             <div className="flex items-end"><Enviar>Crear acuerdo</Enviar></div>
           </form>
-        </Card>
+        </Panel>
       )}
 
       <form className="mb-4 flex items-end gap-2" method="get">
-        <Campo label="Campaña"><input name="c" defaultValue={c} inputMode="numeric" className="input w-24" /></Campo>
+        <Campo etiqueta="Campaña"><input name="c" defaultValue={c} inputMode="numeric" className="input w-24" /></Campo>
         <button className="btn-sec">Ver</button>
       </form>
 
-      <Card>
+      <Panel>
         {!lista.length ? <Vacio>No hay acuerdos en la campaña {c}.</Vacio> : (
-          <Tabla>
+          <TablaApilada>
             <thead><tr><th>Productor</th><th>Tipo</th><th>Uva</th><th className="text-right">Estimado</th><th className="text-right">Recibido</th><th>Avance</th>{interno && <th>Precio</th>}<th></th></tr></thead>
             <tbody>
               {lista.map((a) => {
                 const pct = a.kg_estimados ? Math.min(100, (Number(a.kg_recibidos) * 100) / Number(a.kg_estimados)) : null;
                 return (
                   <tr key={a.id} className={a.activo ? '' : 'text-muted-foreground'}>
-                    <td className="font-medium">{a.productor}{!a.activo && <span className="ml-2"><Badge>Inactivo</Badge></span>}</td>
-                    <td><Badge tono={a.tipo === 'elaboracion' ? 'azul' : 'vino'}>{et(a.tipo)}</Badge></td>
+                    <td className="font-medium">{a.productor}{!a.activo && <span className="ml-2"><Insignia>Inactivo</Insignia></span>}</td>
+                    <td><Insignia tono={tonoDeColor(a.tipo === 'elaboracion' ? 'azul' : 'vino')}>{et(a.tipo)}</Insignia></td>
                     <td>{[a.varietal, a.origen].filter(Boolean).join(' · ') || '—'}{a.notas && <div className="text-xs text-muted-foreground">{a.notas}</div>}</td>
                     <td className="text-right tabular-nums">{a.kg_estimados ? kg(a.kg_estimados) : '—'}</td>
                     <td className="text-right tabular-nums">{kg(a.kg_recibidos)} <span className="text-xs text-muted-foreground">({a.recepciones})</span></td>
@@ -130,9 +135,9 @@ export default async function Acuerdos({ searchParams }: { searchParams: Promise
                 );
               })}
             </tbody>
-          </Tabla>
+          </TablaApilada>
         )}
-      </Card>
+      </Panel>
     </>
   );
 }

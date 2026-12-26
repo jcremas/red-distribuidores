@@ -2,10 +2,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, litros, numero } from '@/lib/format';
-import { Aviso, Badge, BotonLink, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, BotonLink, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { anularInventario, cerrarInventario } from '../../acciones';
 import { FormMedir } from '../form-medir';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
 
 type Sp = { ok?: string; error?: string; f?: string };
 
@@ -44,12 +49,12 @@ export default async function Inventario({ params, searchParams }: { params: Pro
 
   return (
     <>
-      <PageHeader sobre="Bodega · Instalaciones"
+      <Encabezado sobre="Bodega · Instalaciones"
         titulo={`Inventario #${inv.numero}`}
-        sub={<><Link href="/bodega/inventario" className="link">← Inventarios</Link> · {fecha(inv.fecha)} · {alcance}{inv.notas ? ` · ${inv.notas}` : ''}</>}
+        bajada={<><Link href="/bodega/inventario" className="link">← Inventarios</Link> · {fecha(inv.fecha)} · {alcance}{inv.notas ? ` · ${inv.notas}` : ''}</>}
         acciones={
           <>
-            <Badge estado={inv.estado}>{et(inv.estado)}</Badge>
+            <Insignia tono={tonoEstado(inv.estado)}>{et(inv.estado)}</Insignia>
             <ExportarCSV
               nombre={`inventario-${inv.numero}`}
               filas={items.map((i) => ({
@@ -64,10 +69,10 @@ export default async function Inventario({ params, searchParams }: { params: Pro
       <Aviso sp={sp} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Vasijas medidas" valor={`${numero(medidas)} / ${numero(items.length)}`} tono={abierto && medidas < items.length ? 'alerta' : 'ok'} href={`/bodega/inventario/${id}?f=pendientes`} />
-        <Stat label="Según el sistema" valor={litros(items.reduce((s, i) => s + Number(abierto ? i.saldo_actual : i.saldo_cierre ?? i.litros_sistema), 0))} detalle={abierto ? 'saldo actual' : 'al cerrar'} />
-        <Stat label="Medido" valor={litros(items.reduce((s, i) => s + Number(i.litros_medidos ?? 0), 0))} />
-        <Stat label="Diferencia neta" valor={`${difNeta > 0 ? '+' : ''}${litros(difNeta)}`} detalle={inv.ajuste_numero ? `ajuste Nº ${inv.ajuste_numero}` : abierto ? 'de lo medido hasta ahora' : 'sin ajuste'} tono={difNeta ? 'alerta' : 'ok'} href={`/bodega/inventario/${id}?f=diferencias`} />
+        <Kpi etiqueta="Vasijas medidas" valor={`${numero(medidas)} / ${numero(items.length)}`} tono={abierto && medidas < items.length ? 'peligro' : 'ok'} href={`/bodega/inventario/${id}?f=pendientes`} />
+        <Kpi etiqueta="Según el sistema" valor={litros(items.reduce((s, i) => s + Number(abierto ? i.saldo_actual : i.saldo_cierre ?? i.litros_sistema), 0))} detalle={abierto ? 'saldo actual' : 'al cerrar'} />
+        <Kpi etiqueta="Medido" valor={litros(items.reduce((s, i) => s + Number(i.litros_medidos ?? 0), 0))} />
+        <Kpi etiqueta="Diferencia neta" valor={`${difNeta > 0 ? '+' : ''}${litros(difNeta)}`} detalle={inv.ajuste_numero ? `ajuste Nº ${inv.ajuste_numero}` : abierto ? 'de lo medido hasta ahora' : 'sin ajuste'} tono={difNeta ? 'peligro' : 'ok'} href={`/bodega/inventario/${id}?f=diferencias`} />
       </div>
 
       {abierto && movidas.length > 0 && (
@@ -84,11 +89,11 @@ export default async function Inventario({ params, searchParams }: { params: Pro
         ))}
       </div>
 
-      <Card className="mb-6">
+      <Panel className="mb-6">
         {!filas.length ? (
           <Vacio>{filtro === 'pendientes' ? 'Ya están todas medidas.' : filtro === 'diferencias' ? 'Sin diferencias.' : 'Sin vasijas.'}</Vacio>
         ) : (
-          <Tabla>
+          <TablaApilada>
             <thead>
               <tr>
                 <th>Vasija</th><th>Lote</th><th className="text-right">Sistema</th><th className="text-right">Medido</th><th className="text-right">Diferencia</th>
@@ -110,7 +115,7 @@ export default async function Inventario({ params, searchParams }: { params: Pro
                       {litros(sistema)}
                       {abierto && Number(i.litros_sistema) !== sistema && <div className="text-xs text-muted-foreground">al abrir {litros(i.litros_sistema)}</div>}
                     </td>
-                    <td className="text-right tabular-nums">{i.litros_medidos == null ? '—' : litros(i.litros_medidos)}{i.movida_despues && <div><Badge tono="ambar">Volver a medir</Badge></div>}</td>
+                    <td className="text-right tabular-nums">{i.litros_medidos == null ? '—' : litros(i.litros_medidos)}{i.movida_despues && <div><Insignia tono="alerta">Volver a medir</Insignia></div>}</td>
                     <td className={`text-right tabular-nums ${dif ? (dif > 0 ? 'text-success' : 'text-destructive') : ''}`}>
                       {dif === null ? '—' : `${dif > 0 ? '+' : ''}${litros(dif)}`}
                       {dif !== null && sistema > 0 && dif !== 0 && <div className="text-xs">{((dif * 100) / sistema).toFixed(1)}%</div>}
@@ -133,13 +138,13 @@ export default async function Inventario({ params, searchParams }: { params: Pro
                 );
               })}
             </tbody>
-          </Tabla>
+          </TablaApilada>
         )}
-      </Card>
+      </Panel>
 
       {abierto && enologo && (
         <div className="grid gap-6 md:grid-cols-2">
-          <Card titulo="Cerrar el inventario">
+          <Panel titulo="Cerrar el inventario">
             <p className="mb-3 text-sm text-muted-foreground">
               Se compara lo medido con el saldo de ahora. Las diferencias entran como un solo movimiento de <b>ajuste</b> confirmado
               (en una vasija con varios lotes, se reparten según sus litros). Las vasijas sin medir quedan como están.
@@ -148,14 +153,14 @@ export default async function Inventario({ params, searchParams }: { params: Pro
               <input type="hidden" name="id" value={id} />
               <Enviar confirmar={`¿Cerrar el inventario #${inv.numero}? Se ajustan ${numero(medidas)} vasijas medidas (diferencia neta ${litros(difNeta)}).`}>Cerrar y ajustar</Enviar>
             </form>
-          </Card>
-          <Card titulo="Anular">
+          </Panel>
+          <Panel titulo="Anular">
             <form action={anularInventario} className="flex flex-wrap items-end gap-2">
               <input type="hidden" name="id" value={id} />
               <input name="motivo" required placeholder="Motivo" className="input flex-1" aria-label="Motivo de la anulación" />
               <Enviar variante="peligro" confirmar="¿Anular el inventario? Se descarta lo medido.">Anular</Enviar>
             </form>
-          </Card>
+          </Panel>
         </div>
       )}
       {!abierto && inv.estado === 'cerrado' && (

@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import { et, fecha, nf } from '@/lib/format';
-import { Badge, Tabla } from '@/components/ui';
+
 import { Enviar } from '@/components/client';
 import { borrarCata } from '../acciones';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
 
 export type Cata = {
   id: string; numero: number; lote_id: string; lote_codigo: string; vasija_codigo: string | null; fecha: string; motivo: string;
@@ -31,7 +34,7 @@ function Perfil({ c }: { c: Cata }) {
 
 export function TablaCatas({ catas, conLote, enologo, volver }: { catas: Cata[]; conLote: boolean; enologo: boolean; volver: string }) {
   return (
-    <Tabla>
+    <TablaApilada>
       <thead><tr><th>Fecha</th>{conLote && <th>Lote</th>}<th>Catador</th><th>Nariz y boca</th><th>Defectos</th><th className="text-right">Puntaje</th><th>Dictamen</th><th></th></tr></thead>
       <tbody>
         {catas.map((c) => (
@@ -46,9 +49,9 @@ export function TablaCatas({ catas, conLote, enologo, volver }: { catas: Cata[];
               <Perfil c={c} />
               {c.notas && <div className="italic text-muted-foreground">{c.notas}</div>}
             </td>
-            <td className="text-xs">{c.defectos?.length ? c.defectos.map((d) => <Badge key={d} tono="rojo">{et(d)}</Badge>) : <span className="text-muted-foreground">Ninguno</span>}</td>
+            <td className="text-xs">{c.defectos?.length ? c.defectos.map((d) => <Insignia key={d} tono="peligro">{et(d)}</Insignia>) : <span className="text-muted-foreground">Ninguno</span>}</td>
             <td className="text-right text-base font-semibold tabular-nums">{c.puntaje != null ? nf(Number(c.puntaje)) : '—'}</td>
-            <td>{c.dictamen ? <Badge estado={c.dictamen}>{et(c.dictamen)}</Badge> : '—'}</td>
+            <td>{c.dictamen ? <Insignia tono={tonoEstado(c.dictamen)}>{et(c.dictamen)}</Insignia> : '—'}</td>
             <td>
               {enologo && (
                 <form action={borrarCata}>
@@ -61,6 +64,6 @@ export function TablaCatas({ catas, conLote, enologo, volver }: { catas: Cata[];
           </tr>
         ))}
       </tbody>
-    </Tabla>
+    </TablaApilada>
   );
 }

@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, kg, litros, nf } from '@/lib/format';
-import { Aviso, Card } from '@/components/ui';
-import { BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
+import { Aviso } from '@/components/ui';
+import { BOTON, Encabezado, Vacio, Panel } from '@/components/svi/pagina';
 import { Grape } from 'lucide-react';
 import { Sparkline, colorVino } from '@/components/bodega';
 import { FormControl } from './form-control';
@@ -35,7 +35,7 @@ export default async function Fermentaciones({ searchParams }: { searchParams: P
         acciones={<Link href="/bodega/vendimia" className={BOTON.borde}><Grape className="h-4 w-4" aria-hidden /> Vendimia</Link>} />
       <Aviso sp={sp} />
       {!F.length ? (
-        <Card><Vacio titulo="No hay lotes en elaboración" texto="Se crean al encubar la uva desde Vendimia." /></Card>
+        <Panel><Vacio titulo="No hay lotes en elaboración" texto="Se crean al encubar la uva desde Vendimia." /></Panel>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {F.map((f) => {
@@ -44,7 +44,7 @@ export default async function Fermentaciones({ searchParams }: { searchParams: P
             const t = serie(f.lote_id, 'temperatura');
             const vasijas = (ex ?? []).filter((e) => e.lote_id === f.lote_id).map((e) => ({ id: e.vasija_id, codigo: codigo.get(e.vasija_id) ?? '?' }));
             return (
-              <Card key={f.lote_id}>
+              <Panel key={f.lote_id}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <Link href={`/bodega/lotes/${f.lote_id}`} className="font-semibold link">
@@ -77,7 +77,7 @@ export default async function Fermentaciones({ searchParams }: { searchParams: P
                     <div className="mt-3"><FormControl loteId={f.lote_id} vasijas={vasijas} volver="/bodega/fermentaciones" /></div>
                   </details>
                 )}
-              </Card>
+              </Panel>
             );
           })}
         </div>

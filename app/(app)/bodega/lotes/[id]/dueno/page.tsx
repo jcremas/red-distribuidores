@@ -3,9 +3,12 @@ import { notFound, redirect } from 'next/navigation';
 import { randomUUID } from 'crypto';
 import { sesionBodega } from '@/lib/auth';
 import { hoy, litros, nf } from '@/lib/format';
-import { Aviso, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { cambiarDuenoVino } from '../../../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function CambioDueno({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { id } = await params;
@@ -25,36 +28,36 @@ export default async function CambioDueno({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <PageHeader sobre="Bodega · Vino"
+      <Encabezado sobre="Bodega · Vino"
         titulo={`Cambio de dueño · ${l.codigo}`}
-        sub={<><Link href={`/bodega/lotes/${l.id}`} className="link">← Lote</Link> · hoy es de <b>{l.propietario}</b>. El vino que cambia de dueño pasa a un sublote nuevo; nunca quedan dos dueños en una vasija.</>}
+        bajada={<><Link href={`/bodega/lotes/${l.id}`} className="link">← Lote</Link> · hoy es de <b>{l.propietario}</b>. El vino que cambia de dueño pasa a un sublote nuevo; nunca quedan dos dueños en una vasija.</>}
       />
       <Aviso sp={sp} />
-      {!ex?.length ? <Card><Vacio>El lote no tiene vino.</Vacio></Card> : (
+      {!ex?.length ? <Panel><Vacio>El lote no tiene vino.</Vacio></Panel> : (
         <form action={cambiarDuenoVino} className="space-y-6">
           <input type="hidden" name="lote_id" value={l.id} />
           <input type="hidden" name="id_cliente" value={randomUUID()} />
-          <Card titulo="A quién pasa">
+          <Panel titulo="A quién pasa">
             <div className="grid gap-3 md:grid-cols-4">
-              <Campo label="Nuevo dueño">
+              <Campo etiqueta="Nuevo dueño">
                 <select name="nuevo_dueno" required className="input w-full">
                   {l.propietario_id && <option value="bodega">La bodega</option>}
                   {D.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
                 </select>
               </Campo>
-              <Campo label="Motivo">
+              <Campo etiqueta="Motivo">
                 <input name="motivo" required list="motivos-dueno" className="input w-full" placeholder="Pago del servicio en vino" />
                 <datalist id="motivos-dueno">
                   <option value="Pago del servicio en vino" /><option value="Compra de vino al productor" /><option value="Venta de vino a granel" /><option value="Devolución al productor" />
                 </datalist>
               </Campo>
-              <Campo label="Nombre del lote nuevo"><input name="nombre" defaultValue={l.nombre ?? ''} className="input w-full" /></Campo>
-              <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
-              <Campo label="Notas" className="md:col-span-4"><input name="notas" className="input w-full" /></Campo>
+              <Campo etiqueta="Nombre del lote nuevo"><input name="nombre" defaultValue={l.nombre ?? ''} className="input w-full" /></Campo>
+              <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
+              <Campo etiqueta="Notas" className="md:col-span-4"><input name="notas" className="input w-full" /></Campo>
             </div>
-          </Card>
-          <Card titulo="Qué vino">
-            <Tabla>
+          </Panel>
+          <Panel titulo="Qué vino">
+            <TablaApilada>
               <thead><tr><th>Vasija</th><th className="text-right">Disponible</th><th>Litros que cambian de dueño</th><th>Va a</th></tr></thead>
               <tbody>
                 {ex.map((e) => (
@@ -73,9 +76,9 @@ export default async function CambioDueno({ params, searchParams }: { params: Pr
                   </tr>
                 ))}
               </tbody>
-            </Tabla>
+            </TablaApilada>
             <p className="mt-3 text-xs text-muted-foreground">Si pasa una parte, va a otra vasija (vacía o con vino del nuevo dueño). Si pasa todo lo de la vasija, puede quedarse donde está.</p>
-          </Card>
+          </Panel>
           <Enviar confirmar="¿Registrar el cambio de dueño? Queda confirmado en el acto.">Registrar cambio de dueño</Enviar>
         </form>
       )}

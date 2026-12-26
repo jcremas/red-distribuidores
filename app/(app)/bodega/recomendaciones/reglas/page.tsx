@@ -1,10 +1,14 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { COLORES_VINO, DEFECTOS_CATA, DICTAMENES, ESTADOS_LOTE, et, PRIORIDADES, TIPOS_ORDEN } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { escribirCondiciones, type Condicion } from '@/lib/reglas-bodega';
 import { borrarRegla, guardarRegla } from '../../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { tonoDeColor } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { Campo } from '@/components/svi/hoja';
 
 type Regla = {
   id: string; codigo: string; nombre: string; recomendacion: string; condiciones: Condicion[]; color: string | null;
@@ -14,28 +18,28 @@ type Regla = {
 function Campos({ r }: { r?: Regla }) {
   return (
     <div className="grid gap-3 md:grid-cols-4">
-      <Campo label="Nombre" className="md:col-span-2"><input name="nombre" required defaultValue={r?.nombre} className="input w-full" /></Campo>
-      <Campo label="Prioridad">
+      <Campo etiqueta="Nombre" className="md:col-span-2"><input name="nombre" required defaultValue={r?.nombre} className="input w-full" /></Campo>
+      <Campo etiqueta="Prioridad">
         <select name="prioridad" defaultValue={r?.prioridad ?? 'normal'} className="input w-full">{PRIORIDADES.map((p) => <option key={p} value={p}>{et(p)}</option>)}</select>
       </Campo>
-      <Campo label="Solo para vinos">
+      <Campo etiqueta="Solo para vinos">
         <select name="color" defaultValue={r?.color ?? ''} className="input w-full">
           <option value="">De cualquier color</option>
           {COLORES_VINO.map((c) => <option key={c} value={c}>{et(c)}</option>)}
         </select>
       </Campo>
-      <Campo label="Condiciones (todas deben cumplirse; una por renglón)" className="md:col-span-2">
+      <Campo etiqueta="Condiciones (todas deben cumplirse; una por renglón)" className="md:col-span-2">
         <textarea name="condiciones" required rows={4} defaultValue={r ? escribirCondiciones(r.condiciones) : ''} className="input w-full font-mono text-xs" placeholder={'acidez_volatil alto\nso2_molecular bajo'} />
       </Campo>
-      <Campo label="Recomendación" className="md:col-span-2">
+      <Campo etiqueta="Recomendación" className="md:col-span-2">
         <textarea name="recomendacion" required rows={4} defaultValue={r?.recomendacion} className="input w-full text-sm" />
       </Campo>
-      <Campo label="Tipo de orden de trabajo">
+      <Campo etiqueta="Tipo de orden de trabajo">
         <select name="tipo_orden" defaultValue={r?.tipo_orden ?? 'otro'} className="input w-full">{TIPOS_ORDEN.map((t) => <option key={t} value={t}>{et(t)}</option>)}</select>
       </Campo>
-      <Campo label="Título de la orden"><input name="titulo_orden" defaultValue={r?.titulo_orden ?? ''} className="input w-full" placeholder="Igual que el nombre" /></Campo>
-      <Campo label="Fuente o criterio" className="md:col-span-2"><input name="fuente" defaultValue={r?.fuente ?? ''} className="input w-full" /></Campo>
-      <Campo label="Orden"><input name="orden" defaultValue={r?.orden ?? 100} inputMode="numeric" className="input w-full" /></Campo>
+      <Campo etiqueta="Título de la orden"><input name="titulo_orden" defaultValue={r?.titulo_orden ?? ''} className="input w-full" placeholder="Igual que el nombre" /></Campo>
+      <Campo etiqueta="Fuente o criterio" className="md:col-span-2"><input name="fuente" defaultValue={r?.fuente ?? ''} className="input w-full" /></Campo>
+      <Campo etiqueta="Orden"><input name="orden" defaultValue={r?.orden ?? 100} inputMode="numeric" className="input w-full" /></Campo>
       {r && <label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" name="activo" defaultChecked={r.activo} /> Activa</label>}
     </div>
   );
@@ -51,13 +55,13 @@ export default async function Reglas({ searchParams }: { searchParams: Promise<{
   const R = (data ?? []) as Regla[];
   return (
     <>
-      <PageHeader sobre="Bodega · Calidad"
+      <Encabezado sobre="Bodega · Calidad"
         titulo="Reglas de recomendación"
-        sub={<><Link href="/bodega/recomendaciones" className="link">← Recomendaciones</Link> · Cada regla mira los últimos análisis, la última cata y el estado del lote; si se cumplen todas sus condiciones, recomienda una acción. Las reglas iniciales siguen criterios técnicos habituales (INV, OIV, AWRI, UC Davis): ajustalas a la bodega.</>}
+        bajada={<><Link href="/bodega/recomendaciones" className="link">← Recomendaciones</Link> · Cada regla mira los últimos análisis, la última cata y el estado del lote; si se cumplen todas sus condiciones, recomienda una acción. Las reglas iniciales siguen criterios técnicos habituales (INV, OIV, AWRI, UC Davis): ajustalas a la bodega.</>}
       />
       <Aviso sp={sp} />
       {enologo && (
-        <Card titulo="Cómo se escriben las condiciones" className="mb-6">
+        <Panel titulo="Cómo se escriben las condiciones" className="mb-6">
           <div className="grid gap-4 text-xs text-muted-foreground md:grid-cols-2">
             <ul className="space-y-1 font-mono">
               <li>acidez_volatil alto <span className="font-sans text-muted-foreground">— fuera del límite de alerta (alto o bajo)</span></li>
@@ -73,9 +77,9 @@ export default async function Reglas({ searchParams }: { searchParams: Promise<{
               <p className="mt-1"><b>Estados:</b> {ESTADOS_LOTE.filter((e) => e !== 'agotado').join(', ')}.</p>
             </div>
           </div>
-        </Card>
+        </Panel>
       )}
-      <Card className="mb-6">
+      <Panel className="mb-6">
         <ul className="divide-y divide-border">
           {R.map((r) => (
             <li key={r.id} className={`py-3 ${r.activo ? '' : 'opacity-60'}`}>
@@ -90,9 +94,9 @@ export default async function Reglas({ searchParams }: { searchParams: Promise<{
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{r.nombre}</span>
-                      <Badge tono={r.prioridad === 'alta' ? 'rojo' : r.prioridad === 'normal' ? 'ambar' : 'gris'}>{et(r.prioridad)}</Badge>
-                      {r.color && <Badge>{et(r.color)}</Badge>}
-                      {!r.activo && <Badge>Inactiva</Badge>}
+                      <Insignia tono={tonoDeColor(r.prioridad === 'alta' ? 'rojo' : r.prioridad === 'normal' ? 'ambar' : 'gris')}>{et(r.prioridad)}</Insignia>
+                      {r.color && <Insignia>{et(r.color)}</Insignia>}
+                      {!r.activo && <Insignia>Inactiva</Insignia>}
                     </div>
                     <pre className="mt-1 whitespace-pre-wrap font-mono text-xs text-muted-foreground">{escribirCondiciones(r.condiciones)}</pre>
                     <p className="mt-1 text-sm text-foreground/80">{r.recomendacion}</p>
@@ -112,14 +116,14 @@ export default async function Reglas({ searchParams }: { searchParams: Promise<{
             </li>
           ))}
         </ul>
-      </Card>
+      </Panel>
       {enologo && (
-        <Card titulo="Nueva regla">
+        <Panel titulo="Nueva regla">
           <form action={guardarRegla} className="space-y-3">
             <Campos />
             <Enviar>Crear regla</Enviar>
           </form>
-        </Card>
+        </Panel>
       )}
     </>
   );

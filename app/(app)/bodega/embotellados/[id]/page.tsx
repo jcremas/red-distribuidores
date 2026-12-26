@@ -2,9 +2,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, kg, litros, numero, nf } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Stat, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { anularEmbotellado, registrarEmbotellado } from '../../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Kpi } from '@/components/svi/kpi';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 type Control = { nivel: 'bloqueo' | 'alerta' | 'ok'; control: string; detalle: string };
 type Insumo = { insumo: string; unidad: string; por_botella: number; total: number; stock: number };
@@ -56,10 +62,10 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <PageHeader sobre="Bodega · Vino"
+      <Encabezado sobre="Bodega · Vino"
         titulo={`Embotellado ${e.codigo}`}
-        sub={<>
-          <Link href="/bodega/embotellados" className="link">← Embotellado</Link> · <Badge estado={e.estado}>{et(e.estado)}</Badge> · lote de vino{' '}
+        bajada={<>
+          <Link href="/bodega/embotellados" className="link">← Embotellado</Link> · <Insignia tono={tonoEstado(e.estado)}>{et(e.estado)}</Insignia> · lote de vino{' '}
           <Link href={`/bodega/lotes/${e.lote_id}`} className="link">{e.lote_codigo}</Link>{e.lote_nombre ? ` (${e.lote_nombre})` : ''}
           {e.lote_etiqueta ? ` · en la etiqueta: ${e.lote_etiqueta}` : ''}
         </>}
@@ -67,14 +73,14 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
       <Aviso sp={sp} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label={e.botellas ? 'Botellas' : 'Botellas previstas'} valor={numero(e.botellas ?? e.botellas_plan)} detalle={`${e.producto_nombre} · ${e.formato_ml} ml`} />
-        <Stat label={e.litros_usados ? 'Litros usados' : 'Litros previstos'} valor={litros(e.litros_usados ?? e.litros_vasijas)} detalle={`${litros(e.litros_envasados)} en botellas`} />
-        <Stat label="Merma" valor={e.merma_l != null ? litros(e.merma_l) : '—'} detalle={e.merma_l != null && Number(e.litros_usados) > 0 ? `${numero(Math.round((Number(e.merma_l) / Number(e.litros_usados)) * 1000) / 10)} %` : 'se calcula al registrar'} />
-        <Stat label="Fecha" valor={<span className="text-lg">{fecha(e.fecha ?? e.fecha_plan)}</span>} detalle={e.fecha ? `registró ${e.registrado_por_nombre ?? '—'}` : 'prevista'} />
+        <Kpi etiqueta={e.botellas ? 'Botellas' : 'Botellas previstas'} valor={numero(e.botellas ?? e.botellas_plan)} detalle={`${e.producto_nombre} · ${e.formato_ml} ml`} />
+        <Kpi etiqueta={e.litros_usados ? 'Litros usados' : 'Litros previstos'} valor={litros(e.litros_usados ?? e.litros_vasijas)} detalle={`${litros(e.litros_envasados)} en botellas`} />
+        <Kpi etiqueta="Merma" valor={e.merma_l != null ? litros(e.merma_l) : '—'} detalle={e.merma_l != null && Number(e.litros_usados) > 0 ? `${numero(Math.round((Number(e.merma_l) / Number(e.litros_usados)) * 1000) / 10)} %` : 'se calcula al registrar'} />
+        <Kpi etiqueta="Fecha" valor={<span className="text-lg">{fecha(e.fecha ?? e.fecha_plan)}</span>} detalle={e.fecha ? `registró ${e.registrado_por_nombre ?? '—'}` : 'prevista'} />
       </div>
 
       {planificado && (
-        <Card titulo="Controles antes de embotellar" className="mb-6">
+        <Panel titulo="Controles antes de embotellar" className="mb-6">
           <ul className="space-y-2">
             {controles.map((c, i) => (
               <li key={i} className={`rounded-lg border px-3 py-2 text-sm ${COLOR_NIVEL[c.nivel]}`}>
@@ -85,22 +91,22 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
           <p className="mt-3 text-xs text-muted-foreground">
             Los controles usan los límites de análisis, la última cata y las recomendaciones del lote. Las alertas de calidad no impiden embotellar, pero hay que aceptarlas al registrar.
           </p>
-        </Card>
+        </Panel>
       )}
 
       {planificado && enologo && (
-        <Card titulo="Registrar lo embotellado" className="mb-6">
+        <Panel titulo="Registrar lo embotellado" className="mb-6">
           {bloqueos.length ? <p className="text-sm text-destructive">No se puede registrar: {bloqueos.map((b) => b.detalle).join(' ')}</p> : (
             <form action={registrarEmbotellado} className="space-y-4">
               <input type="hidden" name="id" value={e.id} />
               <div className="grid gap-3 md:grid-cols-4">
-                <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} max={hoy()} required className="input w-full" /></Campo>
-                <Campo label="Botellas llenas"><input name="botellas" inputMode="numeric" defaultValue={e.botellas_plan} required className="input w-full tabular-nums" /></Campo>
-                <Campo label="Notas" className="md:col-span-2"><input name="notas" defaultValue={e.notas ?? ''} className="input w-full" placeholder="Filtración, gas inerte, incidentes…" /></Campo>
+                <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={hoy()} max={hoy()} required className="input w-full" /></Campo>
+                <Campo etiqueta="Botellas llenas"><input name="botellas" inputMode="numeric" defaultValue={e.botellas_plan} required className="input w-full tabular-nums" /></Campo>
+                <Campo etiqueta="Notas" className="md:col-span-2"><input name="notas" defaultValue={e.notas ?? ''} className="input w-full" placeholder="Filtración, gas inerte, incidentes…" /></Campo>
               </div>
               <fieldset className="rounded-lg border border-border p-3">
                 <legend className="px-1 text-xs font-medium text-muted-foreground">Litros que salieron de cada vasija (incluida la merma de la línea)</legend>
-                <Tabla>
+                <TablaApilada>
                   <thead><tr><th>Vasija</th><th className="text-right">Disponible</th><th className="text-right">Previsto</th><th className="text-right">Usado</th></tr></thead>
                   <tbody>
                     {(ev ?? []).map((v) => (
@@ -112,7 +118,7 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
                       </tr>
                     ))}
                   </tbody>
-                </Tabla>
+                </TablaApilada>
               </fieldset>
               {insumos.length > 0 && (
                 <p className="text-xs text-muted-foreground">
@@ -129,14 +135,14 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
               <Enviar>Registrar embotellado</Enviar>
             </form>
           )}
-        </Card>
+        </Panel>
       )}
       {planificado && !enologo && (
-        <Card className="mb-6"><p className="text-sm text-muted-foreground">Cuando se haga, el enólogo lo registra con las botellas y los litros reales.</p></Card>
+        <Panel className="mb-6"><p className="text-sm text-muted-foreground">Cuando se haga, el enólogo lo registra con las botellas y los litros reales.</p></Panel>
       )}
 
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
-        <Card titulo="Detalle">
+        <Panel titulo="Detalle">
           <dl className="grid grid-cols-[10rem_1fr] gap-y-1 text-sm">
             <dt className="text-muted-foreground">Producto</dt><dd>{e.producto_nombre} ({e.formato_ml} ml)</dd>
             <dt className="text-muted-foreground">Depósito</dt><dd>{e.deposito_nombre}</dd>
@@ -153,31 +159,31 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
               <ul className="list-disc pl-4">{aceptadas.map((a, i) => <li key={i}>{a.control}: {a.detalle}</li>)}</ul>
             </div>
           )}
-        </Card>
+        </Panel>
 
-        <Card titulo="Calidad del lote al embotellar">
+        <Panel titulo="Calidad del lote al embotellar">
           {!analisis?.length && !catas?.length ? <Vacio>Sin análisis ni catas.</Vacio> : (
             <div className="space-y-3 text-sm">
               {(analisis ?? []).map((a) => (
                 <div key={a.id} className="flex justify-between gap-3 border-b border-border pb-2">
                   <span>Análisis #{a.numero} · {fecha(a.fecha_muestra)} · {et(a.motivo)}{a.laboratorio ? ` · ${a.laboratorio}` : ''}</span>
-                  {(a.alertas_detalle as unknown[] | null)?.length ? <Badge tono="rojo">{(a.alertas_detalle as unknown[]).length} alerta(s)</Badge> : <Badge tono="verde">Sin alertas</Badge>}
+                  {(a.alertas_detalle as unknown[] | null)?.length ? <Insignia tono="peligro">{(a.alertas_detalle as unknown[]).length} alerta(s)</Insignia> : <Insignia tono="ok">Sin alertas</Insignia>}
                 </div>
               ))}
               {(catas ?? []).map((c) => (
                 <div key={c.id} className="flex justify-between gap-3 border-b border-border pb-2">
                   <span>Cata #{c.numero} · {fecha(c.fecha)}{c.puntaje != null ? ` · ${numero(c.puntaje)} pts` : ''}{c.defectos?.length ? ` · ${c.defectos.map(et).join(', ')}` : ''}</span>
-                  {c.dictamen && <Badge estado={c.dictamen}>{et(c.dictamen)}</Badge>}
+                  {c.dictamen && <Insignia tono={tonoEstado(c.dictamen)}>{et(c.dictamen)}</Insignia>}
                 </div>
               ))}
               <Link href={`/bodega/lotes/${e.lote_id}#analisis`} className="link text-xs">Ver todo en el lote →</Link>
             </div>
           )}
-        </Card>
+        </Panel>
       </div>
 
       {interno && e.estado === 'embotellado' && (
-        <Card titulo="Adónde fueron las botellas" className="mb-6">
+        <Panel titulo="Adónde fueron las botellas" className="mb-6">
           <p className="mb-3 text-xs text-muted-foreground">
             Asignación automática: cada salida de un depósito toma primero el stock sin lote y después los lotes de botella más viejos.
           </p>
@@ -191,7 +197,7 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
             <div className="lg:col-span-2">
               <div className="mb-1 text-xs font-medium text-muted-foreground">Entregado a distribuidores</div>
               {!(destinos as unknown[] | null)?.length ? <p className="text-sm text-muted-foreground">Todavía no salió en ningún pedido.</p> : (
-                <Tabla>
+                <TablaApilada>
                   <thead><tr><th>Pedido</th><th>Fecha</th><th>Distribuidor</th><th className="text-right">Botellas</th></tr></thead>
                   <tbody>
                     {(destinos as { pedido_id: string; pedido_numero: number; fecha: string; distribuidor_id: string; distribuidor: string; botellas: number }[]).map((d) => (
@@ -203,15 +209,15 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
                       </tr>
                     ))}
                   </tbody>
-                </Tabla>
+                </TablaApilada>
               )}
             </div>
           </div>
-        </Card>
+        </Panel>
       )}
 
-      <Card titulo="Trazabilidad: de la botella a la uva" className="mb-6">
-        <Tabla>
+      <Panel titulo="Trazabilidad: de la botella a la uva" className="mb-6">
+        <TablaApilada>
           <thead><tr><th>Paso</th><th>Lote</th><th>Qué es</th><th>Composición</th><th className="text-right">Aportó</th></tr></thead>
           <tbody>
             {nodos.map((n) => {
@@ -229,10 +235,10 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
               );
             })}
           </tbody>
-        </Tabla>
+        </TablaApilada>
         <h3 className="mb-2 mt-5 text-sm font-semibold text-foreground/80">Uva de origen (encubados)</h3>
         {!encubados?.length ? <p className="text-sm text-muted-foreground">Ningún lote de la cadena viene de uva encubada en el sistema (saldos iniciales, compras de vino o granel).</p> : (
-          <Tabla>
+          <TablaApilada>
             <thead><tr><th>Encubado</th><th>Fecha</th><th>Lote</th><th className="text-right">Kg</th><th className="text-right">Litros</th><th>Pesadas</th></tr></thead>
             <tbody>
               {encubados.map((x) => (
@@ -246,19 +252,19 @@ export default async function Embotellado({ params, searchParams }: { params: Pr
                 </tr>
               ))}
             </tbody>
-          </Tabla>
+          </TablaApilada>
         )}
-      </Card>
+      </Panel>
 
       {puedeAnular && (
-        <Card titulo="Anular">
+        <Panel titulo="Anular">
           <form action={anularEmbotellado} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="id" value={e.id} />
-            <Campo label="Motivo" className="min-w-80 flex-1"><input name="motivo" required className="input w-full" /></Campo>
+            <Campo etiqueta="Motivo" className="min-w-80 flex-1"><input name="motivo" required className="input w-full" /></Campo>
             <Enviar variante="peligro" confirmar={planificado ? '¿Anular este plan de embotellado?' : '¿Anular el embotellado? Vuelve el vino a las vasijas y salen las botellas del depósito.'}>{planificado ? 'Anular el plan' : 'Anular el embotellado'}</Enviar>
           </form>
           {!planificado && <p className="mt-2 text-xs text-muted-foreground">Devuelve el vino a las vasijas, saca las botellas del depósito y devuelve los insumos. Si hubo movimientos posteriores de ese lote o ya se entregaron botellas, primero hay que anular esos.</p>}
-        </Card>
+        </Panel>
       )}
     </>
   );

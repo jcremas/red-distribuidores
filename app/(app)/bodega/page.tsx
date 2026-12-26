@@ -3,12 +3,15 @@ import { traerTodo } from '@/lib/traer-todo';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, litros, numero } from '@/lib/format';
 import { Plus } from 'lucide-react';
-import { Aviso, Badge, Card, Stat, Vacio } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Barras, colorVino, type VasijaMapa } from '@/components/bodega';
-import { BOTON, Encabezado, Vacio as VacioSvi } from '@/components/svi/pagina';
+import { BOTON, Encabezado, Vacio as VacioSvi, Panel } from '@/components/svi/pagina';
 import { Chip } from '@/components/svi/lista';
 import { LeyendaVino, MapaEstablecimientos, pctOcupado } from '@/components/svi/mapa-nave';
 import { agruparMapa, type VasijaMapaFila } from '@/lib/mapa-vasijas';
+import { Kpi } from '@/components/svi/kpi';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
 
 type V = VasijaMapa & VasijaMapaFila & { sector_orden: number; orden: number; activo: boolean };
 
@@ -64,12 +67,12 @@ export default async function MapaBodega({ searchParams }: { searchParams: Promi
       <Aviso sp={sp} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Vino en bodega" valor={litros(totalL)} detalle={`${L.length} lotes con vino`} href="/bodega/lotes" />
-        <Stat label="Ocupación" valor={`${capacidad ? Math.round((totalL * 100) / capacidad) : 0}%`} detalle={`de ${litros(capacidad)}`} />
-        <Stat label="Lugar libre" valor={litros(Math.max(0, capacidad - totalL))} />
-        <Stat label="Vasijas vacías" valor={numero(vacias)} detalle={`de ${V_.length} activas`} href="/bodega/vasijas" />
-        <Stat label="No operativas" valor={numero(noOperativas)} detalle="limpieza, reparación…" tono={noOperativas ? 'alerta' : 'neutro'} href="/bodega/vasijas" />
-        <Stat label="Pendientes" valor={numero(pendientes)} detalle="movimientos por confirmar" tono={pendientes ? 'alerta' : 'ok'} href="/bodega/movimientos?estado=pendiente" />
+        <Kpi etiqueta="Vino en bodega" valor={litros(totalL)} detalle={`${L.length} lotes con vino`} href="/bodega/lotes" />
+        <Kpi etiqueta="Ocupación" valor={`${capacidad ? Math.round((totalL * 100) / capacidad) : 0}%`} detalle={`de ${litros(capacidad)}`} />
+        <Kpi etiqueta="Lugar libre" valor={litros(Math.max(0, capacidad - totalL))} />
+        <Kpi etiqueta="Vasijas vacías" valor={numero(vacias)} detalle={`de ${V_.length} activas`} href="/bodega/vasijas" />
+        <Kpi etiqueta="No operativas" valor={numero(noOperativas)} detalle="limpieza, reparación…" tono={noOperativas ? 'peligro' : 'neutro'} href="/bodega/vasijas" />
+        <Kpi etiqueta="Pendientes" valor={numero(pendientes)} detalle="movimientos por confirmar" tono={pendientes ? 'peligro' : 'ok'} href="/bodega/movimientos?estado=pendiente" />
       </div>
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -90,26 +93,26 @@ export default async function MapaBodega({ searchParams }: { searchParams: Promi
       )}
 
       <div className="mb-6 grid gap-6 lg:grid-cols-3">
-        <Card titulo="Vino por estado del lote">
+        <Panel titulo="Vino por estado del lote">
           <Barras filas={porEstado.map(([k, v]) => ({ etiqueta: et(k), valor: v, href: `/bodega/lotes?estado=${k}` }))} />
-        </Card>
-        <Card titulo="Vino por color">
+        </Panel>
+        <Panel titulo="Vino por color">
           <Barras filas={porColor.map(([k, v]) => ({ etiqueta: k === 'sin_color' ? 'Sin indicar' : et(k), valor: v, color: colorVino(k) }))} />
-        </Card>
-        <Card titulo="De quién es el vino">
+        </Panel>
+        <Panel titulo="De quién es el vino">
           <Barras filas={porDueno.map(([k, v]) => ({ etiqueta: k, valor: v }))} />
-        </Card>
+        </Panel>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card titulo="Ocupación por sector">
+        <Panel titulo="Ocupación por sector">
           <Barras
             filas={porSector.map((s) => ({ etiqueta: s.etiqueta, valor: s.cap ? Math.round((s.litros * 100) / s.cap) : 0 }))}
             total={100}
             formato={(n) => `${n}%`}
           />
-        </Card>
-        <Card titulo="Últimos movimientos" acciones={<Link href="/bodega/movimientos" className="link text-xs">Ver todos</Link>}>
+        </Panel>
+        <Panel titulo="Últimos movimientos" accion={<Link href="/bodega/movimientos" className="link text-xs">Ver todos</Link>}>
           {!ultimos?.length ? (
             <Vacio>Sin movimientos todavía.</Vacio>
           ) : (
@@ -122,13 +125,13 @@ export default async function MapaBodega({ searchParams }: { searchParams: Promi
                   </div>
                   <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                     {fecha(m.fecha_efecto)}
-                    <Badge estado={m.anulado_por_mov ? 'anulado' : m.estado}>{m.anulado_por_mov ? 'Anulado' : et(m.estado)}</Badge>
+                    <Insignia tono={tonoEstado(m.anulado_por_mov ? 'anulado' : m.estado)}>{m.anulado_por_mov ? 'Anulado' : et(m.estado)}</Insignia>
                   </div>
                 </li>
               ))}
             </ul>
           )}
-        </Card>
+        </Panel>
       </div>
     </div>
   );

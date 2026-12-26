@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import { sesionBodega } from '@/lib/auth';
 import { et, fecha, hoy, litros, numero } from '@/lib/format';
-import { Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Vacio } from '@/components/ui';
 import { ExportarCSV } from '@/components/client';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 // Informe para el INV (0047): borrador de la declaración de existencias y movimientos.
 type Grupo = {
@@ -61,9 +64,9 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader sobre="Bodega · Gestión"
+      <Encabezado sobre="Bodega · Gestión"
         titulo="Informe para el INV"
-        sub="Existencias y movimientos del período por establecimiento, color y tenedor, listos para pasar a la declaración. Es un borrador: controlalo contra el formulario vigente antes de presentarlo."
+        bajada="Existencias y movimientos del período por establecimiento, color y tenedor, listos para pasar a la declaración. Es un borrador: controlalo contra el formulario vigente antes de presentarlo."
         acciones={inf && (
           <ExportarCSV
             nombre={nombre}
@@ -77,10 +80,10 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
         )}
       />
 
-      <Card className="mb-6">
+      <Panel className="mb-6">
         <form className="flex flex-wrap items-end gap-3 text-sm">
-          <Campo label="Desde"><input type="date" name="desde" defaultValue={desde} className="input" /></Campo>
-          <Campo label="Hasta"><input type="date" name="hasta" defaultValue={hasta} className="input" /></Campo>
+          <Campo etiqueta="Desde"><input type="date" name="desde" defaultValue={desde} className="input" /></Campo>
+          <Campo etiqueta="Hasta"><input type="date" name="hasta" defaultValue={hasta} className="input" /></Campo>
           <button className="btn-sec">Ver</button>
           <span className="flex flex-wrap gap-2">
             {rapidos.map((r) => (
@@ -88,7 +91,7 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
             ))}
           </span>
         </form>
-      </Card>
+      </Panel>
 
       {error || !inf ? (
         <Vacio>No se pudo armar el informe: {error?.message}</Vacio>
@@ -100,12 +103,12 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
             </div>
           )}
 
-          <Card titulo={`Existencias y movimientos del ${fecha(desde)} al ${fecha(hasta)} (litros)`} className="mb-6">
+          <Panel titulo={`Existencias y movimientos del ${fecha(desde)} al ${fecha(hasta)} (litros)`} className="mb-6">
             {!grupos.length ? (
               <Vacio>Sin vino en el período.</Vacio>
             ) : (
               <div className="overflow-x-auto">
-                <Tabla>
+                <TablaApilada>
                   <thead>
                     <tr>
                       <th>Establecimiento</th><th>Color</th><th>Tenedor</th><th className="text-right">Existencia inicial</th>
@@ -134,7 +137,7 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
                       <td className="text-right tabular-nums">{numero(total((g) => Number(g.final)))}</td>
                     </tr>
                   </tbody>
-                </Tabla>
+                </TablaApilada>
               </div>
             )}
             <ul className="mt-3 list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
@@ -143,15 +146,15 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
               <li>Traslados = vino que pasó a otro establecimiento; cambio de dueño = vino que pasó de la bodega a un tercero o al revés; cortes entre colores = vino de un color que entró a un corte de otro.</li>
               <li>El color es el del lote. El paso de mosto a vino no se distingue: si el formulario lo pide por separado, avisá y lo sumamos.</li>
             </ul>
-          </Card>
+          </Panel>
 
-          <Card titulo="Despachos a granel" className="mb-6">
+          <Panel titulo="Despachos a granel" className="mb-6">
             {!inf.despachos.length ? <Vacio>Sin despachos en el período.</Vacio> : (
               <>
                 <div className="mb-2 flex justify-end">
                   <ExportarCSV nombre={`${nombre}-despachos`} filas={inf.despachos.map((d) => ({ Fecha: d.fecha, Movimiento: d.numero, Establecimiento: d.establecimiento, Lotes: d.lotes, Color: d.color ?? '', Duenio: d.propietario, Litros: d.litros, Motivo: d.motivo ?? '' }))} />
                 </div>
-                <Tabla>
+                <TablaApilada>
                   <thead><tr><th>Fecha</th><th>Nº</th><th>Establecimiento</th><th>Lotes</th><th>Color</th><th>Dueño</th><th>Destino / motivo</th><th className="text-right">Litros</th></tr></thead>
                   <tbody>
                     {inf.despachos.map((d) => (
@@ -164,18 +167,18 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
                       </tr>
                     ))}
                   </tbody>
-                </Tabla>
+                </TablaApilada>
               </>
             )}
-          </Card>
+          </Panel>
 
-          <Card titulo="Fraccionamiento (embotellado)" className="mb-6">
+          <Panel titulo="Fraccionamiento (embotellado)" className="mb-6">
             {!inf.fraccionamientos.length ? <Vacio>Sin embotellados en el período.</Vacio> : (
               <>
                 <div className="mb-2 flex justify-end">
                   <ExportarCSV nombre={`${nombre}-fraccionamiento`} filas={inf.fraccionamientos.map((b) => ({ Fecha: b.fecha, Lote_botella: b.codigo, Etiqueta: b.lote_etiqueta ?? '', Lote_vino: b.lote, Color: b.color ?? '', Producto: b.producto, Botellas: b.botellas, Formato_ml: b.formato_ml, Litros_envasados: b.litros_envasados, Litros_usados: b.litros_usados }))} />
                 </div>
-                <Tabla>
+                <TablaApilada>
                   <thead><tr><th>Fecha</th><th>Lote de botella</th><th>Lote de vino</th><th>Producto</th><th className="text-right">Botellas</th><th className="text-right">Formato</th><th className="text-right">Litros envasados</th><th className="text-right">Litros usados</th></tr></thead>
                   <tbody>
                     {inf.fraccionamientos.map((b) => (
@@ -187,18 +190,18 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
                       </tr>
                     ))}
                   </tbody>
-                </Tabla>
+                </TablaApilada>
               </>
             )}
-          </Card>
+          </Panel>
 
-          <Card titulo="Uva recibida (cosecha)">
+          <Panel titulo="Uva recibida (cosecha)">
             {!inf.cosecha.length ? <Vacio>Sin uva recibida en el período.</Vacio> : (
               <>
                 <div className="mb-2 flex justify-end">
                   <ExportarCSV nombre={`${nombre}-cosecha`} filas={inf.cosecha.map((c) => ({ Campania: c.campania, Varietal: c.varietal, Regimen: c.regimen, Productor: c.productor, Pesadas: c.pesadas, Kg: c.kg, Brix: c.brix ?? '' }))} />
                 </div>
-                <Tabla>
+                <TablaApilada>
                   <thead><tr><th>Campaña</th><th>Varietal</th><th>Régimen</th><th>Productor</th><th className="text-right">Pesadas</th><th className="text-right">Kg</th><th className="text-right">°Brix prom.</th></tr></thead>
                   <tbody>
                     {inf.cosecha.map((c, i) => (
@@ -210,10 +213,10 @@ export default async function InformeInv({ searchParams }: { searchParams: Promi
                     ))}
                     <tr className="border-t-2 font-semibold"><td colSpan={5}>Total</td><td className="text-right tabular-nums">{numero(inf.cosecha.reduce((s, c) => s + Number(c.kg), 0))}</td><td /></tr>
                   </tbody>
-                </Tabla>
+                </TablaApilada>
               </>
             )}
-          </Card>
+          </Panel>
         </>
       )}
     </>
