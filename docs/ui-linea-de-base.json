@@ -3,7 +3,7 @@
   "archivos": 225,
   "pantallas": 132,
   "pantallasLimpias": 131,
-  "pantallasSinSvi": 72,
+  "pantallasSinSvi": 71,
   "crudo": 6,
   "fijo": 1,
   "anterior": 0,
@@ -1119,7 +1119,7 @@
   },
   {
    "archivo": "app/(app)/conteos/page.tsx",
-   "lineas": 158,
+   "lineas": 172,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -1600,7 +1600,7 @@
   },
   {
    "archivo": "app/(app)/pedidos-clientes/page.tsx",
-   "lineas": 98,
+   "lineas": 130,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -1847,14 +1847,14 @@
   },
   {
    "archivo": "app/(app)/stock/page.tsx",
-   "lineas": 172,
+   "lineas": 233,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
    "hex": 0,
    "formato": 0,
    "total": 0,
-   "usaSvi": false,
+   "usaSvi": true,
    "esPantalla": true,
    "cliente": false
   },
@@ -1899,7 +1899,7 @@
   },
   {
    "archivo": "app/(app)/ventas/page.tsx",
-   "lineas": 92,
+   "lineas": 156,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,

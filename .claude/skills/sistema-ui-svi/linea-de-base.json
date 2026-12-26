@@ -2,12 +2,12 @@
  "pantallas": 132,
  "coherentes": 28,
  "conteo": {
-  "E1": 84,
+  "E1": 80,
   "E2": 6,
-  "K1": 29,
-  "B1": 49,
-  "T1": 58,
-  "F1": 10,
+  "K1": 28,
+  "B1": 45,
+  "T1": 54,
+  "F1": 6,
   "N1": 1,
   "N2": 3,
   "C1": 7,
@@ -785,10 +785,6 @@
    "ruta": "/conteos",
    "archivo": "app/(app)/conteos/page.tsx",
    "hallazgos": {
-    "E1": true,
-    "B1": true,
-    "T1": true,
-    "F1": true,
     "U1": "d"
    },
    "otros": [
@@ -1137,10 +1133,6 @@
    "ruta": "/pedidos-clientes",
    "archivo": "app/(app)/pedidos-clientes/page.tsx",
    "hallazgos": {
-    "E1": true,
-    "B1": true,
-    "T1": true,
-    "F1": true,
     "U1": "d, v"
    },
    "otros": []
@@ -1265,11 +1257,6 @@
    "ruta": "/stock",
    "archivo": "app/(app)/stock/page.tsx",
    "hallazgos": {
-    "E1": true,
-    "K1": true,
-    "B1": true,
-    "T1": true,
-    "F1": true,
     "U1": "d, v"
    },
    "otros": [
@@ -1312,10 +1299,6 @@
    "ruta": "/ventas",
    "archivo": "app/(app)/ventas/page.tsx",
    "hallazgos": {
-    "E1": true,
-    "B1": true,
-    "T1": true,
-    "F1": true,
     "U1": "d, v"
    },
    "otros": []
