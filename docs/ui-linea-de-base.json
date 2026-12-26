@@ -1,8 +1,8 @@
 {
  "resumen": {
-  "archivos": 229,
-  "pantallas": 133,
-  "pantallasLimpias": 132,
+  "archivos": 231,
+  "pantallas": 134,
+  "pantallasLimpias": 133,
   "pantallasSinSvi": 8,
   "crudo": 6,
   "fijo": 1,
@@ -923,6 +923,19 @@
    "cliente": false
   },
   {
+   "archivo": "app/(app)/carrito.ts",
+   "lineas": 25,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": false,
+   "esPantalla": false,
+   "cliente": false
+  },
+  {
    "archivo": "app/(app)/cashflow/page.tsx",
    "lineas": 308,
    "crudo": 0,
@@ -1625,8 +1638,21 @@
    "cliente": false
   },
   {
+   "archivo": "app/(app)/pedidos-todos/carritos/page.tsx",
+   "lineas": 65,
+   "crudo": 0,
+   "fijo": 0,
+   "anterior": 0,
+   "hex": 0,
+   "formato": 0,
+   "total": 0,
+   "usaSvi": true,
+   "esPantalla": true,
+   "cliente": false
+  },
+  {
    "archivo": "app/(app)/pedidos-todos/page.tsx",
-   "lineas": 285,
+   "lineas": 290,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2900,7 +2926,7 @@
   },
   {
    "archivo": "components/tienda/carrito.tsx",
-   "lineas": 272,
+   "lineas": 316,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2913,7 +2939,7 @@
   },
   {
    "archivo": "components/tienda/catalogo.tsx",
-   "lineas": 166,
+   "lineas": 203,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2939,7 +2965,7 @@
   },
   {
    "archivo": "components/tienda/confirmar.tsx",
-   "lineas": 170,
+   "lineas": 176,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,

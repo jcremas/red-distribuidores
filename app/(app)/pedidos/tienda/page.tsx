@@ -18,7 +18,7 @@ export default async function TiendaDistribuidor({ searchParams }: { searchParam
   const depQ = `?${new URLSearchParams({ ...(d.interno ? { d: d.distribuidorId } : {}), ...(d.dep ? { dep: d.dep.id } : {}) })}`;
   const url = armarUrl('/pedidos/tienda', { d: d.interno ? d.distribuidorId : undefined, marca: sp.marca, q: sp.q, orden: sp.orden, color: sp.color, vista: sp.vista });
   return (
-    <CarritoProvider clave={claveCarritoRed(d.distribuidorId)} productos={d.productos}
+    <CarritoProvider clave={claveCarritoRed(d.distribuidorId)} productos={d.productos} enCuenta={!d.interno}
       rutas={{ catalogo: `/pedidos/tienda${depQ}`, confirmar: `/pedidos/tienda/confirmar${depQ}`, nota: 'Precios de tu lista; las campañas vigentes se aplican solas al enviar.' }}>
       <div className="font-svi">
         <Encabezado sobre={d.interno ? `Pedido para ${d.distribuidor}` : d.distribuidor} titulo="Hacer un pedido"

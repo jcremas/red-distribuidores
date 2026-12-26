@@ -66,7 +66,7 @@ export default async function Pedido({ params, searchParams }: { params: Promise
         acciones={<Imprimir />}
       />
       <Aviso sp={sp} />
-      {sp.ok && <VaciarCarritoGuardado clave={claveCarritoRed(p.distribuidor_id)} />}
+      {sp.ok && <VaciarCarritoGuardado clave={claveCarritoRed(p.distribuidor_id)} enCuenta={!interno} />}
       {(() => {
         const s = seguimientoDistribuidor(p);
         const sigue = p.sin_stock && p.estado_stock !== 'aceptado' && p.estado !== 'anulado'

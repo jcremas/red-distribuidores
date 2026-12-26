@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { sesion } from '@/lib/auth';
 import { et, fecha, nf, pesos } from '@/lib/format';
 import { totalPedido, type PedidoCliente } from '@/lib/portal';
-import { Aparecer, Encabezado, Vacio } from '@/components/svi/pagina';
+import { Aparecer, BOTON, Encabezado, Vacio } from '@/components/svi/pagina';
 import { Insignia } from '@/components/svi/insignias';
 import type { Tono } from '@/components/svi/tonos';
 import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, Paginador, armarUrl } from '@/components/svi/lista';
@@ -67,6 +67,8 @@ export default async function TodosLosPedidos({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const { supabase, interno, esDirecto } = await sesion();
   const pagina = numeroPagina(sp.pagina);
+  // Carritos guardados en la cuenta que todavía no se confirmaron (0062, solo internos)
+  const carritos = interno ? (await supabase.from('v_carritos_sin_confirmar').select('carrito_id', { count: 'exact', head: true })).count ?? 0 : 0;
   const conD = sp.origen !== 'cliente';
   const conC = sp.origen !== 'distribuidor';
 
@@ -181,7 +183,10 @@ export default async function TodosLosPedidos({ searchParams }: { searchParams: 
     <div className="font-svi">
       <Encabezado sobre={interno ? 'Red de Distribuidores' : 'Mi cuenta'} titulo={interno ? 'Pedidos' : 'Mis pedidos'}
         bajada={interno ? 'Pedidos de los distribuidores a la bodega y de los clientes del portal, de principio a fin' : 'Tus pedidos a la bodega y los de tus clientes, de principio a fin'}
-        acciones={<Link href="/pedidos/tienda" className="btn gap-2"><Plus className="h-4 w-4" aria-hidden /> Hacer un pedido</Link>} />
+        acciones={<>
+          {interno && !!carritos && <Link href="/pedidos-todos/carritos" className={BOTON.borde}>Carritos sin confirmar · {carritos}</Link>}
+          <Link href="/pedidos/tienda" className="btn gap-2"><Plus className="h-4 w-4" aria-hidden /> Hacer un pedido</Link>
+        </>} />
 
       {!!meTocan.length && !sp.toca && (
         <Aparecer><section className="mb-5 rounded-xl border border-l-4 border-border border-l-warning bg-card p-4 shadow-soft" aria-labelledby="te-toca">

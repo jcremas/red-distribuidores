@@ -6,6 +6,7 @@ import { pesos } from '@/lib/format';
 import { aCajaCompleta, ajustarACajas, botellas, claveCarrito, disponibles, enCajas, fijar, leer, sumar, total, type Carrito } from '@/lib/carrito';
 import { FotoProducto } from './foto-producto';
 import { AvisoSinStock, type SituacionStock } from '../svi/cartel';
+import { guardarCarritoCuenta, leerCarritoCuenta } from '@/app/(app)/carrito';
 
 /** Lo que la tienda muestra de un producto: sale de precios_cliente() (nunca el precio del distribuidor). */
 export type ProductoTienda = {
@@ -30,7 +31,7 @@ type Ctx = {
   cambiar: (p: ProductoTienda, unidades: number) => void;
   vaciar: () => void;
   abierto: boolean; abrir: (v: boolean) => void;
-  rutas: RutasCarrito;
+  rutas: RutasCarrito; enCuenta: boolean;
 };
 const C = createContext<Ctx | null>(null);
 export const useCarrito = () => {
@@ -41,10 +42,22 @@ export const useCarrito = () => {
 
 const quieto = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function CarritoProvider({ clienteId, clave: claveDada, rutas = RUTAS_CLIENTE, productos, children }: {
-  clienteId?: string; clave?: string; rutas?: RutasCarrito; productos: ProductoTienda[]; children: ReactNode;
+export function CarritoProvider({ clienteId, clave: claveDada, rutas = RUTAS_CLIENTE, productos, enCuenta = false, children }: {
+  clienteId?: string; clave?: string; rutas?: RutasCarrito; productos: ProductoTienda[];
+  /** Guardarlo también en la cuenta (0062): el cliente del portal y el distribuidor en su propia tienda. Los internos no. */
+  enCuenta?: boolean; children: ReactNode;
 }) {
   const clave = claveDada ?? claveCarrito(clienteId ?? '');
+  // Marca de «cambió acá y todavía no se subió»: si está, al abrir gana lo del dispositivo y se sube.
+  const sinSubir = `${clave}:sin-subir`;
+  const tocado = useRef(false);
+  const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const subir = useCallback(async (c: Carrito) => {
+    try {
+      const r = await guardarCarritoCuenta(c);
+      if (r.ok) localStorage.removeItem(sinSubir);
+    } catch { /* sin señal: queda marcado y se sube al volver */ }
+  }, [sinSubir]);
   const mapa = useMemo(() => new Map(productos.map((p) => [p.id, p])), [productos]);
   const ids = useMemo(() => new Set(mapa.keys()), [mapa]);
   const porCaja = useCallback((id: string) => mapa.get(id)?.por_caja ?? 1, [mapa]);
@@ -69,14 +82,38 @@ export function CarritoProvider({ clienteId, clave: claveDada, rutas = RUTAS_CLI
     }
     const otra = (e: StorageEvent) => { if (e.key === clave) { ref.current = ajustarACajas(disponibles(leer(e.newValue), ids), porCaja); setCarrito(ref.current); } };
     window.addEventListener('storage', otra);
-    return () => window.removeEventListener('storage', otra);
-  }, [clave, ids, porCaja]);
+    // En la cuenta: lo guardado ahí gana, salvo que acá haya algo sin subir. Si la cuenta está vacía, se sube lo de acá.
+    let vigente = true;
+    const alVolver = () => { if (localStorage.getItem(sinSubir) === '1') subir(ref.current); };
+    if (enCuenta) {
+      window.addEventListener('online', alVolver);
+      if (localStorage.getItem(sinSubir) === '1') subir(ref.current);
+      else {
+        leerCarritoCuenta().then((r) => {
+          if (!vigente || !r.ok || tocado.current) return;
+          if (r.renglones.length) {
+            ref.current = ajustarACajas(disponibles(r.renglones, ids), porCaja);
+            setCarrito(ref.current);
+            try { localStorage.setItem(clave, JSON.stringify(ref.current)); } catch { /* nada */ }
+          } else if (ref.current.length) subir(ref.current);
+        }).catch(() => { /* sin señal: sigue lo del dispositivo */ });
+      }
+    }
+    return () => { vigente = false; window.removeEventListener('storage', otra); window.removeEventListener('online', alVolver); };
+  }, [clave, ids, porCaja, enCuenta, sinSubir, subir]);
 
   const guardar = useCallback((c: Carrito) => {
     ref.current = c;
+    tocado.current = true;
     setCarrito(c);
     try { localStorage.setItem(clave, JSON.stringify(c)); } catch { /* sin espacio: queda en memoria */ }
-  }, [clave]);
+    if (!enCuenta) return;
+    try { localStorage.setItem(sinSubir, '1'); } catch { /* nada */ }
+    if (espera.current) clearTimeout(espera.current);
+    // vaciar se sube enseguida (puede venir justo antes de cambiar de pantalla); el resto, un momento después del último toque
+    if (!c.length) subir(c);
+    else espera.current = setTimeout(() => subir(ref.current), 800);
+  }, [clave, enCuenta, sinSubir, subir]);
 
   useEffect(() => {
     if (!aviso) return;
@@ -111,7 +148,7 @@ export function CarritoProvider({ clienteId, clave: claveDada, rutas = RUTAS_CLI
 
   const vaciar = useCallback(() => guardar([]), [guardar]);
 
-  const valor = useMemo(() => ({ carrito, productos: mapa, listo, agregar, cambiar, vaciar, abierto, abrir, rutas }), [carrito, mapa, listo, agregar, cambiar, vaciar, abierto, rutas]);
+  const valor = useMemo(() => ({ carrito, productos: mapa, listo, agregar, cambiar, vaciar, abierto, abrir, rutas, enCuenta }), [carrito, mapa, listo, agregar, cambiar, vaciar, abierto, rutas, enCuenta]);
 
   return (
     <C.Provider value={valor}>
@@ -202,7 +239,7 @@ export function ControlProducto({ id }: { id: string }) {
 
 /** Panel lateral «Tu pedido» (pantalla completa en el celular). */
 function PanelCarrito() {
-  const { carrito, productos, cambiar, abrir, rutas } = useCarrito();
+  const { carrito, productos, cambiar, abrir, rutas, enCuenta } = useCarrito();
   const cerrarRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     cerrarRef.current?.focus();
@@ -266,7 +303,7 @@ function PanelCarrito() {
               <span className="text-sm text-muted-foreground">Total de referencia</span>
               <span className="font-display text-3xl font-semibold tabular-nums text-foreground">{t == null ? 'A confirmar' : pesos(t)}</span>
             </div>
-            <p className="text-xs text-muted-foreground">{rutas.nota}</p>
+            <p className="text-xs text-muted-foreground">{rutas.nota}{enCuenta ? ' Tu carrito queda guardado en tu cuenta: lo ves igual desde otro dispositivo.' : ''}</p>
             <Link href={rutas.confirmar} onClick={() => abrir(false)} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-base font-medium text-primary-foreground hover:bg-primary/90">
               Revisar y confirmar <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
