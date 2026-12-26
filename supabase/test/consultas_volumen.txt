@@ -1,0 +1,24 @@
+v_saldos (resumen cc)|select * from v_saldos
+v_facturas vencimientos|select * from v_facturas where pendiente > 0 and vencimiento <= current_date + 15
+v_facturas de un distribuidor|select * from v_facturas where distribuidor_id = ':D1'
+cc_movimientos de uno|select * from cc_movimientos where distribuidor_id = ':D1'
+v_stock_detalle|select * from v_stock_detalle
+v_pedidos página + count|select * from v_pedidos order by fecha desc, id limit 50
+v_pedidos count exact|select count(*) from v_pedidos
+v_consignacion_a_facturar|select * from v_consignacion_a_facturar
+v_pedidos_a_facturar|select * from v_pedidos_a_facturar
+resumen_a_facturar|select * from resumen_a_facturar(null)
+est_facturacion mes 12m|select * from est_facturacion(current_date - 365, current_date, 'mes', null, null)
+est_facturacion distrib 3a|select * from est_facturacion(current_date - 1095, current_date, 'distribuidor', null, null)
+est_sellout cliente 12m|select * from est_sellout(current_date - 365, current_date, 'cliente', null)
+est_sellout distribuidor 12m|select * from est_sellout(current_date - 365, current_date, 'distribuidor', null)
+est_roi_distribuidores 12m|select * from est_roi_distribuidores(current_date - 365, current_date, null)
+est_movimientos 12m|select * from est_movimientos(current_date - 365, current_date, null)
+est_antiguedad_deuda|select * from est_antiguedad_deuda('clientes')
+v_rotacion|select * from v_rotacion
+cashflow_resumen mes|select * from cashflow_resumen(current_date + 180, 'mes', 50, 90)
+v_alertas|select * from v_alertas
+v_comisiones_vendedores|select * from v_comisiones_vendedores
+ventas página|select * from ventas order by fecha desc, id limit 50
+ventas count|select count(*) from ventas where fecha >= current_date - 30
+compras_cliente 90d|select * from compras_cliente(current_date - 90, null)
