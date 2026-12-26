@@ -15,7 +15,7 @@ export default async function ConfirmarPedidoRed({ searchParams }: { searchParam
   if (!d.distribuidorId) redirect('/pedidos/tienda');
   const depQ = `?${new URLSearchParams({ ...(d.interno ? { d: d.distribuidorId } : {}), ...(d.dep ? { dep: d.dep.id } : {}) })}`;
   return (
-    <CarritoProvider clave={claveCarritoRed(d.distribuidorId)} productos={d.productos}
+    <CarritoProvider clave={claveCarritoRed(d.distribuidorId)} productos={d.productos} enCuenta={!d.interno}
       rutas={{ catalogo: `/pedidos/tienda${depQ}`, confirmar: `/pedidos/tienda/confirmar${depQ}`, nota: '' }}>
       <div className="font-svi pb-24 lg:pb-0">
         <Encabezado sobre={d.interno ? `Pedido para ${d.distribuidor}` : 'Último paso'} titulo="Revisá y confirmá" bajada="Al confirmar, la bodega recibe tu pedido. Lo que esté en stock queda reservado para vos." />

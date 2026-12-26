@@ -3939,3 +3939,74 @@ select crear_pedido_cliente_interno(:'cli75', jsonb_build_array(jsonb_build_obje
 rollback to savepoint s75;
 \set ON_ERROR_STOP 1
 rollback;
+\echo '76) Carrito guardado en la cuenta (0062): cada uno el suyo, mismos controles que el pedido'
+begin;
+select c.id as cli76, p.id as p76, c.distribuidor_id as d76
+  from clientes c join distribuidores d on d.id = c.distribuidor_id
+  join lista_precio_items lpi on lpi.lista_id = d.lista_precio_id
+  join productos p on p.id = lpi.producto_id and p.activo and p.en_tienda
+  where c.activo and d.activo order by c.razon_social, p.sku limit 1 \gset
+select c.id as otro76 from clientes c join distribuidores d on d.id = c.distribuidor_id
+  where c.activo and d.activo and c.id <> :'cli76' order by c.razon_social limit 1 \gset
+select gen_random_uuid() as fuera76 \gset
+update productos set unidades_por_caja = 6 where id = :'p76';
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000761', 'cliente76@prueba.com'),
+  ('00000000-0000-0000-0000-000000000762', 'otro76@prueba.com'), ('00000000-0000-0000-0000-000000000763', 'socio76@prueba.com');
+update perfiles set rol = 'cliente', cliente_id = :'cli76' where id in ('00000000-0000-0000-0000-000000000761', '00000000-0000-0000-0000-000000000763');
+update perfiles set rol = 'cliente', cliente_id = :'otro76' where id = '00000000-0000-0000-0000-000000000762';
+set local role authenticated;
+\echo '-- el cliente guarda su carrito y lo ve; otro usuario del mismo comercio ve el mismo'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000761';
+select guardar_carrito(jsonb_build_array(jsonb_build_object('producto_id', :'p76', 'unidades', 12))) is not null as guardado;
+select unidades from mi_carrito();
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000763';
+select unidades as socio_ve from mi_carrito();
+\echo '-- otro cliente no lo ve ni lo lee directo de la tabla'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000762';
+select count(*) as otro_ve from mi_carrito();
+select count(*) as tabla_otro from carritos;
+select count(*) as vista_otro from v_carritos_sin_confirmar;
+\echo '-- el distribuidor guarda el suyo, aparte'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select p.id as pd76, p.unidades_por_caja as cajad76 from productos p join lista_precio_items l on l.producto_id = p.id
+  join distribuidores d on d.lista_precio_id = l.lista_id
+  where d.id = mi_distribuidor() and p.activo and p.en_tienda order by p.sku limit 1 \gset
+select guardar_carrito(jsonb_build_array(jsonb_build_object('producto_id', :'pd76', 'unidades', :cajad76 * 2))) is not null as dist_guardado;
+select count(*) as dist_renglones from mi_carrito();
+\echo '-- la bodega ve los dos carritos sin confirmar'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select tipo, botellas, total_referencia > 0 as con_total from v_carritos_sin_confirmar order by tipo;
+\echo '-- vaciar'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000761';
+select vaciar_carrito();
+select count(*) as vacio from mi_carrito();
+savepoint s76;
+\set ON_ERROR_STOP 0
+\echo 'debe fallar: botellas sueltas'
+select guardar_carrito(jsonb_build_array(jsonb_build_object('producto_id', :'p76', 'unidades', 7)));
+rollback to savepoint s76;
+\echo 'debe fallar: un producto fuera de su lista'
+select guardar_carrito(jsonb_build_array(jsonb_build_object('producto_id', :'fuera76', 'unidades', 6)));
+rollback to savepoint s76;
+\echo 'debe fallar: un borrador'
+reset role;
+update productos set en_tienda = false where id = :'p76';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000761';
+select guardar_carrito(jsonb_build_array(jsonb_build_object('producto_id', :'p76', 'unidades', 6)));
+rollback to savepoint s76;
+\echo 'debe fallar: un interno no tiene carrito propio'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select * from mi_carrito();
+rollback to savepoint s76;
+\echo 'debe fallar: el cliente no escribe la tabla directo'
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000761';
+insert into carritos (cliente_id) values (:'cli76');
+rollback to savepoint s76;
+\echo 'debe fallar: sin sesión'
+reset role;
+set local role anon;
+select * from mi_carrito();
+rollback to savepoint s76;
+\set ON_ERROR_STOP 1
+rollback;

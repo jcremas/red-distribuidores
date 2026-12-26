@@ -44,7 +44,7 @@ export default async function ClienteLayout({ children }: { children: React.Reac
   const [{ data }, { data: cuenta }, { data: carteles }] = await Promise.all([supabase.rpc('precios_cliente'), supabase.rpc('mi_cuenta_directa'), supabase.rpc('carteles_cliente')]);
   const productos = productosTienda(data as PrecioCliente[] | null, carteles as CartelCliente[] | null);
   return (
-    <CarritoProvider clienteId={cliente.cliente_id} productos={productos}>
+    <CarritoProvider clienteId={cliente.cliente_id} productos={productos} enCuenta>
       <Shell espacios={espacios(!!cuenta)} nombre={perfil.nombre} sub={cliente.nombre_fantasia || cliente.razon_social} salir={salir} buscar={buscarGlobal} cuenta="/cliente/cuenta" extra={<BotonCarrito />}>
         {children}
       </Shell>

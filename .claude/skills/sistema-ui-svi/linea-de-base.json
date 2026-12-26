@@ -1,6 +1,6 @@
 {
- "pantallas": 133,
- "coherentes": 91,
+ "pantallas": 134,
+ "coherentes": 92,
  "conteo": {
   "E1": 0,
   "E2": 0,
@@ -916,6 +916,12 @@
     "origen",
     "toca"
    ]
+  },
+  {
+   "ruta": "/pedidos-todos/carritos",
+   "archivo": "app/(app)/pedidos-todos/carritos/page.tsx",
+   "hallazgos": {},
+   "otros": []
   },
   {
    "ruta": "/pedidos/[id]",

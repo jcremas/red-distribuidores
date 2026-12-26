@@ -8,6 +8,7 @@ import { botellas, enCajas, paraEnviar, total } from '@/lib/carrito';
 import { FotoProducto } from './foto-producto';
 import { SelectorCantidad, useCarrito } from './carrito';
 import { AvisoSinStock } from '../svi/cartel';
+import { guardarCarritoCuenta } from '@/app/(app)/carrito';
 
 export const ENVIANDO = 'svi-carrito-enviando';
 export const DATOS = 'svi-carrito-datos';
@@ -158,12 +159,17 @@ export function VolverAPedir({ items, texto = 'Volver a pedir', clase }: { items
 }
 
 /** Sin el carrito montado (detalle del pedido del distribuidor): borra el carrito guardado si el envío salió de la tienda. */
-export function VaciarCarritoGuardado({ clave }: { clave: string }) {
+export function VaciarCarritoGuardado({ clave, enCuenta = false }: { clave: string; enCuenta?: boolean }) {
   useEffect(() => {
     if (sessionStorage.getItem(ENVIANDO) !== '1') return;
     sessionStorage.removeItem(ENVIANDO);
     sessionStorage.removeItem(DATOS);
     try { localStorage.removeItem(clave); } catch { /* nada */ }
-  }, [clave]);
+    // también el de la cuenta (0062); si no hay señal, queda marcado y la tienda lo sube vacío al volver
+    if (enCuenta) {
+      try { localStorage.setItem(`${clave}:sin-subir`, '1'); } catch { /* nada */ }
+      guardarCarritoCuenta([]).then((r) => { if (r.ok) localStorage.removeItem(`${clave}:sin-subir`); }).catch(() => { /* nada */ });
+    }
+  }, [clave, enCuenta]);
   return null;
 }
