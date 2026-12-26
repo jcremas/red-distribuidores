@@ -1,6 +1,9 @@
 import Link from 'next/link';
-import { Badge, Card, Tabla, Vacio } from '@/components/ui';
+import { Vacio } from '@/components/ui';
 import { cajas, cant } from '@/lib/format';
+import { Insignia } from '@/components/svi/insignias';
+import { Panel } from '@/components/svi/pagina';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
 
 export type FilaStockRed = {
   deposito_id: string;
@@ -18,19 +21,19 @@ export type DepositoRed = { id: string; nombre: string; direccion: string | null
 
 /** Stock de los depósitos de la bodega visibles para la red (stock_red()). Los internos ven además stock y reservado. */
 export function StockBodega({ filas, depositos, interno, pedirHref }: { filas: FilaStockRed[]; depositos: DepositoRed[]; interno: boolean; pedirHref?: string }) {
-  if (!depositos.length) return <Card><Vacio>La bodega todavía no publicó el stock de sus depósitos.</Vacio></Card>;
+  if (!depositos.length) return <Panel><Vacio>La bodega todavía no publicó el stock de sus depósitos.</Vacio></Panel>;
   return (
     <div className="space-y-6">
       {depositos.map((d) => {
         const fs = filas.filter((f) => f.deposito_id === d.id);
         return (
-          <Card
+          <Panel
             key={d.id}
             titulo={d.nombre}
-            acciones={pedirHref ? <Link href={`${pedirHref}?dep=${d.id}`} className="btn-sec text-xs">Pedir de este depósito</Link> : undefined}
+            accion={pedirHref ? <Link href={`${pedirHref}?dep=${d.id}`} className="btn-sec text-xs">Pedir de este depósito</Link> : undefined}
           >
             {d.direccion && <p className="mb-2 text-xs text-muted-foreground">Retiro en: {d.direccion}</p>}
-            <Tabla>
+            <TablaApilada>
               <thead>
                 <tr>
                   <th>Marca</th><th>Producto</th><th>SKU</th>
@@ -46,14 +49,14 @@ export function StockBodega({ filas, depositos, interno, pedirHref }: { filas: F
                     <td className="font-mono text-xs">{f.sku}</td>
                     {interno && <><td className="num">{cant(f.stock)}</td><td className="num">{cant(f.reservado)}</td></>}
                     <td className="num font-medium">
-                      {f.disponible > 0 ? <>{cant(f.disponible)} u.<div className="text-xs font-normal text-muted-foreground">{cajas(f.disponible, f.unidades_por_caja)}</div></> : <Badge tono="gris">Sin stock</Badge>}
+                      {f.disponible > 0 ? <>{cant(f.disponible)} u.<div className="text-xs font-normal text-muted-foreground">{cajas(f.disponible, f.unidades_por_caja)}</div></> : <Insignia tono="neutro">Sin stock</Insignia>}
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </Tabla>
+            </TablaApilada>
             {!fs.length && <Vacio>Sin stock en este depósito.</Vacio>}
-          </Card>
+          </Panel>
         );
       })}
       <p className="text-xs text-muted-foreground">

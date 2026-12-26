@@ -19,14 +19,14 @@ export function Encabezado({ sobre, titulo, bajada, acciones }: { sobre?: string
   );
 }
 
-export function Panel({ titulo, bajada, accion, children, className = '' }: { titulo?: string; bajada?: string; accion?: ReactNode; children: ReactNode; className?: string }) {
+export function Panel({ titulo, bajada, accion, children, className = '', id }: { titulo?: ReactNode; bajada?: ReactNode; accion?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`card-soft ${className}`}>
+    <section id={id} className={`card-soft ${className}`}>
       {(titulo || accion) && (
         <header className="flex items-start justify-between gap-3 px-5 pt-4">
           <div className="min-w-0">
             {titulo && <h2 className="text-[15px] font-semibold text-foreground">{titulo}</h2>}
-            {bajada && <p className="mt-0.5 text-xs text-muted-foreground">{bajada}</p>}
+            {bajada && <div className="mt-0.5 text-xs text-muted-foreground">{bajada}</div>}
           </div>
           {accion && <div className="shrink-0">{accion}</div>}
         </header>

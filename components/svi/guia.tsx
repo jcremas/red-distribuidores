@@ -6,6 +6,7 @@ import { Kpi } from './kpi';
 import { Insignia, PuntoVino, InsigniaPrioridad } from './insignias';
 import { CAMPO, Campo, ChipsEstado, Dato, Hoja, LineaDeTiempo, NumeroGrande, PieRegistrar } from './hoja';
 import { BarraLista, Chip, FilaTarjeta, ListaAdaptable, armarUrl } from './lista';
+import { TablaApilada } from './tabla-apilada';
 import { iconoDe } from './iconos';
 import { AvisoSinStock, CartelArriba, CartelStock } from './cartel';
 import { GrillaVasijas, LeyendaVino, type VasijaFicha } from './mapa-nave';
@@ -108,6 +109,12 @@ export function GuiaEstilos({ ruta, sp }: { ruta: string; sp: { hoja?: string; q
             <tbody>{['P-0012', 'P-0013', 'P-0014'].map((c, i) => <tr key={c}><td className="font-medium">{c}</td><td>Distribuidor de muestra {i + 1}</td><td><Insignia tono={i ? 'info' : 'alerta'}>{i ? 'Confirmado' : 'Solicitado'}</Insignia></td><td className="num">$ {nf((123456 * (i + 1)))}</td></tr>)}</tbody></table>}
           tarjetas={['P-0012', 'P-0013', 'P-0014'].map((c, i) => <li key={c}><FilaTarjeta href={url({ hoja: 'ficha' })} titulo={c} detalle={`Distribuidor de muestra ${i + 1}`} estado={<Insignia tono={i ? 'info' : 'alerta'}>{i ? 'Confirmado' : 'Solicitado'}</Insignia>} cifra={`$ ${nf((123456 * (i + 1)))}`} /></li>)} />
       </div>
+      <Panel titulo="Tabla apilada" bajada="TablaApilada: tabla en la PC; en el celular cada renglón es una tarjeta con el título de cada columna. Para tablas de detalle dentro de una ficha; las listas principales usan ListaAdaptable." className="mb-6">
+        <TablaApilada>
+          <thead><tr><th>Fecha</th><th>Comprobante</th><th className="num">Importe</th><th>Estado</th></tr></thead>
+          <tbody>{['A-0001-00000012', 'A-0001-00000013'].map((c, i) => <tr key={c}><td>0{i + 1}/12/2026</td><td>{c}</td><td className="num">$ {nf(45678 * (i + 1))}</td><td><Insignia tono={i ? 'ok' : 'alerta'}>{i ? 'Pagada' : 'Pendiente'}</Insignia></td></tr>)}</tbody>
+        </TablaApilada>
+      </Panel>
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <Panel titulo="Vacío"><Vacio titulo="Ningún pedido coincide" texto="Sacá un filtro o limpiá la búsqueda." /></Panel>
         <Panel titulo="Cargando"><div className="space-y-2" aria-busy="true">{[0, 1, 2].map((k) => <div key={k} className="h-14 animate-pulse rounded-lg bg-muted" />)}</div></Panel>

@@ -3,9 +3,13 @@ import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { UNIDADES, cant, fecha, hoy, pesos } from '@/lib/format';
 import { categoriasInsumo, nombreCategoria, type CategoriaInsumo } from '@/lib/categorias-insumo';
-import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar, ExportarCSV } from '@/components/client';
 import { aplicarCostoReceta, guardarCategoriaInsumo, guardarInsumo, guardarReceta, quitarReceta } from '../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function FormInsumo({ i, marcas, cats, ambito }: { i?: any; marcas: string[]; cats: CategoriaInsumo[]; ambito?: string }) {
@@ -15,20 +19,20 @@ function FormInsumo({ i, marcas, cats, ambito }: { i?: any; marcas: string[]; ca
       {i && <input type="hidden" name="id" value={i.insumo_id} />}
       {ambito && <input type="hidden" name="ambito" value={ambito} />}
       {i && <input type="hidden" name="costo_anterior" value={i.costo ?? ''} />}
-      <Campo label="Código *"><input name="codigo" required defaultValue={i?.codigo} className="input w-full" /></Campo>
-      <Campo label="Nombre *" className="sm:col-span-2"><input name="nombre" required defaultValue={i?.nombre} className="input w-full" placeholder="Etiqueta Traje Negro Malbec" /></Campo>
-      <Campo label="Categoría" ayuda={i ? undefined : 'Nuevas en la pestaña Categorías'}>
+      <Campo etiqueta="Código *"><input name="codigo" required defaultValue={i?.codigo} className="input w-full" /></Campo>
+      <Campo etiqueta="Nombre *" className="sm:col-span-2"><input name="nombre" required defaultValue={i?.nombre} className="input w-full" placeholder="Etiqueta Traje Negro Malbec" /></Campo>
+      <Campo etiqueta="Categoría" ayuda={i ? undefined : 'Nuevas en la pestaña Categorías'}>
         <select name="categoria_id" defaultValue={i?.categoria_id ?? otro ?? ''} className="input w-full">
           {cats.filter((c) => c.activa || c.id === i?.categoria_id).map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.ambito === 'bodega' ? ' (bodega)' : ''}</option>)}
         </select>
       </Campo>
-      <Campo label="Marca"><input name="marca" defaultValue={i?.marca ?? ''} className="input w-full" list="marcas-ins" placeholder="Genérico" /></Campo>
-      <Campo label="Unidad">
+      <Campo etiqueta="Marca"><input name="marca" defaultValue={i?.marca ?? ''} className="input w-full" list="marcas-ins" placeholder="Genérico" /></Campo>
+      <Campo etiqueta="Unidad">
         <select name="unidad" defaultValue={i?.unidad ?? 'u'} className="input w-full">{UNIDADES.map((u) => <option key={u} value={u}>{u}</option>)}</select>
       </Campo>
-      <Campo label="Stock mínimo"><input name="stock_minimo" type="number" step="any" min={0} defaultValue={i?.stock_minimo ?? 0} className="input w-full" /></Campo>
-      <Campo label="Costo por unidad" ayuda={i ? 'Si lo cambiás queda en el historial' : undefined}><input name="costo" type="number" step="any" min={0} defaultValue={i?.costo ?? ''} className="input w-full" /></Campo>
-      {i && <Campo label="Costo vigente desde"><input name="costo_desde" type="date" defaultValue={hoy()} className="input w-full" /></Campo>}
+      <Campo etiqueta="Stock mínimo"><input name="stock_minimo" type="number" step="any" min={0} defaultValue={i?.stock_minimo ?? 0} className="input w-full" /></Campo>
+      <Campo etiqueta="Costo por unidad" ayuda={i ? 'Si lo cambiás queda en el historial' : undefined}><input name="costo" type="number" step="any" min={0} defaultValue={i?.costo ?? ''} className="input w-full" /></Campo>
+      {i && <Campo etiqueta="Costo vigente desde"><input name="costo_desde" type="date" defaultValue={hoy()} className="input w-full" /></Campo>}
       <div className="flex items-end gap-3">
         {i && <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="activo" defaultChecked={i.activo} /> Activo</label>}
         <Enviar variante={i ? 'secundario' : 'primario'}>{i ? 'Guardar' : 'Agregar'}</Enviar>
@@ -74,9 +78,9 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader sobre="Administración · Abastecimiento"
+      <Encabezado sobre="Administración · Abastecimiento"
         titulo="Insumos y recetas"
-        sub="Vino, botellas, etiquetas, tapones… con su costo, y lo que lleva cada producto"
+        bajada="Vino, botellas, etiquetas, tapones… con su costo, y lo que lleva cada producto"
         acciones={!recetasTab && !catsTab && <ExportarCSV nombre="insumos" filas={lista.map((i) => ({ Codigo: i.codigo, Nombre: i.nombre, Categoria: nombreCategoria(cats, i.categoria_id), Marca: i.marca ?? '', Unidad: i.unidad, Stock: i.stock, Minimo: i.stock_minimo, Costo: i.costo ?? '', Valor: i.valor ?? '' }))} />}
       />
       <Aviso sp={sp} />
@@ -88,12 +92,12 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
 
       {catsTab ? (
         <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
-          <Card titulo="Categorías de insumos">
+          <Panel titulo="Categorías de insumos">
             <p className="mb-3 text-sm text-muted-foreground">
               Cambiá el nombre o el orden en que aparecen. Una categoría que ya no usás se desactiva (no se borra): deja de ofrecerse al cargar insumos,
               pero los que ya la tienen la conservan.
             </p>
-            <Tabla>
+            <TablaApilada>
               <thead><tr><th>Nombre</th><th className="num">Orden</th><th>Ámbito</th><th>Activa</th><th className="num">Insumos</th><th></th></tr></thead>
               <tbody>
                 {cats.map((c) => (
@@ -112,18 +116,18 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                   </tr>
                 ))}
               </tbody>
-            </Tabla>
-          </Card>
-          <Card titulo="Nueva categoría">
+            </TablaApilada>
+          </Panel>
+          <Panel titulo="Nueva categoría">
             <form action={guardarCategoriaInsumo} className="space-y-3">
-              <Campo label="Nombre *"><input name="nombre" required className="input w-full" placeholder="Estuche" /></Campo>
-              <Campo label="Orden" ayuda="Número más chico aparece primero"><input name="orden" type="number" step={1} defaultValue={100} className="input w-28" /></Campo>
-              <Campo label="Ámbito" ayuda="Bodega = insumos enológicos (se usan en los lotes de vino); Red = insumos secos de las recetas">
+              <Campo etiqueta="Nombre *"><input name="nombre" required className="input w-full" placeholder="Estuche" /></Campo>
+              <Campo etiqueta="Orden" ayuda="Número más chico aparece primero"><input name="orden" type="number" step={1} defaultValue={100} className="input w-28" /></Campo>
+              <Campo etiqueta="Ámbito" ayuda="Bodega = insumos enológicos (se usan en los lotes de vino); Red = insumos secos de las recetas">
                 <select name="ambito" defaultValue="red" className="input w-48"><option value="red">Red (secos)</option><option value="bodega">Bodega (enológicos)</option></select>
               </Campo>
               <Enviar>Agregar categoría</Enviar>
             </form>
-          </Card>
+          </Panel>
         </div>
       ) : !recetasTab ? (
         <>
@@ -132,7 +136,7 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
               <b>Bajo el mínimo:</b> {bajos.map((i) => `${i.nombre} (${cant(i.stock)} ${i.unidad})`).join(' · ')}
             </div>
           )}
-          <Card titulo="Nuevo insumo" className="mb-6"><FormInsumo marcas={marcas} cats={cats} ambito={ambito} /></Card>
+          <Panel titulo="Nuevo insumo" className="mb-6"><FormInsumo marcas={marcas} cats={cats} ambito={ambito} /></Panel>
           <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">Ámbito:</span>
             <Link href="/insumos?ambito=red" className={ambito === 'red' ? 'btn' : 'btn-sec'}>Red (secos)</Link>
@@ -144,8 +148,8 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
             {cats.filter((c) => (c.activa || usados(c.id)) && (ambito === 'todos' || c.ambito === ambito)).map((c) => <Link key={c.id} href={`?${qa}cat=${c.id}`} className={sp.cat === c.id ? 'font-semibold' : 'link'}>{c.nombre}</Link>)}
             <Link href="/insumos?tab=categorias" className="link text-muted-foreground">Editar categorías</Link>
           </div>
-          <Card>
-            <Tabla>
+          <Panel>
+            <TablaApilada>
               <thead><tr><th>Código</th><th>Insumo</th><th>Categoría</th><th>Marca</th><th className="num">Stock total</th><th className="num">Mínimo</th><th className="num">Costo unit.</th><th className="num">Valor stock</th><th></th></tr></thead>
               <tbody>
                 {lista.map((i) =>
@@ -177,7 +181,7 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                   ) : (
                     <tr key={i.insumo_id}>
                       <td className="font-mono text-xs">{i.codigo}</td>
-                      <td>{i.nombre} {!i.activo && <Badge>Inactivo</Badge>}</td>
+                      <td>{i.nombre} {!i.activo && <Insignia>Inactivo</Insignia>}</td>
                       <td>{nombreCategoria(cats, i.categoria_id)}</td>
                       <td>{i.marca ?? <span className="text-muted-foreground">Genérico</span>}</td>
                       <td className={`num font-medium ${i.bajo_minimo ? 'text-destructive' : ''}`}>{cant(i.stock)} {i.unidad}</td>
@@ -189,15 +193,15 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                   ),
                 )}
               </tbody>
-            </Tabla>
+            </TablaApilada>
             {!lista.length && <Vacio>Todavía no cargaste insumos.</Vacio>}
             <p className="mt-2 text-xs text-muted-foreground">El stock por depósito (propio o en cada proveedor) se ve en <Link href="/depositos?clase=insumo" className="link">Depósitos</Link>.</p>
-          </Card>
+          </Panel>
         </>
       ) : (
         <div className="grid gap-6 xl:grid-cols-2">
-          <Card titulo="Costo de receta por producto">
-            <Tabla>
+          <Panel titulo="Costo de receta por producto">
+            <TablaApilada>
               <thead><tr><th>Producto</th><th className="num">Insumos</th><th className="num">Costo receta</th><th className="num">Costo cargado</th><th></th></tr></thead>
               <tbody>
                 {productos?.map((p) => {
@@ -214,14 +218,14 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                   );
                 })}
               </tbody>
-            </Tabla>
-          </Card>
+            </TablaApilada>
+          </Panel>
 
-          <Card titulo={sel ? `Receta · ${sel.nombre}` : 'Receta'}>
+          <Panel titulo={sel ? `Receta · ${sel.nombre}` : 'Receta'}>
             {sel ? (
               <>
                 <p className="mb-3 text-sm text-muted-foreground">Cantidad de cada insumo para <b>una unidad</b> (una botella) de producto.</p>
-                <Tabla>
+                <TablaApilada>
                   <thead><tr><th>Insumo</th><th className="num">Cantidad</th><th className="num">Costo unit.</th><th className="num">Subtotal</th><th></th></tr></thead>
                   <tbody>
                     {lineas.map((r) => (
@@ -243,18 +247,18 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                       <tr><td colSpan={3} className="font-medium">Costo de insumos por unidad</td><td className="num font-semibold">{pesos(costoReceta(sel.id))}</td><td></td></tr>
                     )}
                   </tbody>
-                </Tabla>
+                </TablaApilada>
                 {!lineas.length && <Vacio>Sin insumos en la receta.</Vacio>}
 
                 <form action={guardarReceta} className="mt-4 flex flex-wrap items-end gap-2">
                   <input type="hidden" name="producto_id" value={sel.id} />
-                  <Campo label="Insumo" className="min-w-56 flex-1">
+                  <Campo etiqueta="Insumo" className="min-w-56 flex-1">
                     <select name="insumo_id" required className="input w-full">
                       <option value="">Elegí…</option>
                       {(insumos ?? []).filter((i) => i.activo).map((i) => <option key={i.insumo_id} value={i.insumo_id}>{i.nombre} ({i.unidad})</option>)}
                     </select>
                   </Campo>
-                  <Campo label="Cantidad por unidad"><input name="cantidad" type="number" step="any" min={0.0001} required className="input w-36" placeholder="0,75" /></Campo>
+                  <Campo etiqueta="Cantidad por unidad"><input name="cantidad" type="number" step="any" min={0.0001} required className="input w-36" placeholder="0,75" /></Campo>
                   <Enviar variante="secundario">Agregar / actualizar</Enviar>
                 </form>
 
@@ -278,7 +282,7 @@ export default async function Insumos({ searchParams }: { searchParams: Promise<
                 )}
               </>
             ) : <Vacio>Elegí un producto para ver o cargar su receta.</Vacio>}
-          </Card>
+          </Panel>
         </div>
       )}
     </>

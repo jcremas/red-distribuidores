@@ -99,9 +99,9 @@ export function ChipsEstado({ opciones, activo, href }: { opciones: { id: string
 
 /** Campos del panel: etiqueta chica arriba, control alto (h-11) a lo ancho, unidad dentro del input. */
 export const CAMPO = 'h-11 w-full rounded-lg border border-border bg-card px-3 text-[15px] text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
-export function Campo({ etiqueta, ayuda, unidad, children }: { etiqueta: string; ayuda?: ReactNode; unidad?: string; children: ReactNode }) {
+export function Campo({ etiqueta, ayuda, unidad, children, className = '' }: { etiqueta: ReactNode; ayuda?: ReactNode; unidad?: string; children: ReactNode; className?: string }) {
   return (
-    <label className="block space-y-1.5">
+    <label className={`block space-y-1.5 ${className}`}>
       <span className="block text-xs font-medium text-muted-foreground">{etiqueta}</span>
       {unidad ? <span className="relative block">{children}<span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">{unidad}</span></span> : children}
       {ayuda && <span className="block text-xs text-muted-foreground">{ayuda}</span>}

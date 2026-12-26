@@ -1,9 +1,11 @@
 import { sesion } from '@/lib/auth';
 import { et } from '@/lib/format';
-import { Aviso, Campo, Card, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { cambiarPassword } from '../acciones';
 import { PreferenciaAvisos } from '@/components/avisos';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function MiCuenta({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
@@ -15,15 +17,15 @@ export default async function MiCuenta({ searchParams }: { searchParams: Promise
       : 'cuando te derivan un pedido de un cliente, la bodega confirma tus pedidos o pagos, o responde tus solicitudes';
   return (
     <>
-      <PageHeader sobre="Mi usuario" titulo="Mi usuario" sub={`${perfil.nombre} · ${perfil.email} · ${et(perfil.rol)}`} />
+      <Encabezado sobre="Mi usuario" titulo="Mi usuario" bajada={`${perfil.nombre} · ${perfil.email} · ${et(perfil.rol)}`} />
       <Aviso sp={sp} />
-      <Card titulo="Cambiar contraseña" className="max-w-md">
+      <Panel titulo="Cambiar contraseña" className="max-w-md">
         <form action={cambiarPassword} className="space-y-3">
-          <Campo label="Nueva contraseña"><input name="password" type="password" minLength={8} required className="input w-full" autoComplete="new-password" /></Campo>
-          <Campo label="Repetila"><input name="password2" type="password" minLength={8} required className="input w-full" autoComplete="new-password" /></Campo>
+          <Campo etiqueta="Nueva contraseña"><input name="password" type="password" minLength={8} required className="input w-full" autoComplete="new-password" /></Campo>
+          <Campo etiqueta="Repetila"><input name="password2" type="password" minLength={8} required className="input w-full" autoComplete="new-password" /></Campo>
           <Enviar>Actualizar contraseña</Enviar>
         </form>
-      </Card>
+      </Panel>
       <PreferenciaAvisos recibe={perfil.recibe_avisos !== false} email={perfil.email} volver="/cuenta" que={que} />
     </>
   );

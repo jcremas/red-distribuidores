@@ -3,9 +3,14 @@ import { Paginador, armarUrl } from '@/components/svi/lista';
 import { POR_PAGINA, numeroPagina, rangoPagina } from '@/lib/paginacion';
 import { sesionInterna } from '@/lib/auth';
 import { cant, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, Tabla, Vacio, PageHeader } from '@/components/ui';
+import { Aviso, Vacio } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { anularProduccion, registrarProduccion } from '../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { TablaApilada } from '@/components/svi/tabla-apilada';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function Produccion({
   searchParams,
@@ -44,24 +49,24 @@ export default async function Produccion({
 
   return (
     <>
-      <PageHeader sobre="Administración · Abastecimiento" titulo="Producción" sub="Fraccionamiento / fasón: consume insumos del depósito y suma el producto terminado ahí mismo" />
+      <Encabezado sobre="Administración · Abastecimiento" titulo="Producción" bajada="Fraccionamiento / fasón: consume insumos del depósito y suma el producto terminado ahí mismo" />
       <Aviso sp={sp} />
 
-      <Card titulo="Nueva producción" className="mb-6">
+      <Panel titulo="Nueva producción" className="mb-6">
         <form className="grid gap-3 sm:grid-cols-4">
-          <Campo label="Dónde se produce *">
+          <Campo etiqueta="Dónde se produce *">
             <select name="deposito" required defaultValue={sp.deposito ?? ''} className="input w-full">
               <option value="">Elegí…</option>
               {deps?.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
             </select>
           </Campo>
-          <Campo label="Producto *">
+          <Campo etiqueta="Producto *">
             <select name="producto" required defaultValue={sp.producto ?? ''} className="input w-full">
               <option value="">Elegí…</option>
               {productos?.map((p) => <option key={p.id} value={p.id}>{p.nombre} ({p.sku})</option>)}
             </select>
           </Campo>
-          <Campo label="Unidades a producir *"><input name="cantidad" type="number" min={1} required defaultValue={sp.cantidad ?? ''} className="input w-full" /></Campo>
+          <Campo etiqueta="Unidades a producir *"><input name="cantidad" type="number" min={1} required defaultValue={sp.cantidad ?? ''} className="input w-full" /></Campo>
           <div className="flex items-end"><button className="btn-sec">{paso2 ? 'Recalcular insumos' : 'Calcular insumos según receta'}</button></div>
         </form>
 
@@ -74,7 +79,7 @@ export default async function Produccion({
               <b>{cant(cantidad)} u. de {prod?.nombre}</b> en {dep?.nombre}. Insumos según la receta; corregí lo que realmente se usó (mermas, roturas). Dejá vacío para no consumir un insumo.
             </p>
             {receta?.length ? (
-              <Tabla>
+              <TablaApilada>
                 <thead><tr><th>Insumo</th><th className="num">Receta × {cantidad}</th><th className="num">Hay en el depósito</th><th>Se usa</th><th className="num">Costo estimado</th></tr></thead>
                 <tbody>
                   {receta.map((r) => {
@@ -95,32 +100,32 @@ export default async function Produccion({
                     <td className="num font-semibold">{pesos((receta ?? []).reduce((s, r) => s + Number(r.subtotal ?? 0), 0) * cantidad)}</td>
                   </tr>
                 </tbody>
-              </Tabla>
+              </TablaApilada>
             ) : (
               <div className="rounded-lg bg-warning/15 px-4 py-3 text-sm text-warning-foreground">
                 Este producto no tiene receta. Podés <Link href={`/insumos?tab=recetas&p=${sp.producto}`} className="link">cargarla</Link> o indicar abajo el insumo usado.
               </div>
             )}
             <div className="flex flex-wrap items-end gap-2">
-              <Campo label="Otro insumo usado (opcional)" className="min-w-56">
+              <Campo etiqueta="Otro insumo usado (opcional)" className="min-w-56">
                 <select name="extra_insumo" className="input w-full">
                   <option value="">—</option>
                   {insumos?.map((i) => <option key={i.id} value={i.id}>{i.nombre} ({i.unidad})</option>)}
                 </select>
               </Campo>
-              <Campo label="Cantidad"><input name="extra_cantidad" type="number" step="any" min={0} className="input w-32" /></Campo>
+              <Campo etiqueta="Cantidad"><input name="extra_cantidad" type="number" step="any" min={0} className="input w-32" /></Campo>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
-              <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
-              <Campo label="Nota" className="sm:col-span-2"><input name="nota" className="input w-full" placeholder="Lote, remito del fasonero, mermas…" /></Campo>
+              <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
+              <Campo etiqueta="Nota" className="sm:col-span-2"><input name="nota" className="input w-full" placeholder="Lote, remito del fasonero, mermas…" /></Campo>
             </div>
             <Enviar confirmar="¿Registrar la producción? Descuenta los insumos y suma el producto terminado.">Registrar producción</Enviar>
           </form>
         )}
-      </Card>
+      </Panel>
 
-      <Card titulo={`Producciones (${totalProds ?? 0})`}>
-        <Tabla>
+      <Panel titulo={`Producciones (${totalProds ?? 0})`}>
+        <TablaApilada>
           <thead><tr><th>#</th><th>Fecha</th><th>Dónde</th><th>Producto</th><th className="num">Unidades</th><th className="num">Costo insumos</th><th className="num">Por unidad</th><th>Nota</th><th></th></tr></thead>
           <tbody>
             {prods?.map((p) => (
@@ -134,7 +139,7 @@ export default async function Produccion({
                 <td className="num">{pesos(p.costo_unitario)}</td>
                 <td className="max-w-xs truncate text-xs text-muted-foreground">{p.notas}</td>
                 <td>
-                  {p.anulada ? <Badge estado="anulada">Anulada</Badge> : embDe.get(p.id) ? (
+                  {p.anulada ? <Insignia tono={tonoEstado('anulada')}>Anulada</Insignia> : embDe.get(p.id) ? (
                     <Link href={`/bodega/embotellados/${embDe.get(p.id)!.id}`} className="link whitespace-nowrap text-xs">Embotellado {embDe.get(p.id)!.codigo}</Link>
                   ) : (
                     <form action={anularProduccion}>
@@ -146,10 +151,10 @@ export default async function Produccion({
               </tr>
             ))}
           </tbody>
-        </Tabla>
+        </TablaApilada>
         {!prods?.length && <Vacio>Todavía no registraste producciones.</Vacio>}
         <Paginador total={totalProds ?? 0} pagina={pagina} porPagina={POR_PAGINA} href={(n) => armarUrl('/produccion', { deposito: sp.deposito, producto: sp.producto, cantidad: sp.cantidad })({ pagina: n > 1 ? String(n) : undefined })} />
-      </Card>
+      </Panel>
     </>
   );
 }

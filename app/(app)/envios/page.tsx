@@ -2,11 +2,15 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesionInterna } from '@/lib/auth';
 import { et, fecha, hoy, pesos } from '@/lib/format';
-import { Aviso, Badge, Campo, Card, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar } from '@/components/client';
 import { BarraLista, Chip, ListaAdaptable, FilaTarjeta } from '@/components/svi/lista';
 import { BotonValor } from '@/components/boton-valor';
 import { avanzarEnvio, facturarEnvios, guardarConfigVentaDirecta, marcarTransportista } from '../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { tonoEstado } from '@/components/svi/tonos';
+import { Insignia } from '@/components/svi/insignias';
+import { Campo } from '@/components/svi/hoja';
 
 type Envio = {
   id: string; numero: number; pedido_id: string; pedido_numero: number; destinatario: string; transportista: string; transportista_id: string;
@@ -53,7 +57,7 @@ export default async function Envios({ searchParams }: { searchParams: Promise<R
 
   return (
     <>
-      <PageHeader sobre="Red · Ventas" titulo="Envíos" sub="Pedidos que salen con transportista, su flete y la factura de cada transportista" />
+      <Encabezado sobre="Red · Ventas" titulo="Envíos" bajada="Pedidos que salen con transportista, su flete y la factura de cada transportista" />
       <Aviso sp={sp} />
 
       <BarraLista ruta="/envios" params={sp} q={sp.q} placeholder="Buscá por envío, pedido, cliente o remito…"
@@ -76,7 +80,7 @@ export default async function Envios({ searchParams }: { searchParams: Promise<R
                   <td>{e.destinatario}</td>
                   <td>{e.transportista}{e.deposito && <div className="text-xs text-muted-foreground">desde {e.deposito}</div>}</td>
                   <td>{fecha(e.fecha)}</td>
-                  <td><Badge estado={e.estado}>{et(e.estado)}</Badge></td>
+                  <td><Insignia tono={tonoEstado(e.estado)}>{et(e.estado)}</Insignia></td>
                   <td className="num">{e.costo_estimado == null ? '—' : pesos(Number(e.costo_estimado))}</td>
                   <td>{e.factura ?? <span className="text-muted-foreground">—</span>}</td>
                   <td>
@@ -97,13 +101,13 @@ export default async function Envios({ searchParams }: { searchParams: Promise<R
           <li key={e.id}>
             <FilaTarjeta href={`/pedidos/${e.pedido_id}`} titulo={<>Envío #{e.numero} · {e.destinatario}</>}
               detalle={<>{e.transportista} · {fecha(e.fecha)}{e.factura ? ` · Factura ${e.factura}` : ''}</>}
-              estado={<Badge estado={e.estado}>{et(e.estado)}</Badge>} cifra={e.costo_estimado == null ? undefined : pesos(Number(e.costo_estimado))} subcifra={`Pedido #${e.pedido_numero}`} />
+              estado={<Insignia tono={tonoEstado(e.estado)}>{et(e.estado)}</Insignia>} cifra={e.costo_estimado == null ? undefined : pesos(Number(e.costo_estimado))} subcifra={`Pedido #${e.pedido_numero}`} />
           </li>
         ))}
       />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card titulo="Cargar la factura de un transportista">
+        <Panel titulo="Cargar la factura de un transportista">
           {!sp.t ? (
             <p className="text-sm text-muted-foreground">Elegí el transportista en los filtros de arriba para ver sus envíos sin factura.</p>
           ) : !aFacturar.length ? (
@@ -121,31 +125,31 @@ export default async function Envios({ searchParams }: { searchParams: Promise<R
                 ))}
               </fieldset>
               <div className="flex flex-wrap items-end gap-2">
-                <Campo label="N° de factura *"><input name="numero" required className="input" /></Campo>
-                <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
-                <Campo label="Importe *" ayuda={estimado ? `Estimado: ${pesos(estimado)}` : undefined}><input name="importe" type="number" min={0.01} step="0.01" required defaultValue={estimado || undefined} className="input w-36" /></Campo>
-                <Campo label="Vencimiento" ayuda="Vacío: según su plazo de pago."><input type="date" name="vencimiento" className="input" /></Campo>
+                <Campo etiqueta="N° de factura *"><input name="numero" required className="input" /></Campo>
+                <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input" /></Campo>
+                <Campo etiqueta="Importe *" ayuda={estimado ? `Estimado: ${pesos(estimado)}` : undefined}><input name="importe" type="number" min={0.01} step="0.01" required defaultValue={estimado || undefined} className="input w-36" /></Campo>
+                <Campo etiqueta="Vencimiento" ayuda="Vacío: según su plazo de pago."><input type="date" name="vencimiento" className="input" /></Campo>
               </div>
               <p className="text-xs text-muted-foreground">Queda en la cuenta del transportista como cualquier factura de proveedor; los fletes estimados de esos envíos dejan de figurar como pendientes.</p>
               <Enviar>Cargar factura</Enviar>
             </form>
           )}
-        </Card>
+        </Panel>
 
-        <Card titulo="Venta directa">
+        <Panel titulo="Venta directa">
           <form action={guardarConfigVentaDirecta} className="space-y-3">
             <fieldset disabled={!esAdmin} className="grid gap-3 sm:grid-cols-2">
-              <Campo label="% para el distribuidor" ayuda="Propuesto al confirmar cada venta; se puede cambiar o dejar en 0."><input name="pct_distribuidor" type="number" min={0} max={100} step="0.5" defaultValue={Number(cfg?.pct_distribuidor ?? 0)} className="input w-full" /></Campo>
-              <Campo label="Días de pago de la cuenta nueva" ayuda="0 = contado."><input name="dias_pago" type="number" min={0} defaultValue={cfg?.dias_pago ?? 0} className="input w-full" /></Campo>
-              <Campo label="Flete automático" ayuda="0 = no se agrega solo."><input name="flete_importe" type="number" min={0} step="0.01" defaultValue={Number(cfg?.flete_importe ?? 0)} className="input w-full" /></Campo>
-              <Campo label="Flete sin cargo desde" ayuda="Total del pedido. Vacío = siempre se cobra."><input name="flete_gratis_desde" type="number" min={0} step="0.01" defaultValue={cfg?.flete_gratis_desde ?? ''} className="input w-full" /></Campo>
+              <Campo etiqueta="% para el distribuidor" ayuda="Propuesto al confirmar cada venta; se puede cambiar o dejar en 0."><input name="pct_distribuidor" type="number" min={0} max={100} step="0.5" defaultValue={Number(cfg?.pct_distribuidor ?? 0)} className="input w-full" /></Campo>
+              <Campo etiqueta="Días de pago de la cuenta nueva" ayuda="0 = contado."><input name="dias_pago" type="number" min={0} defaultValue={cfg?.dias_pago ?? 0} className="input w-full" /></Campo>
+              <Campo etiqueta="Flete automático" ayuda="0 = no se agrega solo."><input name="flete_importe" type="number" min={0} step="0.01" defaultValue={Number(cfg?.flete_importe ?? 0)} className="input w-full" /></Campo>
+              <Campo etiqueta="Flete sin cargo desde" ayuda="Total del pedido. Vacío = siempre se cobra."><input name="flete_gratis_desde" type="number" min={0} step="0.01" defaultValue={cfg?.flete_gratis_desde ?? ''} className="input w-full" /></Campo>
             </fieldset>
             {esAdmin ? <Enviar>Guardar</Enviar> : <p className="text-xs text-muted-foreground">Solo un administrador cambia estos valores.</p>}
           </form>
-        </Card>
+        </Panel>
       </div>
 
-      <Card titulo="Transportistas" className="mt-6">
+      <Panel titulo="Transportistas" className="mt-6">
         <p className="mb-3 text-sm text-muted-foreground">Un transportista es un proveedor: tiene su cuenta corriente y su depósito (si guarda stock, se le traslada y se entrega desde ahí). Marcá quiénes llevan pedidos.</p>
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {(provs ?? []).map((p) => (
@@ -159,7 +163,7 @@ export default async function Envios({ searchParams }: { searchParams: Promise<R
             </li>
           ))}
         </ul>
-      </Card>
+      </Panel>
     </>
   );
 }

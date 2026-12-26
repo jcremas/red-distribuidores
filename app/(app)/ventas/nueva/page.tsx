@@ -2,9 +2,11 @@ import Link from 'next/link';
 import { traerTodo } from '@/lib/traer-todo';
 import { sesion } from '@/lib/auth';
 import { hoy } from '@/lib/format';
-import { Aviso, Campo, Card, PageHeader } from '@/components/ui';
+import { Aviso } from '@/components/ui';
 import { Enviar, ItemsEditor } from '@/components/client';
 import { registrarVenta } from '../../acciones';
+import { Encabezado, Panel } from '@/components/svi/pagina';
+import { Campo } from '@/components/svi/hoja';
 
 export default async function NuevaVenta({ searchParams }: { searchParams: Promise<{ error?: string; d?: string }> }) {
   const sp = await searchParams;
@@ -26,13 +28,13 @@ export default async function NuevaVenta({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader sobre={interno ? 'Red · Ventas' : 'Mi negocio'} titulo="Registrar venta" sub="Cargá cada venta a un cliente. Si vendés mercadería en consignación, se factura automáticamente a tu cuenta." />
+      <Encabezado sobre={interno ? 'Red · Ventas' : 'Mi negocio'} titulo="Registrar venta" bajada="Cargá cada venta a un cliente. Si vendés mercadería en consignación, se factura automáticamente a tu cuenta." />
       <Aviso sp={sp} />
       <form action={registrarVenta} className="space-y-6">
-        <Card>
+        <Panel>
           <div className="grid-form">
             {interno ? (
-              <Campo label="Distribuidor *">
+              <Campo etiqueta="Distribuidor *">
                 <select name="distribuidor_id" required defaultValue={sp.d ?? ''} className="input w-full">
                   <option value="">Elegí…</option>
                   {ds?.map((d) => <option key={d.id} value={d.id}>{d.razon_social}</option>)}
@@ -41,20 +43,20 @@ export default async function NuevaVenta({ searchParams }: { searchParams: Promi
             ) : (
               <input type="hidden" name="distribuidor_id" value={ds?.[0]?.id ?? ''} />
             )}
-            <Campo label="Cliente" ayuda="Vacío = consumidor final / mostrador">
+            <Campo etiqueta="Cliente" ayuda="Vacío = consumidor final / mostrador">
               <select name="cliente_id" className="input w-full">
                 <option value="">—</option>
                 {clientes?.map((c) => <option key={c.id} value={c.id}>{c.razon_social}</option>)}
               </select>
             </Campo>
-            <Campo label="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
-            <Campo label="Comprobante"><input name="comprobante" className="input w-full" placeholder="Factura / remito" /></Campo>
+            <Campo etiqueta="Fecha"><input type="date" name="fecha" defaultValue={hoy()} className="input w-full" /></Campo>
+            <Campo etiqueta="Comprobante"><input name="comprobante" className="input w-full" placeholder="Factura / remito" /></Campo>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">¿Cliente nuevo? <Link href="/clientes" className="link">Cargalo acá</Link> y volvé.</p>
-        </Card>
-        <Card titulo="Productos vendidos">
+        </Panel>
+        <Panel titulo="Productos vendidos">
           <ItemsEditor productos={opciones} conModalidad conPrecio etiquetaPrecio="Precio de venta" mostrarStock={!interno} />
-        </Card>
+        </Panel>
         <Enviar>Registrar venta</Enviar>
       </form>
     </>

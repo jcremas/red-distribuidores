@@ -44,12 +44,12 @@ const analizar = (f) => {
   const h = {};
   const marca = (c, det = true) => { h[c] = det; };
   const viejo = /<(PageHeader|Stat|Badge|Card|Filtros|Tabla)\b/.test(t);
-  const nuevo = /<(Encabezado|Kpi|Insignia|Panel|BarraLista|ListaAdaptable|Hoja|FichaLateral)\b/.test(t);
+  const nuevo = /<(Encabezado|Kpi|Insignia|Panel|BarraLista|ListaAdaptable|TablaApilada|FormFiltros|Hoja|FichaLateral)\b/.test(t);
   if (/<PageHeader\b/.test(t)) marca('E1');
   if (viejo && nuevo) marca('E2');
   if (/<Stat\b/.test(t)) marca('K1');
   if (/<Badge\b/.test(t)) marca('B1');
-  if (/<(Tabla|table)\b/.test(t) && !/<ListaAdaptable\b/.test(t) && !/md:hidden/.test(t)) marca('T1');
+  if (/<(Tabla|table)\b/.test(t) && !/<(ListaAdaptable|TablaApilada)\b/.test(t) && !/md:hidden/.test(t)) marca('T1');
   if (/<Filtros\b/.test(t)) marca('F1');
   if (/(?:const|let)\s+\w*tono\w*\s*(?::\s*Record<[^=]+)?=\s*\{/i.test(t)) marca('C1');
   if (/toLocale(Date|Time)?String\(|new Intl\./.test(t)) marca('D1');
