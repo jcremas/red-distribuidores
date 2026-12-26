@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { LayoutGrid, List, Search } from 'lucide-react';
 import { pesos } from '@/lib/format';
 import { Aparecer, Vacio } from '@/components/svi/pagina';
+import { FichaLateral } from '@/components/svi/ficha-lateral';
 import { Chip, armarUrl } from '@/components/svi/lista';
 import { CartelArriba, CartelStock } from '@/components/svi/cartel';
 import { Insignia } from '@/components/svi/insignias';
@@ -11,7 +12,8 @@ import { ControlProducto, type ProductoTienda } from './carrito';
 // Catálogo de la tienda, compartido por el portal de clientes (/cliente) y la tienda del distribuidor (/pedidos/tienda):
 // filtros por marca y color, búsqueda, orden y vista en tarjetas o en lista (vista=lista). Solo presentación:
 // los precios y el stock llegan ya resueltos por la base.
-export type SpCatalogo = { marca?: string; q?: string; orden?: string; color?: string; vista?: string };
+// `ver` abre la ficha del producto al costado, sin perder los filtros.
+export type SpCatalogo = { marca?: string; q?: string; orden?: string; color?: string; vista?: string; ver?: string };
 const COLORES = ['tinto', 'blanco', 'rosado', 'naranjo'];
 const ORDENES = [{ id: 'marca', texto: 'Por marca' }, { id: 'menor', texto: 'Menor precio' }, { id: 'mayor', texto: 'Mayor precio' }];
 const sinAcentos = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -58,8 +60,43 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
     </>;
   const punto = (p: ProductoTienda) => p.color && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: `oklch(var(--wine-${p.color}))` }} role="img" aria-label={`Vino ${p.color}`} />;
 
+  const abrir = (p: ProductoTienda) => url({ ver: p.id });
+  const ficha = sp.ver ? P.find((p) => p.id === sp.ver) : undefined;
+
   return (
     <>
+      {ficha && (
+        <FichaLateral cerrar={url({})} titulo={`${ficha.marca} ${ficha.nombre}`}>
+          <div className="grid gap-6 sm:grid-cols-[220px_minmax(0,1fr)]">
+            <div className="relative grid h-72 place-items-center rounded-2xl bg-gradient-to-b from-muted to-card sm:h-96">
+              <CartelArriba>{ficha.cartel}</CartelArriba>
+              <FotoProducto p={ficha} className="h-64 sm:h-80" />
+            </div>
+            <div className="flex min-w-0 flex-col gap-2">
+              <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{punto(ficha)}{ficha.marca}{ficha.linea ? ` · ${ficha.linea}` : ''}</p>
+              <h2 className="font-display text-3xl font-semibold leading-tight text-foreground">{ficha.nombre}</h2>
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+                {ficha.varietal && <><dt className="text-muted-foreground">Varietal</dt><dd className="text-foreground">{ficha.varietal}</dd></>}
+                {ficha.color && <><dt className="text-muted-foreground">Color</dt><dd className="text-foreground">{ficha.color[0].toUpperCase() + ficha.color.slice(1)}</dd></>}
+                <dt className="text-muted-foreground">Botella</dt><dd className="text-foreground">{ficha.formato_ml} ml</dd>
+                <dt className="text-muted-foreground">Caja</dt><dd className="text-foreground">{ficha.por_caja} {ficha.por_caja === 1 ? 'botella' : 'botellas'}</dd>
+                <dt className="text-muted-foreground">Código</dt><dd className="text-foreground">{ficha.sku}</dd>
+              </dl>
+              {ficha.descripcion && <p className="whitespace-pre-line text-[15px] leading-relaxed text-foreground/85">{ficha.descripcion}</p>}
+              <div className="mt-2 space-y-1 border-t border-border pt-3">
+                {precio(ficha)}
+                {ficha.publico != null && <p className="text-xs text-muted-foreground">Público sugerido: {pesos(ficha.publico)}</p>}
+                <Disponible p={ficha} />
+                {ficha.es_promo && (ficha.promo_nota
+                  ? <p className="text-xs text-muted-foreground">{ficha.promo_nota}</p>
+                  : <p className="text-xs text-muted-foreground">Promoción: se aplica cuando tu distribuidor confirma. <Link href="/cliente/promociones" className="font-medium text-primary hover:underline">Ver condiciones</Link></p>)}
+                {ficha.situacion && <div className="pt-1"><CartelStock situacion={ficha.situacion} /></div>}
+              </div>
+              <div className="pt-2"><ControlProducto id={ficha.id} /></div>
+            </div>
+          </div>
+        </FichaLateral>
+      )}
       <div className="mb-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Marca">
           <Chip href={url({ marca: undefined })} activo={false}>Todas las marcas</Chip>
@@ -111,10 +148,10 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
         <ul className="card-soft divide-y divide-border">
           {filas.map((p) => (
             <li key={p.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 md:grid-cols-[auto_minmax(0,1fr)_200px_220px]">
-              <FotoProducto p={p} className="h-14" />
+              <Link href={abrir(p)} scroll={false} aria-label={`Ver ${p.marca} ${p.nombre}`}><FotoProducto p={p} className="h-14" /></Link>
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{punto(p)}{p.marca}{p.linea ? ` · ${p.linea}` : ''}</p>
-                <p className="truncate font-medium text-foreground">{p.nombre}{p.varietal ? <span className="font-normal text-muted-foreground"> · {p.varietal}</span> : null}</p>
+                <Link href={abrir(p)} scroll={false} className="block truncate font-medium text-foreground hover:underline">{p.nombre}{p.varietal ? <span className="font-normal text-muted-foreground"> · {p.varietal}</span> : null}</Link>
                 <Disponible p={p} />
                 {(p.cartel || p.situacion) && (
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -134,13 +171,13 @@ export function Catalogo({ ruta, sp, productos, etiquetaPrecio, extra = {}, vaci
             <li key={p.id}>
               <Aparecer orden={i} className="h-full">
                 <article className="card-soft group flex h-full flex-col overflow-hidden">
-                  <div className="relative grid h-48 place-items-center bg-gradient-to-b from-muted to-card sm:h-56">
+                  <Link href={abrir(p)} scroll={false} tabIndex={-1} aria-hidden className="relative grid h-48 place-items-center bg-gradient-to-b from-muted to-card sm:h-56">
                     <CartelArriba>{p.cartel}</CartelArriba>
                     <FotoProducto p={p} className="h-40 transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none sm:h-48" />
-                  </div>
+                  </Link>
                   <div className="flex flex-1 flex-col gap-1.5 p-4">
                     <p className="flex items-center gap-1.5 truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">{punto(p)}{p.marca}{p.linea ? ` · ${p.linea}` : ''}</p>
-                    <h2 className="font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl">{p.nombre}</h2>
+                    <h2 className="font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl"><Link href={abrir(p)} scroll={false} className="hover:underline">{p.nombre}</Link></h2>
                     <p className="text-xs text-muted-foreground">{p.varietal ? `${p.varietal} · ` : ''}{p.formato_ml} ml</p>
                     {p.descripcion && <p className="line-clamp-3 text-sm text-foreground/80">{p.descripcion}</p>}
                     <div className="mt-auto pt-2">
