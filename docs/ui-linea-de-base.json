@@ -1678,7 +1678,7 @@
   },
   {
    "archivo": "app/(app)/pedidos/[id]/page.tsx",
-   "lineas": 378,
+   "lineas": 381,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -1756,7 +1756,7 @@
   },
   {
    "archivo": "app/(app)/pedidos/tienda/page.tsx",
-   "lineas": 77,
+   "lineas": 85,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,
@@ -2965,7 +2965,7 @@
   },
   {
    "archivo": "components/tienda/confirmar.tsx",
-   "lineas": 176,
+   "lineas": 199,
    "crudo": 0,
    "fijo": 0,
    "anterior": 0,

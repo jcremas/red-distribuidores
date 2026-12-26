@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useFormStatus } from 'react-dom';
 import { ArrowLeft, Check, RotateCcw } from 'lucide-react';
 import { pesos } from '@/lib/format';
@@ -156,6 +157,28 @@ export function VolverAPedir({ items, texto = 'Volver a pedir', clase }: { items
       {aviso && <span role="status" className="text-xs opacity-80">{aviso}</span>}
     </span>
   );
+}
+
+/** «Volver a pedir» que llega por la URL (`repetir=<pedido>`, tienda de la Red): suma una vez al carrito lo de ese pedido
+ *  a precios y disponibilidad de hoy, avisa lo que ya no está en la lista y saca el parámetro (recargar no lo vuelve a sumar). */
+export function RepetirAlAbrir({ items, numero }: { items: { producto_id: string; cantidad: number }[]; numero?: number }) {
+  const { productos, agregar, abrir, listo } = useCarrito();
+  const router = useRouter(); const ruta = usePathname(); const params = useSearchParams();
+  const hecho = useRef(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  useEffect(() => {
+    if (!listo || hecho.current || !params.get('repetir')) return;
+    hecho.current = true;
+    const faltan = items.filter((i) => !productos.has(i.producto_id)).length;
+    for (const i of items) { const p = productos.get(i.producto_id); if (p) agregar(p, i.cantidad); }
+    setAviso(!items.length ? 'Ese pedido no tiene productos para repetir.'
+      : faltan === items.length ? 'Ningún producto de ese pedido está hoy en la lista.'
+      : `Sumamos al carrito lo del pedido${numero ? ` #${numero}` : ''}, con los precios de hoy.${faltan ? ` ${faltan} ${faltan === 1 ? 'producto ya no está' : 'productos ya no están'} en la lista y no se sumaron.` : ''}`);
+    if (faltan < items.length) abrir(true);
+    const q = new URLSearchParams(params.toString()); q.delete('repetir');
+    router.replace(q.size ? `${ruta}?${q}` : ruta, { scroll: false });
+  }, [listo, items, numero, productos, agregar, abrir, params, router, ruta]);
+  return aviso ? <p role="status" className="mb-4 rounded-lg border border-border bg-card px-4 py-3 text-sm text-foreground">{aviso}</p> : null;
 }
 
 /** Sin el carrito montado (detalle del pedido del distribuidor): borra el carrito guardado si el envío salió de la tienda. */
